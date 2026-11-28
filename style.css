@@ -2736,3 +2736,101 @@ body.bpanel-on .bcompact td.c-st { overflow: hidden; } body.bpanel-on .bcompact 
   .bcompact td.c-pos, .bcompact thead th:nth-child(5), .bcompact col.w-pos { display: none; }
   .bcompact td.c-st { overflow: hidden; } .bcompact td.c-st .badge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* ═══ v57 · Головна логіста — віджети (концепція v2) ═══ */
+.lh { display: flex; flex-direction: column; gap: 16px; }
+.lh-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.lh-sub { color: var(--muted); font-size: 14px; }
+.lh-sub::first-letter { text-transform: uppercase; }
+.lh-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.lh-row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.lw { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px 18px; display: flex; flex-direction: column; min-width: 0; }
+.lw[hidden] { display: none; }
+.lh-b .lw-do { grid-column: span 7; } .lh-b .lw-brd { grid-column: span 5; } .lh-b .lw-do.lw-full { grid-column: span 12; }
+.lh-c .lw-free { grid-column: span 4; } .lh-c .lw-now { grid-column: span 5; } .lh-c .lw-doc { grid-column: span 3; }
+.lw-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.lw-h h2 { font-size: 16px; font-weight: 700; margin: 0; color: var(--ink); }
+.lw-m { color: var(--muted); font-size: 13px; }
+.lw-bad { color: var(--bad-fg); }
+.lw-l { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.lw-l > li + li { border-top: 1px solid var(--line); }
+.lw-r { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 6px 8px 8px; border-left: 3px solid transparent; border-radius: 6px; cursor: pointer; transition: background .14s; }
+.lw-r:hover, .lw-r:focus-visible { background: var(--surface-2); }
+.lw-r:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.lw-st { cursor: default; } .lw-st:hover { background: none; }
+.lw-r.t-bad { border-left-color: var(--bad-fg); } .lw-r.t-warn { border-left-color: var(--warn-fg); }
+.lw-tx { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.lw-tx b { font-weight: 600; font-size: 14px; color: var(--ink); line-height: 1.3; }
+.lw-tx small { color: var(--muted); font-size: 12.5px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lw-tight .lw-r { padding-top: 6px; padding-bottom: 6px; }
+.lw-go { color: var(--accent-text); font-size: 13px; font-weight: 600; opacity: 0; transition: opacity .14s; white-space: nowrap; }
+.lw-r:hover .lw-go, .lw-r:focus-visible .lw-go { opacity: 1; }
+.lw-dot { flex: none; width: 10px; height: 10px; margin: 0 3px; border-radius: 50%; border: 2px solid var(--warn-fg); }
+.lw-todo .sgx { margin-right: 0; }
+.lw-ok { color: var(--ok-fg); }
+.lw-badt { color: var(--bad-fg); font-weight: 600; }
+.lw-more { margin-top: 8px; align-self: flex-start; font-size: 13px; }
+.lw .hcalm { margin: 4px 0; }
+.lw .plate { flex: none; }
+/* ряд A */
+.lh-a { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 18px; }
+.lh-ah { margin-bottom: 0; } .lh-ah .hw-wt { margin-left: auto; }
+.lh-ashort { margin: 8px 0 0; color: var(--ink-2); font-size: 14px; }
+.lh-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
+.lt { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: var(--r); background: var(--surface-2); min-width: 0; }
+.lt-t { font-size: 13px; color: var(--muted); font-weight: 600; }
+.lt-v { font-size: 26px; line-height: 1.15; font-weight: 700; color: var(--ink); }
+.lt-v small { font-size: 13px; font-weight: 500; color: var(--muted); }
+.lt-s { font-size: 13px; color: var(--ink-2); line-height: 1.35; }
+.lt-n { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.lt-bar { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 2px 0; }
+.lt-bar i { display: block; height: 100%; background: var(--primary); border-radius: 3px; }
+.lt .spark { margin-top: auto; align-self: flex-start; }
+.lt .wm-d { font-size: 12px; color: var(--muted); }
+/* план */
+.lw-plan .pl-desk { overflow-x: auto; }
+@media (max-width: 1279px) { .lh-c .lw-free { grid-column: span 6; } .lh-c .lw-now { grid-column: span 6; } .lh-c .lw-doc { grid-column: span 12; } .lh-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1023px) { .lh-b .lw-do, .lh-b .lw-brd { grid-column: span 12; } }
+@media (max-width: 767px) { .lh-row { display: flex; flex-direction: column; } .lh-tiles { grid-template-columns: 1fr 1fr; gap: 10px; } .lt-v { font-size: 21px; } .lt .spark { display: none; } .lw { padding: 14px; } .lw-go { display: none; } }
+@media (prefers-reduced-motion: reduce) { .lw-r, .lw-go { transition: none; } }
+
+/* v57: план на головній — ті самі смуги, що були в «Плані роботи»; за дизайнером: рейси navy, оцінка — штриховкою, вільні дні нейтральні */
+.lh .pl-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.lh .pl-h h2 { margin: 0; font-size: 16px; }
+.lh .pl-sum { font-size: 13px; color: var(--muted); }
+.lh .pl-sum b { color: var(--warn-fg); }
+.lh .m51-plan .flow { margin: 0 0 8px; }
+.lh .pl-r { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 10px; align-items: center; padding: 4px 0; border-top: 1px solid var(--line); }
+.lh .pl-r.pl-hd { border-top: 0; padding: 0 0 2px; }
+.lh .pl-w { display: flex; gap: 6px; align-items: center; border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--ink); cursor: pointer; text-align: left; min-width: 0; }
+.lh .pl-w span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lh .pl-w .plate { font-size: 12px; }
+.lh .pl-g { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 2px; }
+.lh .pl-hd .pl-g span { grid-row: 1; text-align: center; font-size: 11px; color: var(--muted); border-radius: 3px; }
+.lh .pl-hd .pl-g span.td { font-weight: 700; color: var(--ink); }
+.lh .pl-hd .pl-g span.we { background: var(--surface-2); }
+.lh .pb { grid-row: 1; height: 22px; border-radius: 4px; display: flex; align-items: center; padding: 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; font-weight: 600; }
+.lh .pb.trip { background: #E9E5F8; color: #3C2F7A; }
+.lh .pb.trip.ord { background: none; border: 1.5px solid #B9AEE6; color: #3C2F7A; }
+.lh .pb.unk { background-image: repeating-linear-gradient(135deg, transparent 0 7px, rgba(255,255,255,.55) 7px 13px); font-style: italic; }   /* v53.2: оцінка кінця рейсу */
+.lh .pb.gap { border: 1.5px dashed var(--warn-bd); background: var(--warn-bg); color: var(--warn-fg); }
+:root[data-theme="dark"] .lh .pb.trip { background: #2E2858; color: #DAD3FA; }
+.lh .pl-ph { display: none; list-style: none; margin: 0; padding: 0; }
+.lh .pl-ph li { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.lh .pl-ph li b { margin-left: auto; color: var(--warn-fg); font-size: 13px; }
+@media (max-width: 767px) { .lh .pl-desk { display: none; } .lh .pl-ph { display: block; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lh .pb.trip { background: #2E2858; color: #DAD3FA; } }
+.lh .pb.trip { background: var(--chrome, #0C1333); color: #fff; }
+.lh .pb.trip.ord { background: none; border: 1.5px solid var(--chrome, #0C1333); color: var(--ink); }
+.lh .pb.unk { background-image: repeating-linear-gradient(135deg, transparent 0 7px, rgba(255,255,255,.28) 7px 13px); }
+.lh .pb.gap { border: 1.5px dashed var(--line-strong); background: none; color: var(--muted); }
+.lh .pl-sum b { color: var(--ink); }
+body:has(#home:not([hidden]) #lh) main { max-width: none; }
+@media (min-width: 1200px) { body:has(#home:not([hidden]) #lh) main { padding-left: 24px; padding-right: 24px; } }
+#homeWork:has(#lh) { max-width: none; display: block; }
+#home:has(#lh) #homeTitle { font-size: 24px; margin-bottom: 2px; }
+#home:has(#lh) #homeHint:empty { display: none; }
+.lh-acts .primary, .lh-acts .btn { width: auto; margin: 0; }
+.lw-sep { margin: 10px 0 2px; font-size: 12px; color: var(--muted); text-transform: none; border-top: 1px solid var(--line); padding-top: 8px; }
+/* v57: телефон — спершу «Що зробити зараз», показники тижня нижче (концепція: порядок на телефоні) */
+@media (max-width: 767px) { .lh-top { order: 0; } .lh-b { order: 1; } .lh-c { order: 2; } .lh-a { order: 3; } .lw-plan { order: 4; } }
