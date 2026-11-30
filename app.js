@@ -1160,7 +1160,7 @@
       tr.innerHTML = '<td class="c-car"><button type="button" class="bopen" aria-expanded="false" aria-label="Машина ' + esc(x.id) + (dName ? ', ' + esc(dName) : '') + ': деталі"><span class="plate ua">' + esc(x.id) + '</span></button></td>' +
         '<td class="c-drv" title="' + esc((dName || 'водія не вказано') + (x.trailer ? ' · причіп ' + x.trailer : '')) + '">' + (x.trailer ? '<span class="t1">' : '') + (dName ? esc(dName) : '<span class="muted">—</span>') + (x.drivers.some(d => d.fromApp) ? ' <span class="ok-mark" title="прийняв машину в програмі">✓</span>' : '') +
           (x.trailer ? '</span><span class="t2 trl2">П ' + esc(trlShort(x.trailer)) + '</span>' : '') + '</td>' +   // v51: причіп під водієм — як у макеті («П 4417»)
-        '<td class="c-trip">' + (t ? '<div class="broute">' + tripText(t) + '</div><div class="bsub">' + esc(t.id) + (t.dir && t.dir.v ? ' · ' + esc(t.dir.v) : '') + (x.trip ? ' · розвант. ' + (x.trip.unload ? dd(x.trip.unload) : x.trip.order ? '—' : '<button type="button" class="bunl" data-bunl="' + esc(x.id) + '" title="Оцінка за етапом рейсу — дати розвантаження немає. Натисніть, щоб поставити">≈ ' + dd(bUnlEst(x)) + '</button>') : ' · останній') + '</div>' : '<span class="muted">немає рейсу</span>') + '</td>' +
+        '<td class="c-trip">' + (t ? '<div class="broute">' + tripText(t) + '</div><div class="bsub">' + esc(t.id) + (t.dir && t.dir.v ? ' · ' + esc(t.dir.v) : '') + (x.trip ? ' · розвант. ' + (x.trip.unload ? dd(x.trip.unload) : x.trip.order ? '—' : '<button type="button" class="bunl" data-bunl="' + esc(x.id) + '" title="' + esc(cap(bEstWhy(x.trip))) + '. Натисніть, щоб поставити дату">≈ ' + dd(bUnlEst(x)) + '</button>') : ' · останній') + '</div>' : '<span class="muted">немає рейсу</span>') + '</td>' +
         '<td class="c-st">' + badgeOf(x) + (R.t ? bProg(R) : '') + '<div class="bsub bstep">' + (x.trip ? (s && s.event ? 'водій: ' + esc(s.event) + (s.at ? ' · ' + esc(durTxt(STEP_AGE(x) * 60)) + ' тому' : '') : '') : esc(stSub || '')) + '</div></td>' +
         '<td class="c-pos"><div class="bpos1">' + bPosText(x) + (x.drive && x.drive.worker ? '<button type="button" class="bday" data-bday="' + esc(x.id) + '" aria-expanded="false">рух і стоянки <span aria-hidden="true">▾</span></button>' : '') + '</div>' + (x.drive && bPosHas(x) ? driveHtml(x) : '') + '</td>' +
         '<td class="c-prob">' + sigHtml(R.miss.filter(q => !bCommon(q))) + '</td>';
@@ -1194,7 +1194,10 @@
   }
   /** v54: прогрес етапу лінією з точками, як у прототипі дошки (l.png). */
   /** v57.1: оцінка дня розвантаження для рядка без дати — ISO; та сама оцінка, що в плані (mEst). Поки модель за історією рейсів не готова — за етапом. */
-  function bUnlEst(x) { const t = x.trip; if (!t || t.unload || t.order) return ''; const r = mRow(x), n = mEst(r, t, true), d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return isoDay(d); }
+  function bUnlEst(x) { const t = x.trip; if (!t || t.unload || t.order) return ''; const r = mRow(x), n = mEst(r, t, true), d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n);
+    return isoDay(d); }   // v57.1: mEst — оцінка сервера за історією рейсів (рік), але не раніше, ніж дозволяє етап
+  /** Пояснення оцінки — у підказці й у вікні дати. */
+  const bEstWhy = t => t && t.est ? 'оцінка за ' + t.est.n + ' ' + plural(t.est.n, 'рейсом', 'рейсами', 'рейсами') + ' (' + t.est.by + '), зазвичай ' + t.est.med + ' дн' + (t.est.from && t.est.from !== t.load ? ' від ' + dd(t.est.from) + ' — після вкладеного рейсу' : '') : 'оцінка за етапом рейсу — історії подібних рейсів замало';
   function bProg(r) {
     const st = r.k === 'i' ? ['load', 'tob', 'brd', 'tou', 'unl'] : ['load', 'dmov', 'unl'], ci = Math.max(0, st.indexOf(r.st)), p = Math.round(ci / (st.length - 1) * 100);
     return '<span class="bprog' + (r.lvl ? ' ' + r.lvl : '') + '" role="img" aria-label="етап ' + (ci + 1) + ' з ' + st.length + ': ' + esc(M_STN[r.st] || '') + '"><i style="width:' + p + '%"></i><b style="left:' + p + '%"></b></span>';
@@ -2061,7 +2064,9 @@
   /* ── v52: «План роботи · 14 днів» (рішення власниці 27.11): поточний рейс з етапом, наступний, порожні дні — «без роботи» ── */
   const PL_D = 14;
   /** v53.2 оцінка кінця рейсу без дати розвантаження — за етапом і типом (днів від сьогодні); v57 — і для «Звільняються». */
-  function mEst(r, t, cur) { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const ix = iso => { if (!iso) return null; const d = new Date(iso + 'T00:00:00'); return Math.round((d - t0) / 864e5); };
+  function mEst(r, t, cur) { const v = mEst0(r, t, cur); if (!cur || !t.est || !t.est.d) return v;   // v57.1: оцінка сервера за історією — не раніше, ніж дозволяє етап
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0); return Math.max(v, Math.round((new Date(t.est.d + 'T00:00:00') - t0) / 864e5)); }
+  function mEst0(r, t, cur) { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const ix = iso => { if (!iso) return null; const d = new Date(iso + 'T00:00:00'); return Math.round((d - t0) / 864e5); };
     const l = ix(t.load) == null ? 0 : ix(t.load), dom = hKindC(t.type, t.cross) === 'd';
         if (cur && r.st === 'unl') return 0;
         if (cur && (r.st === 'tou' || r.st === 'dmov')) return Math.max(0, 1);
@@ -2825,7 +2830,7 @@
     });
     const miss = Object.keys(ADDR_L).filter(k => need.indexOf(k) >= 0 && !a[k]);
     if (miss.length) row('bpw', BP_ICO.pin, 'Адреси: бракує ' + miss.length, esc(miss.map(k => ADDR_L[k].toLowerCase()).join(', ')), wr ? '<button type="button" class="btn small" data-bpo="addr">Вписати</button>' : '');
-    if (!t.unload) row('bpw', BP_ICO.clock, 'Дата розвантаження не вказана', 'оцінка ≈ ' + esc(dd(bUnlEst(x))), ct ? '<button type="button" class="btn small" data-bpo="unl">Поставити</button>' : '');
+    if (!t.unload) row('bpw', BP_ICO.clock, 'Дата розвантаження не вказана', '≈ ' + esc(dd(bUnlEst(x))) + ' · ' + esc(bEstWhy(t)), ct ? '<button type="button" class="btn small" data-bpo="unl">Поставити</button>' : '');
     docs.forEach(q => row(q.urgent ? 'bpr' : 'bpw', BP_ICO.file, esc(cap(String(q.t).replace(/(\d\d\.\d\d)\.\d{4}/, '$1'))), q.k === 'tir' ? 'ТІР' : 'документ машини', ''));   // v57.1: документи — тут, а не лише в «Перед кордоном»
     $('bpOpenN').textContent = open.length; $('bpOpenN').className = 'count-pill' + (open.length ? ' bad' : ' ok');
     { const sec = $('bpOpenSec'); if (sec) sec.hidden = !open.length; }   // v55: нуль мовчить (дизайнер, 2-й раунд)
@@ -2863,7 +2868,7 @@
       const k = b.dataset.bpo;
       if (k === 'addr') return addrSave(miss);
       if (k === 'rmpd') { if (r && r.file) return rmpdOpen(tid, r.ver); bPanelClose(); return openTrip(tid, onHome ? 'home' : 'board'); }
-      if (k === 'unl') { const v = await askForm('Дата розвантаження · ' + tid, [{ id: 'd', label: 'Розвантаження', type: 'date', req: true, value: bUnlEst(x) }], 'Поставити', 'Вписано оцінку за етапом рейсу — змініть, якщо знаєте точну.'); if (!v || !v.d) return;
+      if (k === 'unl') { const v = await askForm('Дата розвантаження · ' + tid, [{ id: 'd', label: 'Розвантаження', type: 'date', req: true, value: bUnlEst(x) }], 'Поставити', 'Вписано ' + bEstWhy(t) + '. Змініть, якщо знаєте точну.'); if (!v || !v.d) return;
         busy(true); try { await api('save', { sheet: 'Рейси', row: { 'Рейс ID': tid, 'Дата розвантаження': v.d }, opId: 'UNL-' + newId().slice(0, 16) }); toast('✔ Дату розвантаження поставлено.'); board = null; try { store.set('boardCache', ''); } catch (er) {} await reload(); }
         catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); } }
     });
