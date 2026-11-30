@@ -44,7 +44,7 @@
   const WAIT = { 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000 };
   /* «Подивитися як…» (v48): лише читання; ті самі дії, що в білому списку сервера (VIEW.READ) */
   const VIEW_RO = ['me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
-    'tripdoc', 'tripdoc.photo', 'rmpd.file', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.boss2', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder'];
+    'tripdoc', 'tripdoc.photo', 'rmpd.file', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.boss2', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra'];
   function viewErr() { const e = new Error('Режим перегляду — зміни вимкнено. Щоб змінювати, поверніться до свого входу.'); e.code = 'viewonly'; return e; }
   async function api(action, data = {}) {
     if (me && me.viewAs && VIEW_RO.indexOf(action) < 0) { if (action === 'client.err') return { ok: true }; throw viewErr(); }
@@ -2178,7 +2178,7 @@
      Ряд A «Результат тижня» (згортається) · ряд B «Що зробити зараз» + «Кордон зараз» · ряд C «Звільняються ≤72 год» + «Машини зараз» + «Документи»
      · ряд D «План на 14 днів». Дані — board + home.logist, нових запитів немає. Сигнали — ті самі три рівні, що на дошці (mRow). */
   const lhOn = () => !!me && me.role === 'логіст' && !!$('lh') && !$('home').hidden;
-  function lhSkel() {
+  function lhSkel0() {
     return '<div id="lh" class="lh">' +
       '<div class="lh-top"><span class="lh-sub" id="lhSub"></span><span class="lh-acts">' +
         '<div class="seg" role="group" aria-label="Які рейси">' + [['all', 'Усі'], ['intl', 'ЄС'], ['dom', 'Україна']].map(k => '<button type="button" data-hk="' + k[0] + '" aria-pressed="false">' + k[1] + '</button>').join('') + '</div>' +
@@ -2212,7 +2212,7 @@
     if (!open) return head + '<p class="lh-ashort">Простій <b>' + lhDays(noLoad) + '</b> · завантаженість <b>' + (u == null ? '—' : u + '%') + '</b> · рейсів <b>' + c.unl + ' / ' + c.load + '</b>' + (c.gap != null ? ' · розрив <b>' + hNum(c.gap) + ' дн</b>' : '') + '</p>';
     return head + '<div class="lh-tiles">' + tiles.join('') + '</div>';
   }
-  function lhDraw() {
+  function lhDraw0() {
     if (!lhOn()) return;
     const box = $('lh'), all = board ? board.trucks.filter(kAct) : [], R = all.map(mRow), now = new Date();
     document.querySelectorAll('#lh [data-hk]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.hk === hKind)));
@@ -2268,7 +2268,7 @@
     const pl = board ? mPlanHtml(R) : null;
     $('lhPlan').innerHTML = lhH('lhPlanT', 'План на 14 днів', pl ? pl.sum : '') + (pl ? pl.body : hSk(5));
   }
-  function lhBind() {
+  function lhBind0() {
     $('lh').addEventListener('click', e => {
       const t = e.target.closest('[data-msel],[data-lgo],[data-hk]'); if (!t) return;
       if (t.dataset.msel) return boardTruck(t.dataset.msel);
@@ -2279,6 +2279,126 @@
       else if (g === 'board') openBoardF('all');
       else if (g === 'new') tripForm(null, {});
       else if (g === 'park') navGo('park');
+      else openBoardF(g);
+    });
+  }
+  /* ── v57.1 · Головна логіста за погодженим v64 (власниця 28–30.11): верхня смуга (тиждень згорнутий, курс, паливо) ·
+       Що зробити зараз · Кордон · Парк зараз · План 7 днів · Заборони руху · Документи. Кожен віджет веде у свою вкладку. ── */
+  let lhX = null, lhXAt = 0, lhFuelUA = null;
+  function lhXFetch(live) { if (Date.now() - lhXAt < 30 * 60000) return; lhXAt = Date.now();
+    api('home.extra').then(r => { lhX = r; if (live()) logDraw(); }).catch(() => { lhXAt = 0; });
+    if (!lhFuelUA) api('calc.init').then(c => { if (c && c.params) { lhFuelUA = { v: c.params.fuel, at: c.params.updated, stale: c.params.stale }; if (live()) logDraw(); } }).catch(() => {});
+    nbuFetch(); }
+  function lhSkel() {
+    return '<div id="lh" class="lh lh64">' +
+      '<div class="lh-top"><span class="lh-sub" id="lhSub"></span><span class="lh-acts">' +
+        '<div class="seg" role="group" aria-label="Які рейси">' + [['all', 'Усі'], ['intl', 'ЄС'], ['dom', 'Україна']].map(k => '<button type="button" data-hk="' + k[0] + '" aria-pressed="false">' + k[1] + '</button>').join('') + '</div>' +
+        '<button type="button" class="btn small" data-lgo="board">Дошка машин</button>' +
+        (canTrip() && !me.viewAs ? '<button type="button" class="primary small" data-lgo="new">+ Новий рейс</button>' : '') + '</span></div>' +
+      '<section class="lw4 l4-strip" id="lhS" aria-label="Тиждень, курс і паливо"></section><section class="lh-a" id="lhA" aria-label="Результат тижня" hidden></section>' +
+      '<div class="l4-r1"><section class="lw4 l4-do" id="lhDo" aria-labelledby="lhDoT"></section><section class="lw4 l4-brd" id="lhBrd" aria-labelledby="lhBrdT"></section><section class="lw4 l4-park" id="lhPark" aria-labelledby="lhParkT"></section></div>' +
+      '<div class="l4-r2"><section class="lw4 l4-plan" id="lhPlan" aria-labelledby="lhPlanT"></section><section class="lw4 l4-bans" id="lhBans" aria-labelledby="lhBansT"></section><section class="lw4 l4-doc" id="lhDoc" aria-labelledby="lhDocT"></section></div></div>';
+  }
+  const l4H = (id, t, ico, go, right) => '<div class="l4-h"><h2 id="' + id + '">' + (ico ? svgI(ico) : '') + esc(t) + '</h2>' + (go ? '<button type="button" class="l4-go" data-lgo="' + go[0] + '">' + esc(go[1]) + ' ›</button>' : '') + (right ? '<span class="l4-m">' + right + '</span>' : '') + '</div>';
+  const l4D = (d, good) => { if (d == null || !isFinite(d) || Math.abs(d) < 0.05) return ''; const up = d > 0, ok = good === 'up' ? up : !up; return '<i class="l4-d ' + (ok ? 'ok' : 'bad') + '">' + (up ? '↑' : '↓') + hNum(Math.abs(Math.round(d * 10) / 10)) + '</i>'; };
+  function lhStrip() {
+    const K = homeL && homeL.kinds && homeL.kinds[hKind === 'intl' ? 'intl' : hKind === 'dom' ? 'dom' : 'all'], open = store.get('lhA') === '1';
+    let wk = '<button type="button" class="l4-wk" data-lgo="statsTg" aria-expanded="' + open + '">Тиждень ' + W_CHEV + '</button>';
+    if (K) { const c = K.toDate.cur, p = K.toDate.prev, freeNow = board ? board.trucks.filter(x => kOk(x) && !x.trip && !x.next).length : null;
+      const r = nbuR || {}, fr = c.fr ? Object.keys(c.fr).reduce((a, k) => a + (k === 'EUR' ? c.fr[k] : r[k] && r.EUR ? c.fr[k] * (k === 'UAH' ? 1 : r[k]) / r.EUR : 0), 0) : null;
+      wk += '<span>стоять <b>' + (freeNow == null ? '—' : freeNow) + '</b> <small>(' + hNum(c.idle + (c.check || 0)) + ' дн)</small></span>' +
+        '<span class="' + (c.util != null && c.util < 90 ? 'l4-warn' : '') + '">завантаженість <b>' + (c.util == null ? '—' : c.util + '%') + '</b>' + l4D(c.util != null && p.util != null ? c.util - p.util : null, 'up') + '</span>' +
+        (c.gap != null ? '<span>розрив <b>' + hNum(c.gap) + ' дн</b>' + l4D(p.gap != null ? c.gap - p.gap : null, 'down') + '</span>' : '') +
+        '<span>завантажено <b>' + c.load + '</b>' + l4D(c.load - p.load, 'up') + '</span>' + (fr ? '<span>фрахт <b>' + money0(fr) + ' €</b></span>' : ''); }
+    const R = nbuR, fx = R ? ['EUR', 'USD', 'PLN'].filter(k => R[k]).map(k => '<span class="l4-fx">' + ({ EUR: '€', USD: '$', PLN: 'zł' })[k] + ' <b>' + Number(R[k]).toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</b></span>').join('') + '<small>НБУ' + (R.date ? ' · ' + esc(R.date.slice(0, 5)) : '') + '</small>' : '<small>курс — завантажую</small>';
+    const F = lhX && lhX.fuel, pick = cc => F && (F.list.find(q => q[0] === cc) || [])[1];
+    const fuel = (lhFuelUA && lhFuelUA.v ? '<span class="l4-fx">UA <b>' + lhFuelUA.v.toFixed(2) + '</b> грн/л' + (lhFuelUA.stale ? ' <small class="l4-warn">' + esc(lhFuelUA.at ? new Date(lhFuelUA.at).toLocaleDateString('uk-UA').slice(0, 5) : 'старі') + '</small>' : '') + '</span>' : '') +
+      (F ? ['PL', 'DE'].filter(pick).map(cc => '<span class="l4-fx">' + cc + ' <b>' + pick(cc).toFixed(2) + '</b> €</span>').join('') + '<small title="' + esc(F.src) + '">ЄС · ' + esc(dd(F.at)) + '</small>' : '');
+    return '<div class="l4-wkl">' + wk + '</div><div class="l4-mk"><span class="l4-lab">Курс</span>' + fx + '<span class="l4-lab">Дизель</span>' + (fuel || '<small>—</small>') + '</div>';
+  }
+  const L4_CAT = [['Документи', m => /карт|серт|техогляд|страх|Код 95|ліценз|ТІР|паспорт|посвід|автоцив|прострочено|до \d\d\.\d\d/i.test(m.tx) && !/контейнер/i.test(m.tx)], ['Адреси водію', m => /адрес/i.test(m.tx)], ['Кордон і черги', m => ['rmpd', 'q', 'hold'].indexOf(m.key) >= 0],
+    ['Простій і наступний рейс', m => ['idle', 'next'].indexOf(m.key) >= 0], ['Розвантаження й документи', m => ['pack', 'unl', 'cont'].indexOf(m.key) >= 0]];
+  function lhDraw() {
+    if (!lhOn()) return;
+    lhXFetch(hLive(navSeq, me.login));
+    const all = board ? board.trucks.filter(kAct) : [], R = all.map(mRow), now = new Date();
+    document.querySelectorAll('#lh [data-hk]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.hk === hKind)));
+    $('lhSub').innerHTML = esc(now.toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' })) + (board ? ' · ' + all.length + ' ' + plural(all.length, 'машина', 'машини', 'машин') + ' · ' + all.filter(x => x.trip && !x.trip.order).length + ' у рейсі' : '') +
+      ' · <span id="hAgo">' + esc(hAgo()) + '</span> <button type="button" class="m51-ref" data-lgo="ref" aria-label="Оновити дані" title="Оновити зараз">↻</button>';
+    $('lhS').innerHTML = lhStrip();
+    const aOpen = store.get('lhA') === '1'; $('lhA').hidden = !aOpen; if (aOpen) $('lhA').innerHTML = lhStats();
+    // ── Що зробити зараз
+    const sig = []; R.forEach(r => r.miss.filter(m => m.lv !== 'info' && !bCommon(m)).forEach(m => sig.push({ r, m })));
+    const nB = sig.filter(o => o.m.lv === 'bad').length, nW = sig.length - nB, trucks = new Set(sig.map(o => o.r.x.id)).size;
+    const cats = L4_CAT.map(c => { const l = sig.filter(o => c[1](o.m)); return [c[0], l.filter(o => o.m.lv === 'bad').length, l.filter(o => o.m.lv === 'warn').length]; }).filter(c => c[1] + c[2]);
+    const mx = Math.max(1, ...cats.map(c => c[1] + c[2]));
+    const top = R.filter(r => r.lvl).sort((a, b) => mScore(b) - mScore(a)).slice(0, 3);
+    $('lhDo').innerHTML = l4H('lhDoT', 'Що зробити зараз', ST_ICO.alert || PROB.drv, ['urg', 'дошка']) + (!board ? hSk(4) :
+      '<div class="l4-cnt"><button type="button" data-lgo="urg"><b class="cb">' + nB + '</b><span>' + plural(nB, 'термінове', 'термінових', 'термінових') + '</span></button><button type="button" data-lgo="att"><b class="cw">' + nW + '</b><span>звернути увагу</span></button><span class="l4-of">у ' + trucks + ' ' + plural(trucks, 'машини', 'машинах', 'машинах') + ' із ' + all.length + '</span></div>' +
+      '<div class="l4-cats">' + cats.map(c => '<div class="l4-cat"><span>' + esc(c[0]) + '</span><span class="l4-bar"><i class="b" style="width:' + (c[1] / mx * 100) + '%"></i><i class="w" style="width:' + (c[2] / mx * 100) + '%"></i></span><b class="tnum">' + (c[1] + c[2]) + '</b></div>').join('') + '</div>' +
+      (top.length ? '<ul class="l4-top">' + top.map(r => { const s = r.miss.filter(m => m.lv !== 'info' && !bCommon(m)); return '<li><button type="button" data-msel="' + esc(r.x.id) + '">' + mPlate(r.x.id) + '<span><b>' + esc(cap(s[0] ? s[0].tx : '')) + '</b>' + (s.length > 1 ? '<small>+ ' + esc(s.slice(1, 3).map(m => m.tx).join(', ')) + (s.length > 3 ? ' і ще ' + (s.length - 3) : '') + '</small>' : '') + '</span></button></li>'; }).join('') + '</ul>' : '<p class="l4-calm">Термінового немає</p>'));
+    // ── Кордон
+    const PQ = board && board.pos && board.pos.trucks || {};
+    const inQ = all.filter(x => x.trip && qE(x) && !x.heldBy && !(PQ[x.id] && PQ[x.id].cc && PQ[x.id].cc !== 'UA'))   // єЧерга — на виїзд з України: машина вже за кордоном — не в черзі.map(x => ({ x, e: qE(x) })).filter(o => o.e && (o.e.waited || (/виклик|готуйт/.test(o.e.state || '') && (!o.e.call || Date.now() - Date.parse(o.e.call) < 864e5))))   // виклик, старший за добу, — уже не черга (4969 у Чехії).sort((a, b) => (b.e.waited || 0) - (a.e.waited || 0));
+    const holds = all.filter(x => x.holdFor), W = echW, cps = W && W.linked && (W.rows || []).length ? W.rows : null, miss = W && W.missing || [];
+    const typ = (miss.find(m => m.typical) || {}).typical, mxH = Math.max(typ ? typ.p75 : 0, ...inQ.map(o => o.e.waited || 0), 24);
+    const cpH = cps ? cps.slice(0, 4).map(r => '<div class="l4-cp"><b>' + esc(String(r.name || r.key || '').split(' – ')[0]) + '</b><span class="tnum">' + esc(r.wait || r.text || '') + '</span>' + (r.d24 != null ? l4D(r.d24, 'down') : '') + '</div>').join('')
+      : miss.slice(0, 4).map(m => '<div class="l4-cp"><b>' + esc(String(m.name).split(' – ')[0]) + '</b><span>' + (m.typical ? 'зазвичай ≈ ' + Math.round(m.typical.med / 24 * 10) / 10 + ' дн' : '—') + '</span><small>наших за рік: ' + m.ours + '</small></div>').join('');
+    $('lhBrd').innerHTML = l4H('lhBrdT', 'Кордон', PROB.tir, ['q', 'єЧерга'], inQ.length + ' у черзі' + (W && W.at && !W.stale ? ' · ' + esc(lhAgoM(Date.parse(W.at))) : '')) + (!board ? hSk(4) :
+      '<div class="l4-bgrid"><div><h3 class="l4-sh">Пункти' + (cps ? ' · зараз' : ' · за нашими рейсами') + '</h3>' + (cpH || '<p class="l4-calm">Даних єЧерги ще немає</p>') + (!cps ? '<p class="l4-note">Поточні черги з’являться, коли розширення єЧерги надішле дані</p>' : '') + '</div>' +
+      '<div><h3 class="l4-sh">Наші в черзі</h3>' + (inQ.length ? inQ.slice(0, 6).map(o => { const h = o.e.waited || 0, call = /виклик|готуйт/.test(o.e.state || '');
+        return '<button type="button" class="l4-q' + (call ? ' call' : '') + '" data-msel="' + esc(o.x.id) + '"><span class="l4-ql">' + esc(o.x.id) + '</span><span class="l4-qb">' + (typ ? '<i class="band" style="left:' + (typ.p25 / mxH * 100) + '%;width:' + ((typ.p75 - typ.p25) / mxH * 100) + '%"></i>' : '') + '<i class="f" style="width:' + Math.min(100, h / mxH * 100) + '%"></i></span><small>' + (call ? 'виклик' : Math.round(h) + ' год') + '</small></button>'; }).join('') + (typ ? '<p class="l4-note">смуга — тут зазвичай викликають (' + Math.round(typ.p25) + '–' + Math.round(typ.p75) + ' год)</p>' : '') : '<p class="l4-calm">Зараз ніхто не стоїть у черзі</p>') +
+      holds.map(x => '<button type="button" class="l4-swap" data-msel="' + esc(x.holdFor) + '">⇄ <b>' + esc(x.id) + ' → ' + esc(x.holdFor) + '</b> · заміна тягача' + (x.ech && /виклик/.test(x.ech.state || '') ? ' — <b class="l4-bad">викликано!</b>' : '') + '</button>').join('') + '</div></div>');
+    // ── Парк зараз: схема + смуга зон
+    const P = board && board.pos && board.pos.trucks || {}, zone = x => { const p = P[x.id], r = mRow(x); if (!x.trip) return 'free'; if (r.st === 'brd' || qE(x)) return 'brd'; return p && p.cc && p.cc !== 'UA' ? 'eu' : 'ua'; };
+    const Z = { brd: ['біля кордону', 'z-brd'], eu: ['ЄС', 'z-eu'], ua: ['UA', 'z-ua'], free: ['вільні', 'z-free'] }, zc = {}; all.forEach(x => { const z = zone(x); zc[z] = (zc[z] || 0) + 1; });
+    const pt = all.filter(x => P[x.id] && P[x.id].lat), X = lon => (lon - 12) / (32 - 12) * 100, Y = lat => (54.5 - lat) / (54.5 - 46.5) * 100;
+    $('lhPark').innerHTML = l4H('lhParkT', 'Парк зараз', PROB.gps, ['board', 'дошка']) + (!board ? hSk(4) :
+      '<div class="l4-zb">' + Object.keys(Z).filter(k => zc[k]).map(k => '<button type="button" class="' + Z[k][1] + '" style="flex:' + zc[k] + '" data-lgo="z-' + k + '">' + zc[k] + ' ' + Z[k][0] + '</button>').join('') + '</div>' +
+      '<div class="l4-map" role="img" aria-label="Схема: де машини зараз"><span class="l4-c" style="left:' + X(19.5) + '%;top:' + Y(52) + '%">Польща</span><span class="l4-c" style="left:' + X(30) + '%;top:' + Y(49.5) + '%">Україна</span><span class="l4-c" style="left:' + X(13.5) + '%;top:' + Y(51) + '%">DE</span><i class="l4-border"></i>' +
+        pt.map(x => { const p = P[x.id]; return '<button type="button" class="l4-pt ' + Z[zone(x)][1] + '" style="left:' + Math.max(1, Math.min(97, X(p.lon))) + '%;top:' + Math.max(2, Math.min(96, Y(p.lat))) + '%" data-msel="' + esc(x.id) + '" title="' + esc(x.id + ' · ' + (p.place || '')) + '">' + esc(x.id) + '</button>'; }).join('') + '</div>');
+    // ── План 7 днів: групи за днем, коли машина вільна
+    const t0 = new Date(now.toDateString()), di = s => s ? Math.round((new Date(s + 'T00:00:00') - t0) / 864e5) : null, RX = {}; R.forEach(r => RX[r.x.id] = r);
+    const freeD = x => { const t = x.trip && !x.trip.order ? x.trip : null; if (x.next) return 99; if (!t) return 0; if (t.st && t.st.event === 'розвантажено') return 0; return t.unload ? Math.max(0, di(t.unload)) : mEst(RX[x.id], t, true); };
+    const G = {}; all.forEach(x => { const d = freeD(x), k = d <= 0 ? 0 : d >= 7 ? 7 : d; (G[k] = G[k] || []).push({ x, d }); });
+    const dayL = n => { const d = new Date(t0); d.setDate(d.getDate() + n); return d.toLocaleDateString('uk-UA', { weekday: 'short' }) + ' ' + pad2(d.getDate()); };
+    const cnt = n => all.filter(x => freeD(x) <= n).length, gOpen = lhPlanOpen;
+    $('lhPlan').innerHTML = l4H('lhPlanT', 'План · 7 днів', PROB.trip, ['board', 'дошка'], 'вільні за днями') + (!board ? hSk(5) :
+      '<div class="l4-days"><span></span>' + [0, 1, 2, 3, 4, 5, 6].map(n => '<span><b>' + dayL(n) + '</b><small>' + cnt(n) + ' вільн.</small></span>').join('') + '</div>' +
+      [0, 1, 2, 3, 4, 5, 6, 7].filter(k => G[k]).map(k => { const l = G[k], ttl = k === 0 ? 'Вільні зараз' : k === 7 ? 'Зайняті весь тиждень' : 'з ' + dayL(k), urg = k === 0 ? l.filter(o => !o.x.next).length : 0;
+        return '<div class="l4-g"><button type="button" class="l4-gh" data-lpg="' + k + '" aria-expanded="' + !!gOpen[k] + '"><span><b>' + ttl + ' · ' + l.length + '</b>' + (k === 0 && urg ? ' <em>шукати вантаж</em>' : '') + '<small>' + esc(l.map(o => o.x.id).join(' · ')) + '</small></span><span class="l4-gl">' +
+          '<i class="l4-bz" style="width:' + (Math.min(k, 7) / 7 * 100) + '%"></i><i class="l4-fr" style="width:' + ((7 - Math.min(k, 7)) / 7 * 100) + '%"></i></span></button>' +
+          (gOpen[k] ? '<ul class="l4-gx">' + l.map(o => { const t = o.x.trip || o.x.last; return '<li><button type="button" data-msel="' + esc(o.x.id) + '">' + mPlate(o.x.id) + '<span>' + esc(t ? (t.from || '?') + ' → ' + (t.to || '?') : 'немає рейсу') + (o.x.next ? ' · далі ' + esc(o.x.next.from || '') + ' → ' + esc(o.x.next.to || '') : '') + '</span></button></li>'; }).join('') + '</ul>' : '') + '</div>'; }).join(''));
+    // ── Заборони руху
+    const B = lhX && lhX.bans, bOpen = store.get('lhBans') === '1';
+    $('lhBans').innerHTML = l4H('lhBansT', 'Заборони руху', PROB.tir, null, B ? 'години місцеві' : '') + (!B ? hSk(4) : (() => {
+      const dw = d => new Date(d + 'T12:00:00').toLocaleDateString('uk-UA', { weekday: 'short' }), cell = c => c ? '<i class="bn ' + c.k + '" title="' + esc((c.why || 'щотижня') + ' ' + c.t) + '">' + esc(c.t) + '</i>' : '<i class="bn"></i>';
+      const row = r => '<div class="l4-br"><span class="l4-bc"><b>' + esc(r.name) + '</b><small>' + esc([r.ton, r.night || r.note].filter(Boolean).join(' · ')) + '</small></span>' + r.cells.map(cell).join('') + '</div>';
+      const al = B.rows.filter(r => r.always), more = B.rows.filter(r => !r.always);
+      return '<div class="l4-br l4-bh"><span></span>' + B.days.map(d => '<span>' + dw(d) + '<b>' + d.slice(8, 10) + '</b></span>').join('') + '</div>' + al.map(row).join('') +
+        (bOpen ? more.map(row).join('') : '') + '<button type="button" class="linkbtn l4-bmore" data-lgo="bansTg" aria-expanded="' + bOpen + '">' + (bOpen ? 'Згорнути країни ▴' : 'Ще ' + more.length + ' країн: ' + esc(more.map(r => r.name).join(', ')) + ' ▾') + '</button>' +
+        (B.next.length ? '<div class="l4-hol"><small>Далі:</small>' + B.next.map(h => '<span><b>' + esc(dd(h.d)) + '</b> ' + esc(h.cc.join(' ')) + '</span>').join('') + '</div>' : ''); })());
+    // ── Документи
+    const dh = (homeL && homeL.docsHot) || null, docs = dh ? dh.slice().sort((a, b) => a.left - b.left) : [], dc = f => docs.filter(f).length;
+    $('lhDoc').innerHTML = l4H('lhDocT', 'Документи', PROB.doc, ['park', 'парк']) + (!dh ? hSk(3) :
+      '<div class="l4-dn"><button type="button" class="b" data-lgo="park"><b>' + dc(d => d.left < 0) + '</b><span>прострочено</span></button><button type="button" class="b" data-lgo="park"><b>' + dc(d => d.left >= 0 && d.left <= 5) + '</b><span>≤ 5 днів</span></button><button type="button" class="w" data-lgo="park"><b>' + dc(d => d.left > 5 && d.left <= 15) + '</b><span>6–15 днів</span></button></div>' +
+      '<h3 class="l4-sh">Найближче</h3><ul class="l4-dl">' + docs.filter(d => d.left >= 0).slice(0, 3).map(d => '<li><b>' + esc(d.who || d.owner || '') + '</b> ' + esc(d.type || d.t || '') + ' · ' + d.left + ' дн</li>').join('') + '</ul>');
+  }
+  const lhPlanOpen = {};
+  function lhBind() {
+    $('lh').addEventListener('click', e => {
+      const pg = e.target.closest('[data-lpg]'); if (pg) { lhPlanOpen[pg.dataset.lpg] = !lhPlanOpen[pg.dataset.lpg]; return lhDraw(); }
+      const t = e.target.closest('[data-msel],[data-lgo],[data-hk]'); if (!t) return;
+      if (t.dataset.msel) return boardTruck(t.dataset.msel);
+      if (t.dataset.hk) { hKind = t.dataset.hk; store.set('hKind', hKind); return lhDraw(); }
+      const g = t.dataset.lgo;
+      if (g === 'statsTg') { store.set('lhA', store.get('lhA') === '1' ? '0' : '1'); lhDraw(); }
+      else if (g === 'bansTg') { store.set('lhBans', store.get('lhBans') === '1' ? '0' : '1'); lhDraw(); }
+      else if (g === 'ref') logLoad(true);
+      else if (g === 'board' || /^z-/.test(g)) openBoardF(g === 'z-free' ? 'free' : g === 'z-brd' ? 'all' : 'all');
+      else if (g === 'new') tripForm(null, {});
+      else if (g === 'park') navGo('park');
+      else if (g === 'q') openBoardF('all');
       else openBoardF(g);
     });
   }
