@@ -2867,3 +2867,27 @@ h2.bp-rt { margin: 12px 0 2px; font-size: 20px; font-weight: 800; letter-spacing
 .bcommon .btn.small { width: auto; min-height: 0; padding: 3px 10px; font-size: 12.5px; }
 .bp-none b { font-size: 14px; } .bp-none .muted { font-size: 12.5px; } .bp-none .btn { flex: none; }
 .pk-hist { margin-top: 14px; font-size: 14px; } .pk-hist summary { cursor: pointer; font-weight: 600; } .pk-hist ul { list-style: none; padding: 6px 0 0; margin: 0; display: grid; gap: 4px; }
+/* ── v57.1: «Рейси» ── */
+.tr2-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 4px 0 10px; }
+.tr2-bar .seg small { color: var(--muted); font-weight: 600; margin-left: 3px; }
+.tr2-g { font-size: 13px; color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; }
+.tr2-l { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.tr2 { display: grid; grid-template-columns: 150px minmax(0, 1.6fr) 150px 190px 110px 150px; gap: 12px; align-items: center; padding: 9px 14px; border-top: 1px solid var(--line); cursor: pointer; font-size: 14px; }
+.tr2:first-child { border-top: 0; } .tr2:hover { background: var(--surface-2); }
+.tr2.th { cursor: default; background: var(--surface-2); font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); padding: 8px 14px; }
+.tr2 small { display: block; font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr2 .c-r b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr2 .c-m { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.tr2 .c-f { text-align: right; font-weight: 600; } .tr2 .c-a { display: flex; gap: 6px; justify-content: flex-end; }
+.tst { display: inline-block; font-size: 12.5px; font-weight: 700; border-radius: 999px; padding: 2px 9px; background: var(--surface-2); color: var(--ink-2); }
+.tst.go { background: var(--sky); color: var(--sky-ink); } .tst.warn { background: var(--warn-bg); color: var(--warn-fg); } .tst.ok { color: var(--ok-fg); } .tst.plan { background: none; border: 1px dashed var(--line-strong); }
+.tpay.bad { color: var(--bad-fg); font-weight: 700; } .tpay.ok { color: var(--ok-fg); }
+.tr2.grp { grid-template-columns: 24px 1fr; background: var(--surface-2); font-size: 13.5px; } .tr2.sub { background: color-mix(in srgb, var(--surface-2) 50%, var(--card)); }
+.tr2.sub .c-m { padding-left: 16px; }
+@media (max-width: 900px) {
+  .tr2.th { display: none; }
+  .tr2 { grid-template-columns: 1fr auto; grid-template-areas: "m s" "r r" "d f" "a a"; gap: 4px 10px; padding: 12px 14px; }
+  .tr2 .c-m { grid-area: m; flex-direction: row; align-items: center; gap: 8px; } .tr2 .c-r { grid-area: r; } .tr2 .c-d { grid-area: d; } .tr2 .c-s { grid-area: s; text-align: right; } .tr2 .c-f { grid-area: f; align-self: end; } .tr2 .c-a { grid-area: a; justify-content: flex-start; }
+  .tr2.grp { grid-template-areas: none; grid-template-columns: 24px 1fr; }
+}
+.tr2-g input { width: 18px; height: 18px; min-height: 0; margin: 0; flex: none; }
