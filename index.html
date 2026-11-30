@@ -88,8 +88,7 @@
     <!-- Перегляд аркуша (поки лише читання) -->
     <section id="view" hidden>
       <button class="link back" id="back">← Назад</button>
-      <h1 id="viewTitle"></h1>
-      <button class="btn" id="viewNewTrip" hidden>+ Новий рейс</button>
+      <div class="bhead"><div><h1 id="viewTitle"></h1><p class="muted small" id="viewSub" hidden></p></div><button class="btn primary" id="viewNewTrip" hidden>+ Новий рейс</button></div>
       <div class="toolbar"><input id="search" type="search" placeholder="Пошук…"><span id="count" class="muted small"></span></div>
       <div class="tablewrap" id="tableWrap"><table id="table"></table></div>
       <div id="trips2" hidden></div>
@@ -144,17 +143,17 @@
     <!-- v57.1: «Клієнти» з фільтром «з боргом» (власниця 30.11: «Боржники» — всередині «Клієнтів») -->
     <section id="clients2" hidden>
       <div class="bhead"><div><h1>Клієнти</h1><p class="muted small" id="c2Sub"></p></div></div>
-      <div class="d2-bar"><div class="seg" id="c2Seg" role="group" aria-label="Які клієнти"></div><input id="c2Search" type="search" placeholder="Клієнт, рейс, машина, телефон"></div>
+      <div class="d2-bar"><input id="c2Search" type="search" placeholder="Клієнт, рейс, машина, телефон" aria-label="Пошук"><div class="seg" id="c2Seg" role="group" aria-label="Які клієнти"></div></div>
       <div id="c2Body"></div>
     </section>
 
     <!-- v57.1: «Документи» — як аркуші «зелена карта» і «ТІР карнет» у «Маршрутах»: машини рядками, документи колонками -->
     <section id="docs2" hidden>
       <div class="bhead"><div><h1>Документи</h1><p class="muted small" id="d2Sub"></p></div></div>
-      <div class="d2-bar"><div class="seg" id="d2Seg" role="group" aria-label="Чиї документи"></div><input id="d2Search" type="search" placeholder="Машина, водій, документ, карнет"></div>
+      <div class="d2-bar"><input id="d2Search" type="search" placeholder="Машина, водій, документ, карнет" aria-label="Пошук"><div class="seg" id="d2Seg" role="group" aria-label="Чиї документи"></div></div>
       <div id="d2Sum" class="d2-sum"></div>
       <div id="d2Body"></div>
-      <p class="muted small d2-foot">Дані — з «Маршрутів» (аркуші «зелена карта», «Водії», «ТІР карнет»), переносяться щоночі. Колонки з картками й паролями з «зеленої карти» в програму не переносяться. Клік по рядку — картка машини чи водія: там «Оновити» документ і файл.</p>
+      <p class="muted small d2-foot">Дані — з «Маршрутів» (аркуші «зелена карта», «Водії», «ТІР карнет»), переносяться щоночі. Клік по рядку — картка машини чи водія: там «Оновити» документ і файл.</p>
     </section>
 
     <!-- v53: «Парк» і «Водії» (рішення 27.11) -->
@@ -219,7 +218,7 @@
       <div id="cTrips"></div>
       <div class="cactions"><button class="btn" id="cAdd">+ рейс</button><button class="primary cgo" id="cGo">Порахувати</button></div>
       <datalist id="cCities"></datalist><datalist id="cCross"></datalist>
-      <p class="muted small cfoot">Км — з фактичних рейсів (Freetrack), якщо маршрут уже їздили; інакше Google Maps × поправка на реальний пробіг. Км минулих рейсів уже містять звичайний переїзд до завантаження; для нового маршруту переїзд порожнем від попереднього розвантаження рахується сам. Подачу до першого завантаження впишіть у «Більше». Чергу на кордоні, якщо знаєте її, теж впишіть у «Більше» — інакше береться типова для маршруту. Залиште фрахт порожнім — калькулятор порахує ціну для клієнта. Розрахунок той самий, що у файлі прибутковості (Базові витрати v51), з уточненнями аналітика.</p>
+      <details class="muted small cfoot"><summary>Як рахує калькулятор</summary>Км — з фактичних рейсів (Freetrack), якщо маршрут уже їздили; інакше Google Maps × поправка на реальний пробіг. Км минулих рейсів уже містять звичайний переїзд до завантаження; для нового маршруту переїзд порожнем від попереднього розвантаження рахується сам. Подачу до першого завантаження впишіть у «Більше». Чергу на кордоні, якщо знаєте її, теж впишіть у «Більше» — інакше береться типова для маршруту. Залиште фрахт порожнім — калькулятор порахує ціну для клієнта. Розрахунок той самий, що у файлі прибутковості (Базові витрати v51), з уточненнями аналітика.</details>
       </div><aside class="cright"><div id="cOut" aria-live="polite"></div>
 </aside></div>
     </section>
