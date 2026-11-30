@@ -2989,3 +2989,18 @@ h2.bp-rt { margin: 12px 0 2px; font-size: 20px; font-weight: 800; letter-spacing
 .c2-x.open { background: var(--surface-2); } .c2-d { padding: 4px 14px 12px; } .c2-d .dbrow { background: var(--card); border-radius: 10px; margin-bottom: 6px; }
 @media (max-width: 760px) { .c2-r { grid-template-columns: 1fr auto; } .c2-r.th { display: none; } .c2-r > span:nth-child(2) { grid-column: 1 / -1; order: 3; font-size: 13px; } }
 .d2-ees .d2-eb { display: block; font-style: normal; font-size: 11px; font-weight: 600; margin-top: 2px; } .d2-ees .d2-eb b { color: var(--accent-text); text-decoration: underline; cursor: pointer; font-weight: 600; }
+
+/* v57.1: картка рейсу = розгорнута бічна панель */
+#trip .tlay { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 12px; align-items: start; }
+#trip .tside { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 12px; }
+#trip .tside > .card, #trip .tside #tripDocs > * { margin: 0 0 12px; }
+#trip .tside h2 { font-size: 17px; margin: 0 0 10px; }
+#trip .tmain .tgrid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+#trip .tjour summary { list-style: none; cursor: pointer; }
+#trip .tjour summary h2 { display: inline; }
+#trip .tjour summary::after { content: ' ▾'; color: var(--muted, #6b7280); }
+#trip .tjour[open] summary::after { content: ' ▴'; }
+@media (max-width: 1100px) { #trip .tlay { grid-template-columns: 1fr; } #trip .tside { position: static; order: -1; } }
+#trip .ttodo { border-left: 3px solid #D97706; padding: 6px 10px; margin: 0 0 8px; background: #FFFBEB; border-radius: 6px; display: flex; flex-direction: column; }
+#trip .ttodo.bad { border-color: #B91C1C; background: #FEF2F2; }
+#trip .ttodo b { color: #0C1333; } #trip .ttodo small { color: #475569; }
