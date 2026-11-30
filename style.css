@@ -3175,3 +3175,16 @@ main > section .bhead p.muted.small, #viewSub, .lh-sub { font-size: 15px; line-h
 .bhead > div:first-child { min-width: 0; flex: 1 1 auto; }
 .pill.st-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
 .cfoot summary { cursor: pointer; font-weight: 600; color: var(--ink-2); } .cfoot[open] summary { margin-bottom: 6px; }
+/* 01.12 · Дошка — шапка як на інших вкладках: підрядок під заголовком, кнопки 40 */
+#board .bhead { align-items: flex-start; } #board .bhead > div:first-child { display: block; } #board .bhead p, #bSub { margin: var(--s1) 0 0; font-size: 15px; line-height: 20px; }
+body.nav-on #board .bhead .btn, #board .bhead .btn { min-height: var(--ctl); padding: 0 16px; }
+/* 01.12 · картка рейсу: від рядка «знак · водій» до першої картки — 16; Рейси — від пошуку до першої групи 24 */
+#trip .tsub, #trip .thead + * { margin-top: 0; } #trip .thead { margin-bottom: var(--s4); }
+#view.trv .toolbar { margin-bottom: var(--s2); }
+/* 01.12 · Головна: підрядок одразу під h1 (4 px), кнопки на тій самій висоті, що на інших вкладках (рядок під h1 — як інструменти) */
+#home:has(#lh) #homeTitle { margin: 0; }
+#lh .lh-top { align-items: flex-start; margin-top: calc(-1 * var(--ctl) - 4px); padding-top: 0; }
+#lh .lh-top .lh-sub { margin-top: calc(var(--ctl) + 4px); }
+#board .bhead .primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+#board .bhead > .btn { margin: 0; align-self: flex-start; }
+@media (max-width: 760px) { #lh .lh-top { margin-top: 0; flex-wrap: wrap; } #lh .lh-top .lh-sub { margin-top: 0; flex: 1 1 100%; } }
