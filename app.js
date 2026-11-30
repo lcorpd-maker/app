@@ -302,7 +302,7 @@
     { const t = $('toast'); if (t && !t.hidden && !t.classList.contains('err')) t.hidden = true; }   // тост не лишається над новим екраном (UX Н4)
     try { if (id !== 'login' && id !== 'home') { if (!histOn) { history.pushState({ s: id }, ''); histOn = true; } }
       else { if (histOn && history.state && history.state.s) { ignorePop++; history.back(); } histOn = false; } } catch (e) {}   // «‹ Назад» у програмі прибирає свій запис історії   // «Назад» Android — на головну, а не вихід (QA-12)
-    ['login', 'home', 'view', 'codes', 'board', 'trip', 'docs', 'docs2', 'calc', 'truck', 'tacho', 'exp', 'health', 'tdoc', 'rpt', 'debts', 'bank', 'mypay', 'probs', 'inv', 'park'].forEach(s => $(s) && ($(s).hidden = s !== id)); window.scrollTo(0, 0);
+    ['login', 'home', 'view', 'codes', 'board', 'trip', 'docs', 'docs2', 'clients2', 'calc', 'truck', 'tacho', 'exp', 'health', 'tdoc', 'rpt', 'debts', 'bank', 'mypay', 'probs', 'inv', 'park'].forEach(s => $(s) && ($(s).hidden = s !== id)); window.scrollTo(0, 0);
     document.body.classList.toggle('drvbar-on', id === 'home' && !!me && me.role === 'водій');   // місце під нижню стрічку водія (етап 1 дизайну)
     document.body.dataset.scr = id;   // ширина сторінки за екраном (дошка — на всю ширину, етап 2)
     if ($('bPanel') && !$('bPanel').hidden && (id !== 'board' || $('bPanel').closest('#home'))) { $('bPanel').hidden = true; $('bPanel').innerHTML = ''; document.body.classList.remove('bpanel-on', 'bpanel-full'); navAuto(); }
@@ -1386,7 +1386,8 @@
     { id: 'exp', t: 'Витрати водіїв', g: 1, ico: 'receipt', roles: ['адмін', 'керівник', 'бухгалтер'] },   // v54: у логіста поки сховано (рішення 28.11)
     { id: 'drivers', t: 'Водії', g: 1, gL: 1, ico: 'user', roles: ['адмін', 'керівник', 'логіст', 'механік'] },   // v53: документи водіїв, дні за кордоном 90/180
     { id: 'sheet:Водій на авто', t: 'Водій на авто', g: 1, sheet: 'Водій на авто', ico: 'user', roles: ['логіст'], hideFor: ['логіст'] },   // v57.1: історія «хто на якій машині» — у картці водія / машини
-    { id: 'debts', t: 'Боржники', g: 2, gL: 2, sub: 'c', ico: 'money', roles: ['адмін', 'керівник', 'логіст', 'бухгалтер'] },
+    { id: 'clients', t: 'Клієнти', g: 4, gL: 2, ico: 'money', roles: ['логіст'] },   // v57.1: Клієнти + фільтр «з боргом» замість окремих «Боржників»
+    { id: 'debts', t: 'Боржники', g: 2, gL: 2, hideFor: ['логіст'], sub: 'c', ico: 'money', roles: ['адмін', 'керівник', 'логіст', 'бухгалтер'] },
     { id: 'inv', t: 'До виставлення', g: 2, sub: 'c', ico: 'doc', roles: ['адмін', 'керівник', 'бухгалтер'] },
     { id: 'sheet:Готівка від клієнтів', t: 'Готівка від клієнтів', g: 2, sub: 'c', sheet: 'Готівка від клієнтів', ico: 'money', roles: ['бухгалтер'] },
     { id: 'sheet:Нарахування', t: 'Нарахування', g: 2, sub: 'w', sheet: 'Нарахування', ico: 'table', roles: KA },
@@ -1397,7 +1398,7 @@
     { id: 'sheet:Авто', t: 'Авто', g: 3, sheet: 'Авто', ico: 'truck', roles: ['адмін', 'механік'] },
     { id: 'sheet:Причепи', t: 'Причепи', g: 3, sheet: 'Причепи', ico: 'table', roles: ['механік'] },
     { id: 'sheet:Спідометр і пальне', t: 'Спідометр і пальне', g: 3, sheet: 'Спідометр і пальне', ico: 'table', roles: ['механік'] },
-    { id: 'sheet:Клієнти', t: 'Клієнти', g: 4, gL: 2, ordL: -1, sheet: 'Клієнти', ico: 'table', roles: ['адмін', 'керівник', 'логіст', 'бухгалтер'] },
+    { id: 'sheet:Клієнти', t: 'Клієнти', g: 4, gL: 2, ordL: -1, hideFor: ['логіст'], sheet: 'Клієнти', ico: 'table', roles: ['адмін', 'керівник', 'логіст', 'бухгалтер'] },
 
     { id: 'sheet:Працівники', t: 'Працівники', g: 4, sheet: 'Працівники', ico: 'table', roles: ['адмін'] },
     { id: 'sheet:Користувачі', t: 'Користувачі', g: 4, sheet: 'Користувачі', ico: 'table', roles: ['адмін'] },
@@ -1405,7 +1406,7 @@
     { id: 'sheet:Журнал змін', t: 'Журнал змін', g: 5, sheet: 'Журнал змін', ico: 'table', roles: KA },
     { id: 'health', t: 'Здоров\'я програми', g: 5, ico: 'pulse', roles: KA }
   ];
-  const PINS_DEF = { 'логіст': ['board', 'sheet:Рейси', 'calc', 'debts'],   /* v52: дошка в логіста = головна */ 'керівник': ['board', 'probs', 'exp', 'debts'], 'адмін': ['health', 'board', 'codes', 'sheet:Журнал змін'], 'бухгалтер': ['debts', 'inv', 'exp'], 'механік': ['board', 'docs'] };
+  const PINS_DEF = { 'логіст': ['board', 'sheet:Рейси', 'calc', 'clients'],   /* v52: дошка в логіста = головна */ 'керівник': ['board', 'probs', 'exp', 'debts'], 'адмін': ['health', 'board', 'codes', 'sheet:Журнал змін'], 'бухгалтер': ['debts', 'inv', 'exp'], 'механік': ['board', 'docs'] };
   const ICO = { home: 'M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10', board: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', inbox: 'M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5',
     route: 'M6 20a2 2 0 100-4 2 2 0 000 4zM18 8a2 2 0 100-4 2 2 0 000 4zM6 16V9a3 3 0 013-3h7M18 8v7a3 3 0 01-3 3H8', loop: 'M4 12a8 8 0 0114-5.3M20 12a8 8 0 01-14 5.3M18 3v4h-4M6 21v-4h4',
     calc: 'M6 3h12a1 1 0 011 1v16a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01', alert: 'M12 4l9 16H3zM12 10v4M12 17h.01',
@@ -1442,7 +1443,7 @@
       (n.id !== 'home' ? '<button type="button" class="nav-pin" data-pin="' + esc(n.id) + '" aria-pressed="' + (navPins().indexOf(n.id) >= 0) + '" aria-label="' + (navPins().indexOf(n.id) >= 0 ? 'Відкріпити ' : 'Закріпити ') + esc(n.t) + '" title="' + (navPins().indexOf(n.id) >= 0 ? 'Відкріпити' : 'Закріпити вгорі') + '">' + ico('star') + '</button>' : '') + '</li>';
   }
   /* v57.1 (власниця 30.11): меню логіста — Перевезення (Дошка → Заявки → Рейси → Калькулятор) · Водії й парк · Клієнти й боржники */
-  const NAV_GL = [['Перевезення', 'truck'], ['Водії й парк', 'user'], ['Клієнти й боржники', 'money']];
+  const NAV_GL = [['Перевезення', 'truck'], ['Водії й парк', 'user'], ['Клієнти', 'money']];
   const navLg = () => !!me && me.role === 'логіст';
   const navGs = () => navLg() ? NAV_GL : NAV_G, gOf = n => navLg() ? (n.gL != null ? n.gL : n.g === 0 ? 0 : -1) : n.g;
   function navRender() {
@@ -1476,11 +1477,11 @@
     const it = NAV.find(n => n.id === id);
     if (!it || navItems().indexOf(it) < 0) { if (id !== 'home') toast('Розділу «' + esc(it ? it.t : id) + '» у вашій ролі немає.'); return renderHome(); }
     if (it.sheet) return openSheet({ title: it.t, sheet: it.sheet }).then(navFocusH1);
-    const go = { home: renderHome, board: () => openBoard(), calc: openCalc, probs: openProbs, exp: () => openExp(), debts: () => openDebts(), inv: () => openInv(), docs: () => openDocs2(), park: () => openPark('park'), drivers: () => openPark('drivers'), codes: openCodes, health: openHealth }[id];
+    const go = { home: renderHome, board: () => openBoard(), calc: openCalc, probs: openProbs, exp: () => openExp(), debts: () => openDebts(), inv: () => openInv(), docs: () => openDocs2(), clients: () => openClients2(), park: () => openPark('park'), drivers: () => openPark('drivers'), codes: openCodes, health: openHealth }[id];
     const r = go ? go() : renderHome(); navFocusH1(); return r;
   }
   function navFocusH1() { setTimeout(() => { if (document.querySelector('.ask-wrap')) return; const s = document.querySelector('main > section:not([hidden])'), h = s && s.querySelector('h1'); if (h && !h.contains(document.activeElement) && (!document.activeElement || document.activeElement === document.body || $('nav').contains(document.activeElement) || $('navRail').contains(document.activeElement) || $('gs').contains(document.activeElement))) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }, 60); }
-  const SCR_NAV = { home: 'home', board: 'board', calc: 'calc', probs: 'probs', exp: 'exp', debts: 'debts', bank: 'debts', inv: 'inv', docs: 'docs', docs2: 'docs', codes: 'codes', health: 'health', park: 'park' };
+  const SCR_NAV = { home: 'home', board: 'board', calc: 'calc', probs: 'probs', exp: 'exp', debts: 'debts', clients2: 'clients', bank: 'debts', inv: 'inv', docs: 'docs', docs2: 'docs', codes: 'codes', health: 'health', park: 'park' };
   /** Поточний пункт: aria-current + маркер; вкладені екрани (рейс, виписка банку) — батьківський пункт. */
   function navMark(scr) {
     if (!isOffice()) return;
@@ -2380,9 +2381,9 @@
         (bOpen ? more.map(row).join('') : '') + '<button type="button" class="linkbtn l4-bmore" data-lgo="bansTg" aria-expanded="' + bOpen + '">' + (bOpen ? 'Згорнути країни ▴' : 'Ще ' + more.length + ' країн: ' + esc(more.map(r => r.name).join(', ')) + ' ▾') + '</button>' +
         (B.next.length ? '<div class="l4-hol"><small>Далі:</small>' + B.next.map(h => '<span><b>' + esc(dd(h.d)) + '</b> ' + esc(h.cc.join(' ')) + '</span>').join('') + '</div>' : ''); })());
     // ── Документи
-    const dh = (homeL && homeL.docsHot) || null, docs = dh ? dh.slice().sort((a, b) => a.left - b.left) : [], dc = f => docs.filter(f).length;
-    $('lhDoc').innerHTML = l4H('lhDocT', 'Документи', PROB.doc, ['park', 'парк']) + (!dh ? hSk(3) :
-      '<div class="l4-dn"><button type="button" class="b" data-lgo="park"><b>' + dc(d => d.left < 0) + '</b><span>прострочено</span></button><button type="button" class="b" data-lgo="park"><b>' + dc(d => d.left >= 0 && d.left <= 5) + '</b><span>≤ 5 днів</span></button><button type="button" class="w" data-lgo="park"><b>' + dc(d => d.left > 5 && d.left <= 15) + '</b><span>6–15 днів</span></button></div>' +
+    const dh = (homeL && homeL.docsHot) || null, docs = dh ? dh.filter(d => !d.abroad).sort((a, b) => a.left - b.left) : [], dc = f => docs.filter(f).length;   // дні за кордоном — сховано до перевірки
+    $('lhDoc').innerHTML = l4H('lhDocT', 'Документи', PROB.doc, ['docs', 'усі']) + (!dh ? hSk(3) :
+      '<div class="l4-dn"><button type="button" class="b" data-lgo="park"><b>' + dc(d => d.left < 0) + '</b><span>прострочено</span></button><button type="button" class="b" data-lgo="park"><b>' + dc(d => d.left >= 0 && d.left <= 15) + '</b><span>≤ 15 днів</span></button><button type="button" class="w" data-lgo="park"><b>' + dc(d => d.left > 15 && d.left <= 30) + '</b><span>16–30 днів</span></button></div>' +
       '<h3 class="l4-sh">Найближче</h3><ul class="l4-dl">' + docs.filter(d => d.left >= 0).slice(0, 3).map(d => '<li><b>' + esc(d.who || d.owner || '') + '</b> ' + esc(d.type || d.t || '') + ' · ' + d.left + ' дн</li>').join('') + '</ul>');
   }
   const lhPlanOpen = {};
@@ -2398,7 +2399,7 @@
       else if (g === 'ref') logLoad(true);
       else if (g === 'board' || /^z-/.test(g)) openBoardF(g === 'z-free' ? 'free' : g === 'z-brd' ? 'all' : 'all');
       else if (g === 'new') tripForm(null, {});
-      else if (g === 'park') navGo('park');
+      else if (g === 'park' || g === 'docs') navGo('docs');
       else if (g === 'q') openBoardF('all');
       else openBoardF(g);
     });
@@ -4515,12 +4516,12 @@
   $('pkSearch').addEventListener('input', () => pk && pkDraw());
   window.addEventListener('resize', () => { if (pk && pkOpen && !$('park').hidden) { const w = pkWide(); if (w !== pkDraw._w) { pkDraw._w = w; pkDraw(); } } });
   /* ── v57.1 · «Документи»: машини / водії — матриця «рядок = машина, колонка = документ, у клітинці — дійсний до» (як «зелена карта»), ТІР карнети — список.
-       Кольори термінів — рішення 27.11: ≤45 дн блідо-жовтий, ≤30 бурштиновий, ≤15 майже червоний, прострочено — яскраво-червоний. Дані — та сама дія 'park'. ── */
+       Кольори термінів — рішення 30.11: ≤30 бурштиновий, ≤15 майже червоний, прострочено — яскраво-червоний (45 прибрано). Дані — та сама дія 'park'. ── */
   let d2K = store.get('d2K') || 'trucks';
   const D2_T = ['Зелена картка', 'Автоцивілка', 'Техогляд', 'Білий сертифікат', 'Митне свідоцтво', 'Легалізація тахографа', 'CMR-страхування', 'Ліцензійна картка', 'Техпаспорт'];
   const D2_W = ['Закордонний паспорт', 'Посвідчення водія', 'Код 95', 'Свідоцтво АДР', 'Страхування (закордон)'];
   const D2_SH = { 'Зелена картка': 'Зелена карта', 'Білий сертифікат': 'Білий серт.', 'Митне свідоцтво': 'Митне свід.', 'Легалізація тахографа': 'Тахограф', 'CMR-страхування': 'CMR-страх.', 'Ліцензійна картка': 'Ліценз. картка', 'Закордонний паспорт': 'Закордонний паспорт', 'Посвідчення водія': 'Посвідчення', 'Свідоцтво АДР': 'АДР', 'Страхування (закордон)': 'Страх. закордон' };
-  const d2Lv = d => d.missing ? 'm' : d.left < 0 ? 'x' : d.left <= 15 ? 'r' : d.left <= 30 ? 'a' : d.left <= 45 ? 'y' : 'ok';
+  const d2Lv = d => d.missing ? 'm' : d.left < 0 ? 'x' : d.left <= 15 ? 'r' : d.left <= 30 ? 'a' : 'ok';   // власниця 30.11: коридор 30 днів, 45 прибрано
   const d2Rank = l => ({ x: 0, r: 1, a: 2, y: 3, ok: 5, m: 6 })[l];
   async function openDocs2(force) {
     show('docs2'); d2Draw(); if (!pk || force || Date.now() - (pk._at || 0) > 120000) { try { const r = await api('park', force ? { force: true } : {}); r._at = Date.now(); pk = r; } catch (e) { $('d2Body').innerHTML = '<p class="msg">' + esc(e.message) + '</p>'; return; } d2Draw(); }
@@ -4537,15 +4538,16 @@
     $('d2Sub').textContent = 'термін — «дійсний до»; рядки, де щось спливає, — угорі';
     if (d2K !== 'tir') {
       const all = L.flatMap(x => (x.docs || []).filter(d => !d.missing)), c = l => all.filter(d => d2Lv(d) === l).length;
-      $('d2Sum').innerHTML = [['x', 'прострочено'], ['r', '≤ 15 днів'], ['a', '≤ 30 днів'], ['y', '≤ 45 днів']].map(z => '<span class="d2c ' + z[0] + '"><b>' + c(z[0]) + '</b> ' + z[1] + '</span>').join('') + '';
+      $('d2Sum').innerHTML = [['x', 'прострочено'], ['r', '≤ 15 днів'], ['a', '16–30 днів']].map(z => '<span class="d2c ' + z[0] + '"><b>' + c(z[0]) + '</b> ' + z[1] + '</span>').join('') + '';
       const cols = d2K === 'drivers' ? D2_W : D2_T, has = new Set(L.flatMap(x => (x.docs || []).filter(d => !d.missing).map(d => d.type))), C = cols.filter(t => has.has(t)), none = cols.filter(t => !has.has(t));   // колонки, де ще нічого не внесено, — не займають місце, а згадуються рядком
       const rows = L.filter(x => !q || [x.id, x.name, x.plate, x.truck, ...(x.drivers || []), ...(x.docs || []).map(d => d.type)].join(' ').toLowerCase().indexOf(q) >= 0)
         .map(x => { const ds = (x.docs || []).filter(d => !d.missing); return { x, w: Math.min(9, ...ds.map(d => d2Rank(d2Lv(d)))), m: Math.min(9999, ...ds.map(d => d.left)) }; }).sort((a, b) => (a.w <= 3 || b.w <= 3 ? a.m - b.m : 0) || a.w - b.w || String(a.x.id).localeCompare(String(b.x.id)));
       const cell = (x, t) => { const d = (x.docs || []).find(y => y.type === t); if (!d) return '<span class="d2x na"></span>'; const l = d2Lv(d);
         return '<span class="d2x ' + l + '" title="' + esc(t + (d.missing ? ' — не внесено' : ' — до ' + dd(d.until) + '.' + String(d.until).slice(2, 4) + (d.left < 0 ? ', прострочено ' + (-d.left) + ' дн' : ', ' + d.left + ' дн'))) + '">' + (d.missing ? '—' : dd(d.until) + '<small>.' + String(d.until).slice(2, 4) + '</small>' + (l !== 'ok' ? '<em>' + (d.left < 0 ? 'простр.' : d.left + ' дн') + '</em>' : '')) + '</span>'; };
-      $('d2Body').innerHTML = '<div class="d2-mx" style="--n:' + C.length + (d2K === 'drivers' ? ';--extra:1' : '') + '"><div class="d2-r d2-h"><span>' + (d2K === 'drivers' ? 'Водій' : 'Машина') + '</span>' + C.map(t => '<span title="' + esc(t) + '">' + esc(D2_SH[t] || t) + '</span>').join('') + (d2K === 'drivers' ? '<span>За кордоном</span>' : '') + '</div>' +
+      const AB = d2K === 'drivers' && L.some(x => x.abroad || x.eu);   // дні за кордоном — лише коли сервер їх рахує (зараз вимкнено до перевірки)
+      $('d2Body').innerHTML = '<div class="d2-mx" style="--n:' + C.length + (AB ? ';--extra:1' : '') + '"><div class="d2-r d2-h"><span>' + (d2K === 'drivers' ? 'Водій' : 'Машина') + '</span>' + C.map(t => '<span title="' + esc(t) + '">' + esc(D2_SH[t] || t) + '</span>').join('') + (AB ? '<span>За кордоном</span>' : '') + '</div>' +
         rows.map(o => { const x = o.x; return '<button type="button" class="d2-r" data-d2o="' + esc(x.id) + '"><span class="d2-who">' + (d2K === 'drivers' ? '<b>' + esc(x.name) + '</b><small>' + (x.truck ? esc(x.truck) : 'без машини') + '</small>' : mPlate(x.id) + '<small>' + esc((x.drivers || []).join(', ') || x.plate || '') + '</small>') + '</span>' +
-          C.map(t => cell(x, t)).join('') + (d2K === 'drivers' ? '<span class="d2x ' + (x.eu ? 'ok' : x.abroad ? ({ x: 'x', r: 'r', a: 'a', y: 'y' })[x.abroad.lvl] || 'ok' : 'na') + '">' + (x.eu ? 'посвідка ЄС' : x.abroad ? x.abroad.used + ' з 90' + (x.abroad.left < 0 ? '<em>перевищено</em>' : x.abroad.left <= 15 ? '<em>лишилось ' + x.abroad.left + '</em>' : '') : '—') + '</span>' : '') + '</button>'; }).join('') + '</div>' + (none.length ? '<p class="muted small d2-none">Ще не внесено ні для кого: ' + esc(none.join(', ')) + ' — колонка з’явиться, щойно внесете перший документ (у картці машини чи водія).</p>' : '');
+          C.map(t => cell(x, t)).join('') + (AB ? '<span class="d2x ' + (x.eu ? 'ok' : x.abroad ? ({ x: 'x', r: 'r', a: 'a', y: 'y' })[x.abroad.lvl] || 'ok' : 'na') + '">' + (x.eu ? 'посвідка ЄС' : x.abroad ? x.abroad.used + ' з 90' + (x.abroad.left < 0 ? '<em>перевищено</em>' : x.abroad.left <= 15 ? '<em>лишилось ' + x.abroad.left + '</em>' : '') : '—') + '</span>' : '') + '</button>'; }).join('') + '</div>' + (none.length ? '<p class="muted small d2-none">Ще не внесено ні для кого: ' + esc(none.join(', ')) + ' — колонка з’явиться, щойно внесете перший документ (у картці машини чи водія).</p>' : '');
     } else {
       $('d2Sum').innerHTML = '<span class="d2c ok"><b>' + TIR.filter(t => t.truck && !/вод/i.test(t.where)).length + '</b> у машинах</span><span class="d2c y"><b>' + TIR.filter(t => /вод/i.test(t.where)).length + '</b> у водіїв</span><span class="d2c m"><b>' + TIR.filter(t => !t.truck && !/вод/i.test(t.where)).length + '</b> вільні (в офісі)</span>' +
         (TIR.some(t => t.left <= 30) ? '<span class="d2c r"><b>' + TIR.filter(t => t.left <= 30).length + '</b> спливають ≤ 30 дн</span>' : '');
@@ -4681,6 +4683,40 @@
   $('invRefresh').onclick = () => openInv(true);
   $('invCsv').onclick = async () => { busy(true); try { const r = await api('inv.csv', {}); saveFile(r.name, r.csv); toast('Файл для BAS: ' + r.n + ' рейс(ів) — ' + esc(r.name)); } catch (e) { toast(esc(e.message), 'err'); } finally { busy(false); } };
 
+  /* ── v57.1 · «Клієнти» (логіст): рядок на клієнта — контакт, борг, найдовша прострочка; «з боргом» — колишні «Боржники»; клік — рейси й текст нагадування ── */
+  let c2 = null, c2F = store.get('c2F') || 'debt', c2Open = '';
+  async function openClients2(force) {
+    show('clients2'); if (!c2 || force) $('c2Body').innerHTML = hSk(6);
+    try { const [cl, db] = await Promise.all([api('list', { sheet: 'Клієнти' }), api('debts', {})]); c2 = { rows: cl.rows || [], debts: db }; debts = db; c2Draw(); }
+    catch (e) { $('c2Body').innerHTML = '<p class="msg">' + esc(e.message) + '</p>'; }
+  }
+  function c2Draw() {
+    if (!c2 || $('clients2').hidden) return;
+    const q = $('c2Search').value.trim().toLowerCase(), D = c2.debts, R0 = D.recentDays, byId = {}, byName = {};
+    D.clients.forEach((g, i) => { g._i = i; if (g.clientId) byId[g.clientId] = g; byName[String(g.client).toLowerCase()] = g; });
+    const seen = new Set(), L = c2.rows.map(r => { const g = byId[r['Клієнт ID']] || byName[String(r['Назва'] || '').toLowerCase()]; if (g) seen.add(g); return { id: r['Клієнт ID'], name: r['Назва'] || '—', contact: [r['Контакт'], r['Телефон']].filter(Boolean).join(' · '), dir: r['Напрямки'] || '', note: /з об.єднання написань/.test(r['Примітки'] || '') ? '' : (r['Примітки'] || ''), code: r['Код (ЄДРПОУ / РНОКПП / VAT)'] || '', delay: r['Відстрочка, днів'] || '', g }; });
+    D.clients.filter(g => !seen.has(g)).forEach(g => L.push({ id: g.clientId, name: g.client, contact: g.contact || '', dir: '', note: '', code: '', delay: '', g }));   // борг є, а в довіднику клієнта немає
+    const late = x => x.g ? x.g.trips.filter(t => t.late >= 0 && (t.late <= R0 || t.flagged)).length : 0, hasDebt = x => !!x.g && (late(x) > 0 || Object.keys(x.g.soon || {}).length > 0);
+    const F = { debt: ['З боргом', hasDebt], all: ['Усі', () => true] }; if (!F[c2F]) c2F = 'debt';
+    $('c2Seg').innerHTML = Object.keys(F).map(k => '<button type="button" data-c2f="' + k + '" aria-pressed="' + (c2F === k) + '">' + F[k][0] + ' <small>' + L.filter(F[k][1]).length + '</small></button>').join('');
+    $('c2Sub').textContent = 'прострочено (до ' + R0 + ' дн): ' + dbSums(D.total.recent) + (Object.keys(D.total.soon || {}).length ? ' · строк за ' + D.soonDays + ' дн: ' + dbSums(D.total.soon) : '');
+    const rows = L.filter(F[c2F][1]).filter(x => !q || [x.name, x.contact, x.code, x.dir, ...(x.g ? x.g.trips.map(t => t.trip + ' ' + t.truck + ' ' + t.route) : [])].join(' ').toLowerCase().indexOf(q) >= 0)
+      .sort((a, b) => (b.g ? b.g.maxLate : -1e9) - (a.g ? a.g.maxLate : -1e9) || String(a.name).localeCompare(String(b.name), 'uk')).slice(0, 300);
+    $('c2Body').innerHTML = rows.length ? '<div class="c2-l"><div class="c2-r th"><span>Клієнт</span><span>Контакт</span><span>Борг</span><span>Найдовше</span></div>' + rows.map(x => { const g = x.g, n = late(x), k = String(x.id || x.name), op = c2Open === k;
+      return '<div class="c2-x' + (op ? ' open' : '') + '"><button type="button" class="c2-r" data-c2o="' + esc(k) + '" aria-expanded="' + op + '"><span><b>' + esc(x.name) + '</b>' + (g && g.flagged ? ' <span class="badge b-bad">у списку боржників</span>' : '') + '<small>' + esc([x.dir, x.code].filter(Boolean).join(' · ')) + '</small></span>' +
+        '<span>' + (x.contact ? esc(x.contact) : '<span class="muted">контакту немає</span>') + '</span><span class="tnum">' + (n ? '<b>' + esc(dbSums(g.recent)) + '</b><small>' + n + ' ' + plural(n, 'рейс', 'рейси', 'рейсів') + '</small>' : g && Object.keys(g.soon || {}).length ? '<span class="muted">скоро строк: ' + esc(dbSums(g.soon)) + '</span>' : '<span class="muted">—</span>') + '</span>' +
+        '<span>' + (n ? '<span class="pill ' + (g.maxLate > 30 ? 'st-bad' : 'st-idle') + '">' + g.maxLate + ' дн прострочки</span>' : '') + '</span></button>' +
+        (op ? '<div class="c2-d">' + (x.note || x.delay ? '<p class="muted small">' + esc([x.delay ? 'відстрочка ' + x.delay + ' дн' : '', x.note].filter(Boolean).join(' · ')) + '</p>' : '') +
+          (g ? g.trips.map(t => '<a href="#" class="drow dbrow" data-dtrip="' + esc(t.trip) + '"><div class="dmain"><b>' + esc(t.trip) + '</b> <span class="muted small">' + esc(t.route) + '</span><div class="muted small">строк ' + esc(t.due.split('-').reverse().join('.')) + (t.guessed ? ' (розвантаження + відстрочка)' : '') + '</div></div><div class="dwhen"><b>' + esc(money(t.sum)) + ' ' + esc(DBCUR[t.cur] || t.cur) + '</b><span class="pill ' + (t.late < 0 ? 'st-none' : t.late <= 7 ? 'st-idle' : 'st-bad') + '">' + (t.late < 0 ? 'через ' + (-t.late) + ' дн' : t.late === 0 ? 'сьогодні' : t.late + ' дн прострочки') + '</span></div></a>').join('') + (n ? '<button type="button" class="btn small" data-c2rem="' + g._i + '">Текст нагадування</button>' : '') : '<p class="muted small">Боргів немає.</p>') + '</div>' : '') + '</div>'; }).join('') + '</div>'
+      : '<p class="hcalm">' + (c2F === 'debt' && !q ? 'Боржників немає' : 'Нічого не знайдено') + '</p>';
+  }
+  $('c2Seg') && $('c2Seg').addEventListener('click', e => { const b = e.target.closest('[data-c2f]'); if (b) { c2F = b.dataset.c2f; store.set('c2F', c2F); c2Draw(); } });
+  $('c2Search') && $('c2Search').addEventListener('input', c2Draw);
+  $('c2Body') && $('c2Body').addEventListener('click', async e => {
+    const a = e.target.closest('[data-dtrip]'); if (a) { e.preventDefault(); return openTrip(a.dataset.dtrip, 'debts'); }
+    const rm = e.target.closest('[data-c2rem]'); if (rm) { const txt = remindText(c2.debts.clients[+rm.dataset.c2rem]); try { await navigator.clipboard.writeText(txt); toast('Текст скопійовано — вставте в лист чи месенджер клієнту.'); } catch (er) { const w = document.createElement('div'); w.className = 'ask-wrap'; w.innerHTML = '<div class="ask" role="dialog" aria-modal="true"><h2>Скопіюйте текст нагадування</h2><textarea rows="8" readonly style="width:100%"></textarea><div class="ask-btns"><button class="primary" data-a="1">Готово</button></div></div>'; w.querySelector('textarea').value = txt; document.body.appendChild(w); w.querySelector('textarea').select(); w.onclick = ev => { if (ev.target.closest('[data-a]')) w.remove(); }; } return; }
+    const o = e.target.closest('[data-c2o]'); if (o) { c2Open = c2Open === o.dataset.c2o ? '' : o.dataset.c2o; c2Draw(); }
+  });
   async function openDebts(force) {
     show('debts'); $('dbBank').hidden = !me || ['адмін', 'керівник', 'бухгалтер'].indexOf(me.role) < 0; if (!debts || force) $('dbList').innerHTML = '<p class="muted">Завантаження…</p>';
     try { debts = await api('debts', {}); renderDebts(); } catch (e) { $('dbList').innerHTML = '<p class="msg">' + esc(e.message) + '</p>'; }
