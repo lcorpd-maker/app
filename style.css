@@ -3083,3 +3083,23 @@ h2.bp-rt { margin: 12px 0 2px; font-size: 20px; font-weight: 800; letter-spacing
   .tt tr.tt-mon td, .tt tr.tt-grp td { display: table-cell !important; }
   .tt .tt-e { max-width: 96px; } .tt .tt-s span { white-space: normal; }
 }
+/* коло 1 · виправлення після перевірки командою */
+.tc-l { display: none; }
+.tt-more { min-height: 32px; padding: 4px 10px; border-radius: 8px; border: 1px dashed var(--line-strong); background: none; font: 600 13.5px var(--font); color: var(--ink-2); cursor: pointer; }
+.tt-unp { font-size: 13px; color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; } .tt-unp input { width: 16px; height: 16px; min-height: 0; margin: 0; }
+.tn .tst.warn { background: none; border: 1px solid currentColor; }
+@media (max-width: 900px) {
+  .tt-wrap { display: none; } .tc-l { display: block; }
+  .tc-m { font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); margin: 14px 0 6px; } .tc-m small { color: var(--muted); font-weight: 600; }
+  .tc { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; margin-bottom: 6px; cursor: pointer; }
+  .tc1 { display: flex; gap: 8px; align-items: center; min-width: 0; } .tc1 b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tc1 .plate.ua { font-size: 14px; line-height: 22px; flex: none; } .tc1 .plate.ua::before { font-size: 9px; margin-right: 5px; padding: 0 3px; }
+  .tc2, .tc3 { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--ink-2); margin-top: 3px; } .tc2 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tc3 { color: var(--muted); }
+  .tn { grid-template-columns: 1fr auto; grid-template-areas: "m f" "r r" "s s" "a a"; gap: 3px 10px; padding: 10px 12px; }
+  .tn .c-d { display: none; } .tn .c-s { grid-area: s; text-align: left; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .tn .c-s small { display: inline; white-space: normal; }
+  .tn .c-m { flex-direction: row; align-items: center; } .tn .c-m small { display: inline; }
+  .tt-tabs { flex-wrap: wrap; overflow: visible; }
+}
+#trip .ttl .primary { width: auto; margin: 0; min-height: 38px; padding: 0 16px; }
+.tt td small.tpay { display: block; }
