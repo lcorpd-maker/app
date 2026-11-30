@@ -71,6 +71,7 @@
       if (out.code === 'auth' && action !== 'login.code' && action !== 'login.google') { logout(true); }
       const err = new Error(out.error || 'Помилка'); err.code = out.code; err.current = out.current; err.twin = out.twin; throw err;
     }
+    try { apiNorm(action, out); } catch (e) {}
     return out;
   }
   /* ── Помилки на телефоні → сервер («Здоров'я програми» → «Найчастіші помилки»), ADR-086. Не більше 5 за сеанс, лише після входу ── */
@@ -328,7 +329,7 @@
     if (quiet && (was === JSON.stringify({ r: me.role, s: sheets.map(x => x.name) }) || $('home').hidden)) { if (isOffice()) { userRender(); navRender(); } return; }
     if (!isOffice()) navOff();
     renderHome();
-    if (isOffice() && navHashPending) { const id = navHashPending; navHashPending = ''; clearHash(); navGo(id); }
+    if (isOffice() && navHashPending) { const id = navHashPending; navHashPending = ''; clearHash(); navGo(id); window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 30); }
   }
 
   function renderHome() {
@@ -1695,7 +1696,7 @@
   const hashId = () => { const h = decodeURIComponent((location.hash || '').slice(1)); if (!h) return ''; if (h.indexOf('sheet/') === 0) return 'sheet:' + h.slice(6); return NAV.some(n => n.id === h) ? h : ''; };
   let navHashPending = hashId();
   const clearHash = () => { try { if (location.hash) history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {} };
-  window.addEventListener('hashchange', () => { const id = hashId(); if (!id || !isOffice()) return; clearHash(); navGo(id); });
+  window.addEventListener('hashchange', () => { const id = hashId(); if (!id || !isOffice()) return; clearHash(); navGo(id); window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 30); });   // 01.12: #home/#board збігаються з id розділів — браузер прокручував до них
   window.addEventListener('resize', () => { if (isOffice()) { navAuto(); if (hHome && !$('home').hidden && hRole() && hPhoneWas !== hPhone()) logDraw(); } });
 
   /* ── Ім'я ▾: розмір тексту й тема, сповіщення, вийти ── */
@@ -2514,7 +2515,10 @@
         (bOpen ? more.map(row).join('') : '') + '<button type="button" class="linkbtn l4-bmore" data-lgo="bansTg" aria-expanded="' + bOpen + '">' + (bOpen ? 'Згорнути країни ▴' : 'Ще ' + more.length + ' країн: ' + esc(more.map(r => r.name).join(', ')) + ' ▾') + '</button>' +
         (B.next.length ? '<div class="l4-hol"><small>Далі:</small>' + B.next.map(h => '<span><b>' + esc(dd(h.d)) + '</b> ' + esc(h.cc.join(' ')) + '</span>').join('') + '</div>' : ''); })());
     // ── Документи
-    const dh = (homeL && homeL.docsHot) || null, docs = dh ? dh.filter(d => !d.abroad).sort((a, b) => a.left - b.left) : [], dc = f => docs.filter(f).length;   // дні за кордоном — сховано до перевірки
+    // v57.1 (01.12): ті самі дані й правила, що в «Документах» і в меню (машини + водії, «перевірте дату» не рахуємо простроченим); поки «Парк» не підвантажився — з docsHot
+    if (!pk && !lhDraw._ld) { lhDraw._ld = 1; api('park').then(r => { r._at = Date.now(); if (!pk) pk = r; navBadges(); if (!$('home').hidden) lhDraw(); }).catch(() => {}); }
+    const fromPk = pk ? [].concat(pk.trucks.filter(t => t.active).flatMap(t => (t.docs || []).map(d => ({ who: t.id, type: d.type, left: d.left, odd: d.odd, missing: d.missing }))), pk.drivers.flatMap(w => (w.docs || []).map(d => ({ who: w.name, type: d.type, left: d.left, odd: d.odd, missing: d.missing })))).filter(d => !d.missing && d.left != null && d.left <= 30) : null;
+    const dh = fromPk || (homeL && homeL.docsHot) || null, docs = dh ? dh.filter(d => !d.abroad).sort((a, b) => a.left - b.left) : [], dc = f => docs.filter(d => !d.odd).filter(f).length;   // дні за кордоном — сховано до перевірки
     $('lhDoc').innerHTML = l4H('lhDocT', 'Документи', PROB.doc, ['docs', 'усі']) + (!dh ? hSk(3) :
       '<div class="l4-dn"><button type="button" class="b" data-lgo="park"><b>' + dc(d => d.left < 0) + '</b><span>прострочено</span></button><button type="button" class="b" data-lgo="park"><b>' + dc(d => d.left >= 0 && d.left <= 15) + '</b><span>≤ 15 днів</span></button><button type="button" class="w" data-lgo="park"><b>' + dc(d => d.left > 15 && d.left <= 30) + '</b><span>16–30 днів</span></button></div>' +
       '<h3 class="l4-sh">Найближче</h3><ul class="l4-dl">' + docs.filter(d => d.left >= 0).slice(0, 3).map(d => '<li><b>' + esc(d.who || d.owner || '') + '</b> ' + esc(d.type || d.t || '') + ' · ' + d.left + ' дн</li>').join('') + '</ul>');
@@ -4507,6 +4511,13 @@
   const docOdd = d => d && d.left != null && d.left < -365;
   function docNorm(list) { const t0 = new Date(new Date().toDateString()); (list || []).forEach(d => { if (!d || d.missing) return; if (d.until) d.left = Math.round((new Date(String(d.until).slice(0, 10) + 'T00:00:00') - t0) / 864e5); if (docOdd(d)) { d.odd = true; d.lvl = 'a'; } }); return list; }
   function pkNorm(r) { if (!r) return r; [].concat(r.trucks || [], r.drivers || [], r.trailers || []).forEach(x => docNorm(x.docs)); docNorm(r.tir); return r; }
+  /** v57.1 (01.12): одне правило для всіх вкладок — документ «прострочений» понад рік тому в працюючого = стара дата в аркуші → «перевірте дату» (бурштин), не рахується як прострочений. */
+  function apiNorm(action, out) {
+    if (action === 'park') pkNorm(out);
+    else if (action === 'home.logist' && out.docsHot) docNorm(out.docsHot);
+    else if (action === 'board' && out.trucks) out.trucks.forEach(t => (t.problems || []).forEach(p => { if (p.k !== 'doc') return; const m = /прострочено з (\d\d)\.(\d\d)\.(\d{4})/.exec(p.t || ''); if (!m) return;
+      if ((Date.now() - new Date(+m[3], +m[2] - 1, +m[1])) / 864e5 > 365) { p.t = p.t.replace(m[0], 'дата ' + m[1] + '.' + m[2] + '.' + m[3] + ' — перевірте'); p.odd = true; p.urgent = false; } }));
+  }
   const pkWhen = d => d.odd ? 'дата ' + pkD(d.until) + ' — перевірте' : d.left < 0 ? 'прострочено ' + pkDays(-d.left) : d.left === 0 ? 'сьогодні останній день' : pkDays(d.left);
   const pkChip = (lvl, txt) => '<span class="pk-c ' + (PK_LV[lvl] || '') + '">' + esc(txt) + '</span>';
   const pkWide = () => window.innerWidth >= 1024;
