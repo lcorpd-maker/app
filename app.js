@@ -1315,22 +1315,22 @@
     { id: 'sheet:Рейси', t: 'Рейси', g: 0, sheet: 'Рейси', ico: 'route', roles: ['адмін', 'керівник', 'логіст', 'бухгалтер'] },
     { id: 'sheet:Кругорейси', t: 'Кругорейси', g: 0, sheet: 'Кругорейси', ico: 'loop', roles: KA },   // v53: у логіста кругорейс — у рейсі (автономер), окремої вкладки немає
     { id: 'calc', t: 'Калькулятор', g: 0, ico: 'calc', roles: LKA },
-    { id: 'probs', t: 'Проблеми водіїв', g: 1, ico: 'alert', roles: LKA },
+    { id: 'probs', t: 'Проблеми водіїв', g: 1, ico: 'alert', roles: LKA, hideFor: ['логіст'] },   // v57.1 (власниця 30.11): у логіста — не в меню, архів (пошук); проблеми — на дошці й у панелі
     { id: 'exp', t: 'Витрати водіїв', g: 1, ico: 'receipt', roles: ['адмін', 'керівник', 'бухгалтер'] },   // v54: у логіста поки сховано (рішення 28.11)
-    { id: 'drivers', t: 'Водії', g: 1, ico: 'user', roles: ['адмін', 'керівник', 'логіст', 'механік'] },   // v53: документи водіїв, дні за кордоном 90/180
-    { id: 'sheet:Водій на авто', t: 'Водій на авто', g: 1, sheet: 'Водій на авто', ico: 'user', roles: ['логіст'] },
-    { id: 'debts', t: 'Боржники', g: 2, sub: 'c', ico: 'money', roles: ['адмін', 'керівник', 'логіст', 'бухгалтер'] },
+    { id: 'drivers', t: 'Водії', g: 1, gL: 1, ico: 'user', roles: ['адмін', 'керівник', 'логіст', 'механік'] },   // v53: документи водіїв, дні за кордоном 90/180
+    { id: 'sheet:Водій на авто', t: 'Водій на авто', g: 1, sheet: 'Водій на авто', ico: 'user', roles: ['логіст'], hideFor: ['логіст'] },   // v57.1: історія «хто на якій машині» — у картці водія / машини
+    { id: 'debts', t: 'Боржники', g: 2, gL: 2, sub: 'c', ico: 'money', roles: ['адмін', 'керівник', 'логіст', 'бухгалтер'] },
     { id: 'inv', t: 'До виставлення', g: 2, sub: 'c', ico: 'doc', roles: ['адмін', 'керівник', 'бухгалтер'] },
     { id: 'sheet:Готівка від клієнтів', t: 'Готівка від клієнтів', g: 2, sub: 'c', sheet: 'Готівка від клієнтів', ico: 'money', roles: ['бухгалтер'] },
     { id: 'sheet:Нарахування', t: 'Нарахування', g: 2, sub: 'w', sheet: 'Нарахування', ico: 'table', roles: KA },
     { id: 'sheet:Виплати й доплати', t: 'Виплати й доплати', g: 2, sub: 'w', sheet: 'Виплати й доплати', ico: 'table', roles: ['адмін', 'керівник', 'бухгалтер'] },
     { id: 'sheet:Рухи коштів', t: 'Рухи коштів', g: 2, sub: 'k', sheet: 'Рухи коштів', ico: 'table', roles: ['адмін', 'керівник', 'бухгалтер'] },
-    { id: 'park', t: 'Парк', g: 3, ico: 'truck', roles: ['адмін', 'керівник', 'логіст', 'механік'] },   // v53: тягачі й причепи — характеристики й документи
+    { id: 'park', t: 'Парк', g: 3, gL: 1, ico: 'truck', roles: ['адмін', 'керівник', 'логіст', 'механік'] },   // v53: тягачі й причепи — характеристики й документи
     { id: 'docs', t: 'Документи', g: 3, ico: 'doc', roles: ['адмін', 'керівник', 'механік'] },   // v53: у логіста — «Парк» і «Водії»
     { id: 'sheet:Авто', t: 'Авто', g: 3, sheet: 'Авто', ico: 'truck', roles: ['адмін', 'механік'] },
     { id: 'sheet:Причепи', t: 'Причепи', g: 3, sheet: 'Причепи', ico: 'table', roles: ['механік'] },
     { id: 'sheet:Спідометр і пальне', t: 'Спідометр і пальне', g: 3, sheet: 'Спідометр і пальне', ico: 'table', roles: ['механік'] },
-    { id: 'sheet:Клієнти', t: 'Клієнти', g: 4, sheet: 'Клієнти', ico: 'table', roles: ['адмін', 'керівник', 'логіст', 'бухгалтер'] },
+    { id: 'sheet:Клієнти', t: 'Клієнти', g: 4, gL: 2, ordL: -1, sheet: 'Клієнти', ico: 'table', roles: ['адмін', 'керівник', 'логіст', 'бухгалтер'] },
 
     { id: 'sheet:Працівники', t: 'Працівники', g: 4, sheet: 'Працівники', ico: 'table', roles: ['адмін'] },
     { id: 'sheet:Користувачі', t: 'Користувачі', g: 4, sheet: 'Користувачі', ico: 'table', roles: ['адмін'] },
@@ -1338,7 +1338,7 @@
     { id: 'sheet:Журнал змін', t: 'Журнал змін', g: 5, sheet: 'Журнал змін', ico: 'table', roles: KA },
     { id: 'health', t: 'Здоров\'я програми', g: 5, ico: 'pulse', roles: KA }
   ];
-  const PINS_DEF = { 'логіст': ['sheet:Заявки', 'sheet:Рейси', 'calc', 'probs'],   /* v52: дошка в логіста = головна */ 'керівник': ['board', 'probs', 'exp', 'debts'], 'адмін': ['health', 'board', 'codes', 'sheet:Журнал змін'], 'бухгалтер': ['debts', 'inv', 'exp'], 'механік': ['board', 'docs'] };
+  const PINS_DEF = { 'логіст': ['board', 'sheet:Заявки', 'sheet:Рейси', 'calc'],   /* v52: дошка в логіста = головна */ 'керівник': ['board', 'probs', 'exp', 'debts'], 'адмін': ['health', 'board', 'codes', 'sheet:Журнал змін'], 'бухгалтер': ['debts', 'inv', 'exp'], 'механік': ['board', 'docs'] };
   const ICO = { home: 'M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10', board: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', inbox: 'M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5',
     route: 'M6 20a2 2 0 100-4 2 2 0 000 4zM18 8a2 2 0 100-4 2 2 0 000 4zM6 16V9a3 3 0 013-3h7M18 8v7a3 3 0 01-3 3H8', loop: 'M4 12a8 8 0 0114-5.3M20 12a8 8 0 01-14 5.3M18 3v4h-4M6 21v-4h4',
     calc: 'M6 3h12a1 1 0 011 1v16a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01', alert: 'M12 4l9 16H3zM12 10v4M12 17h.01',
@@ -1352,7 +1352,7 @@
   const isOffice = () => !!me && me.role !== 'водій' && OFF.indexOf(me.role) >= 0;
   const navItems = () => { const can = new Set(sheets.map(s => s.name)); return NAV.filter(n => n.roles.indexOf(me.role) >= 0 && (!n.sheet || can.has(n.sheet))); };
   const navHref = id => '#' + (id.indexOf('sheet:') === 0 ? 'sheet/' + encodeURIComponent(id.slice(6)) : id);
-  const navPins = () => { let p = null; try { p = JSON.parse(store.get('pins_' + me.login) || 'null'); } catch (e) {} const ok = new Set(navItems().map(n => n.id)); return (p || PINS_DEF[me.role] || []).filter(id => ok.has(id) && id !== 'home').slice(0, 4); };
+  const navPins = () => { let p = null; try { p = JSON.parse(store.get('pins_' + me.login) || 'null'); } catch (e) {} const ok = new Set(navItems().filter(n => (n.hideFor || []).indexOf(me.role) < 0).map(n => n.id)); return (p || PINS_DEF[me.role] || []).filter(id => ok.has(id) && id !== 'home').slice(0, 4); };
   const navDocked = () => window.innerWidth >= 1280 && !document.body.classList.contains('nav-mini');
   const navDrawerMode = () => !navDocked();
   /** Згорнути до значків: людина вибрала, або відкрита бокова панель рейсу на екрані < 1440 px. */
@@ -1374,14 +1374,19 @@
     return '<li class="nav-li"><a class="nav-a' + (on ? ' on' : '') + '" href="' + navHref(n.id) + '" data-nav="' + esc(n.id) + '"' + (on && !pinned ? ' aria-current="page"' : '') + ' aria-label="' + esc(navLabel(n)) + '">' + ico(n.ico) + '<span class="nav-t">' + esc(n.t) + '</span>' + navBadgeHtml(n.id) + (n.sheet ? '<span class="nav-sh" aria-hidden="true" title="таблиця">▦</span>' : '') + '</a>' +
       (n.id !== 'home' ? '<button type="button" class="nav-pin" data-pin="' + esc(n.id) + '" aria-pressed="' + (navPins().indexOf(n.id) >= 0) + '" aria-label="' + (navPins().indexOf(n.id) >= 0 ? 'Відкріпити ' : 'Закріпити ') + esc(n.t) + '" title="' + (navPins().indexOf(n.id) >= 0 ? 'Відкріпити' : 'Закріпити вгорі') + '">' + ico('star') + '</button>' : '') + '</li>';
   }
+  /* v57.1 (власниця 30.11): меню логіста — Перевезення (Дошка → Заявки → Рейси → Калькулятор) · Водії й парк · Клієнти й боржники */
+  const NAV_GL = [['Перевезення', 'truck'], ['Водії й парк', 'user'], ['Клієнти й боржники', 'money']];
+  const navLg = () => !!me && me.role === 'логіст';
+  const navGs = () => navLg() ? NAV_GL : NAV_G, gOf = n => navLg() ? (n.gL != null ? n.gL : n.g === 0 ? 0 : -1) : n.g;
   function navRender() {
     if (!isOffice()) return;
-    const items = navItems(), pins = navPins(), home = items.find(n => n.id === 'home');
+    const NAV_G = navGs();
+    const items = navItems().filter(n => (n.hideFor || []).indexOf(me.role) < 0).sort((a, b) => navLg() ? (a.ordL || 0) - (b.ordL || 0) : 0), pins = navPins(), home = items.find(n => n.id === 'home');
     let h = '<div class="nav-dh"><span class="logo" aria-hidden="true"></span><b>Розділи</b><button type="button" class="nav-x" id="navX" aria-label="Закрити меню (Esc)">' + ico('x') + '</button></div><div class="nav-sc">';
     h += '<ul class="nav-ul">' + navLink(home) + '</ul>';
     // v48: розгорнуте меню — одна стабільна мапа без дублів; закріплене (зірочка) — у смузі значків і на головній бухгалтера/механіка
     NAV_G.forEach((g, gi) => {
-      const l = items.filter(n => n.g === gi); if (!l.length) return;
+      const l = items.filter(n => gOf(n) === gi); if (!l.length) return;
       if (l.length === 1) { h += '<div class="nav-g nav-one" data-g="' + gi + '"><h2 class="nav-gh nav-gs" id="navG' + gi + '" aria-label="' + esc(g[0]) + '">' + ico(g[1]) + '<span aria-hidden="true">' + esc(g[0].toLocaleUpperCase('uk')) + '</span></h2><ul class="nav-ul nav-flat" aria-labelledby="navG' + gi + '">' + navLink(l[0]) + '</ul></div>'; return; }   // група з одним пунктом — маленький заголовок без згортання (v48)
       const open = navGOpen[gi] != null ? navGOpen[gi] : !NAV_FOLD[gi] || l.some(n => n.id === navCur);
       let prev = null; const lis = l.map(n => { const sep = prev && n.sub && prev.sub && n.sub !== prev.sub; prev = n; return (sep ? '<li class="nav-sep" role="presentation"></li>' : '') + navLink(n); }).join('');
@@ -1393,7 +1398,7 @@
     // смуга значків: Головна, закріплене, групи
     let r = '<button type="button" class="rail-b rail-open" id="railOpen" aria-label="Усі розділи" title="Усі розділи" aria-expanded="false" aria-controls="nav">' + ico('menu') + '</button>';
     r += [home].concat(pins.map(id => items.find(n => n.id === id))).map(n => '<a class="rail-b' + (navCur === n.id ? ' on' : '') + '" href="' + navHref(n.id) + '" data-nav="' + esc(n.id) + '"' + (navCur === n.id ? ' aria-current="page"' : '') + ' aria-label="' + esc(navLabel(n)) + '" title="' + esc(n.t) + '">' + ico(n.ico) + navBadgeHtml(n.id, true) + '</a>').join('');
-    r += '<span class="rail-sep" aria-hidden="true"></span>' + NAV_G.map((g, gi) => items.some(n => n.g === gi) ? '<button type="button" class="rail-b' + (items.some(n => n.g === gi && n.id === navCur) ? ' on' : '') + '" data-railg="' + gi + '" aria-label="' + esc(g[0]) + '" title="' + esc(g[0]) + '">' + ico(g[1]) + '</button>' : '').join('');
+    r += '<span class="rail-sep" aria-hidden="true"></span>' + NAV_G.map((g, gi) => items.some(n => gOf(n) === gi) ? '<button type="button" class="rail-b' + (items.some(n => gOf(n) === gi && n.id === navCur) ? ' on' : '') + '" data-railg="' + gi + '" aria-label="' + esc(g[0]) + '" title="' + esc(g[0]) + '">' + ico(g[1]) + '</button>' : '').join('');
     $('navRail').innerHTML = r;
     $('nav').hidden = false; $('navRail').hidden = false; $('navBtn').hidden = false; navAuto();
   }
@@ -4206,6 +4211,9 @@
     if (need.length) h += '<h3 class="pk-h3">Потребує дії</h3>' + need.map(d => pkDocRow(it, d)).join('');
     if (miss.length) h += '<h3 class="pk-h3">Не внесено</h3>' + miss.map(d => pkDocRow(it, d)).join('');
     if (ok.length) h += '<button type="button" class="pk-more" data-pkmore aria-expanded="' + pkMore + '">' + (pkMore ? '▾' : '▸') + ' ' + (need.length || miss.length ? 'Ще ' : '') + ok.length + ' ' + plural(ok.length, 'документ', 'документи', 'документів') + ' у порядку</button>' + (pkMore ? ok.map(d => pkDocRow(it, d)).join('') : '');
+    // v57.1 (власниця 30.11): «Водій на авто» — історією тут, а не окремою вкладкою
+    const hs = (it.hist || []).filter(e => pkKind !== 'trailers' || pkMode === 'drivers');
+    if (hs.length) h += '<details class="pk-hist"><summary>' + (pkMode === 'drivers' ? 'На яких машинах' : 'Хто їздив') + ' · ' + hs.length + '</summary><ul>' + hs.map(e => '<li>' + (pkMode === 'drivers' ? mPlate(e.truck) : '<b>' + esc(e.name) + '</b>') + ' <span class="pk-sm">' + (e.from ? 'з ' + esc(pkDs(e.from)) : '') + (e.to ? ' по ' + esc(pkDs(e.to)) : ' — досі') + '</span></li>').join('') + '</ul></details>';
     return h;
   }
   function pkChars(it, ed) {

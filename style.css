@@ -2866,3 +2866,4 @@ h2.bp-rt { margin: 12px 0 2px; font-size: 20px; font-weight: 800; letter-spacing
 .bp-fullk { margin-left: auto; font-size: 14px; }
 .bcommon .btn.small { width: auto; min-height: 0; padding: 3px 10px; font-size: 12.5px; }
 .bp-none b { font-size: 14px; } .bp-none .muted { font-size: 12.5px; } .bp-none .btn { flex: none; }
+.pk-hist { margin-top: 14px; font-size: 14px; } .pk-hist summary { cursor: pointer; font-weight: 600; } .pk-hist ul { list-style: none; padding: 6px 0 0; margin: 0; display: grid; gap: 4px; }
