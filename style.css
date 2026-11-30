@@ -3017,3 +3017,6 @@ h2.bp-rt { margin: 12px 0 2px; font-size: 20px; font-weight: 800; letter-spacing
 .clay .cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .clay .cgrid3 { grid-template-columns: 1fr 1fr 1fr; }
 @media (max-width: 1100px) { .clay { grid-template-columns: 1fr; } .cright { position: static; } }
+.pk-panel { position: sticky; top: 12px; }
+.pk-ees { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.pk-eesb { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
