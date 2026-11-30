@@ -1089,7 +1089,7 @@
       body += c && prevC && c !== prevC ? trHistRow(r, one).replace('<tr class="', '<tr class="tt-rnd ') : trHistRow(r, one); if (c) prevC = c;
     });
     const histH = '<h2 class="tt-h">' + (q ? 'Знайдено ' + rows.length : 'Усі рейси — від нових до давніх') + '</h2><div class="tt-bar">' + yrs + tabs + '</div>' + strip +
-      (list.length ? '<div class="tt-wrap"><table class="tt"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' + (rows.length > lim ? '<p><button type="button" class="btn" data-trmore>Показати ще ' + Math.min(400, rows.length - lim) + '</button></p>' : '')
+      (list.length ? '<div class="tt-wrap"><table class="tt' + (one ? ' one' : '') + '"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' + (rows.length > lim ? '<p><button type="button" class="btn" data-trmore>Показати ще ' + Math.min(400, rows.length - lim) + '</button></p>' : '')
         : '<p class="hcalm">' + (q ? 'Нічого не знайдено — спробуйте номер машини, місто, клієнта чи ТТН' : 'Рейсів немає') + '</p>') +
       '<p class="tt-foot muted small"><label><input type="checkbox" id="trGrp"' + (tGroupOn() ? ' checked' : '') + '> однакові рейси по Україні й контейнеровоз — одним рядком</label> · <button type="button" class="linkbtn" id="trTable">усі колонки таблицею</button></p>';
     $('trips2').innerHTML = sub + needH + histH;

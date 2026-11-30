@@ -3073,3 +3073,13 @@ h2.bp-rt { margin: 12px 0 2px; font-size: 20px; font-weight: 800; letter-spacing
 #trip .tmain .tgrid { grid-template-columns: 1fr; }
 #trip .tpack .primary { width: auto; margin: 0; }
 .tn .btn.primary { background: var(--navy, #0C1333); color: #fff; border-color: var(--navy, #0C1333); }
+.tt-tabs button { white-space: nowrap; }
+@media (max-width: 900px) {
+  .tn { grid-template-columns: 1fr auto; grid-template-areas: "m s" "r r" "d f" "a a"; gap: 6px 10px; padding: 12px 14px; }
+  .tn .c-s { text-align: right; } .tn .c-s small { white-space: normal; }
+  .tn .c-a .btn.primary { width: 100%; justify-content: center; }
+  .tt:not(.one) th:nth-child(2), .tt:not(.one) td:nth-child(2), .tt:not(.one) th:nth-child(6), .tt:not(.one) td:nth-child(6), .tt:not(.one) th:nth-child(7), .tt:not(.one) td:nth-child(7) { display: none; }
+  .tt.one th:nth-child(1), .tt.one td:nth-child(1), .tt.one th:nth-child(5), .tt.one td:nth-child(5), .tt.one th:nth-child(6), .tt.one td:nth-child(6), .tt.one th:nth-child(7), .tt.one td:nth-child(7), .tt.one th:nth-child(8), .tt.one td:nth-child(8) { display: none; }
+  .tt tr.tt-mon td, .tt tr.tt-grp td { display: table-cell !important; }
+  .tt .tt-e { max-width: 96px; } .tt .tt-s span { white-space: normal; }
+}
