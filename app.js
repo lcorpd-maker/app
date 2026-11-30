@@ -942,16 +942,51 @@
     if (r['Акт і рахунок готові']) return ['neu', 'акт і рахунок готові'];
     if (r['Передано в бухгалтерію']) return ['neu', 'у бухгалтерії'];
     if (u && u <= t) return u >= PACK_FROM ? ['warn', 'розвантажено — передати'] : ['neu', 'розвантажено'];   // передача в бухгалтерію — з 28.11; давніші — просто «розвантажено»
+    if (l && !u && trEnded(r)) return ['neu', 'розвантажено (дату не внесено)'];   // v57.1 (аналітик 01.12): на Дошці в машини вже пізніший рейс
     if (l && !u && l < isoDay(new Date(Date.now() - 21 * 864e5))) return ['neu', 'без дати розвантаження'];   // як на дошці: старший за 21 день без дати — не «в рейсі»
     if (l && l <= t) return ['go', 'в рейсі'];
     return ['plan', 'заплановано'];
   }
+  /** Строк оплати. «Очікувана оплата» з роком < 2020 — це відстрочка, записана як дата (бот): строк = розвантаження + відстрочка, «≈». */
+  function trDue(r) {
+    const raw = trDay(r['Очікувана оплата']), u = trDay(r['Дата розвантаження']);
+    if (raw && raw >= '2020') return { due: raw, est: false };
+    let n = +String(r['Відстрочка, днів'] || '').replace(',', '.');
+    if (!(n > 0) && raw && raw < '1901') n = Math.round((new Date(raw + 'T00:00:00') - new Date('1899-12-30T00:00:00')) / 864e5);
+    if (u && n > 0 && n < 200) { const d = new Date(u + 'T00:00:00'); d.setDate(d.getDate() + n); return { due: isoDay(d), est: true }; }
+    return { due: '', est: false, odd: !!raw };
+  }
   function trPay(r) {
     if (r['Оплачено']) return ['ok', 'оплачено'];
     if (/^гот/i.test(String(r['Оплата'] || ''))) return ['neu', 'готівка'];
-    const due = trDay(r['Очікувана оплата']); if (!due || due < '2020') return ['', ''];
-    const d = Math.round((new Date(trToday() + 'T00:00:00') - new Date(due + 'T00:00:00')) / 864e5);
-    return d > 0 ? ['bad', 'прострочено ' + d + ' дн'] : ['neu', 'оплата до ' + dd(due)];
+    const D = trDue(r); if (!D.due) return ['', ''];
+    const d = Math.round((new Date(trToday() + 'T00:00:00') - new Date(D.due + 'T00:00:00')) / 864e5);
+    return d > 0 ? ['bad', 'оплату не відмічено · ' + d + ' дн'] : ['neu', 'оплата до ' + (D.est ? '≈ ' : '') + dd(D.due)];   // без BAS — «не відмічено», а не «прострочено» (аналітик 01.12)
+  }
+  /** Етап пакета документів після розвантаження — як packStage_ на сервері (Pack.js). */
+  function trPack(r) {
+    const v = k => String(r[k] || '').trim(), day = x => String(x || '').slice(0, 10), age = x => x ? Math.round((new Date(trToday() + 'T00:00:00') - new Date(day(x) + 'T00:00:00')) / 864e5) : 0;
+    if (v('Отримано клієнтом')) return { step: 'got', label: 'Клієнт отримав документи', lvl: '', since: day(v('Отримано клієнтом')) };
+    if (v('Пакет надіслано')) return { step: 'sent', label: 'Надіслано клієнту' + (v('ТТН НП') ? ' · ТТН ' + v('ТТН НП') : v('Спосіб надсилання') ? ' · ' + v('Спосіб надсилання') : ''), lvl: '', since: day(v('Пакет надіслано')), np: v('Статус ТТН') };
+    if (v('На перевірці в клієнта')) return { step: 'review', label: 'На перевірці в клієнта', lvl: age(v('На перевірці в клієнта')) > 3 ? 'warn' : '', since: day(v('На перевірці в клієнта')) };
+    if (v('Акт і рахунок готові')) { const a = age(v('Акт і рахунок готові')); return { step: 'docs', label: 'Акт і рахунок готові — зібрати й надіслати', lvl: a > 5 ? 'bad' : 'warn', since: day(v('Акт і рахунок готові')) }; }
+    if (v('Передано в бухгалтерію')) { const a = age(v('Передано в бухгалтерію')); return { step: 'handed', label: 'У бухгалтерії — акт і рахунок', lvl: a > 1 ? 'warn' : '', since: day(v('Передано в бухгалтерію')) }; }
+    return { step: '', label: '', lvl: '', since: '' };
+  }
+  /** Рейс вніс бот «Заявки → рейси» (у коментарі — текст заявки). */
+  const trBot = r => /Причіп у заявці|Заявка №|Договір-заявка/i.test(String(r['Коментар оплати'] || '') + ' ' + String(r['Примітки'] || ''));
+  /** Коротка назва клієнта: без «ФОП/ТОВ», ІПН і ЄДРПОУ; ПІБ → «Прізвище І. Б.». */
+  function trCl(c) {
+    let x = String(c || '').replace(/,?\s*(ІПН|ЄДРПОУ|ЕДРПОУ)\s*\d+/gi, '').replace(/^(Фізична особа[- ]?підприємець|ФОП|ТОВ|ТзОВ|ПП|Товариство з обмеженою відповідальністю)\s*/i, '').replace(/[«»"]/g, '').trim();
+    const m = x.match(/^([А-ЯІЇЄҐ][а-яіїєґ'’]+)\s+([А-ЯІЇЄҐ])[а-яіїєґ'’]+\s+([А-ЯІЇЄҐ])[а-яіїєґ'’]+$/); if (m) x = m[1] + ' ' + m[2] + '. ' + m[3] + '.';
+    return x || String(c || '');
+  }
+  /** Закінчився без дати: на Дошці в цієї машини вже інший рейс, завантажений пізніше. */
+  function trEnded(r) {
+    if (!board || !board.trucks) return false;
+    const id = String(r['Рейс ID'] || ''), x = board.trucks.find(y => String(y.id) === String(r['Авто ID'] || ''));
+    if (!x || !x.trip || x.trip.id === id || (x.next && x.next.id === id)) return false;
+    const l = trDay(r['Дата завантаження']); return !!(l && x.trip.load && x.trip.load > l);
   }
   function trRowHtml(r, sub) {
     const st = trState(r), pay = trPay(r), l = trDay(r['Дата завантаження']), u = trDay(r['Дата розвантаження']), id = String(r['Рейс ID'] || '');
@@ -963,34 +998,111 @@
       '<span class="c-f tnum">' + fr + '</span>' +
       '<span class="c-a"><button type="button" class="btn small" data-tfold="' + esc(id) + '" title="Папка з документами рейсу на Диску">📁 Папка</button>' + (canTrip() && !me.viewAs ? '<button type="button" class="btn small" data-trrep="' + esc(id) + '" title="Новий рейс з тими самими клієнтом, маршрутом і умовами">Повторити</button>' : '') + '</span></div>';
   }
-  function renderTrips2() {
-    const q = $('search').value.trim().toLowerCase(), t = trToday(), m30 = isoDay(new Date(Date.now() - 30 * 864e5));
-    const all = current.rows.slice().filter(r => r['Рейс ID']);
-    // «Активні» = те саме, що на Дошці (поточний і наступний рейс кожної машини) + розвантажені, що чекають передачі в бухгалтерію
-    const BA = board && board.trucks ? new Set(board.trucks.flatMap(x => [x.trip && x.trip.id, x.next && x.next.id]).filter(Boolean)) : null;
-    const act = r => { const st = trState(r)[1]; return st === 'розвантажено — передати' || (BA ? BA.has(String(r['Рейс ID'])) : st === 'в рейсі' || st === 'заплановано'); };
-    const F = { act: ['Активні', act], d30: ['За 30 днів', r => (trDay(r['Дата завантаження']) || '') >= m30], all: ['Усі', () => true] };
-    if (!F[trF]) trF = 'act';
-    let rows = q ? all.filter(r => [r['Рейс ID'], r['Авто ID'], r['Звідки'], r['Куди'], r['Клієнт (як записано)'], r['Водій (як записано)'], r['Вантаж']].join(' ').toLowerCase().indexOf(q) >= 0) : all.filter(F[trF][1]);
-    rows.sort((a, b) => String(trDay(b['Дата завантаження'])).localeCompare(String(trDay(a['Дата завантаження']))));
-    $('count').textContent = (q ? 'знайдено ' : '') + rows.length + ' ' + plural(rows.length, 'рейс', 'рейси', 'рейсів') + (rows.length > 300 ? ' · показано 300' : '');
-    let gBtn = $('tGroupBtn'); if (gBtn) gBtn.hidden = true;
-    const seg = '<div class="tr2-bar"><div class="seg" role="group" aria-label="Які рейси">' + Object.keys(F).map(k => '<button type="button" data-trf="' + k + '" aria-pressed="' + (!q && trF === k) + '">' + F[k][0] + ' <small>' + all.filter(F[k][1]).length + '</small></button>').join('') + '</div>' +
-      '<label class="tr2-g"><input type="checkbox" id="trGrp"' + (tGroupOn() ? ' checked' : '') + '> однакові рейси (по Україні, контейнеровоз) — групою</label><button type="button" class="linkbtn" id="trTable">усі колонки таблицею</button></div>';
-    let list = rows.slice(0, 300).map(r => ({ r })), nG = 0;
-    if (tGroupOn()) { const by = {}; list.forEach(x => { const k = tripGroupKey(x.r); if (k) (by[k] = by[k] || []).push(x.r); }); const seen = {}, out = [];
-      list.forEach(x => { const k = tripGroupKey(x.r), g = k && by[k]; if (!g || g.length < 2) return out.push(x); if (seen[k]) return; seen[k] = 1; nG++; out.push({ g, k }); if (tOpen[k]) g.forEach(r => out.push({ r, sub: true })); }); list = out; }
-    const head = '<div class="tr2 th" role="row"><span>Машина · водій</span><span>Маршрут · клієнт</span><span>Завант. → розвант.</span><span>Стан · оплата</span><span>Фрахт</span><span></span></div>';
-    $('trips2').innerHTML = seg + (list.length ? '<div class="tr2-l" role="table">' + head + list.map(o => o.g ? '<div class="tr2 grp' + (tOpen[o.k] ? ' open' : '') + '" data-trg="' + esc(o.k) + '" role="row" tabindex="0"><span class="garr">' + (tOpen[o.k] ? '▾' : '▸') + '</span><span class="g-t">' + tripGroupHtml(o.g, o.k, current.columns).replace(/^<span class="garr"[^>]*>.<\/span> /, '') + '</span></div>' : trRowHtml(o.r, o.sub)).join('') + '</div>'
-      : '<p class="hcalm">' + (q ? 'Нічого не знайдено — спробуйте номер машини, місто чи клієнта' : trF === 'act' ? 'Активних рейсів немає' : 'Рейсів немає') + '</p>') + (nG ? '<p class="muted small">однакових груп: ' + nG + ' · натисніть групу, щоб побачити рейси</p>' : '');
+  /* ── v57.1 · коло 1 (власниця 01.12): «Рейси» — історія й загальна картина. Угорі лише те, що чекає дії логіста;
+       нижче всі рейси від нових до давніх, кнопки машин — як аркуші «Маршрутів», колонки в порядку аркуша. ── */
+  let trTruck = store.get('trTruck') || '', trYear = store.get('trYear') || '', trMore = 0;
+  const trAge = x => x ? Math.round((new Date(trToday() + 'T00:00:00') - new Date(String(x).slice(0, 10) + 'T00:00:00')) / 864e5) : 0;
+  const trFr = r => r['Фрахт'] !== '' && r['Фрахт'] != null ? money(r['Фрахт']) + ' ' + esc(CUR_S[r['Валюта']] || r['Валюта'] || '') : '';
+  /** Що чекає дії логіста: пакет документів, «після бота», фрахт, RMPD. Один пункт на рейс — найважливіший. */
+  function trNeed(all) {
+    const t = trToday(), from = isoDay(new Date(Date.now() - 120 * 864e5)), out = {};
+    const put = (r, o) => { const id = String(r['Рейс ID']), w = { bad: 0, warn: 1, '': 2 }; if (!out[id] || w[o.lv] < w[out[id].lv]) out[id] = Object.assign({ r }, o); };
+    const B = {}; if (board && board.trucks) board.trucks.forEach(x => [x.trip, x.next].forEach((y, i) => { if (y && y.id) B[y.id] = { y, cur: i === 0 }; }));
+    all.forEach(r => {
+      const l = trDay(r['Дата завантаження']), u = trDay(r['Дата розвантаження']), id = String(r['Рейс ID']); if (!l || l < from) return;
+      const P = trPack(r), ended = u && u <= t;
+      if (!P.step && ended && u >= PACK_FROM) put(r, { lv: trAge(u) > 1 ? 'bad' : 'warn', st: 'Передати в бухгалтерію', tx: 'розвантажено ' + dd(u) + (trAge(u) ? ' · ' + trAge(u) + ' дн тому' : ' сьогодні'), act: 'hand' });
+      else if (P.step === 'docs') put(r, { lv: P.lvl, st: 'Акт готовий', tx: 'зібрати пакет і надіслати' + (trAge(P.since) ? ' · ' + trAge(P.since) + ' дн' : '') });
+      else if (P.step === 'review' && P.lvl) put(r, { lv: 'warn', st: 'У клієнта на перевірці', tx: trAge(P.since) + ' дн — нагадати' });
+      else if (P.step === 'sent' && trAge(P.since) > 7 && !/отриман/i.test(P.np || '')) put(r, { lv: 'warn', st: 'Пакет у дорозі', tx: P.label.replace('Надіслано клієнту · ', '') + ' · ' + trAge(P.since) + ' дн' });
+      else if (P.step === 'got') { const p = trPay(r); if (p[0] === 'bad') put(r, { lv: 'bad', st: 'Оплата', tx: p[1] }); }
+      const b = B[id];
+      if (b && !trFr(r) && !(b.y.freight)) put(r, { lv: 'warn', st: 'Фрахт не вказано', tx: b.cur ? 'рейс уже йде' : 'наступний рейс' });
+      if (b && b.cur && b.y.rmpd === 'wait' && l <= t) put(r, { lv: 'warn', st: 'RMPD не перевірено', tx: 'рейс у дорозі' });
+      if (trBot(r) && !ended && trDue(r).odd && !trDue(r).due) put(r, { lv: 'warn', st: 'Після бота', tx: 'строк оплати записано як дата — перевірте відстрочку', bot: 1 });
+    });
+    const w = { bad: 0, warn: 1, '': 2 };
+    return Object.values(out).sort((a, b) => (w[a.lv] - w[b.lv]) || String(trDay(a.r['Дата розвантаження']) || trDay(a.r['Дата завантаження'])).localeCompare(String(trDay(b.r['Дата розвантаження']) || trDay(b.r['Дата завантаження']))));
   }
-  $('trips2') && $('trips2').addEventListener('click', e => {
-    const f = e.target.closest('[data-trf]'); if (f) { trF = f.dataset.trf; store.set('trF', trF); $('search').value = ''; return renderTrips2(); }
+  function trNeedRow(o) {
+    const r = o.r, id = String(r['Рейс ID']), l = trDay(r['Дата завантаження']), u = trDay(r['Дата розвантаження']), fr = trFr(r);
+    return '<div class="tn" data-trid="' + esc(id) + '" role="row" tabindex="0"><span class="c-m">' + mPlate(String(r['Авто ID'] || '—')) + '<small>' + esc(r['Водій (як записано)'] || '') + '</small></span>' +
+      '<span class="c-r"><b>' + esc(r['Звідки'] || '?') + ' → ' + esc(r['Куди'] || '?') + '</b><small>' + esc(trCl(r['Клієнт (як записано)'])) + ' · ' + esc(id) + (trBot(r) ? ' · <span class="tn-bot">вніс бот</span>' : '') + '</small></span>' +
+      '<span class="c-d tnum">' + (trDd(l) || '—') + ' → ' + (u ? trDd(u) : '—') + '</span>' +
+      '<span class="c-s"><span class="tst ' + (o.lv || 'neu') + '">' + esc(o.st) + '</span><small class="tpay ' + (o.lv || '') + '">' + esc(o.tx) + '</small></span>' +
+      '<span class="c-f tnum">' + (fr || '<span class="tn-nof">фрахт не вказано</span>') + '</span>' +
+      '<span class="c-a">' + (o.act === 'hand' && canTrip() && !me.viewAs ? '<button type="button" class="btn small primary" data-trhand="' + esc(id) + '">Передати</button>' : '') + '<span class="chev" aria-hidden="true">›</span></span></div>';
+  }
+  const TR_MON = ['січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'];
+  function trHistRow(r, one, sub) {
+    const id = String(r['Рейс ID']), l = trDay(r['Дата завантаження']), u = trDay(r['Дата розвантаження']), p = trPay(r), st = trState(r), P = trPack(r);
+    const doc = P.step === 'got' ? 'документи отримано' : P.step === 'sent' ? 'пакет надіслано' : P.step === 'docs' ? 'акт готовий' : P.step === 'review' ? 'у клієнта на перевірці' : P.step === 'handed' ? 'у бухгалтерії' : st[1];
+    return '<tr class="' + (sub ? 'tt-sub ' : '') + '" data-trid="' + esc(id) + '" tabindex="0">' + (one ? '' : '<td class="tt-m">' + mPlate(String(r['Авто ID'] || '—')) + '<small>' + esc(r['Водій (як записано)'] || '') + '</small></td>') +
+      '<td class="tt-n tnum">' + esc(r['Номер'] || id.split('-').pop()) + '</td><td class="tt-e">' + esc(r['Звідки'] || '') + '</td><td class="tnum">' + (l ? trDd(l) : esc(String(r['Дата завантаження'] || ''))) + '</td>' +
+      '<td class="tt-e">' + esc(r['Куди'] || '') + '</td><td class="tnum">' + (u ? trDd(u) : '<span class="muted">—</span>') + '</td><td class="tt-e">' + esc(trCl(r['Клієнт (як записано)'])) + (trBot(r) ? ' <span class="tn-bot">бот</span>' : '') + '</td>' +
+      (one ? '<td class="tt-e muted">' + esc(String(r['Вантаж'] || '').slice(0, 40)) + '</td><td class="muted tt-x">' + esc(String(r['Перехід'] || '').slice(0, 22)) + '</td>' : '') +
+      '<td class="tt-f tnum">' + (trFr(r) || '<span class="muted">—</span>') + '</td><td class="tt-s"><span>' + esc(doc) + '</span>' + (p[1] ? '<small class="tpay ' + p[0] + '">' + esc(p[1]) + '</small>' : '') + '</td>' +
+      '</tr>';
+  }
+  function renderTrips2() {
+    const q = $('search').value.trim().toLowerCase(), all = current.rows.filter(r => r['Рейс ID']);
+    const yearOf = r => (trDay(r['Дата завантаження']) || trDay(r['Дата розвантаження']) || '').slice(0, 4);
+    const years = [...new Set(all.map(yearOf).filter(y => y >= '2020'))].sort().reverse(), Y = years.indexOf(trYear) >= 0 ? trYear : years[0] || '';
+    const inY = all.filter(r => yearOf(r) === Y), trucks = [...new Set(all.map(r => String(r['Авто ID'] || '')).filter(x => /^\d{3,4}$/.test(x)))].sort();
+    if (trTruck && trucks.indexOf(trTruck) < 0) trTruck = '';
+    let rows = q ? all.filter(r => [r['Рейс ID'], r['Авто ID'], r['Звідки'], r['Куди'], r['Клієнт (як записано)'], r['Водій (як записано)'], r['Вантаж'], r['ТТН НП']].join(' ').toLowerCase().indexOf(q) >= 0) : inY.filter(r => !trTruck || String(r['Авто ID']) === trTruck);
+    if (q && trTruck) rows = rows.filter(r => String(r['Авто ID']) === trTruck);
+    rows.sort((a, b) => String(trDay(b['Дата завантаження']) || '').localeCompare(String(trDay(a['Дата завантаження']) || '')) || ((+b['Номер'] || 0) - (+a['Номер'] || 0)));
+    const need = q ? [] : trNeed(all), nB = need.filter(o => o.lv === 'bad').length;
+    $('count').textContent = '';
+    let gBtn = $('tGroupBtn'); if (gBtn) gBtn.hidden = true;
+    const sub = '<p class="tt-sub0">' + (Y ? 'Рейсів у ' + Y + ': <b>' + inY.length + '</b> · ' : '') + trucks.length + ' машин' + (need.length ? ' · <b class="' + (nB ? 'tb' : '') + '">' + need.length + ' ' + plural(need.length, 'чекає', 'чекають', 'чекають') + ' дії</b>' : '') + '</p>';
+    const needH = need.length ? '<h2 class="tt-h bad">Потребують дії зараз <small>' + need.length + '</small></h2><div class="tn-l" role="table">' + need.map(trNeedRow).join('') + '</div>'
+      : q ? '' : '<p class="tt-calm">Зараз нічого не чекає вашої дії: усі розвантажені рейси передані, пакети в роботі.</p>';
+    const yrs = years.length > 1 ? '<div class="seg" role="group" aria-label="Рік">' + years.slice(0, 3).map(y => '<button type="button" data-tryear="' + y + '" aria-pressed="' + (y === Y) + '">' + y + '</button>').join('') + '</div>' : '';
+    const cnt = t => inY.filter(r => String(r['Авто ID']) === t).length;
+    const tabs = '<div class="tt-tabs" role="group" aria-label="Машина"><button type="button" data-trtk="" aria-pressed="' + !trTruck + '">Усі машини <small>' + inY.length + '</small></button>' + trucks.map(t => '<button type="button" data-trtk="' + t + '" aria-pressed="' + (t === trTruck) + '">' + t + ' <small>' + cnt(t) + '</small></button>').join('') + '</div>';
+    let strip = '';
+    if (trTruck) { const x = board && board.trucks && board.trucks.find(y => String(y.id) === trTruck), mine = inY.filter(r => String(r['Авто ID']) === trTruck), m0 = trToday().slice(0, 7);
+      const nPay = mine.filter(r => trPay(r)[0] === 'bad').length, cur = x && x.trip;
+      strip = '<div class="tt-strip">' + mPlate(trTruck) + '<span><b>' + esc(x && x.drivers && x.drivers[0] ? x.drivers[0].name : (mine[0] && mine[0]['Водій (як записано)']) || '—') + '</b><small>водій зараз</small></span><span><b>' + mine.length + '</b><small>рейсів у ' + Y + '</small></span>' +
+        '<span><b>' + mine.filter(r => (trDay(r['Дата завантаження']) || '').slice(0, 7) === m0).length + '</b><small>цього місяця</small></span><span><b' + (nPay ? ' class="tb"' : '') + '>' + nPay + '</b><small>оплату не відмічено</small></span>' +
+        (cur ? '<span class="tt-cur" data-trid="' + esc(cur.id) + '"><b>' + esc(cur.id) + '</b><small>зараз: ' + esc((cur.from || '?') + ' → ' + (cur.to || '?')) + '</small></span>' : '') + '</div>'; }
+    const one = !!trTruck, lim = 400 + trMore;
+    const head = '<tr>' + (one ? '' : '<th>Машина</th>') + '<th>№</th><th>Звідки</th><th>Завант.</th><th>Куди</th><th>Розвант.</th><th>Клієнт</th>' + (one ? '<th>Вантаж</th><th>Перехід</th>' : '') + '<th class="r">Фрахт</th><th>Стан · оплата</th>' + '</tr>';
+    const ncol = one ? 10 : 9, list = rows.slice(0, lim), byM = {};
+    list.forEach(r => { const m = (trDay(r['Дата завантаження']) || '').slice(0, 7); (byM[m] = byM[m] || []).push(r); });
+    let body = '', curM = null, prevC = null;
+    const grp = {}; if (tGroupOn()) list.forEach(r => { const k = tripGroupKey(r); if (k) (grp[k] = grp[k] || []).push(r); });
+    const seen = {};
+    list.forEach(r => {
+      const m = (trDay(r['Дата завантаження']) || '').slice(0, 7);
+      if (m !== curM) { curM = m; const g = byM[m], fr = {}; g.forEach(x => { const v = +String(x['Фрахт'] == null ? '' : x['Фрахт']).replace(/[\s ]/g, '').replace(',', '.'); if (v) { const c = x['Валюта'] || 'UAH'; fr[c] = (fr[c] || 0) + v; } });
+        body += '<tr class="tt-mon"><td colspan="' + ncol + '">' + (m ? cap(TR_MON[+m.slice(5, 7) - 1]) + ' ' + m.slice(0, 4) : 'Без дати') + '<small>' + g.length + ' ' + plural(g.length, 'рейс', 'рейси', 'рейсів') + (Object.keys(fr).length ? ' · ' + Object.keys(fr).map(c => money(Math.round(fr[c])) + ' ' + (CUR_S[c] || c)).join(' · ') : '') + '</small></td></tr>'; prevC = null; }
+      const k = tripGroupKey(r), g = k && grp[k];
+      if (g && g.length > 1) { if (seen[k]) return; seen[k] = 1; const ds = g.map(x => trDay(x['Дата завантаження'])).sort(), sum = {};
+        g.forEach(x => { const v = +String(x['Фрахт'] == null ? '' : x['Фрахт']).replace(/[\s ]/g, '').replace(',', '.'); if (v) { const c = x['Валюта'] || 'UAH'; sum[c] = (sum[c] || 0) + v; } });
+        body += '<tr class="tt-grp' + (tOpen[k] ? ' open' : '') + '" data-trg="' + esc(k) + '" tabindex="0"><td colspan="' + ncol + '"><span class="garr">' + (tOpen[k] ? '▾' : '▸') + '</span> ' + (one ? '' : mPlate(String(r['Авто ID'])) + ' ') + '<b>' + g.length + ' однакові · ' + esc(r['Звідки'] || '') + ' → ' + esc(r['Куди'] || '') + '</b> · ' + esc(trCl(r['Клієнт (як записано)'])) + ' · ' + esc(r['Тип'] || '') + ' · <span class="muted">' + ds.map(d => d.slice(8, 10)).join(' · ') + '.' + ds[0].slice(5, 7) + '</span>' + (Object.keys(sum).length ? ' · <b>' + Object.keys(sum).map(c => money(Math.round(sum[c])) + ' ' + (CUR_S[c] || c)).join(' + ') + '</b>' : '') + '</td></tr>';
+        if (tOpen[k]) g.slice().sort((a, b) => String(trDay(a['Дата завантаження'])).localeCompare(String(trDay(b['Дата завантаження'])))).forEach(x => { body += trHistRow(x, one, true); });
+        return; }
+      const c = one && r['Кругорейс ID'] ? String(r['Кругорейс ID']) : null;
+      body += c && prevC && c !== prevC ? trHistRow(r, one).replace('<tr class="', '<tr class="tt-rnd ') : trHistRow(r, one); if (c) prevC = c;
+    });
+    const histH = '<h2 class="tt-h">' + (q ? 'Знайдено ' + rows.length : 'Усі рейси — від нових до давніх') + '</h2><div class="tt-bar">' + yrs + tabs + '</div>' + strip +
+      (list.length ? '<div class="tt-wrap"><table class="tt"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' + (rows.length > lim ? '<p><button type="button" class="btn" data-trmore>Показати ще ' + Math.min(400, rows.length - lim) + '</button></p>' : '')
+        : '<p class="hcalm">' + (q ? 'Нічого не знайдено — спробуйте номер машини, місто, клієнта чи ТТН' : 'Рейсів немає') + '</p>') +
+      '<p class="tt-foot muted small"><label><input type="checkbox" id="trGrp"' + (tGroupOn() ? ' checked' : '') + '> однакові рейси по Україні й контейнеровоз — одним рядком</label> · <button type="button" class="linkbtn" id="trTable">усі колонки таблицею</button></p>';
+    $('trips2').innerHTML = sub + needH + histH;
+    $('view').classList.add('trv'); $('search').placeholder = 'Пошук: клієнт, місто, № рейсу, водій, ТТН';
+  }
+  $('trips2') && $('trips2').addEventListener('click', async e => {
     if (e.target.closest('#trTable')) { store.set('tView', 'table'); return renderTable(); }
-    const fo = e.target.closest('[data-tfold]'); if (fo) { e.stopPropagation(); return tripFolderOpen(fo.dataset.tfold); }
-    const rp = e.target.closest('[data-trrep]'); if (rp) { e.stopPropagation(); const r = current.rows.find(x => String(x['Рейс ID']) === rp.dataset.trrep); if (!r) return;
-      const keep = ['Тип', 'Клієнт ID', 'Клієнт (як записано)', 'Звідки', 'Куди', 'Перехід', 'Вантаж', 'АДР', 'Фрахт', 'Валюта', 'Оплата', 'Відстрочка, днів', 'Контакт клієнта', 'Адреса завантаження', 'Адреса розвантаження', 'Замитнення', 'Розмитнення', 'Водій ID'];
-      const pre = {}; keep.forEach(k => { if (r[k] !== '' && r[k] != null) pre[k] = r[k]; }); return tripForm(null, { truck: String(r['Авто ID'] || ''), preset: pre }); }
+    const y = e.target.closest('[data-tryear]'); if (y) { trYear = y.dataset.tryear; store.set('trYear', trYear); trMore = 0; return renderTrips2(); }
+    const tk = e.target.closest('[data-trtk]'); if (tk) { trTruck = tk.dataset.trtk; store.set('trTruck', trTruck); trMore = 0; return renderTrips2(); }
+    if (e.target.closest('[data-trmore]')) { trMore += 400; return renderTrips2(); }
+    const h = e.target.closest('[data-trhand]'); if (h) { e.stopPropagation(); const id = h.dataset.trhand, now = new Date().toISOString();
+      busy(true); try { await api('save', { sheet: 'Рейси', row: { 'Рейс ID': id, 'Передано в бухгалтерію': now, 'Передав у бухгалтерію': me.name } }); const r = current.rows.find(x => String(x['Рейс ID']) === id); if (r) { r['Передано в бухгалтерію'] = now; r['Передав у бухгалтерію'] = me.name; } toast('✔ Рейс ' + esc(id) + ' передано в бухгалтерію'); board = null; try { store.set('boardCache', ''); } catch (er) {} renderTrips2(); }
+      catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); } return; }
     const g = e.target.closest('[data-trg]'); if (g) { tOpen[g.dataset.trg] = !tOpen[g.dataset.trg]; return renderTrips2(); }
     const row = e.target.closest('[data-trid]'); if (row) openTrip(row.dataset.trid, 'view');
   });
@@ -999,6 +1111,7 @@
   function renderTable() {
     const t2 = current && current.sheet === 'Рейси' && store.get('tView') !== 'table';
     if ($('trips2')) { $('trips2').hidden = !t2; $('tableWrap').hidden = t2; }
+    if (!t2) { $('view').classList.remove('trv'); $('search').placeholder = 'Пошук…'; }
     if (t2) return renderTrips2();
     if (current && current.sheet === 'Рейси' && !$('trBack')) { const b = document.createElement('button'); b.id = 'trBack'; b.className = 'linkbtn'; b.textContent = '← звичний вигляд «Рейсів»'; b.onclick = () => { store.set('tView', ''); renderTable(); }; $('count').after(b); }
     if ($('trBack')) $('trBack').hidden = !(current && current.sheet === 'Рейси');
@@ -3731,7 +3844,7 @@
     document.body.appendChild(w); w.querySelector('[data-a="0"]').focus();
   }
   async function openTrip(id, from) {
-    tripFrom = from || 'board'; $('tripBackT').textContent = tripFrom === 'view' ? 'Таблиця' : tripFrom === 'debts' ? 'Боржники' : tripFrom === 'inv' ? 'До виставлення' : tripFrom === 'mypay' ? 'Мої рейси' : tripFrom === 'probs' ? 'Проблеми водіїв' : tripFrom === 'home' ? 'Головна' : board ? 'Дошка' : 'Назад';
+    tripFrom = from || 'board'; $('tripBackT').textContent = tripFrom === 'view' ? (current && current.sheet === 'Рейси' ? 'Рейси' : 'Таблиця') : tripFrom === 'debts' ? 'Боржники' : tripFrom === 'inv' ? 'До виставлення' : tripFrom === 'mypay' ? 'Мої рейси' : tripFrom === 'probs' ? 'Проблеми водіїв' : tripFrom === 'home' ? 'Головна' : board ? 'Дошка' : 'Назад';
     show('trip'); const nav = navSeq; $('tripBody').innerHTML = '<p class="muted">Завантаження рейсу ' + esc(id) + '…</p>';
     const can = new Set(sheets.map(s => s.name));
     const getRows = (sheet, filter) => can.has(sheet) ? api('list', { sheet, filter }).catch(() => null) : Promise.resolve(null);
@@ -3745,6 +3858,7 @@
       $('tripBody').innerHTML = tripHtml(r, tr.columns, own(zv, 'Рейс ID'), own(mv, 'Рейс ID'), own(jr, 'Запис ID'));
       if ($('tripEdit')) $('tripEdit').onclick = () => tripForm(r);
       $('tripBody').querySelectorAll('[data-tfold]').forEach(b => b.onclick = () => tripFolderOpen(b.dataset.tfold));
+      $('tripBody').querySelectorAll('[data-tpa]').forEach(b => b.onclick = () => trPackDo(r, b.dataset.tpa));
       if ($('tripEch')) $('tripEch').onclick = () => echPrepOpen(id);
       if (r['Водій ID'] && can.has('Працівники') && me.role !== 'водій') getRows('Працівники', { 'Працівник ID': r['Водій ID'] }).then(p => {   // телефон водія — одним натиском (логіст №5)
         const tel = p && p.rows[0] && String(p.rows[0]['Телефон'] || '').trim(); if (!tel || nav !== navSeq || !$('tripCall')) return;
@@ -3759,7 +3873,8 @@
           (office && p.state !== 'вирішено' ? '<div class="probact">' + (p.state !== 'в роботі' ? '<button class="btn" data-pa="в роботі" data-pid="' + esc(p.id) + '">Беру в роботу</button>' : '') + (canAns(p) ? '<button class="btn" data-pa="вирішено" data-pid="' + esc(p.id) + '">Вирішено…</button>' : '<span class="muted small">Вирішує керівник</span>') + (me.role === 'логіст' && p.owner !== 'керівник' ? '<button class="btn" data-pa="керівнику" data-pid="' + esc(p.id) + '">Передати керівнику…</button>' : '') + '</div>' : '') + '</div>';
         const unlSt = v.steps.find(x => x.step === 'розвантажено' && x.at), unlD = unlSt ? new Date(unlSt.at) : null, unlIso = unlD ? unlD.getFullYear() + '-' + String(unlD.getMonth() + 1).padStart(2, '0') + '-' + String(unlD.getDate()).padStart(2, '0') : '';
         const unlBtn = office && unlSt && !r['Дата розвантаження'] && canTrip() ? '<p><button class="btn" id="tripUnl">Поставити дату розвантаження: ' + esc(unlIso.split('-').reverse().join('.')) + '</button></p>' : '';   // логіст №12
-        const markBtn = (office && v.next ? '<p><button class="btn" id="tripMark">Відмітити за водія: «' + esc(ST_LABEL[v.next] || cap(v.next)) + '»</button></p>' : '') + unlBtn;   // логіст №11
+        const done0 = !!r['Дата розвантаження'] || trEnded(r), markBtn = (office && v.next && !done0 ? '<p><button class="btn" id="tripMark">Відмітити за водія: «' + esc(ST_LABEL[v.next] || cap(v.next)) + '»</button></p>' : '') + unlBtn;   // логіст №11
+        if (!any && done0) { $('tripSt').innerHTML = ''; return; }   // закритий рейс без кроків — без порожнього блоку
         $('tripSt').innerHTML = '<section class="card tsteps"><h2>Кроки рейсу від водія</h2>' + (any ? '<ol class="tl">' + v.steps.map((x, i) => '<li class="' + (i === last ? 'now' : x.at ? 'done' : 'todo') + '"><span class="dot" aria-hidden="true"></span><span class="tl-t">' + esc(cap(x.step)) + (i === last ? '<span class="sr"> — зараз</span>' : '') + '</span>' + (x.at ? '<small>' + tkTime(x.at) + '</small>' : i < last ? '<small>пропущено</small>' : '') + '</li>').join('') + '</ol>' +
           (v.problems || []).map(probH).join('') : '<p class="muted">Водій ще нічого не відмітив.</p>') + markBtn + '</section>';
         $('tripSt').querySelectorAll('[data-pa]').forEach(b => b.onclick = async () => {   // логіст №3: відповідь водію
@@ -3774,12 +3889,44 @@
       }).catch(() => {});
       api('tripdoc', { tripId: id }).then(v => { if (!v || nav !== navSeq || !$('tripDocs')) return;
         const edit = ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0;
+        if (r['Дата розвантаження'] || trEnded(r)) v.need = [];
         $('tripDocs').innerHTML = rmpdCard(v.rmpd, id, true) + '<div id="tripAddr">' + addrCard(v.addr, id, edit, v.need) + '</div>' + tdocCard(v.list, true);
-        bindTdocList($('tripDocs')); bindRmpd($('tripDocs')); $('tripAddr')._need = v.need; bindAddr($('tripAddr')); }).catch(() => {});
+        bindTdocList($('tripDocs')); bindRmpd($('tripDocs')); $('tripAddr')._need = v.need; bindAddr($('tripAddr')); }).catch(() => {});   // адреси для закритого рейсу — без «бракує» (нижче)
     } catch (e) { if (nav === navSeq) $('tripBody').innerHTML = '<p class="msg">' + esc(e.message) + '</p>'; }
   }
+  /** v57.1 (коло 1, 01.12): ланцюжок документів після розвантаження в картці рейсу — передано → акт і рахунок → [перевірка] → надіслано (ТТН) → отримано. */
+  function trPackCard(r) {
+    const u = trDay(r['Дата розвантаження']), P = trPack(r), lg = ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0 && !me.viewAs, bh = ['адмін', 'керівник', 'бухгалтер'].indexOf(me.role) >= 0 && !me.viewAs;
+    if (!u || u > trToday() || (!P.step && u < PACK_FROM)) return '';   // пакети ведемо з 28.11 — давні рейси не тягнемо
+    const ci = P.step ? PK_STEPS.findIndex(x => x[0] === P.step) : -1;
+    const steps = '<ol class="pks">' + PK_STEPS.map((x, i) => '<li class="' + (i < ci || (P.step === 'sent' && x[0] === 'review') || (P.step === 'got' && i <= ci) ? 'done' : i === ci ? 'cur' + (P.lvl ? ' ' + P.lvl : '') : '') + (x[0] === 'review' ? ' opt' : '') + '">' + esc(x[1]) + '</li>').join('') + '</ol>';
+    const A = [];
+    if (!P.step && lg) A.push('<button type="button" class="primary" data-tpa="hand">Передати в бухгалтерію</button>');
+    if (P.step === 'handed') { if (bh) A.push('<button type="button" class="primary" data-tpa="docs">Акт і рахунок готові</button>'); if (lg) A.push('<button type="button" class="linkbtn" data-tpa="unhand">Скасувати передачу</button>'); }
+    if (P.step === 'docs' && lg) A.push('<button type="button" class="btn" data-tpa="review">На перевірку клієнту</button>', '<button type="button" class="primary" data-tpa="send">Надіслано клієнту…</button>');
+    if (P.step === 'review' && lg) A.push('<button type="button" class="primary" data-tpa="send">Клієнт погодив — надіслано…</button>', '<button type="button" class="btn" data-tpa="fix">Правки — назад бухгалтеру</button>');
+    if (P.step === 'sent' && lg) A.push('<button type="button" class="btn" data-tpa="got">Клієнт отримав</button>', '<button type="button" class="linkbtn" data-tpa="fix">Клієнт знайшов помилку</button>');
+    const send = '<div class="pksend" id="tpSend" hidden><label><input type="radio" name="tpHow" value="Нова пошта" checked> Нова пошта</label><label><input type="radio" name="tpHow" value="email"> email</label>' +
+      '<label class="pkttn">ТТН<input id="tpTtn" inputmode="numeric" placeholder="20450000000000" maxlength="20"></label><button type="button" class="btn small primary" data-tpa="sent">Зберегти</button></div>';
+    const lab = P.step ? P.label + (P.step === 'sent' && P.np ? ' · НП: ' + P.np : P.since ? ' · з ' + dd(P.since) : '') : 'Розвантажено ' + dd(u) + ' — передайте в бухгалтерію';
+    return '<section class="card tpack"><h2>Документи для оплати</h2>' + steps + '<p class="pkl' + (P.lvl ? ' ' + P.lvl : !P.step ? ' warn' : '') + '">' + esc(lab) + '</p>' + (A.length ? '<div class="tp-acts">' + A.join('') + '</div>' + send : '') + '</section>';
+  }
+  async function trPackDo(r, a) {
+    const id = String(r['Рейс ID']), now = new Date().toISOString(), F = {
+      hand: { 'Передано в бухгалтерію': now, 'Передав у бухгалтерію': me.name }, unhand: { 'Передано в бухгалтерію': '', 'Передав у бухгалтерію': '' },
+      docs: { 'Акт і рахунок готові': now, 'Затвердив акт': me.name }, review: { 'На перевірці в клієнта': now }, got: { 'Отримано клієнтом': now },
+      fix: { 'Акт і рахунок готові': '', 'Затвердив акт': '', 'На перевірці в клієнта': '', 'Пакет надіслано': '', 'Спосіб надсилання': '', 'ТТН НП': '', 'Статус ТТН': '' } };
+    let row = F[a];
+    if (a === 'send') { const b = $('tpSend'); if (b) b.hidden = !b.hidden; return; }
+    if (a === 'sent') { const how = (document.querySelector('input[name="tpHow"]:checked') || {}).value || 'Нова пошта', ttn = ($('tpTtn') ? $('tpTtn').value : '').replace(/\D/g, '');
+      if (how === 'Нова пошта' && !/^\d{14}$/.test(ttn)) return toast('ТТН Нової пошти — 14 цифр', 'err');
+      row = { 'Пакет надіслано': now, 'Спосіб надсилання': how, 'ТТН НП': how === 'Нова пошта' ? ttn : '' }; }
+    if (!row) return;
+    busy(true); try { await api('save', { sheet: 'Рейси', row: Object.assign({ 'Рейс ID': id }, row) }); toast('✔ Збережено'); board = null; try { store.set('boardCache', ''); } catch (e) {} openTrip(id, tripFrom); }
+    catch (e) { toast(esc(e.message), 'err'); } finally { busy(false); }
+  }
   function tripHtml(r, cols, orders, moves, journal) {
-    const has = c => cols.indexOf(c) >= 0 && r[c] !== '' && r[c] !== null && r[c] !== undefined;
+    const has = c => cols.indexOf(c) >= 0 && r[c] !== '' && r[c] !== null && r[c] !== undefined && !(r[c] === 0 && c !== 'Фрахт');   // нулі мовчать (аналітик 01.12)
     const invKv = r => { if (cols.indexOf('Сума для рахунку') < 0 || !has('Фрахт')) return ''; const n = x => { const t = String(x == null ? '' : x).replace(/[\s ]/g, '').replace(',', '.'); return t === '' ? null : +t; };
       const fr = n(r['Фрахт']), iv0 = n(r['Сума для рахунку']), cash = n(r['Готівкою']) || 0, cur = ({ EUR: '€', PLN: 'zł', USD: '$', UAH: 'грн' })[String(r['Валюта'] || '').toUpperCase()] || r['Валюта'] || '';
       const mm = x => esc(money(Math.round(x * 100) / 100)) + ' ' + esc(cur);
@@ -3795,17 +3942,17 @@
     const realDate = x => { if (x == null || x === '' || typeof x !== 'string' && !(x instanceof Date)) return false; const d = new Date(x); return !isNaN(d) && d.getFullYear() >= 2000; };   // 0/1 з таблиці — не дата («27.01.1900», етап 1 дизайну)
     const unl = r['Дата розвантаження'], due = realDate(r['Очікувана оплата']) ? r['Очікувана оплата'] : '';
     const late = due && !r['Оплачено'] && new Date(due) < new Date(new Date().toDateString());
-    let h = '<div class="thead"><div class="ttl"><h1>Рейс ' + esc(r['Рейс ID']) + '</h1><span id="tripBadge"></span>' + (canTrip() ? '<button class="btn" id="tripEdit">✏️ Виправити</button>' : '') + '<button class="btn" data-tfold="' + esc(r['Рейс ID']) + '">📁 Документи рейсу</button>' + (echOffice() && echIntl(r['Тип'], r['Перехід']) ? '<button class="btn" id="tripEch">Підготувати реєстрацію в єЧергу</button>' : '') + '<span id="tripCall"></span></div>' +
-      '<p class="tplates">' + [r['Авто ID'] && '<span class="plate ua">' + esc(r['Авто ID']) + '</span>', r['Водій (як записано)'] && esc(r['Водій (як записано)']), r['Тип'] && esc(r['Тип']), r['АДР'] && '<span class="badge b-warn">' + svgI(PROB.drv) + 'АДР</span>', r['Кругорейс ID'] && 'кругорейс ' + esc(r['Кругорейс ID'])].filter(Boolean).join(' · ') + '</p></div>';
+    let h = '<div class="thead"><div class="ttl"><h1>Рейс ' + esc(r['Рейс ID']) + '</h1><span id="tripBadge"></span>' + (canTrip() ? '<button class="btn" id="tripEdit">✏️ Виправити</button>' : '') + '<button class="btn" data-tfold="' + esc(r['Рейс ID']) + '">📁 Документи рейсу</button>' + (echOffice() && echIntl(r['Тип'], r['Перехід']) && !r['Дата розвантаження'] ? '<button class="btn" id="tripEch">Підготувати реєстрацію в єЧергу</button>' : '') + '<span id="tripCall"></span></div>' +
+      '<p class="tplates">' + [r['Авто ID'] && '<span class="plate ua">' + esc(r['Авто ID']) + '</span>', r['Водій (як записано)'] && esc(r['Водій (як записано)']), r['Тип'] && esc(r['Тип']), r['АДР'] && '<span class="badge b-warn">' + svgI(PROB.drv) + 'АДР</span>', r['Кругорейс ID'] && 'кругорейс ' + esc(r['Кругорейс ID']), trBot(r) && '<span class="tn-bot" title="Рейс записав бот «Заявки → рейси» — перевірте строк оплати, фрахт і клієнта">вніс бот</span>'].filter(Boolean).join(' · ') + '</p></div>';
     h += '<div class="tlay"><div class="tmain"><div class="route card"><div><span class="muted small">Завантаження</span><b>' + esc(r['Звідки'] || '—') + '</b><span>' + esc(fmt(r['Дата завантаження'])) + '</span></div>' +
       '<div class="arrow">→</div><div><span class="muted small">Розвантаження</span><b>' + esc(r['Куди'] || '—') + '</b><span>' + (unl ? esc(fmt(unl)) : '<span class="muted">дата не вказана</span>') + '</span></div></div><div id="tripSt"></div>';   // v57.1: картка = розгорнута бічна панель — ліворуч рейс, праворуч «Що зробити» й документи
     const cargo = [f('Вантаж', 'Вантаж'), f('Тонн', 'Тонн'), f('Перехід', 'Перехід'), f('Км', 'Км'), f('Пальне, л', 'Пальне, л'), f('Допомагав вантажити', 'Допомагав'), f('ТТН документів', 'ТТН документів')].join('');
     const pay = [f('Клієнт', 'Клієнт (як записано)'), f('Клієнт ID', 'Клієнт ID'), f('Контакт клієнта', 'Контакт клієнта'), (has('Фрахт') ? '<div class="kv big"><span>Фрахт</span><b>' + esc(money(r['Фрахт'])) + '\u00a0' + esc(({ EUR: '€', PLN: 'zł', USD: '$', UAH: 'грн' })[String(r['Валюта'] || '').toUpperCase()] || r['Валюта'] || '') + '</b></div>' : ''), invKv(r), f('Оплата', 'Оплата'),
-      f('Відстрочка, днів', 'Відстрочка, днів'), (due ? f('Очікувана оплата', 'Очікувана оплата', late ? 'bad' : '') : ''), f('Оплачено', 'Оплачено', 'ok'), f('Коментар оплати', 'Коментар оплати')].join('');
+      f('Відстрочка, днів', 'Відстрочка, днів'), (due ? f('Очікувана оплата', 'Очікувана оплата', late ? 'bad' : '') : ''), f('Оплачено', 'Оплачено', 'ok'), f(trBot(r) ? 'Умови заявки' : 'Коментар оплати', 'Коментар оплати')].join('');
     const sal = [f('Зарплата (Аналітика)', 'Зарплата (Аналітика)'), f('Зарплата (нова)', 'Зарплата (нова)'), f('Особлива ставка', 'Особлива ставка'), f('Як порахована', 'Як порахована')].join('');
-    const todo = [late && '<div class="ttodo bad"><b>Оплата прострочена</b><small>Очікували ' + esc(fmt(due)) + ', позначки «Оплачено» немає' + (r['Коментар оплати'] ? ' · ' + esc(r['Коментар оплати']) : '') + '</small></div>',
+    const todo = [late && '<div class="ttodo bad"><b>Оплату не відмічено</b><small>Строк був ' + esc(fmt(due)) + ', позначки «Оплачено» немає' + (r['Коментар оплати'] ? ' · ' + esc(r['Коментар оплати']) : '') + '</small></div>',
       !unl && '<div class="ttodo warn"><b>Немає дати розвантаження</b><small>Поставте, щойно водій розвантажиться</small></div>'].filter(Boolean).join('');
-    const side = '<aside class="tside">' + (todo ? '<section class="card"><h2>Що зробити</h2>' + todo + '</section>' : '') + '<div id="tripDocs"></div></aside>';
+    const side = '<aside class="tside">' + trPackCard(r) + (todo ? '<section class="card"><h2>Що зробити</h2>' + todo + '</section>' : '') + '<div id="tripDocs"></div></aside>';
     h += '<div class="tgrid">';
     if (cargo) h += '<section class="card"><h2>Вантаж і дорога</h2>' + cargo + '</section>';
     if (pay) h += '<section class="card"><h2>Клієнт і оплата</h2>' + pay + '</section>';
