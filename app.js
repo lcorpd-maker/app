@@ -3992,7 +3992,7 @@
     else if (journal) h += '<details class="card wide tjour"><summary><h2>Хто що змінював <span class="count">' + journal.length + '</span></h2></summary>' + (journal.length ?
       journal.slice().reverse().slice(0, 50).map(j => '<div class="jrow"><span class="muted small">' + esc(fmt(j['Коли'])) + ' · ' + esc(j['Хто'] || '') + '</span> ' + esc(j['Колонка'] || '') + ': <s>' + esc(String(j['Було'] || '').slice(0, 80)) + '</s> → ' + esc(String(j['Стало'] || '').slice(0, 80)) + '</div>').join('')
       : '') + '</details>';
-    h += '</div></div>' + side + '</div><p class="muted small">' + (quiet.length ? cap(quiet.join(', ')) + ' · ' : '') + (r['Джерело'] ? 'Джерело: ' + esc(r['Джерело']) + '.' : '') + '</p>';
+    h += '</div></div>' + side + '</div><p class="muted small">' + [quiet.length ? cap(quiet.join(', ')) : '', r['Джерело'] ? 'Джерело: ' + esc(r['Джерело']) : ''].filter(Boolean).join(' · ') + '</p>';
     return h;
   }
 
