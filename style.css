@@ -3004,3 +3004,16 @@ h2.bp-rt { margin: 12px 0 2px; font-size: 20px; font-weight: 800; letter-spacing
 #trip .ttodo { border-left: 3px solid #D97706; padding: 6px 10px; margin: 0 0 8px; background: #FFFBEB; border-radius: 6px; display: flex; flex-direction: column; }
 #trip .ttodo.bad { border-color: #B91C1C; background: #FEF2F2; }
 #trip .ttodo b { color: #0C1333; } #trip .ttodo small { color: #475569; }
+/* v57.1: калькулятор у два стовпці */
+.clay { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); gap: 16px; align-items: start; }
+.cright { position: sticky; top: 12px; }
+.cright .cres { margin-top: 12px; }
+.cright .cmetrics { grid-template-columns: 1fr 1fr; }
+.cright .cempty { margin: 12px 0; padding: 20px; border-left: 6px solid #D4EAFC; }
+.cright .cempty h2 { font-size: 18px; margin: 0 0 10px; color: #0C1333; }
+.cright .cempty ul { margin: 0; padding-left: 18px; color: #475569; line-height: 1.6; }
+.cleft .cfoot { margin-top: 4px; max-width: 760px; }
+.cmk { width: 100%; margin: 14px 0 0; }
+.clay .cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.clay .cgrid3 { grid-template-columns: 1fr 1fr 1fr; }
+@media (max-width: 1100px) { .clay { grid-template-columns: 1fr; } .cright { position: static; } }

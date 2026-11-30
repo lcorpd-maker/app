@@ -4939,6 +4939,7 @@
     if (!cTrips.length) { try { const d = JSON.parse(store.get('calcDraft') || 'null'); if (d && d.trips && d.trips.length) { cTrips = d.trips; $('cDate').value = d.date || ''; $('cIdle').value = d.idle || ''; $('cTruck').dataset.want = d.truck || ''; } } catch (e) {} }
     if (!cTrips.length) cTrips = [newTrip()];
     renderCTrips();
+    if (!$('cOut').innerHTML.trim()) $('cOut').innerHTML = cEmpty();
     if (!calcInit) {
       $('cSub').textContent = 'Завантаження довідників…';
       try { calcInit = await api('calc.init'); } catch (e) { $('cSub').textContent = e.message; return; }
@@ -4988,10 +4989,21 @@
     try {
       const r = await api('calc', { truck: $('cTruck').value, date: $('cDate').value, idle: $('cIdle').value, trips });
       $('cOut').innerHTML = calcHtml(r);
-      $('cOut').scrollIntoView({ behavior: smooth(), block: 'start' });
+      if ($('cMake')) $('cMake').onclick = () => { const t = trips[0], pre = { 'Звідки': t.from, 'Куди': t.to };
+        if ($('cDate').value) pre['Дата завантаження'] = $('cDate').value;
+        if (t.freight) { pre['Фрахт'] = String(t.freight).replace(/[^\d.,]/g, ''); pre['Валюта'] = t.cur || 'EUR'; }
+        else { const pp = r.price && r.price.trips && r.price.trips.find(x => x.n === 1); if (pp && pp.target) { pre['Фрахт'] = String(Math.round(pp.target)); pre['Валюта'] = pp.cur || 'EUR'; } }
+        if (t.cross) pre['Перехід'] = t.cross; else if (t.type === 'Контейнеровоз') pre['Перехід'] = 'Контейнеровоз';
+        if (t.via) pre['Звідки'] = t.from + ' → ' + t.via; if (t.t) pre['Тонн'] = t.t; if (t.adr) pre['АДР'] = 'так';
+        tripForm(null, { truck: $('cTruck').value, preset: pre }); };
+      if (innerWidth < 1100) $('cOut').scrollIntoView({ behavior: smooth(), block: 'start' });
     } catch (e) { $('cOut').innerHTML = '<p class="msg">' + esc(e.message) + '</p>'; }
     finally { busy(false); $('cGo').disabled = false; }
   }
+  // v57.1: два стовпці — ліворуч що їдемо, праворуч великий результат; поки не пораховано — що тут буде
+  const cEmpty = () => '<section class="card cempty"><h2>Тут буде результат</h2><ul><li><b>Прибуток на день машини</b> — і чи він вищий за поріг фірми</li>' +
+    '<li><b>Ціна для клієнта</b>, якщо фрахт залишити порожнім</li><li><b>Км, дні в дорозі, черги й простій</b> — з минулих рейсів цього маршруту</li>' +
+    '<li>Кнопка <b>«Створити рейс з цього»</b> — рейс заповниться тим, що ви ввели</li></ul></section>';
   function calcHtml(r) {
     const v = r.verdict || {}, ok = r.result >= 0, pct = x => (Math.round(x * 1000) / 10).toLocaleString('uk-UA') + ' %';
     const head = v.kind === 'price' ? 'Ціну для клієнта розраховано — дивіться нижче' : ok ? '✔ Вигідно. Запас ≈ ' + v.eur.toLocaleString('uk-UA') + ' € фрахту'
@@ -5008,6 +5020,7 @@
       '<p class="muted small">' + esc(r.route) + ' · ' + r.km.toLocaleString('uk-UA') + ' км · ' + r.days.road + ' дн. у дорозі + ' + r.days.queue + ' дн. черг + ' + r.days.idle + ' дн. простою · фрахт ' + grn(r.freight) + (r.vat ? ' (ПДВ ' + grn(r.vat) + ')' : '') + '</p>';
     if (r.range) h += '<p class="small">Звичайний розкид км на цих маршрутах (8 з 10 минулих рейсів): результат від <b>' + grn(r.range.lo) + '</b> до <b>' + grn(r.range.hi) + '</b>.</p>';
     if (r.worse != null && v.kind !== 'price') h += '<p class="small muted">Якщо піде гірше (км +15 %, на 2 дні довше, паливо +5 %, простій удвічі довший — так буває приблизно в 1 з 5 рейсів): ' + grn(r.worse) + '.</p>';
+    if (canTrip() && !me.viewAs) h += '<button class="primary cmk" id="cMake">Створити рейс з цього</button>';
     h += '</section>';
     (r.notes || []).forEach(n => h += '<p class="cnote">' + esc(n) + '</p>');
     if (r.params && r.params.stale) h += '<p class="cnote">Середні показники (паливо, утримання, норми) старші за 35 днів — результат може відставати від сьогоднішніх цін.</p>';
