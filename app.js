@@ -961,12 +961,14 @@
       '<span class="c-d">' + (trDd(l) || '—') + ' → ' + (u ? trDd(u) : '<span class="muted">—</span>') + '<small>' + esc(r['Тип'] || '') + '</small></span>' +
       '<span class="c-s"><span class="tst ' + st[0] + '">' + st[1] + '</span>' + (pay[1] ? '<small class="tpay ' + pay[0] + '">' + pay[1] + '</small>' : '') + '</span>' +
       '<span class="c-f tnum">' + fr + '</span>' +
-      '<span class="c-a"><button type="button" class="btn small" data-tfold="' + esc(id) + '" title="Папка з документами рейсу на Диску">📁</button>' + (canTrip() && !me.viewAs ? '<button type="button" class="btn small" data-trrep="' + esc(id) + '" title="Новий рейс з тими самими клієнтом, маршрутом і умовами">Повторити</button>' : '') + '</span></div>';
+      '<span class="c-a"><button type="button" class="btn small" data-tfold="' + esc(id) + '" title="Папка з документами рейсу на Диску">📁 Папка</button>' + (canTrip() && !me.viewAs ? '<button type="button" class="btn small" data-trrep="' + esc(id) + '" title="Новий рейс з тими самими клієнтом, маршрутом і умовами">Повторити</button>' : '') + '</span></div>';
   }
   function renderTrips2() {
     const q = $('search').value.trim().toLowerCase(), t = trToday(), m30 = isoDay(new Date(Date.now() - 30 * 864e5));
     const all = current.rows.slice().filter(r => r['Рейс ID']);
-    const act = r => { const st = trState(r)[1]; return st === 'в рейсі' || st === 'заплановано' || st === 'розвантажено — передати'; };
+    // «Активні» = те саме, що на Дошці (поточний і наступний рейс кожної машини) + розвантажені, що чекають передачі в бухгалтерію
+    const BA = board && board.trucks ? new Set(board.trucks.flatMap(x => [x.trip && x.trip.id, x.next && x.next.id]).filter(Boolean)) : null;
+    const act = r => { const st = trState(r)[1]; return st === 'розвантажено — передати' || (BA ? BA.has(String(r['Рейс ID'])) : st === 'в рейсі' || st === 'заплановано'); };
     const F = { act: ['Активні', act], d30: ['За 30 днів', r => (trDay(r['Дата завантаження']) || '') >= m30], all: ['Усі', () => true] };
     if (!F[trF]) trF = 'act';
     let rows = q ? all.filter(r => [r['Рейс ID'], r['Авто ID'], r['Звідки'], r['Куди'], r['Клієнт (як записано)'], r['Водій (як записано)'], r['Вантаж']].join(' ').toLowerCase().indexOf(q) >= 0) : all.filter(F[trF][1]);
@@ -1526,7 +1528,8 @@
     const T = board && board.trucks ? board.trucks : null;
     if (T && LKA.indexOf(me.role) >= 0) {
       const n = T.reduce((a, x) => a + x.problems.filter(p => p.k === 'drv' && p.urgent).length, 0); nb.probs = { n, bad: true, label: n + ' ' + plural(n, 'нова', 'нові', 'нових') };
-      const d = T.filter(x => x.problems.some(p => (p.k === 'doc' || p.k === 'tir') && /простроч/.test(p.t) && !p.old)).length; nb.docs = { n: d, bad: true, label: 'прострочено в ' + d + ' ' + plural(d, 'машини', 'машин', 'машин') };
+      const dh = homeL && homeL.docsHot ? homeL.docsHot.filter(x => !x.abroad && x.left < 0).length : null;   // v57.1: одне джерело — як на головній і в «Документах» (машини + водії)
+      const d = dh != null ? dh : T.filter(x => x.problems.some(p => (p.k === 'doc' || p.k === 'tir') && /простроч/.test(p.t) && !p.old)).length; nb.docs = { n: d, bad: true, label: 'прострочено документів: ' + d };
     }
     if (panel && KA.indexOf(me.role) >= 0) {
       const p = panel; if (p.problems && !p.problems.error) nb.probs = { n: p.problems.fresh, bad: true, label: p.problems.fresh + ' ' + plural(p.problems.fresh, 'нова', 'нові', 'нових') };
@@ -4550,7 +4553,8 @@
     $('d2Seg').innerHTML = Object.keys(K).map(k => { const n = k === 'tir' ? TIR.length : k === 'trucks' ? T.length : W.length, bad = k === 'tir' ? TIR.filter(t => t.left <= 15).length : cnt(k === 'trucks' ? T : W, l => l === 'x' || l === 'r');
       return '<button type="button" data-d2k="' + k + '" aria-pressed="' + (d2K === k) + '">' + K[k] + ' <small>' + n + '</small>' + (bad ? ' <i class="d2-n">' + bad + '</i>' : '') + '</button>'; }).join('');
     const L = d2K === 'drivers' ? W : T;
-    $('d2Sub').textContent = 'термін — «дійсний до»; рядки, де щось спливає, — угорі';
+    const xT = cnt(T, l => l === 'x'), xW = cnt(W, l => l === 'x');
+    $('d2Sub').textContent = 'прострочено всього ' + (xT + xW) + ' (машини ' + xT + ', водії ' + xW + ') · термін — «дійсний до»; де щось спливає — угорі';
     if (d2K !== 'tir') {
       const all = L.flatMap(x => (x.docs || []).filter(d => !d.missing)), c = l => all.filter(d => d2Lv(d) === l).length;
       $('d2Sum').innerHTML = [['x', 'прострочено'], ['r', '≤ 15 днів'], ['a', '16–30 днів']].map(z => '<span class="d2c ' + z[0] + '"><b>' + c(z[0]) + '</b> ' + z[1] + '</span>').join('') + '';
