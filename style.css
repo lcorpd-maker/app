@@ -3278,3 +3278,6 @@ body.nav-on #board .bhead .btn, #board .bhead .btn { min-height: var(--ctl); pad
 .cpm-legs > b { display: block; margin-bottom: var(--s1); } .cpm-row b { white-space: nowrap; margin-left: auto; } .cpm-legs .cq-why { display: block; margin-top: var(--s2); color: var(--muted); font-size: 12px; }
 .cpm-row { padding: var(--s2) 0; } .cweek { padding: var(--s3) var(--s4); }
 .cmetrics + .cbar { margin-top: 28px; }
+.crep { display: inline-flex; align-items: center; gap: var(--s2); margin-left: auto; margin-right: var(--s3); } .crep input { width: 48px; min-height: 32px; text-align: center; } .ctop { display: flex; align-items: center; }
+.crep .crep-b { min-height: 32px; padding: 0 var(--s3); font-size: 13px; }
+@media (max-width: 600px) { .ctrip .ctop { flex-wrap: wrap; row-gap: var(--s2); } .crep { order: 3; flex: 1 1 100%; margin: 0; } }

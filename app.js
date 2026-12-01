@@ -5189,7 +5189,7 @@
       const sel = (k, opts) => '<select data-i="' + i + '" data-k="' + k + '">' + opts.map(o => '<option' + (t[k] === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
       const more = t.via || t.cross || t.t || t.km || t.empty || t.queue || t.extra || t.adr || t.dur || t.sal || t.toll || t.noRet || t.exp;
       const shortT = t.type === 'Україна' || t.type === 'Контейнеровоз';
-      return '<section class="card ctrip"><div class="ctop"><b>Рейс ' + (i + 1) + '</b>' + (cTrips.length > 1 ? '<button class="link small" data-del="' + i + '">Прибрати</button>' : '') + '</div>' +
+      return '<section class="card ctrip"><div class="ctop"><b>Рейс ' + (i + 1) + '</b>' + (t.type === 'Контейнеровоз' && cTrips.length < 12 ? '<span class="crep"><span class="small">Повторити ще</span><input data-rep-n="' + i + '" inputmode="numeric" value="1" aria-label="Скільки разів повторити рейс" maxlength="2"><span class="small">раз</span><button class="btn crep-b" data-rep="' + i + '">Додати</button></span>' : '') + (cTrips.length > 1 ? '<button class="link small" data-del="' + i + '">Прибрати</button>' : '') + '</div>' +
         '<div class="cgrid">' + inp('from', 'Звідки', 'місто завантаження', ' list="cCities" autocomplete="off"') + inp('to', 'Куди', 'місто розвантаження', ' list="cCities" autocomplete="off"') +
         '<div><label>Тип рейсу</label>' + sel('type', CTYPES) + '</div>' +
         '<div><label>Фрахт</label><div class="cfr"><input data-i="' + i + '" data-k="freight" inputmode="decimal" value="' + esc(t.freight) + '" placeholder="ставка клієнта" title="Порожньо — калькулятор підкаже, скільки назвати">' + sel('cur', CCURS) + '</div></div></div>' +
@@ -5216,7 +5216,7 @@
   };
   $('cTrips').addEventListener('input', cEdit);
   $('cTrips').addEventListener('change', cEdit);
-  $('cTrips').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (d) { cTrips.splice(+d.dataset.del, 1); renderCTrips(); calcSave(); } });
+  $('cTrips').addEventListener('click', e => { const rp = e.target.closest('[data-rep]'); if (rp) { const i = +rp.dataset.rep, n = Math.max(1, Math.min(12 - cTrips.length, (parseInt($('cTrips').querySelector('[data-rep-n="' + i + '"]').value, 10) || 1))); for (let k = 0; k < n; k++) cTrips.splice(i + 1, 0, Object.assign({}, cTrips[i])); renderCTrips(); calcSave(); return; } const d = e.target.closest('[data-del]'); if (d) { cTrips.splice(+d.dataset.del, 1); renderCTrips(); calcSave(); } });
   async function runCalc() {
     const trips = cTrips.filter(t => String(t.from).trim() && String(t.to).trim());
     if (!trips.length) { $('cOut').innerHTML = '<p class="msg">Заповніть хоча б один рейс: звідки і куди.</p>'; return; }
