@@ -3343,3 +3343,15 @@ body.bpanel-on .bfilters #bSearch { margin-left: 0; flex: 1 1 200px; max-width: 
 .bpanel:focus, .bpanel:focus-visible { outline: none; }
 #bpDist .muted.small { font-size: 12px !important; line-height: 16px; }
 .bpanel details.bp-kvd > summary::after { content: none; } .bpanel details.bp-kvd > summary { border-bottom: 0; }
+/* 01.12 дизайнер: один компонент панелі */
+.bpanel .bp-who2 .bp-wn { display: flex; flex-direction: column; } .bpanel .bp-who2 .bp-wn b { font-size: 18px; line-height: 24px; font-weight: 800; }
+.bpanel .bp-who2 .bp-wn small { font-size: 13px; color: var(--muted); }
+.bpanel .bp-rt { font-size: 17px; line-height: 24px; font-weight: 700; }
+.pk-panel .pk-h3 { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: var(--s1); }
+@media (min-width: 1200px) { body.bpanel-on .bpanel { border-radius: var(--rc); } } .pk-panel { border-radius: var(--rc); }
+.bpanel .linkbtn, .pk-panel .linkbtn, .bpanel .bp-more, .pk-panel details > summary { color: var(--accent-text, #4B3A9A); }
+body.bpanel-full { overflow: hidden; }
+.bpanel .bp-who2 .plate.big { font-size: 15px; } .bpanel .bp-wname { flex: 1 1 auto; min-width: 0; font-size: 18px; line-height: 24px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bpanel .bp-wsub { margin: var(--s1) 0 var(--s2); font-size: 13px; color: var(--muted); }
+.bpanel .bp-top { gap: 0; } .bpanel .bp-wsub { margin: 4px 0 0; } .bpanel .bp-rt { margin: var(--s4) 0 2px; }
+.bpanel details.bp-kvd > summary .bp-more, .pk-panel .pk-more, .pk-panel details > summary { color: var(--accent-text) !important; }

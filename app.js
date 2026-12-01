@@ -2980,8 +2980,9 @@
   function bpWho(x, dName, ph, xBtn) {
     const tel = ph ? ph.replace(/[^\d+]/g, '') : '';
     return '<div class="bp-who2"><span class="plate ua big">' + esc(x.id) + '</span>' + (x.trailer ? '<span class="plate trl" title="причіп">' + esc(x.trailer) + '</span>' : '') +
-      '<div class="bp-wn"><b>' + (dName ? esc(dName) : 'водія не вказано') + '</b><small>' + (ph ? '<a class="link link-quiet" href="tel:' + esc(tel) + '">' + esc(ph) + '</a>' : 'телефону немає' + (isOffice() ? ' · <a href="#" class="link" data-bpph>додати</a>' : '')) + '</small></div>' +
-      (tel ? '<a class="btn small bp-call" href="tel:' + esc(tel) + '" aria-label="Зателефонувати водію">' + svgI(BP_ICO.phone) + '</a>' : '') + xBtn + '</div>';
+      '<b class="bp-wname">' + (dName ? esc(dName) : 'водія не вказано') + '</b>' +
+      (tel ? '<a class="btn small bp-call" href="tel:' + esc(tel) + '" aria-label="Зателефонувати водію">' + svgI(BP_ICO.phone) + '</a>' : '') + xBtn + '</div>' +
+      '<div class="bp-wsub">' + (ph ? '<a class="link link-quiet" href="tel:' + esc(tel) + '">' + esc(ph) + '</a>' : 'телефону немає' + (isOffice() ? ' · <a href="#" class="link" data-bpph>додати</a>' : '')) + '</div>';
   }
   /** v57.1: етапи рейсу смужкою (ті ж, що на дошці): завантаження з датою · кордон · розвантаження з датою або «≈ оцінка». */
   function bpStages(x, t, ct) {
