@@ -3304,3 +3304,16 @@ body.nav-on #board .bhead .btn, #board .bhead .btn { min-height: var(--ctl); pad
 /* 01.12: дошка з відкритою панеллю — колонки не обрізаються */
 body.bpanel-on .bcompact col.w-car { width: 96px; } body.bpanel-on .bcompact col.w-drv { width: 15%; } body.bpanel-on .bcompact col.w-trip { width: 24%; } body.bpanel-on .bcompact col.w-st { width: 20%; } body.bpanel-on .bcompact col.w-prob { width: auto; }
 body.bpanel-on .bcompact td { overflow-wrap: normal; word-break: normal; hyphens: manual; }
+.bdist-alt { display: none; } body.bpanel-on .bdist-alt { display: block; }
+.bp-eta { font-size: 15px; margin: 2px 0; }
+/* 01.12 дизайнер: сигнали одним стилем, порядок сегмент · пошук · Фільтр, телефон — стрічка */
+.bfilters #bSearch { margin-left: auto; } .bfilt { margin-left: 0; }
+.bsig .bcm, .bsig .chip, .bsig .dupchip { background: transparent; border: 1px solid var(--warn-bd); color: var(--warn-fg); border-radius: 999px; }
+.bsig .bcm-go { background: none; border: 0; padding: 0 4px !important; color: var(--warn-fg); font-weight: 700; text-decoration: underline; cursor: pointer; min-height: 32px; }
+.toolbar.bsig { margin: 0 0 var(--s4); }
+body.bpanel-on .bfilters #bSearch { margin-left: 0; flex: 1 1 200px; max-width: none; }
+@media (max-width: 760px) { .toolbar.bsig { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; } .toolbar.bsig > *, .bsig .bcm, .bsig .chip { flex: 0 0 auto; white-space: nowrap; }
+  .bsum { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; } .bsum > * { flex: 0 0 auto; } }
+@media (max-width: 760px) { .toolbar.bsig { flex-direction: row; align-items: center; } .toolbar.bsig .bcm, .toolbar.bsig .chip, .toolbar.bsig .dupchip { width: auto; } }
+.bsig .chip.bchip-w { background: transparent; border-color: var(--warn-bd); color: var(--warn-fg); }
+@media (max-width: 760px) { .toolbar.bsig { display: flex !important; } }
