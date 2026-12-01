@@ -936,6 +936,12 @@
   /* ── v57.1 «Рейси» (погоджено 30.11): активні й за 30 днів за датою, стан і оплата в рядку, «Повторити рейс», папка документів, однакові — групою; картки на телефоні ── */
   let trF = store.get('trF') || 'act';
   const trDay = v => tfDate(v), trToday = () => isoDay(new Date()), trDd = s => !s ? '' : s.slice(0, 4) === trToday().slice(0, 4) ? dd(s) : dd(s) + '.' + s.slice(2, 4);
+  /** Чи завантажено в цієї машини пізніший рейс (до сьогодні включно) — тоді цей уже закінчився. Рахуємо з усіх рейсів, не з Дошки. */
+  function trLater(r) {
+    const rows = (current && current.rows) || [], t = trToday(), a = String(r['Авто ID'] || ''), l = trDay(r['Дата завантаження']);
+    if (!trLater.m || trLater.k !== rows) { trLater.k = rows; trLater.m = {}; rows.forEach(x => { const d = trDay(x['Дата завантаження']); const k = String(x['Авто ID'] || ''); if (d && d <= t && (!trLater.m[k] || d > trLater.m[k])) trLater.m[k] = d; }); }
+    return !!(a && l && trLater.m[a] && trLater.m[a] > l);
+  }
   function trState(r) {
     const u = trDay(r['Дата розвантаження']), l = trDay(r['Дата завантаження']), t = trToday();
     if (r['Отримано клієнтом']) return ['ok', 'документи отримано'];
@@ -945,6 +951,10 @@
     if (u && u <= t) return u >= PACK_FROM ? ['warn', 'розвантажено — передати'] : ['neu', 'розвантажено'];   // передача в бухгалтерію — з 28.11; давніші — просто «розвантажено»
     if (l && !u && trEnded(r)) return ['neu', 'розвантажено (дату не внесено)'];   // v57.1 (аналітик 01.12): на Дошці в машини вже пізніший рейс
     if (l && !u && l < isoDay(new Date(Date.now() - 21 * 864e5))) return ['neu', 'без дати розвантаження'];   // як на дошці: старший за 21 день без дати — не «в рейсі»
+    if (l && !u && l <= t && trLater(r)) return ['neu', 'закінчено — дату розвантаження не внесено'];   // 01.12 (аналітик): у машини вже завантажено пізніший рейс
+    if (l && !u && l <= t) { const dom = /україн|переїзд|контейнер/i.test(String(r['Перехід'] || '') + ' ' + String(r['Тип'] || '')), age = (new Date(t) - new Date(l)) / 864e5;
+      if (age > (dom ? 3 : 10)) return ['warn', 'перевірте, чи закінчено'];   // по Україні — понад 3 дні, міжнародний — понад 10
+    }
     if (l && l <= t) return ['go', 'в рейсі'];
     return ['plan', 'заплановано'];
   }
@@ -1020,7 +1030,7 @@
       const b = B[id];
       if (b && !trFr(r) && !(b.y.freight)) put(r, { o: 5, lv: 'warn', st: 'Фрахт не вказано', tx: b.cur ? 'рейс уже йде' : 'наступний рейс' });
       const ret = trDay(r['Повернути до']); if (ret && !r['Повернення порожнього'] && ret <= isoDay(new Date(Date.now() + 864e5))) put(r, { o: 4, lv: ret < t ? 'bad' : 'warn', st: 'Повернути контейнер', tx: 'до ' + dd(ret) + (r['Контейнер'] ? ' · ' + String(r['Контейнер']) : '') });
-      if (l > isoDay(new Date(Date.now() + 30 * 864e5)) || (u && u < l)) put(r, { o: 6, lv: 'warn', st: 'Перевірте дати', tx: u && u < l ? 'розвантаження раніше завантаження' : 'завантаження ' + dd(l) + ' — можливо, не той рік' });
+      // 01.12 (власниця + критик): дата під сумнівом — проблема даних, не дія логіста: окрема група «Дати під сумнівом» унизу й таблиця «Проблеми з даними»
     });
     const w = { bad: 0, warn: 1, '': 2 };
     return Object.values(out).sort((a, b) => ((a.o || 0) - (b.o || 0)) || (w[a.lv] - w[b.lv]) || String(trDay(a.r['Дата розвантаження']) || trDay(a.r['Дата завантаження'])).localeCompare(String(trDay(b.r['Дата розвантаження']) || trDay(b.r['Дата завантаження']))));
@@ -1075,7 +1085,7 @@
     $('count').textContent = '';
     let gBtn = $('tGroupBtn'); if (gBtn) gBtn.hidden = true;
     const sub = ''; if ($('viewSub')) { $('viewSub').innerHTML = (Y ? 'Рейсів у ' + Y + ': <b>' + inY.length + '</b> · ' : '') + trucks.length + ' машин'; $('viewSub').hidden = false; }   // 01.12: підрядок — у шапці, над пошуком
-    const needH = need.length ? '<h2 class="tt-h bad">Потребують дії зараз <small>' + need.length + '</small></h2><div class="tn-l" role="table">' + need.map(trNeedRow).join('') + '</div>'
+    const needH = need.length ? '<h2 class="tt-h">Потребують дії зараз <small>' + need.length + '</small></h2><div class="tn-l" role="table">' + need.map(trNeedRow).join('') + '</div>'
       : q ? '' : '<p class="tt-calm">Зараз нічого не чекає вашої дії: усі розвантажені рейси передані, пакети в роботі.</p>';
     const yrs = years.length > 1 ? '<div class="seg" role="group" aria-label="Рік">' + years.slice(0, 3).map(y => '<button type="button" data-tryear="' + y + '" aria-pressed="' + (y === Y) + '">' + y + '</button>').join('') + '</div>' : '';
     const cnt = t => inY.filter(r => String(r['Авто ID']) === t).length;
@@ -1114,7 +1124,7 @@
         : '<p class="hcalm">' + (q ? 'Нічого не знайдено — спробуйте номер машини, місто, клієнта чи ТТН' : 'Рейсів немає') + '</p>') +
       '<p class="tt-foot muted small"><label><input type="checkbox" id="trGrp"' + (tGroupOn() ? ' checked' : '') + '> однакові рейси по Україні й контейнеровоз — одним рядком</label> · <button type="button" class="linkbtn" id="trTable">усі колонки таблицею</button></p>';
     $('trips2').innerHTML = sub + needH + histH;
-    $('view').classList.add('trv'); $('search').placeholder = 'Пошук: клієнт, місто, № рейсу, водій, ТТН';
+    $('view').classList.add('trv'); $('search').placeholder = 'Клієнт, місто, № рейсу, ТТН';
   }
   $('trips2') && $('trips2').addEventListener('click', async e => {
     if (e.target.closest('#trTable')) { store.set('tView', 'table'); return renderTable(); }
@@ -4771,7 +4781,7 @@
       const AB = d2K === 'drivers' && L.some(x => x.abroad || x.eu), EE = d2K === 'drivers';   // EES — завжди для водіїв   // дні за кордоном — лише коли сервер їх рахує (зараз вимкнено до перевірки)
       $('d2Body').innerHTML = '<div class="d2-mx" style="--n:' + C.length + ';--extra:' + ((AB ? 1 : 0) + (EE ? 1 : 0)) + '"><div class="d2-r d2-h"><span>' + (d2K === 'drivers' ? 'Водій' : 'Машина') + '</span>' + C.map(t => '<span title="' + esc(t) + '">' + esc(D2_SH[t] || t) + '</span>').join('') + (AB ? '<span>За кордоном</span>' : '') + (EE ? '<span title="Дні в ЄС за офіційним інструментом EES">Дні в ЄС (EES)</span>' : '') + '</div>' +
         rows.map(o => { const x = o.x; return '<button type="button" class="d2-r" data-d2o="' + esc(x.id) + '"><span class="d2-who">' + (d2K === 'drivers' ? '<b>' + esc(x.name) + '</b><small>' + (x.truck ? esc(x.truck) : 'без машини') + '</small>' : mPlate(x.id) + '<small>' + esc((x.drivers || []).join(', ') || x.plate || '') + '</small>') + '</span>' +
-          C.map(t => cell(x, t)).join('') + (AB ? '<span class="d2x ' + (x.eu ? 'ok' : x.abroad ? ({ x: 'x', r: 'r', a: 'a', y: 'y' })[x.abroad.lvl] || 'ok' : 'na') + '">' + (x.eu ? 'посвідка ЄС' : x.abroad ? x.abroad.used + ' з 90' + (x.abroad.left < 0 ? '<em>перевищено</em>' : x.abroad.left <= 15 ? '<em>лишилось ' + x.abroad.left + '</em>' : '') : '—') + '</span>' : '') + (EE ? '<span class="d2x ' + eesLv(x.ees) + ' d2-ees" data-t="Дні в ЄС (EES)">' + esc(eesTxt(x.ees)) + (x.ees && x.ees.stale ? '<em>давно</em>' : '') + '<i class="d2-eb"><b data-eesgo="' + esc(x.id) + '" data-eesn="' + esc(x.name) + '" role="button" tabindex="0">перевірити</b> · <b data-eesm="' + esc(x.id) + '" data-eesn="' + esc(x.name) + '" role="button" tabindex="0">вписати</b></i></span>' : '') + '</button>'; }).join('') + '</div>' + (none.length ? '<p class="muted small d2-none">Ще не внесено ні для кого: ' + esc(none.join(', ')) + ' — колонка з’явиться, щойно внесете перший документ (у картці машини чи водія).</p>' : '');
+          C.map(t => cell(x, t)).join('') + (n => n ? '<span class="d2-okn">' + (n === C.length ? 'усі ' + n + ' документів у порядку' : 'ще ' + n + ' у порядку') + '</span>' : '')(C.filter(t => { const d = (x.docs || []).find(y => y.type === t); return d && d2Lv(d) === 'ok'; }).length) + (AB ? '<span class="d2x ' + (x.eu ? 'ok' : x.abroad ? ({ x: 'x', r: 'r', a: 'a', y: 'y' })[x.abroad.lvl] || 'ok' : 'na') + '">' + (x.eu ? 'посвідка ЄС' : x.abroad ? x.abroad.used + ' з 90' + (x.abroad.left < 0 ? '<em>перевищено</em>' : x.abroad.left <= 15 ? '<em>лишилось ' + x.abroad.left + '</em>' : '') : '—') + '</span>' : '') + (EE ? '<span class="d2x ' + eesLv(x.ees) + ' d2-ees" data-t="Дні в ЄС (EES)">' + esc(eesTxt(x.ees)) + (x.ees && x.ees.stale ? '<em>давно</em>' : '') + '<i class="d2-eb"><b data-eesgo="' + esc(x.id) + '" data-eesn="' + esc(x.name) + '" role="button" tabindex="0">перевірити</b> · <b data-eesm="' + esc(x.id) + '" data-eesn="' + esc(x.name) + '" role="button" tabindex="0">вписати</b></i></span>' : '') + '</button>'; }).join('') + '</div>' + (none.length ? '<p class="muted small d2-none">Ще не внесено ні для кого: ' + esc(none.join(', ')) + ' — колонка з’явиться, щойно внесете перший документ (у картці машини чи водія).</p>' : '');
     } else {
       $('d2Sum').innerHTML = '<span class="d2c ok"><b>' + TIR.filter(t => t.truck && !/вод/i.test(t.where)).length + '</b> у машинах</span><span class="d2c y"><b>' + TIR.filter(t => /вод/i.test(t.where)).length + '</b> у водіїв</span><span class="d2c m"><b>' + TIR.filter(t => !t.truck && !/вод/i.test(t.where)).length + '</b> вільні (в офісі)</span>' +
         (TIR.some(t => t.left <= 30) ? '<span class="d2c r"><b>' + TIR.filter(t => t.left <= 30).length + '</b> спливають ≤ 30 дн</span>' : '');
@@ -4917,12 +4927,17 @@
   /** 01.12: у колонці «Контакт» рейсів трапляються номери причепів і довгі цифрові рядки (рахунок/картка) — це не контакт, не показуємо. */
   const c2Contact = v => { v = String(v || '').trim(); const dg = v.replace(/\D/g, ''); return !v || /причіп|причеп|напівпр/i.test(v) || (/^[\d\s+()-]+$/.test(v) && dg.length > 12) ? '' : v; };
   /** v57.1 (01.12, власниця): з даних клієнта формується рахунок — у розгорнутому клієнті реквізити й що бракує. Джерело — «Реквізити клієнтів» (з «База реквізитів клієнтів» на Диску). */
+  /** Реквізити клієнта: за Клієнт ID, інакше за ЄДРПОУ. IBAN — лише UA + 27 цифр; старий номер рахунку позначаємо (банк його не прийме). */
+  const c2R = x => { if (!c2.req) return null; let r = c2.req[x.id]; if (!r && x.code) r = Object.values(c2.req).find(v => v.code && v.code === String(x.code).trim()); if (!r) return null;
+    const iban = String(r.iban || '').replace(/\s/g, ''), ok = /^UA\d{27}$/.test(iban), miss = r.missing.slice(); if (!ok) miss.push(iban ? 'IBAN (зараз старий номер рахунку)' : 'IBAN');
+    return Object.assign({}, r, { ibanOk: ok, miss }); };
   function c2Req(x) {
     if (!c2.req) return '';
-    const r = c2.req[x.id], kv = (k, v, cp) => v ? '<div class="kv"><span>' + k + '</span><b>' + esc(v) + (cp ? ' <button type="button" class="linkbtn" data-c2cp="' + esc(v) + '">копіювати</button>' : '') + '</b></div>' : '';
-    if (!r) return '<div class="c2-req miss"><b>Реквізити для рахунку</b><p class="small">Клієнта ще немає в «Реквізити клієнтів» — додайте юр. назву, ЄДРПОУ, адресу й рахунок із заявки.</p></div>';
-    return '<div class="c2-req' + (r.missing.length ? ' miss' : '') + '"><b>Реквізити для рахунку</b>' + (r.missing.length ? '<p class="small">Бракує: ' + esc(r.missing.join(', ')) + ' — візьміть із заявки.</p>' : '') +
-      kv('Юридична назва', r.legal) + kv('ЄДРПОУ / код', r.code, 1) + kv('Юридична адреса', r.addr) + kv('Поштова адреса', r.post) + kv('Рахунок (IBAN)', r.iban, 1) + kv('Банк', r.bank) + kv('Телефон', r.phone) + kv('Пошта', r.email) + '</div>';
+    const r = c2R(x), kv = (k, v, cp, warn) => v ? '<div class="kv' + (warn ? ' warn' : '') + '"><span>' + k + '</span><b>' + esc(v) + (cp ? ' <button type="button" class="linkbtn" data-c2cp="' + esc(v) + '">копіювати</button>' : '') + '</b></div>' : '';
+    if (!r) return '<div class="c2-req miss"><b>Реквізити для рахунку</b><p class="small">Реквізитів немає — візьміть юр. назву, ЄДРПОУ, адресу й IBAN із заявки.</p></div>';
+    const all = [r.legal, r.code && 'ЄДРПОУ ' + r.code, r.addr, r.ibanOk && 'IBAN ' + r.iban, r.bank].filter(Boolean).join('\n');
+    return '<div class="c2-req' + (r.miss.length ? ' miss' : '') + '"><div class="c2-reqh"><b>Реквізити для рахунку</b>' + (all ? '<button type="button" class="btn" data-c2cp="' + esc(all) + '">Копіювати всі</button>' : '') + '</div>' + (r.miss.length ? '<p class="small">Бракує: ' + esc(r.miss.join(', ')) + ' — візьміть із заявки.</p>' : '') +
+      kv('Юридична назва', r.legal) + kv('ЄДРПОУ / код', r.code, 1) + kv('Юридична адреса', r.addr) + kv('Поштова адреса', r.post) + (r.ibanOk ? kv('IBAN', r.iban, 1) : kv('Рахунок (не IBAN)', r.iban, 0, 1)) + kv('Банк', r.bank) + kv('Телефон', r.phone) + kv('Пошта', r.email) + '</div>';
   }
   function c2Draw() {
     if (!c2 || $('clients2').hidden) return;
@@ -4937,7 +4952,7 @@
     const rows = L.filter(F[c2F][1]).filter(x => !q || [x.name, x.contact, x.code, x.dir, ...(x.g ? x.g.trips.map(t => t.trip + ' ' + t.truck + ' ' + t.route) : [])].join(' ').toLowerCase().indexOf(q) >= 0)
       .sort((a, b) => { const k = x => !x.g ? -1e9 : x.g.maxLate > 3650 ? -1 : x.g.maxLate; return k(b) - k(a) || String(a.name).localeCompare(String(b.name), 'uk'); }).slice(0, 300);
     $('c2Body').innerHTML = rows.length ? '<div class="c2-l"><div class="c2-r th"><span>Клієнт</span><span>Контакт</span><span>Борг</span><span>Найдовше</span></div>' + rows.map(x => { const g = x.g, n = late(x), k = String(x.id || x.name), op = c2Open === k;
-      return '<div class="c2-x' + (op ? ' open' : '') + '"><button type="button" class="c2-r" data-c2o="' + esc(k) + '" aria-expanded="' + op + '"><span><b>' + esc(x.name) + '</b>' + (g && g.flagged && c2F !== 'debt' ? ' <span class="badge b-bad">у списку боржників</span>' : '') + '<small>' + esc([x.dir, x.code || (c2.req && c2.req[x.id] && c2.req[x.id].code)].filter(Boolean).join(' · ')) + (c2.req && (!c2.req[x.id] || c2.req[x.id].missing.length) ? (x.dir || x.code ? ' · ' : '') + '<span class="c2-nr">реквізити неповні</span>' : '') + '</small></span>' +
+      return '<div class="c2-x' + (op ? ' open' : '') + '"><button type="button" class="c2-r" data-c2o="' + esc(k) + '" aria-expanded="' + op + '"><span><b>' + esc(x.name) + '</b>' + (g && g.flagged && c2F !== 'debt' ? ' <span class="badge b-bad">у списку боржників</span>' : '') + '<small>' + esc([x.dir, x.code || ((c2R(x) || {}).code)].filter(Boolean).join(' · ')) + (c2.req && g && (() => { const rr = c2R(x); return !rr || rr.miss.length; })() ? (x.dir || x.code ? ' · ' : '') + '<span class="c2-nr">' + (c2R(x) ? 'реквізити неповні' : 'реквізитів немає') + '</span>' : '') + '</small></span>' +
         '<span>' + (x.contact ? esc(x.contact) : '<span class="muted">контакту немає</span>') + '</span><span class="tnum">' + (n ? '<b>' + esc(dbSums(g.recent)) + '</b><small>' + n + ' ' + plural(n, 'рейс', 'рейси', 'рейсів') + '</small>' : g && Object.keys(g.soon || {}).length ? '<span class="muted">скоро строк: ' + esc(dbSums(g.soon)) + '</span>' : '<span class="muted">—</span>') + '</span>' +
         '<span>' + (n ? (g.maxLate > 3650 ? '<span class="pill st-warn" title="Строк оплати раніше 2016 року — у рейсі неправильна дата">перевірте дату оплати</span>' : '<span class="pill ' + (g.maxLate > 30 ? 'st-bad' : 'st-idle') + '">' + 'оплату не відмічено · ' + g.maxLate + ' дн</span>') : '') + '</span></button>' +
         (op ? '<div class="c2-d">' + c2Req(x) + (x.note || x.delay ? '<p class="muted small">' + esc([x.delay ? 'відстрочка ' + x.delay + ' дн' : '', x.note].filter(Boolean).join(' · ')) + '</p>' : '') +
@@ -5142,10 +5157,13 @@
   const grn = v => (v == null || v === '' || isNaN(v)) ? '—' : Math.round(v).toLocaleString('uk-UA') + ' грн';
   const sgn = v => (v > 0 ? '+' : '') + grn(v);
   const newTrip = () => ({ from: '', via: '', to: '', type: 'Міжнародний', freight: '', cur: 'EUR', t: '', cross: '', km: '', empty: '', queue: '', extra: '', extraCur: '', adr: false });
-  function calcSave() { store.set('calcDraft', JSON.stringify({ trips: cTrips, truck: $('cTruck').value, date: $('cDate').value, idle: $('cIdle').value })); }
+  /** 01.12 (команда): дата у форматі ДД.ММ.РРРР незалежно від мови браузера (поле type=date показувало mm/dd/yyyy). */
+  const cDateIso = () => { const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String($('cDate').value).trim()); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : ''; };
+  const cDateShow = iso => /^\d{4}-\d\d-\d\d/.test(iso || '') ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : (iso || '');
+  function calcSave() { store.set('calcDraft', JSON.stringify({ trips: cTrips, truck: $('cTruck').value, date: cDateIso(), idle: $('cIdle').value })); }
   async function openCalc() {
     show('calc');
-    if (!cTrips.length) { try { const d = JSON.parse(store.get('calcDraft') || 'null'); if (d && d.trips && d.trips.length) { cTrips = d.trips; $('cDate').value = d.date || ''; $('cIdle').value = d.idle || ''; $('cTruck').dataset.want = d.truck || ''; } } catch (e) {} }
+    if (!cTrips.length) { try { const d = JSON.parse(store.get('calcDraft') || 'null'); if (d && d.trips && d.trips.length) { cTrips = d.trips; $('cDate').value = cDateShow(d.date || ''); $('cIdle').value = d.idle || ''; $('cTruck').dataset.want = d.truck || ''; } } catch (e) {} }
     if (!cTrips.length) cTrips = [newTrip()];
     renderCTrips();
     if (!$('cOut').innerHTML.trim()) $('cOut').innerHTML = cEmpty();
@@ -5196,10 +5214,10 @@
     if (!trips.length) { $('cOut').innerHTML = '<p class="msg">Заповніть хоча б один рейс: звідки і куди.</p>'; return; }
     busy(true); $('cGo').disabled = true;
     try {
-      const r = await api('calc', { truck: $('cTruck').value, date: $('cDate').value, idle: $('cIdle').value, trips });
+      const r = await api('calc', { truck: $('cTruck').value, date: cDateIso(), idle: $('cIdle').value, trips });
       $('cOut').innerHTML = calcHtml(r);
       if ($('cMake')) $('cMake').onclick = () => { const t = trips[0], pre = { 'Звідки': t.from, 'Куди': t.to };
-        if ($('cDate').value) pre['Дата завантаження'] = $('cDate').value;
+        if (cDateIso()) pre['Дата завантаження'] = cDateIso();
         if (t.freight) { pre['Фрахт'] = String(t.freight).replace(/[^\d.,]/g, ''); pre['Валюта'] = t.cur || 'EUR'; }
         else { const pp = r.price && r.price.trips && r.price.trips.find(x => x.n === 1); if (pp && pp.target) { pre['Фрахт'] = String(Math.round(pp.target)); pre['Валюта'] = pp.cur || 'EUR'; } }
         if (t.cross) pre['Перехід'] = t.cross; else if (t.type === 'Контейнеровоз') pre['Перехід'] = 'Контейнеровоз';
@@ -5210,30 +5228,28 @@
     finally { busy(false); $('cGo').disabled = false; }
   }
   // v57.1: два стовпці — ліворуч що їдемо, праворуч великий результат; поки не пораховано — що тут буде
-  const cEmpty = () => '<section class="card cempty"><h2>Тут буде результат</h2><ul><li><b>Чи вигідний рейс</b> — і його рівень порівняно із середнім рейсом фірми</li>' +
+  const cEmpty = () => '<section class="card cempty"><h2>Тут буде результат</h2><ul><li><b>Скільки назвати клієнту</b> і нижче якої ціни не опускатися — у валюті рейсу</li>' +
     '<li><b>Ціна для клієнта</b>, якщо фрахт залишити порожнім</li><li><b>Км, дні в дорозі, черги й простій</b> — з минулих рейсів цього маршруту</li>' +
     '<li>Кнопка <b>«Створити рейс з цього»</b> — рейс заповниться тим, що ви ввели</li></ul></section>';
   /** v57.1 (01.12, власниця): логісту не показуємо прибуток у гривнях — лише чи вигідно і умовний рівень рейсу (100 % = середнє фірми). */
   function calcHtmlL(r) {
-    const v = r.verdict || {}, lv = r.level, mn = r.levelMin;
-    const kind = v.kind === 'price' ? '' : v.kind === 'ok' ? 'ok' : v.kind === 'cover' ? 'mid' : 'bad';
-    const head = v.kind === 'price' ? 'Ціну для клієнта розраховано — дивіться нижче' : v.kind === 'ok' ? '✔ Вигідний рейс'
-      : v.kind === 'cover' ? '◐ Краще, ніж машині стояти, але повних витрат фірми не покриває' + (v.eur ? ' — фрахту бракує ≈ ' + v.eur.toLocaleString('uk-UA') + ' €' : '')
-      : '✖ Невигідний рейс' + (v.eur ? ' — щоб вийти в нуль, фрахт має бути більшим на ≈ ' + v.eur.toLocaleString('uk-UA') + ' €' : '');
-    const word = lv == null ? '' : lv >= 115 ? 'вище середнього фірми' : lv >= 90 ? 'на рівні середнього фірми' : lv >= mn ? 'нижче середнього, але машина окупається' : 'нижче порогу окупності';
-    const max = Math.max(150, (lv || 0) + 10), pos = x => Math.max(0, Math.min(100, x / max * 100)).toFixed(1) + '%';
-    let h = '<section class="card cres ' + kind + '"><div class="cverdict">' + head + '</div>';
-    if (lv != null && v.kind !== 'price') h += '<div class="clevel"><span>Рівень рейсу</span><b>' + lv + ' %</b><small>' + word + ' · 100 % — середній рейс фірми</small></div>' +
-      '<div class="cbar" title="Умовний рівень рейсу"><i style="width:' + pos(lv) + '"></i><em style="left:' + pos(mn) + '" data-l="поріг"></em><em class="up" style="left:' + pos(100) + '" data-l="середнє"></em></div>';
-    h += '<p class="muted small">' + esc(r.route) + ' · ' + r.km.toLocaleString('uk-UA') + ' км · ' + r.days.road + ' дн. у дорозі + ' + r.days.queue + ' дн. черг + ' + r.days.idle + ' дн. простою · фрахт ' + grn(r.freight) + '</p>';
+    // 01.12 (власниця + команда): логісту — ціни у валюті рейсу, без прибутку й відсотків. «Назвати клієнту» / «не нижче»; якщо фрахт вписано — оцінка одним словом.
+    const q = r.quote, C = q ? (CUR_S[q.cur] || q.cur) : '€', m = x => x == null ? '—' : Math.round(x).toLocaleString('uk-UA') + ' ' + C, pk = x => x == null ? '' : ' <small>≈ ' + x.toLocaleString('uk-UA', { maximumFractionDigits: 2 }) + ' ' + C + '/км</small>';
+    const stale = r.params && r.params.stale ? '<span class="cstale">паливо й витрати від ' + esc(r.params.updated ? new Date(r.params.updated).toLocaleDateString('uk-UA') : '—') + ' — ціну перевірте</span>' : '';
+    let h = '<section class="card cres cq">';
+    if (!q) h += '<div class="cverdict">Не вдалося порахувати ціну — перевірте км і рейси</div>';
+    else if (q.now == null) h += '<div class="cq-main"><span>Назвати клієнту</span><b>' + m(q.ask) + '</b>' + pk(q.perKm.ask) + '</div>' +
+      '<div class="cq-row"><span>Звичайна ціна для такого рейсу</span><b>' + m(q.norm) + '</b></div><div class="cq-row min"><span>Не нижче</span><b>' + m(q.min) + '</b><small>нижче — рейс не покриває витрат фірми</small></div>';
+    else { const G = { good: ['good', 'Добра ставка', 'вища за звичайну для такого рейсу'], ok: ['ok', 'Нормальна ставка', 'вище мінімуму, нижче звичайної — можна торгуватися'], low: ['low', 'Низька ставка', 'нижче мінімуму на ' + m(q.min - q.now) + (q.cover ? ' — але краще, ніж машині стояти' : '')] }[q.grade];
+      h += '<div class="cq-main ' + G[0] + '"><span>' + G[1] + '</span><b>' + m(q.now) + '</b>' + pk(q.perKm.now) + '<small>' + G[2] + '</small></div>' +
+        '<div class="cq-row"><span>Звичайна ціна</span><b>' + m(q.norm) + '</b></div><div class="cq-row min"><span>Не нижче</span><b>' + m(q.min) + '</b></div>'; }
+    h += stale + '<p class="muted small">' + esc(r.route) + ' · ' + r.km.toLocaleString('uk-UA') + ' км · ≈ ' + r.days.all + ' дн. (дорога ' + r.days.road + ' + черги ' + r.days.queue + ' + простій ' + r.days.idle + ')' + (r.trips.length > 1 ? ' · ціни — за всі ' + r.trips.length + ' рейси разом' : '') + '</p>';
     if (canTrip() && !me.viewAs) h += '<button class="primary cmk" id="cMake">Створити рейс з цього</button>';
     h += '</section>';
     (r.notes || []).forEach(n => h += '<p class="cnote">' + esc(n) + '</p>');
-    if (r.params && r.params.stale) h += '<p class="cnote">Середні показники (паливо, утримання, норми) старші за 35 днів — оцінка може відставати від сьогоднішніх цін.</p>';
-    if (r.price) h += r.price.error ? '<p class="cnote">Наша ціна: ' + esc(r.price.error) + '</p>' : '<div class="cinfo"><b>Наша ціна для клієнта:</b> ' + r.price.trips.map(p => 'рейс ' + p.n + ' — <b>' + p.target.toLocaleString('uk-UA') + ' ' + esc(p.cur) + '</b> (не нижче ' + p.zero.toLocaleString('uk-UA') + ')').join('; ') + '</div>';
-    if (r.exportNeed) h += '<div class="cinfo"><b>Експорт без зворотного рейсу.</b> Типовий імпорт назад (≈ ' + r.exportNeed.km.toLocaleString('uk-UA') + ' км) має дати щонайменше <b>' + r.exportNeed.zero.toLocaleString('uk-UA') + ' €</b>, краще — <b>' + r.exportNeed.bench.toLocaleString('uk-UA') + ' €</b>.</div>';
-    h += '<div class="tablewrap"><table class="ctable"><thead><tr><th>Рейс</th><th class="n">Км</th><th>Звідки км</th><th class="n">Днів</th><th class="n">Фрахт</th></tr></thead><tbody>' +
-      r.trips.map(t => '<tr><td>' + t.n + '. ' + esc(t.route) + '<div class="muted small">' + esc(t.type) + '</div></td><td class="n">' + t.km.toLocaleString('uk-UA') + (t.empty ? '<div class="muted small">порожнем ' + t.empty + '</div>' : '') + '</td><td class="small">' + esc(t.kmSrc || '') + '</td><td class="n">' + t.days + (t.queue ? ' + ' + t.queue : '') + '</td><td class="n">' + grn(t.freight) + '</td></tr>').join('') + '</tbody></table></div>';
+    if (r.exportNeed) h += '<div class="cinfo"><b>Експорт без зворотного рейсу.</b> Імпорт назад (≈ ' + r.exportNeed.km.toLocaleString('uk-UA') + ' км) має дати щонайменше <b>' + r.exportNeed.zero.toLocaleString('uk-UA') + ' €</b>, звично — <b>' + r.exportNeed.bench.toLocaleString('uk-UA') + ' €</b>.</div>';
+    h += '<details class="cdet"><summary>Деталі розрахунку: км і дні по рейсах</summary><div class="tablewrap"><table class="ctable"><thead><tr><th>Рейс</th><th class="n">Км</th><th class="n">Днів</th></tr></thead><tbody>' +
+      r.trips.map(t => '<tr><td>' + t.n + '. ' + esc(t.route) + '<div class="muted small">' + esc(t.type) + (t.kmSrc ? ' · км: ' + esc(t.kmSrc) : '') + '</div></td><td class="n">' + t.km.toLocaleString('uk-UA') + (t.empty ? '<div class="muted small">порожнем ' + t.empty + '</div>' : '') + '</td><td class="n">' + t.days + (t.queue ? ' + ' + t.queue + ' черги' : '') + '</td></tr>').join('') + '</tbody></table></div></details>';
     return h;
   }
   function calcHtml(r) {
@@ -5285,6 +5301,7 @@
   $('cGo').onclick = runCalc;
   $('cClear').onclick = async () => { if (!await ask('Очистити калькулятор?', 'Усі введені рейси буде стерто.', 'Так, очистити', true)) return; cTrips = [newTrip()]; $('cIdle').value = ''; $('cDate').value = ''; $('cOut').innerHTML = ''; renderCTrips(); calcSave(); };
   ['cTruck', 'cDate', 'cIdle'].forEach(id => $(id).addEventListener('change', calcSave));
+  $('cDate').addEventListener('input', e => { const d = e.target.value.replace(/\D/g, '').slice(0, 8); e.target.value = d.length > 4 ? d.slice(0, 2) + '.' + d.slice(2, 4) + '.' + d.slice(4) : d.length > 2 ? d.slice(0, 2) + '.' + d.slice(2) : d; });
 
   async function openCodes() {
     show('codes'); $('issued').hidden = true; $('worker').value = '';

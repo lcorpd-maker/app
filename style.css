@@ -3219,3 +3219,39 @@ body.nav-on #board .bhead .btn, #board .bhead .btn { min-height: var(--ctl); pad
 #calc .cgrid3, #calc .cgrid2 { align-items: stretch; }
 #calc .cgrid3 > div, #calc .cgrid2 > div { display: flex; flex-direction: column; justify-content: flex-end; }
 #calc .cgrid3 > div > label, #calc .cgrid2 > div > label { flex: 1 0 auto; display: flex; align-items: flex-end; }
+/* 01.12 (власниця + команда) · калькулятор логіста: ціни замість відсотків */
+.cq { border-left: 4px solid var(--ink, #0C1333); }
+.cq-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.cq-main > span { flex: 1 1 100%; font-weight: 700; font-size: 15px; color: var(--ink-2); }
+.cq-main > b { font-size: 32px; line-height: 40px; font-weight: 800; color: var(--ink, #0C1333); }
+.cq-main > small { color: var(--muted); font-size: 13px; } .cq-main > small:last-child { flex: 1 1 100%; }
+.cq-main.low > span, .cq-main.low > b { color: var(--bad-fg); } .cq.cres:has(.cq-main.low) { border-left-color: var(--bad-fg); }
+.cq-main.ok > span { color: var(--warn-fg); } .cq.cres:has(.cq-main.ok) { border-left-color: var(--warn-bd); }
+.cq-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 6px 0; } .cq-row span { color: var(--ink-2); } .cq-row b { font-size: 17px; }
+.cq-row.min small { flex: 1 1 100%; color: var(--muted); font-size: 12px; }
+.cstale { display: inline-block; margin: 8px 0 4px; padding: 3px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-fg); font-size: 12px; font-weight: 600; }
+.cdet { margin-top: 12px; } .cdet summary { cursor: pointer; font-weight: 600; color: var(--ink-2); padding: 6px 0; }
+/* UX-розробник 01.12: калькулятор на телефоні не ширший за екран; кнопки 40; сегменти без зайвого відступу */
+.clay .cgrid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 760px) { .clay .cgrid3, .clay .cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .clay .cgrid3 > div:last-child { grid-column: 1 / -1; } .clay, .cleft, .cright { min-width: 0; } }
+.cactions .btn, .cactions .primary, #cClear { min-height: var(--ctl); }
+.cright .cres { margin-top: 0; }
+.seg { margin-bottom: 0; } .toolbar .seg, .d2-bar .seg { margin: 0; }
+.seg button { white-space: nowrap; }
+@media (max-width: 760px) { .c2-req .kv { display: grid; gap: 2px; } .c2-req .kv b { text-align: left; } .d2-bar .seg button { font-size: 13px; padding: 0 8px; } }
+.c2-req .kv { align-items: baseline; }
+.c2-reqh { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; } .c2-reqh .btn { min-height: 32px; padding: 0 12px; font-size: 13px; }
+.c2-req .kv.warn b { color: var(--warn-fg); }
+/* 01.12 (критик): активні рейси — navy, не violet (violet у нас — кордон) */
+.tt tr.tt-act > td:first-child { box-shadow: inset 4px 0 0 var(--ink, #0C1333); } .tt tr.tt-act.tt-plan > td:first-child { box-shadow: inset 4px 0 0 #9DB7D6; }
+.tt tr.tt-act > td { background: #F6F9FD; }
+.tt-stp.go { background: var(--ink, #0C1333); color: #fff; } .tt-stp.plan { background: #fff; color: var(--ink, #0C1333); border: 1px dashed #6F86A8; }
+.tc.tt-act { border-left-color: var(--ink, #0C1333); } .tc.tt-act.tt-plan { border-left-color: #9DB7D6; }
+.tt-h { color: var(--ink-2); }
+/* 01.12 (критик, тест-логіст) · Документи на телефоні: у картці лише те, що потребує уваги; решта — одним рядком; шапка коротша */
+.d2-okn { display: none; }
+@media (max-width: 760px) {
+  .d2-mx .d2x.ok { display: none; } .d2-mx .d2-okn { display: block; grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+  #d2Sub { display: none; } .d2-sum { display: flex; flex-wrap: wrap; gap: 6px; } .d2-sum .d2c { font-size: 12px; padding: 3px 8px; }
+}
+@media (max-width: 760px) { #d2Sum { display: flex !important; flex-wrap: wrap; gap: 6px; } #d2Sum .d2c { display: inline-flex; } }
