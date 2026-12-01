@@ -2956,7 +2956,7 @@
     return { moving: !!p.moving, min, place: String(p.place || '').replace(/^≈ /, ''), stale: !!P.stale, at: P.at, speed: p.speed, lat: p.lat, lon: p.lon,
       text: (p.moving ? 'їде' : 'стоїть') + (min != null && min >= 0 ? ' ' + durTxt(min) : '') };
   }
-  const BP_ICO = { go: ST_ICO.go, stop: PROB.trip, file: PROB.doc, alert: PROB.drv, pin: PROB.gps, clock: PROB.trip, ok: 'M5 12l5 5L20 7', back: 'M15 6l-6 6 6 6', x: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14' };
+  const BP_ICO = { go: ST_ICO.go, stop: PROB.trip, file: PROB.doc, alert: PROB.drv, pin: PROB.gps, clock: PROB.trip, ok: 'M5 12l5 5L20 7', back: 'M15 6l-6 6 6 6', x: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2' };
   const CUR_S = { EUR: '€', USD: '$', PLN: 'zł', UAH: 'грн' };
   const money0 = n => Math.round(n).toLocaleString('uk-UA').replace(/ /g, ' ');
   function bFreight(t) {
@@ -2981,7 +2981,7 @@
     const tel = ph ? ph.replace(/[^\d+]/g, '') : '';
     return '<div class="bp-who2"><span class="plate ua big">' + esc(x.id) + '</span>' + (x.trailer ? '<span class="plate trl" title="причіп">' + esc(x.trailer) + '</span>' : '') +
       '<div class="bp-wn"><b>' + (dName ? esc(dName) : 'водія не вказано') + '</b><small>' + (ph ? '<a class="link link-quiet" href="tel:' + esc(tel) + '">' + esc(ph) + '</a>' : 'телефону немає' + (isOffice() ? ' · <a href="#" class="link" data-bpph>додати</a>' : '')) + '</small></div>' +
-      (tel ? '<a class="btn small bp-call" href="tel:' + esc(tel) + '" aria-label="Зателефонувати водію">📞</a>' : '') + xBtn + '</div>';
+      (tel ? '<a class="btn small bp-call" href="tel:' + esc(tel) + '" aria-label="Зателефонувати водію">' + svgI(BP_ICO.phone) + '</a>' : '') + xBtn + '</div>';
   }
   /** v57.1: етапи рейсу смужкою (ті ж, що на дошці): завантаження з датою · кордон · розвантаження з датою або «≈ оцінка». */
   function bpStages(x, t, ct) {
@@ -3168,7 +3168,7 @@
       '<section class="bp-sec"><details class="bp-fold" id="bpMore"><summary>Документи · RMPD · адреси · історія змін</summary><h4 class="bp-h">Перед кордоном</h4><ul class="bp-list" id="bpBorder"><li class="muted"><span class="bp-m">…</span><span>Перевіряю RMPD і адреси…</span></li>' + docH + echH + holdH + '</ul>' +
         '<h4 class="bp-h">Історія змін</h4><div id="bpJrn"><button type="button" class="btn small" id="bpJrnB">Хто і що змінював</button></div></details></section>' +
       ((office && echIntl(t.type, t.cross) && t.dir && t.dir.v === 'експорт') || drvBtn ? '<section class="bp-sec bp-more">' + (office && echIntl(t.type, t.cross) && t.dir && t.dir.v === 'експорт' ? '<button type="button" class="btn small" id="bpEch">Підготувати реєстрацію в єЧергу</button>' : '') + (drvBtn ? drvBtn.replace('class="btn tdrv"', 'class="btn small tdrv"') : '') + '</section>' : '') +
-      '<div class="bp-act">' + (ct ? '<button type="button" class="btn" id="bpEdit">' + svgI('M4 20h4L19 9l-4-4L4 16zM14 6l4 4') + 'Виправити</button>' : '') + '<button type="button" class="btn" data-tfold="' + esc(tid) + '">📁 Документи рейсу</button><button type="button" class="linkbtn bp-fullk" id="bpFull">Повна картка ↗</button>' +
+      '<div class="bp-act">' + (ct ? '<button type="button" class="btn" id="bpEdit">' + svgI('M4 20h4L19 9l-4-4L4 16zM14 6l4 4') + 'Виправити</button>' : '') + '<button type="button" class="btn" data-tfold="' + esc(tid) + '">' + svgI(BP_ICO.folder) + 'Документи рейсу</button><button type="button" class="linkbtn bp-fullk" id="bpFull">Повна картка ↗</button>' +
 '</div>';
     bindPanel(x, tid); p.scrollTop = 0; p.focus({ preventScroll: true });   // v51: на головній сторінка не стрибає
     $('bpJrnB').onclick = () => jrnLoad(tid, $('bpJrn'));

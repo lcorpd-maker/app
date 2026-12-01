@@ -3325,3 +3325,21 @@ body.bpanel-on .bfilters #bSearch { margin-left: 0; flex: 1 1 200px; max-width: 
 .bcard .bc1 { flex-wrap: nowrap; align-items: center; gap: var(--s2); } .bcard .bc1 .bwho { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bcard summary { display: flex; flex-direction: column; gap: 2px; } .bcard summary .bmore { align-self: flex-start; }
 .bp-dist .muted.small { font-size: 12px; line-height: 16px; }
+/* 01.12 (власниця): панель машини на Дошці — тим самим стилем, що панелі «Парку» й «Водіїв» */
+.bpanel:focus { outline: none; } .bpanel:focus-visible { outline: 2px solid var(--focus, #856FCA); outline-offset: 2px; }
+@media (min-width: 1200px) { body.bpanel-on .bpanel { border: 1px solid var(--line); border-radius: 12px; box-shadow: none; top: 16px; } }
+.bpanel .bp-x { border: 1px solid var(--line); border-radius: 10px; min-width: 40px; min-height: 40px; margin-right: 0; background: var(--card); }
+.bpanel .bp-x:hover { background: var(--surface-2); }
+.bpanel .bp-sec { border-top: 0; padding: var(--s3) var(--pad) var(--s1); gap: var(--s2); }
+.bpanel .bp-top { padding-top: var(--pad); }
+.bpanel .bp-sec h3, .bpanel details.bp-col > summary h3 { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--muted); letter-spacing: 0; text-transform: none; }
+.bpanel .bp-sec > h3, .bpanel details.bp-col > summary { padding-bottom: var(--s1); border-bottom: 1px solid var(--line); }
+.bpanel details.bp-col > summary h3::before { content: none; }
+.bpanel details.bp-col > summary { align-items: center; } .bpanel details.bp-col > summary::after { content: ''; margin-left: auto; width: 8px; height: 8px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); transition: transform .15s; }
+.bpanel details.bp-col[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+.bpanel .bp-call { display: inline-grid; place-items: center; min-width: 40px; min-height: 40px; padding: 0; border-radius: 10px; } .bpanel .bp-call .ico { width: 18px; height: 18px; }
+.bpanel .bp-act .btn .ico { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
+.bpanel .bp-who2 { gap: var(--s2); align-items: center; }
+.bpanel:focus, .bpanel:focus-visible { outline: none; }
+#bpDist .muted.small { font-size: 12px !important; line-height: 16px; }
+.bpanel details.bp-kvd > summary::after { content: none; } .bpanel details.bp-kvd > summary { border-bottom: 0; }
