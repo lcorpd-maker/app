@@ -3355,3 +3355,11 @@ body.bpanel-full { overflow: hidden; }
 .bpanel .bp-wsub { margin: var(--s1) 0 var(--s2); font-size: 13px; color: var(--muted); }
 .bpanel .bp-top { gap: 0; } .bpanel .bp-wsub { margin: 4px 0 0; } .bpanel .bp-rt { margin: var(--s4) 0 2px; }
 .bpanel details.bp-kvd > summary .bp-more, .pk-panel .pk-more, .pk-panel details > summary { color: var(--accent-text) !important; }
+/* 01.12 фінальна перевірка */
+#trip .kv > span:first-child { flex: 0 0 160px; min-width: 120px; }
+#view.trv .toolbar { margin-bottom: var(--s6); }
+.d2-none, #trip .tlay + p.muted.small { margin-top: var(--s4); }
+@media (min-width: 761px) { .c2-r { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 170px minmax(220px, auto); } }
+@media (min-width: 1200px) { body.nav-on:has(#home:not([hidden]) #lh) main { padding-left: var(--page-x); padding-right: var(--page-x); } }
+#bRefresh { display: none; }
+#trip .tside .btn { font-size: 14px; min-height: var(--ctl); padding: 6px 12px; }
