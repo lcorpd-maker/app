@@ -3403,3 +3403,4 @@ body.bpanel-full { overflow: hidden; }
 .pm-e.dc.ov { background: #B42318; color: #fff; } .pm-e.dc.far { background: #EEF0F4; }
 .l4-r2:has(> .l4-plan.wide) { grid-template-columns: 7fr 5fr; }
 @media (max-width: 760px) { .l4-r2:has(> .l4-plan.wide) { grid-template-columns: 1fr; } }
+.p14-hl { flex-direction: column; align-items: flex-start; font-size: 12px; color: var(--ink-2); } .p14-hl small { font-size: 11px; color: var(--muted); }
