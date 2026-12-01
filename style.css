@@ -3273,3 +3273,8 @@ body.nav-on #board .bhead .btn, #board .bhead .btn { min-height: var(--ctl); pad
 .ctable td.neg { color: var(--bad-fg); } .cres .cweek { margin: 12px 0; }
 .ctable b.neg { color: var(--bad-fg); }
 .ctable td.n .small { white-space: normal; } .cres ~ .tablewrap .ctable td, .cres ~ .tablewrap .ctable th { padding-left: 8px; padding-right: 8px; }
+.cq-main.sec > b { font-size: 20px; line-height: 28px; font-weight: 700; }
+.cpm-legs { margin: var(--s3) 0; padding: var(--s3) var(--s4); background: var(--surface-2); border-radius: 10px; border-bottom: 0; }
+.cpm-legs > b { display: block; margin-bottom: var(--s1); } .cpm-row b { white-space: nowrap; margin-left: auto; } .cpm-legs .cq-why { display: block; margin-top: var(--s2); color: var(--muted); font-size: 12px; }
+.cpm-row { padding: var(--s2) 0; } .cweek { padding: var(--s3) var(--s4); }
+.cmetrics + .cbar { margin-top: 28px; }
