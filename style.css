@@ -3215,3 +3215,7 @@ body.nav-on #board .bhead .btn, #board .bhead .btn { min-height: var(--ctl); pad
 .tc.tt-act { border-left: 4px solid var(--violet, #856FCA); background: #F8FBFF; } .tc.tt-act.tt-plan { border-left-color: #B9AAE6; }
 .tt tr.tt-mon.tt-odd > td { color: var(--warn-fg); }
 .cbar em.up::after { top: auto; bottom: 18px; } .clevel + .cbar { margin-top: 22px; }
+/* 01.12 (власниця: «з'їхало») · калькулятор — поля в одному ряду стоять на одній лінії, навіть коли підпис у два рядки */
+#calc .cgrid3, #calc .cgrid2 { align-items: stretch; }
+#calc .cgrid3 > div, #calc .cgrid2 > div { display: flex; flex-direction: column; justify-content: flex-end; }
+#calc .cgrid3 > div > label, #calc .cgrid2 > div > label { flex: 1 0 auto; display: flex; align-items: flex-end; }
