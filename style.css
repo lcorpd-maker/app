@@ -3281,3 +3281,26 @@ body.nav-on #board .bhead .btn, #board .bhead .btn { min-height: var(--ctl); pad
 .crep { display: inline-flex; align-items: center; gap: var(--s2); margin-left: auto; margin-right: var(--s3); } .crep input { width: 48px; min-height: 32px; text-align: center; } .ctop { display: flex; align-items: center; }
 .crep .crep-b { min-height: 32px; padding: 0 var(--s3); font-size: 13px; }
 @media (max-width: 600px) { .ctrip .ctop { flex-wrap: wrap; row-gap: var(--s2); } .crep { order: 3; flex: 1 1 100%; margin: 0; } }
+/* 01.12 Дошка: два рядки фільтрів */
+.bfilters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+.bfilters #bSearch { flex: 1 1 240px; max-width: 320px; margin-left: 0; }
+.bfilt { position: relative; margin-left: auto; } .bfilt > summary { list-style: none; cursor: pointer; min-height: var(--ctl); display: inline-flex; align-items: center; gap: var(--s2); }
+.bfilt > summary::-webkit-details-marker { display: none; } .bfilt > summary::after { content: '▾'; font-size: 12px; }
+.bfilt > summary.on { border-color: var(--accent); background: var(--act-bg, #EEF0FA); }
+.bfilt-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 260px; display: flex; flex-direction: column; align-items: stretch; gap: var(--s2); padding: var(--s3); background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(12,19,51,.14); }
+.bfilt-pop .chip { justify-content: space-between; } .bfilt-pop hr { border: 0; border-top: 1px solid var(--line); margin: var(--s1) 0; } .bfilt-pop .bclab { font-size: 12px; text-transform: uppercase; color: var(--muted); }
+.toolbar.bsig { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin: var(--s2) 0 var(--s3); }
+.toolbar.bsig:has(#bChips:empty):has(#dupBar[hidden]) { display: none; }
+.bsig .dupbar { margin: 0; } .bsig #bChips { display: contents; }
+.bsig .bcommon { width: auto; display: contents; } .bsig .bcm { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 13px; }
+@media (max-width: 760px) { .bfilt { margin-left: 0; } .bfilters #bSearch { max-width: none; flex-basis: 100%; order: 3; } .bfilt-pop { left: 0; right: auto; } }
+.bsig .bcm { text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; color: var(--ink); }
+.bsig .bcm[aria-pressed="true"] { border-color: var(--accent); background: var(--act-bg, #EEF0FA); }
+.bsig .bcm-go { min-height: 32px !important; padding: 0 12px !important; font-size: 13px !important; width: auto; }
+.bsig .chip, .bsig .dupchip { min-height: 32px; font-size: 13px; }
+.bdist { margin: 2px 0; font-size: 13px; font-weight: 400; color: var(--ink); } .bdist.at { color: var(--accent-text, #4B3A9A); } .bdist.miss { font-weight: 400; color: var(--muted); }
+.bdist.at { font-weight: 600; }
+.bp-dist { margin: 0 0 var(--s2); } .bp-dist .bdist { font-size: 14px; }
+/* 01.12: дошка з відкритою панеллю — колонки не обрізаються */
+body.bpanel-on .bcompact col.w-car { width: 96px; } body.bpanel-on .bcompact col.w-drv { width: 15%; } body.bpanel-on .bcompact col.w-trip { width: 24%; } body.bpanel-on .bcompact col.w-st { width: 20%; } body.bpanel-on .bcompact col.w-prob { width: auto; }
+body.bpanel-on .bcompact td { overflow-wrap: normal; word-break: normal; hyphens: manual; }

@@ -1233,7 +1233,7 @@
   function dupsBar() {
     const b = $('dupBar'); if (!b) return; b.hidden = !(dups && dups.length);
     if (b.hidden) return;
-    b.innerHTML = '<button type="button" class="dupchip" id="dupOpen"><span aria-hidden="true">⚠</span> Можливі дублі рейсів <b>' + dups.length + '</b> <span class="dupgo">переглянути ›</span></button>';
+    b.innerHTML = '<button type="button" class="dupchip" id="dupOpen"><span aria-hidden="true">⚠</span> Можливі дублі рейсів <b>' + dups.length + '</b> <span class="dupgo">›</span></button>';
     $('dupOpen').onclick = dupsOpen;
   }
   function dupsOpen() {
@@ -1319,6 +1319,13 @@
       return '<span class="pi ' + (u ? 'pu' : old ? 'po' : 'pw') + '" role="img" title="' + esc(txt) + '" aria-label="' + esc((u ? 'Терміново: ' : '') + (NM[k] || k) + ' — ' + txt) + '">' + svgI(PROB[k] || PROB.drv) + (l.length > 1 ? '<b>' + l.length + '</b>' : '') + '</span>';
     }).join('');
   }
+  /** v57.1 (01.12, ідея власниці): відстань до наступної точки рейсу — орієнтовно (сервер: Dist.gs). */
+  function bDistHtml(x) {
+    const d = x.dist; if (!d) return '';
+    if (d.miss) return '<div class="bdist miss">немає адреси ' + esc(d.to) + (d.next ? ' (наступний рейс)' : '') + '</div>';
+    if (d.at) return '<div class="bdist at">' + esc(d.at) + (d.name ? ' · ' + esc(d.name) : '') + '</div>';
+    return '<div class="bdist" title="Орієнтовно: пряма × 1,25. Точні км дорогою — у панелі машини"><b>≈ ' + d.km.toLocaleString('uk-UA') + ' км</b> до ' + esc(d.to) + (d.name ? ' · ' + esc(d.name) : '') + (d.next ? ' <span class="muted">(наступний рейс)</span>' : '') + '</div>';
+  }
   function bPosText(x) {
     const P = board && board.pos, p = P && P.trucks && P.trucks[x.id];
     if (p) return '<span title="' + esc((p.place || '') + (P.stale ? ' · дані давні' : '')) + '">' + esc(p.place || 'на карті') + ' · ' + (p.moving ? 'їде' : 'стоїть') + '</span>';
@@ -1340,16 +1347,19 @@
     const nOf = k => b.trucks.filter(BF[k][1]).length;
     // v57.1: «Спільне» — те, що стосується багатьох машин, одним рядком (у рядках не повторюємо); клік — показати ці машини
     const cm = ['nounl', 'addr'].filter(k => nOf(k) || bFilter === k);
-    if (cm.length) { const g = document.createElement('div'); g.className = 'bcommon'; g.innerHTML = '<b>Спільне:</b>' + cm.map(k => '<button type="button" class="bcm" data-bcm="' + k + '" aria-pressed="' + (bFilter === k) + '">' + esc(BF[k][0].toLowerCase()) + ' — ' + nOf(k) + '</button>' +
-        (k === 'nounl' && canTrip() ? '<button type="button" class="btn small primary bcm-go" data-bunlall>Поставити дати (оцінки вже вписано)</button>' : '')).join('');
+    if (cm.length) { const g = document.createElement('div'); g.className = 'bcommon'; g.innerHTML = '' + cm.map(k => '<button type="button" class="bcm" data-bcm="' + k + '" aria-pressed="' + (bFilter === k) + '">' + esc(BF[k][0].toLowerCase()) + ' — ' + nOf(k) + '</button>' +
+        (k === 'nounl' && canTrip() ? '<button type="button" class="btn small primary bcm-go" data-bunlall title="Оцінки дат уже вписано — перевірте й збережіть">Поставити дати</button>' : '')).join('');
       g.querySelectorAll('[data-bcm]').forEach(c => c.onclick = () => setF(c.dataset.bcm)); const ua = g.querySelector('[data-bunlall]'); if (ua) ua.onclick = () => unlMass(); $('bChips').appendChild(g); }
-    const lab = t => { const l = document.createElement('span'); l.className = 'bclab'; l.textContent = t; $('bChips').appendChild(l); };
-    ['rmpd', 'stale', 'can', 'soon', 'rest'].forEach((k, i) => {
+    // v57.1 (аналіз 01.12): дошка — два рядки: зведення + «Фільтр» + пошук; під ними один рядок «потребує уваги» (дублі, дати, адреси, RMPD)
+    const pop = $('bFiltPop'); pop.innerHTML = '<b class="bclab">Час водія</b>';
+    ['rmpd', 'stale', 'can', 'soon', 'rest'].forEach(k => {
       const n = nOf(k); if (!n && bFilter !== k) return;   // нулі не показуємо — менше шуму (власниця: «виглядає лячно»)
-      if (k === 'can' || (k === 'soon' && !nOf('can')) || (k === 'rest' && !nOf('can') && !nOf('soon'))) lab('Час водія:');
-      const c = document.createElement('button'); c.setAttribute('aria-pressed', String(bFilter === k));
-      c.className = 'chip bchip' + (['rmpd', 'stale'].indexOf(k) >= 0 ? ' bchip-w' : ''); c.innerHTML = esc(BF[k][0]) + ' <small>' + n + '</small>'; c.onclick = () => setF(k); $('bChips').appendChild(c);
+      const c = document.createElement('button'); c.type = 'button'; c.setAttribute('aria-pressed', String(bFilter === k));
+      c.className = 'chip bchip' + (['rmpd', 'stale'].indexOf(k) >= 0 ? ' bchip-w' : ''); c.innerHTML = esc(BF[k][0]) + ' <small>' + n + '</small>'; c.onclick = () => { setF(k); $('bFilt').open = false; };
+      (['rmpd', 'stale'].indexOf(k) >= 0 ? $('bChips') : pop).appendChild(c);
     });
+    const tf = ['can', 'soon', 'rest'].indexOf(bFilter) >= 0;
+    $('bFiltS').textContent = tf ? 'Фільтр: ' + BF[bFilter][0] : bSortCan ? 'Фільтр: хто раніше' : 'Фільтр'; $('bFiltS').classList.toggle('on', tf || bSortCan);
     const nUnl = b.trucks.filter(bNoUnl).length; $('bUnlBtn').hidden = true; $('bUnlBtn').textContent = 'Поставити дати розвантаження (' + nUnl + ')'; $('bUnlBtn').onclick = unlMass;   // масова дія — у фільтрі «Без дати розвантаження»
     const hay = x => [x.id, x.plate, x.trailer, ...x.drivers.map(d => d.name), ...[x.trip, x.next, x.last].filter(Boolean).flatMap(t => [t.id, t.from, t.to, t.client || ''])].join(' ').toLowerCase();
     const list = b.trucks.filter(BF[bFilter][1]).filter(x => !q || hay(x).includes(q));
@@ -1357,7 +1367,7 @@
     list.sort((a, c) => mScore(RR[c.id]) - mScore(RR[a.id]) || bRank(a) - bRank(c));   // v56: спершу Термінове, далі Звернути увагу; всередині — порядок сервера
     if (bSortCan) { const k = x => !x.drive ? 9e15 : x.drive.moving ? 8e15 : x.drive.canNow ? 0 : (x.drive.canAt || 7e15); list.sort((a, c) => k(a) - k(c)); }
     const sb = document.createElement('button'); sb.className = 'chip bsort'; sb.setAttribute('aria-pressed', String(bSortCan));
-    sb.textContent = (bSortCan ? '✓ ' : '↑ ') + 'Хто раніше може їхати'; sb.onclick = () => { bSortCan = !bSortCan; store.set('bSortCan', bSortCan ? '1' : ''); renderBoard(); }; $('bChips').appendChild(sb);
+    sb.textContent = (bSortCan ? '✓ ' : '↑ ') + 'Хто раніше може їхати'; sb.onclick = () => { bSortCan = !bSortCan; store.set('bSortCan', bSortCan ? '1' : ''); $('bFilt').open = false; renderBoard(); }; pop.appendChild(document.createElement('hr')); pop.appendChild(sb);
     $('bEmpty').hidden = list.length > 0;
     $('bEmptyT').textContent = q ? 'Нічого не знайдено' : bFilter === 'urg' || bFilter === 'drv' ? 'Термінового немає' : 'Тут поки немає машин';
     $('bEmptyH').textContent = q ? 'Спробуйте номер машини або прізвище водія.' : 'Зміниться після наступного оновлення дошки.';
@@ -1377,7 +1387,7 @@
           (x.trailer ? '</span><span class="t2 trl2">П ' + esc(trlShort(x.trailer)) + '</span>' : '') + '</td>' +   // v51: причіп під водієм — як у макеті («П 4417»)
         '<td class="c-trip">' + (t ? '<div class="broute">' + tripText(t) + '</div><div class="bsub">' + esc(t.id) + (t.dir && t.dir.v ? ' · ' + esc(t.dir.v) : '') + (x.trip ? ' · розвант. ' + (x.trip.unload ? dd(x.trip.unload) : x.trip.order ? '—' : '<button type="button" class="bunl" data-bunl="' + esc(x.id) + '" title="' + esc(cap(bEstWhy(x.trip))) + '. Натисніть, щоб поставити дату">≈ ' + dd(bUnlEst(x)) + '</button>') : ' · останній') + '</div>' : '<span class="muted">немає рейсу</span>') + '</td>' +
         '<td class="c-st">' + badgeOf(x) + (R.t ? bProg(R) : '') + '<div class="bsub bstep">' + (x.trip ? (s && s.event ? 'водій: ' + esc(s.event) + (s.at ? ' · ' + esc(durTxt(STEP_AGE(x) * 60)) + ' тому' : '') : '') : esc(stSub || '')) + '</div></td>' +
-        '<td class="c-pos"><div class="bpos1">' + bPosText(x) + (x.drive && x.drive.worker ? '<button type="button" class="bday" data-bday="' + esc(x.id) + '" aria-expanded="false">рух і стоянки <span aria-hidden="true">▾</span></button>' : '') + '</div>' + (x.drive && bPosHas(x) ? driveHtml(x) : '') + '</td>' +
+        '<td class="c-pos"><div class="bpos1">' + bPosText(x) + (x.drive && x.drive.worker ? '<button type="button" class="bday" data-bday="' + esc(x.id) + '" aria-expanded="false">рух і стоянки <span aria-hidden="true">▾</span></button>' : '') + '</div>' + bDistHtml(x) + (x.drive && bPosHas(x) ? driveHtml(x) : '') + '</td>' +
         '<td class="c-prob">' + sigHtml(R.miss.filter(q => !bCommon(q))) + '</td>';
       const det = tb.insertRow(); det.className = 'bdet'; det.hidden = true;
       det.innerHTML = '<td colspan="6"><div class="bdaybox" data-bdaybox="' + esc(x.id) + '"></div></td>';   // v54: розгортка «рух і стоянки» (lt.png)
@@ -1386,7 +1396,7 @@
       const c = document.createElement('details'); c.className = 'bcard';
       c.innerHTML = '<summary><div class="bc1"><span class="plate ua">' + esc(x.id) + '</span><span class="bwho">' + drv + '</span>' + badgeOf(x) + '</div>' +
         route + (x.trip && x.trip.unload ? '<div class="bsub">розвантаження ' + dd(x.trip.unload) + '</div>' : '') + (stSub ? '<div class="bsub">' + esc(stSub) + '</div>' : '') +
-        (mv && !mv.stale ? '<div class="bsub bmv">' + esc(cap(mv.text)) + (mv.place ? ' · ' + esc(mv.place) : '') + '</div>' : posHtml(x.id, true)) + driveHtml(x) + (x.ech ? '<div class="bsub">' + esc(echShort(x.ech)) + '</div>' : '') + (x.gpsHint ? '<div class="bhint">' + svgI(PROB.gps) + esc(x.gpsHint.text) + '</div>' : '') +
+        (mv && !mv.stale ? '<div class="bsub bmv">' + esc(cap(mv.text)) + (mv.place ? ' · ' + esc(mv.place) : '') + '</div>' : posHtml(x.id, true)) + bDistHtml(x) + driveHtml(x) + (x.ech ? '<div class="bsub">' + esc(echShort(x.ech)) + '</div>' : '') + (x.gpsHint ? '<div class="bhint">' + svgI(PROB.gps) + esc(x.gpsHint.text) + '</div>' : '') +
         (R.miss.length ? '<div class="sgs">' + sigHtml(R.miss, 3, 1) + '</div>' : '') +   // v56: ті самі три рівні, що в рядку
         (canTrip() ? x.problems.filter(p => p.k === 'drv' && p.pid).map(p => '<div class="bc-ans">' + (p.urgent ? '<button type="button" class="btn small" data-cpa="в роботі" data-pid="' + esc(p.pid) + '" data-trip="' + esc(p.trip) + '">Беру в роботу</button>' : '') +
           '<button type="button" class="btn small" data-cpa="вирішено" data-pid="' + esc(p.pid) + '" data-trip="' + esc(p.trip) + '">Вирішено…</button></div>').join('') : '') +   // телефон: відповісти водію прямо з картки (логісти 23.11)
@@ -3119,7 +3129,12 @@
     const docH = docs.map(q => '<li class="' + (q.urgent ? 'bad' : 'warn') + '"><span class="bp-m" aria-hidden="true">✕</span><span>' + esc(q.t) + '</span></li>').join('');
     const echH = '<li><span class="bp-m" aria-hidden="true">·</span><span>' + (x.ech ? esc(echShort(x.ech).replace(/^єЧерга:\s*/, 'єЧерга: ')) : 'єЧерга: листів немає') + '</span>' + (() => { const pl = (x.ech && x.ech.plate) || echLatin(x.plate); return pl ? '<a class="bp-a" target="_blank" rel="noopener" href="https://echerha.gov.ua?plate_number=' + encodeURIComponent(pl) + '">Черга ↗</a>' : ''; })() + '</li>';
     const holdH = bpHoldHtml(x);   // v56.6: «тримає чергу для…»
-    const drvH = x.drive ? '<div class="bp-drv">' + driveHtml(x) + '</div>' : '';
+    const drvH = (x.dist ? '<div class="bp-dist" id="bpDist">' + bDistHtml(x) + '</div>' : '') + (x.drive ? '<div class="bp-drv">' + driveHtml(x) + '</div>' : '');
+    if (x.dist && x.dist.km > 0) setTimeout(async () => {   // v57.1: точні км дорогою за Google (сервер кешує 15 хв)
+      try { const r = await api('dist.exact', { truck: x.id }); const el = $('bpDist'); if (seq !== bPanelSeq || !el || r.none || !r.km) return;
+        const h = Math.floor(r.min / 60), m = r.min % 60;
+        el.innerHTML = '<div class="bdist"><b>' + r.km.toLocaleString('uk-UA') + ' км</b> дорогою до ' + esc(r.to) + (r.name ? ' · ' + esc(r.name) : '') + (x.dist.next ? ' <span class="muted">(наступний рейс)</span>' : '') + '</div><div class="muted small">≈ ' + (h ? h + ' год ' : '') + m + ' хв за кермом за Google, без перерв і відпочинку водія</div>';
+      } catch (e) {} }, 50);
     const drvBtn = x.drive && x.drive.worker ? '<button class="btn tdrv" data-tdrv="' + esc(x.drive.worker) + '" data-truck="' + esc(x.id) + '" data-name="' + esc(dName) + '">Час водія</button>' : '';
     p.hidden = false; document.body.classList.add('bpanel-on'); document.body.classList.toggle('bpanel-full', !bWide()); navAuto(); markPanelRow();
     if (!tid) {   // без поточного рейсу: машина, останній рейс, «Далі», документи
