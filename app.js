@@ -5224,7 +5224,7 @@
     const max = Math.max(150, (lv || 0) + 10), pos = x => Math.max(0, Math.min(100, x / max * 100)).toFixed(1) + '%';
     let h = '<section class="card cres ' + kind + '"><div class="cverdict">' + head + '</div>';
     if (lv != null && v.kind !== 'price') h += '<div class="clevel"><span>Рівень рейсу</span><b>' + lv + ' %</b><small>' + word + ' · 100 % — середній рейс фірми</small></div>' +
-      '<div class="cbar" title="Умовний рівень рейсу"><i style="width:' + pos(lv) + '"></i><em style="left:' + pos(mn) + '" data-l="поріг"></em><em style="left:' + pos(100) + '" data-l="середнє"></em></div>';
+      '<div class="cbar" title="Умовний рівень рейсу"><i style="width:' + pos(lv) + '"></i><em style="left:' + pos(mn) + '" data-l="поріг"></em><em class="up" style="left:' + pos(100) + '" data-l="середнє"></em></div>';
     h += '<p class="muted small">' + esc(r.route) + ' · ' + r.km.toLocaleString('uk-UA') + ' км · ' + r.days.road + ' дн. у дорозі + ' + r.days.queue + ' дн. черг + ' + r.days.idle + ' дн. простою · фрахт ' + grn(r.freight) + '</p>';
     if (canTrip() && !me.viewAs) h += '<button class="primary cmk" id="cMake">Створити рейс з цього</button>';
     h += '</section>';
@@ -5237,13 +5237,13 @@
     return h;
   }
   function calcHtml(r) {
+    if (r.p1 === undefined) return calcHtmlL(r);   // 01.12: логіст — без сум прибутку
     const v = r.verdict || {}, ok = r.result >= 0, pct = x => (Math.round(x * 1000) / 10).toLocaleString('uk-UA') + ' %';
     const head = v.kind === 'price' ? 'Ціну для клієнта розраховано — дивіться нижче' : ok ? '✔ Вигідно. Запас ≈ ' + v.eur.toLocaleString('uk-UA') + ' € фрахту'
       : v.kind === 'cover' ? '◐ Повних витрат фірми не покриває (не вистачає ≈ ' + v.eur.toLocaleString('uk-UA') + ' €), але це краще, ніж машині стояти, на ' + grn(r.vsIdle)
       : '✖ Збитково. Щоб вийти в нуль, фрахт має бути більшим на ≈ ' + v.eur.toLocaleString('uk-UA') + ' €';
     const m = (label, val, sub, neg) => '<div class="cm' + (neg ? ' neg' : '') + '"><span>' + label + '</span><b>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
     const max = Math.max(r.bench * 1.4, r.perDay, r.threshold * 1.2, 1), pos = x => Math.max(0, Math.min(100, x / max * 100)).toFixed(1) + '%';
-    if (r.p1 === undefined) return calcHtmlL(r);   // 01.12: логіст — без сум прибутку
     let h = '<section class="card cres ' + (v.kind === 'price' ? '' : ok ? 'ok' : v.kind === 'cover' ? 'mid' : 'bad') + '"><div class="cverdict">' + head + '</div><div class="cmetrics">' +
       m('Прибуток після прямих витрат', grn(r.p1), (r.p1km || 0).toLocaleString('uk-UA') + ' грн/км', r.p1 < 0) +
       m('Утримання фірми, кредит, черги, простій', grn(-r.other), r.days.all + ' дн. машини' + (r.queueMoney ? ' · з них паливо й витрати водія в черзі ' + grn(r.queueMoney) : ''), false) +

@@ -3214,3 +3214,4 @@ body.nav-on #board .bhead .btn, #board .bhead .btn { min-height: var(--ctl); pad
 .tt-stp.plan { background: #EFEDFF; color: #4B3A93; border: 1px dashed #B9AAE6; }
 .tc.tt-act { border-left: 4px solid var(--violet, #856FCA); background: #F8FBFF; } .tc.tt-act.tt-plan { border-left-color: #B9AAE6; }
 .tt tr.tt-mon.tt-odd > td { color: var(--warn-fg); }
+.cbar em.up::after { top: auto; bottom: 18px; } .clevel + .cbar { margin-top: 22px; }
