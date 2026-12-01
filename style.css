@@ -3262,3 +3262,14 @@ body.nav-on #board .bhead .btn, #board .bhead .btn { min-height: var(--ctl); pad
 .cq-leg { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 4px 0; font-size: 14px; } .cq-leg + .cq-leg { border-top: 1px solid var(--line); }
 .tt-stp.chk { background: var(--warn-bg); color: var(--warn-fg); border: 1px solid var(--warn-bd); font-weight: 600; }
 @media (max-width: 760px) { .d2-mx .d2x.m { display: none; } .cfr { flex-wrap: wrap; } .cfr input { flex: 1 1 100%; min-width: 0; } }
+/* 01.12 (методика) · прибутковість у % — кругорейс і кожен рейс */
+.cpm { margin: 0 0 12px; padding: 0 0 12px; border-bottom: 1px solid var(--line); }
+.cpm-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; } .cpm-main > span { flex: 1 1 100%; font-weight: 700; color: var(--ink-2); }
+.cpm-main > b { font-size: 32px; line-height: 40px; font-weight: 800; } .cpm-main > small { color: var(--muted); font-size: 13px; }
+.cpm-main.neg > b, .cpm-row b.neg { color: var(--bad-fg); } .cpm-main.low > b, .cpm-row b.low { color: var(--warn-fg); }
+.cpm-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; } .cpm-row + .cpm-row { border-top: 1px solid var(--line); } .cpm-row span small { display: block; color: var(--muted); font-size: 12px; } .cpm-row b { font-size: 17px; }
+.cweek { margin: 8px 0; padding: 10px 12px; background: var(--surface-2); border-radius: 10px; } .cweek small { display: block; color: var(--muted); }
+@media (max-width: 600px) { .ctrip .cgrid > div:has(> .cfr), .ctrip .cgrid > div:has(> select[data-k=type]) { grid-column: 1 / -1; } }
+.ctable td.neg { color: var(--bad-fg); } .cres .cweek { margin: 12px 0; }
+.ctable b.neg { color: var(--bad-fg); }
+.ctable td.n .small { white-space: normal; } .cres ~ .tablewrap .ctable td, .cres ~ .tablewrap .ctable th { padding-left: 8px; padding-right: 8px; }
