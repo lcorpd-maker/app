@@ -3395,3 +3395,5 @@ body.bpanel-full { overflow: hidden; }
 .pm-list { display: none; list-style: none; padding: 0; margin: 0; } .pm-list li { padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 @media (max-width: 760px) { .pm-wd, .pm-g { display: none; } .pm-list { display: block; } .p14 { display: none; } .l4-plan.wide .p14 + .p14-leg::before { content: 'На телефоні — список нижче'; } }
 .p14-r { grid-template-columns: 200px 1fr; } .p14-n { flex-direction: row; } .p14-n .plate { flex: 0 0 auto; } .p14-n small { overflow: hidden; text-overflow: ellipsis; }
+.p14-r { grid-template-columns: 230px 1fr; } .p14-w { display: flex; flex-direction: column; min-width: 0; } .p14-w b { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .p14-w small { font-size: 11px; color: var(--muted); }
+.p14-c i.we, .p14-h .p14-c span.we { background-color: rgba(12,19,51,.025); } .pm-d.we { background: transparent; }

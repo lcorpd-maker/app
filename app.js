@@ -2653,7 +2653,9 @@
     const rows = all.map(x => {
       const t = x.trip && !x.trip.order ? x.trip : null, fd = freeD(x) === 99 ? null : freeD(x), est = t && !t.unload;
       const nx = x.next && !x.next.order ? x.next : null, nl = nx ? di(nx.load || nx.plan) : null, nu = nx ? (nx.unload ? di(nx.unload) : nl != null ? nl + 3 : null) : null;
-      const cur = t ? (fd == null ? 0 : fd) : 0;
+      let cur = t ? (fd == null ? 0 : fd) : 0;
+      if (est && x.dist && x.dist.km > 0 && /^(cust|cross|uncust|unload)$/.test(x.dist.key)) cur = Math.max(cur, Math.ceil(x.dist.km / 600) + (x.dist.key === 'unload' ? 0 : 1));   // міжнародний логіст: оцінка від місця за GPS (≈600 км за день)
+      x._p14 = { cur, est: !!est };
       const cells = Array.from({ length: N }, (_, n) => {
         const ab = lhAbsOn(x, isoN(n)), rp = ab.find(a => /ремонт|техогляд/.test(a['Тип'])), vc = ab.find(a => /відпуст/.test(a['Тип']));
         let c = '', tt = '';
@@ -2663,13 +2665,15 @@
         return '<i class="' + c + (wk(n) ? ' we' : '') + (n === 0 ? ' td' : '') + '"' + (tt ? ' title="' + esc(tt) + '"' : '') + '>' + (c.indexOf('est') >= 0 && n === cur ? '≈' : rp ? 'Р' : vc && c.indexOf('vc') >= 0 && !t ? 'В' : '') + '</i>';
       }).join('');
       const end = t ? (t.unload ? 'вільна з ' + dd(isoN(Math.max(0, cur + 1))) : 'вільна ≈ з ' + dd(isoN(Math.max(0, cur + 1)))) : nx ? 'далі ' + dd(nx.load || nx.plan || '') : 'вільна';
-      return { x, cur: t ? cur : -1, h: '<button type="button" class="p14-r" data-msel="' + esc(x.id) + '"><span class="p14-n">' + mPlate(x.id) + '<small>' + esc(end) + '</small></span><span class="p14-c">' + cells + '</span></button>' };
+      const dn = (x.drivers || []).map(d => d.name).join(', ');
+      return { x, cur: t ? cur : -1, h: '<button type="button" class="p14-r" data-msel="' + esc(x.id) + '"><span class="p14-n">' + mPlate(x.id) + '<span class="p14-w"><b>' + esc(dn || '—') + '</b><small>' + esc(end) + '</small></span></span><span class="p14-c">' + cells + '</span></button>' };
     }).sort((a, b) => a.cur - b.cur);
-    const free = n => all.filter(x => { const fd = freeD(x); return fd !== 99 && fd <= n && !lhAbsOn(x, isoN(n)).some(a => /ремонт|техогляд/.test(a['Тип'])); }).length;
-    return '<div class="p14"><div class="p14-r p14-h"><span class="p14-n"></span><span class="p14-c">' + Array.from({ length: N }, (_, n) => '<span class="' + (wk(n) ? 'we' : '') + '"><b>' + dayL(n) + '</b><small>' + free(n) + ' вільн.</small></span>').join('') + '</span></div>' +
+    const okF = (x, n) => { const p = x._p14 || {}, fd = freeD(x); return fd !== 99 && (x.trip && !x.trip.order ? p.cur < n || (p.cur <= n && !p.est) : true) && !lhAbsOn(x, isoN(n)).some(a => /ремонт|техогляд/.test(a['Тип'])); };
+    const free = n => { const L = all.filter(x => okF(x, n)), e = L.filter(x => x._p14 && x._p14.est).length; return (L.length - e) + (e ? ' + ' + e + '≈' : '') + ' без рейсу'; };   // «точно + за оцінкою»; критик: це «рейс не внесено», а не «вільні напевно»
+    return '<p class="p14-top">Над днями — скільки машин <b>без рейсу</b>: точно + за оцінкою (≈). Порожня клітинка — рейс ще не внесено.</p><div class="p14"><div class="p14-r p14-h"><span class="p14-n"></span><span class="p14-c">' + Array.from({ length: N }, (_, n) => '<span class="' + (wk(n) ? 'we' : '') + '"><b>' + dayL(n) + '</b><small>' + free(n) + '</small></span>').join('') + '</span></div>' +
       rows.map(r => r.h).join('') + '</div>' +
       '<div class="p14-leg"><span><i class="bz"></i>рейс</span><span><i class="bz est"></i>розвантаження за оцінкою</span><span><i class="nx"></i>наступний рейс</span><span><i class="rp"></i>ремонт / техогляд</span><span><i class="vc"></i>відпустка водія</span><button type="button" class="linkbtn" data-labs>+ Відпустка або ремонт</button></div>' +
-      '<p class="l4-note">Далі 14 днів — лише внесені рейси; без дати розвантаження — оцінка за схожими рейсами.</p>';
+      '<p class="l4-note">Без дати розвантаження — оцінка за схожими рейсами й відстанню за GPS.</p>';
   }
   /** Місяць: календар подій із точною датою — документи (термін), техогляд, свята й заборони, відпустки, ремонти. */
   function lhMonth(t0, B) {
@@ -2677,8 +2681,9 @@
     const iso = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
     const ev = {}; const add = (d, h, k) => { (ev[d] = ev[d] || []).push({ h, k }); };
     const docs = pk ? [].concat(pk.trucks.filter(t => t.active).flatMap(t => (t.docs || []).map(d => ({ who: t.id, type: d.type, left: d.left, odd: d.odd }))), pk.drivers.flatMap(w => (w.docs || []).map(d => ({ who: w.name, type: d.type, left: d.left, odd: d.odd })))) : [];
-    docs.filter(d => !d.odd && d.left != null && d.left >= 0 && d.left < days).forEach(d => { const x = new Date(t0); x.setDate(x.getDate() + d.left); add(iso(x), '<b>' + esc(d.who) + '</b> ' + esc(d.type), d.left <= 15 ? 'dc bad' : 'dc'); });
-    (B && B.next || []).forEach(h => add(h.d, 'свято ' + esc((h.cc || []).join(' ')), 'hol'));
+    docs.filter(d => !d.odd && d.left != null && d.left < 0).forEach(d => add(iso(t0), '<b>' + esc(d.who) + '</b> ' + esc(d.type) + ' — прострочено', 'dc ov'));   // внутрішній логіст: прострочене — на сьогодні
+    docs.filter(d => !d.odd && d.left != null && d.left >= 0 && d.left < days).forEach(d => { const x = new Date(t0); x.setDate(x.getDate() + d.left); add(iso(x), '<b>' + esc(d.who) + '</b> ' + esc(d.type), d.left <= 15 ? 'dc bad' : d.left <= 30 ? 'dc' : 'dc far');   // та сама шкала, що в «Документах» });
+    (B && B.next || []).forEach(h => { const cc = h.cc || []; add(h.d, '<span title="' + esc(cc.join(' ')) + '">свято ' + esc(cc.slice(0, 3).join(' ')) + (cc.length > 3 ? ' +' + (cc.length - 3) : '') + '</span>', 'hol'); });
     (lhAbs || []).forEach(a => { const f = new Date(String(a['З']).slice(0, 10) + 'T00:00:00'), t = new Date(String(a['До'] || a['З']).slice(0, 10) + 'T00:00:00');
       for (let d = new Date(f); d <= t; d.setDate(d.getDate() + 1)) add(iso(d), esc(ABS_T[a['Тип']] || a['Тип']) + ' <b>' + esc(a['Авто ID'] || a['Водій (як записано)'] || '') + '</b>', /відпуст/.test(a['Тип']) ? 'vc' : 'rp'); });
     const today = iso(t0), cells = Array.from({ length: days }, (_, n) => { const d = new Date(start); d.setDate(d.getDate() + n); const k = iso(d), L = ev[k] || [];
