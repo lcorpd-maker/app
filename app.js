@@ -2607,7 +2607,13 @@
     const G = {}; all.forEach(x => { const d = freeD(x), k = d <= 0 ? 0 : d >= 7 ? 7 : d; (G[k] = G[k] || []).push({ x, d }); });
     const dayL = n => { const d = new Date(t0); d.setDate(d.getDate() + n); return d.toLocaleDateString('uk-UA', { weekday: 'short' }) + ' ' + pad2(d.getDate()); };
     const cnt = n => all.filter(x => freeD(x) <= n).length, gOpen = lhPlanOpen;
-    $('lhPlan').innerHTML = l4H('lhPlanT', 'План · 7 днів', PROB.trip, ['board', 'дошка'], 'вільні за днями') + (!board ? hSk(5) :
+    // 01.12 (власниця + команда): «7 днів · 14 днів · Місяць». 14 днів — «машина × день»; місяць — лише події з точною датою (документи, техогляди, свята, відпустки, ремонти)
+    const pm = lhPlanM(), segH = '<span class="l4-pm" role="group" aria-label="Період плану">' + [['7', '7 днів'], ['14', '14 днів'], ['m', 'Місяць']].map(o => '<button type="button" data-lpm="' + o[0] + '" aria-pressed="' + (pm === o[0]) + '">' + o[1] + '</button>').join('') + '</span>';
+    $('lhPlan').classList.toggle('wide', pm !== '7');
+    if (!lhAbs && !lhDraw._ab) { lhDraw._ab = 1; api('list', { sheet: 'Відсутності' }).then(r => { lhAbs = (r.rows || []).filter(o => o['З']); if (!$('home').hidden) lhDraw(); }).catch(() => { lhAbs = []; }); }
+    if (pm === '14') $('lhPlan').innerHTML = l4H('lhPlanT', 'План · 14 днів', PROB.trip, ['board', 'дошка'], segH) + (!board ? hSk(5) : lhPlan14(all, freeD, di, dayL, t0));
+    else if (pm === 'm') $('lhPlan').innerHTML = l4H('lhPlanT', 'Місяць · події з датою', PROB.trip, null, segH) + lhMonth(t0, lhX && lhX.bans);
+    else     $('lhPlan').innerHTML = l4H('lhPlanT', 'План · 7 днів', PROB.trip, ['board', 'дошка'], segH) + (!board ? hSk(5) :
       '<div class="l4-days"><span></span>' + [0, 1, 2, 3, 4, 5, 6].map(n => '<span><b>' + dayL(n) + '</b><small>' + cnt(n) + ' вільн.</small></span>').join('') + '</div>' +
       [0, 1, 2, 3, 4, 5, 6, 7].filter(k => G[k]).map(k => { const l = G[k], ttl = k === 0 ? 'Вільні зараз' : k === 7 ? 'Зайняті весь тиждень' : 'з ' + dayL(k), urg = k === 0 ? l.filter(o => !o.x.next).length : 0;
         return '<div class="l4-g"><button type="button" class="l4-gh" data-lpg="' + k + '" aria-expanded="' + !!gOpen[k] + '"><span><b>' + ttl + ' · ' + l.length + '</b>' + (k === 0 && urg ? ' <em>шукати вантаж</em>' : '') + '<small>' + esc(l.map(o => o.x.id).join(' · ')) + '</small></span><span class="l4-gl">' +
@@ -2632,9 +2638,77 @@
       '<h3 class="l4-sh">Найближче</h3><ul class="l4-dl">' + docs.filter(d => d.left >= 0).slice(0, 3).map(d => '<li><b>' + esc(d.who || d.owner || '') + '</b> ' + esc(d.type || d.t || '') + ' · ' + (d.left === 0 ? 'сьогодні' : d.left + ' дн') + '</li>').join('') + '</ul>');
   }
   const lhPlanOpen = {};
+  let lhAbs = null;   // «Відсутності»: відпустки водіїв і ремонти
+  const lhPlanM = () => { const v = store.get('lhPlanM'); return v === '14' || v === 'm' ? v : '7'; };
+  const ABS_T = { 'відпустка': 'відпустка водія', 'ремонт': 'ремонт', 'техогляд': 'техогляд' };
+  /** Відсутності на день iso (ремонт / відпустка) для машини x. */
+  function lhAbsOn(x, iso) {
+    return (lhAbs || []).filter(a => { const f = String(a['З']).slice(0, 10), t = String(a['До'] || a['З']).slice(0, 10); if (iso < f || iso > t) return false;
+      return String(a['Авто ID'] || '') === String(x.id) || (a['Водій ID'] && (x.drivers || []).some(d => String(d.id) === String(a['Водій ID']))); });
+  }
+  /** План на 14 днів: рядок — машина, клітинка — день. Поточний рейс до дати розвантаження (немає — до оцінки, штриховкою «≈»), наступний рейс — контуром, ремонт і відпустка — позначкою. */
+  function lhPlan14(all, freeD, di, dayL, t0) {
+    const N = 14, isoN = n => { const d = new Date(t0); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
+    const wk = n => { const d = new Date(t0); d.setDate(d.getDate() + n); return d.getDay() === 0 || d.getDay() === 6; };
+    const rows = all.map(x => {
+      const t = x.trip && !x.trip.order ? x.trip : null, fd = freeD(x) === 99 ? null : freeD(x), est = t && !t.unload;
+      const nx = x.next && !x.next.order ? x.next : null, nl = nx ? di(nx.load || nx.plan) : null, nu = nx ? (nx.unload ? di(nx.unload) : nl != null ? nl + 3 : null) : null;
+      const cur = t ? (fd == null ? 0 : fd) : 0;
+      const cells = Array.from({ length: N }, (_, n) => {
+        const ab = lhAbsOn(x, isoN(n)), rp = ab.find(a => /ремонт|техогляд/.test(a['Тип'])), vc = ab.find(a => /відпуст/.test(a['Тип']));
+        let c = '', tt = '';
+        if (t && n <= cur) { c = est && n >= Math.max(0, cur - 1) ? 'bz est' : 'bz'; tt = (t.from || '') + ' → ' + (t.to || '') + (est ? ' · розвантаження ≈ ' + dd(isoN(cur)) : ''); }
+        else if (nx && nl != null && n >= nl && n <= nu) { c = 'nx' + (nx.unload ? '' : ' est'); tt = 'далі: ' + (nx.from || '') + ' → ' + (nx.to || ''); }
+        if (rp) { c = 'rp'; tt = (rp['Тип'] || 'ремонт') + (rp['Примітка'] ? ' · ' + rp['Примітка'] : ''); } else if (vc) { c += ' vc'; tt = (tt ? tt + ' · ' : '') + 'відпустка: ' + (vc['Водій (як записано)'] || ''); }
+        return '<i class="' + c + (wk(n) ? ' we' : '') + (n === 0 ? ' td' : '') + '"' + (tt ? ' title="' + esc(tt) + '"' : '') + '>' + (c.indexOf('est') >= 0 && n === cur ? '≈' : rp ? 'Р' : vc && c.indexOf('vc') >= 0 && !t ? 'В' : '') + '</i>';
+      }).join('');
+      const end = t ? (t.unload ? 'вільна з ' + dd(isoN(Math.max(0, cur + 1))) : 'вільна ≈ з ' + dd(isoN(Math.max(0, cur + 1)))) : nx ? 'далі ' + dd(nx.load || nx.plan || '') : 'вільна';
+      return { x, cur: t ? cur : -1, h: '<button type="button" class="p14-r" data-msel="' + esc(x.id) + '"><span class="p14-n">' + mPlate(x.id) + '<small>' + esc(end) + '</small></span><span class="p14-c">' + cells + '</span></button>' };
+    }).sort((a, b) => a.cur - b.cur);
+    const free = n => all.filter(x => { const fd = freeD(x); return fd !== 99 && fd <= n && !lhAbsOn(x, isoN(n)).some(a => /ремонт|техогляд/.test(a['Тип'])); }).length;
+    return '<div class="p14"><div class="p14-r p14-h"><span class="p14-n"></span><span class="p14-c">' + Array.from({ length: N }, (_, n) => '<span class="' + (wk(n) ? 'we' : '') + '"><b>' + dayL(n) + '</b><small>' + free(n) + ' вільн.</small></span>').join('') + '</span></div>' +
+      rows.map(r => r.h).join('') + '</div>' +
+      '<div class="p14-leg"><span><i class="bz"></i>рейс</span><span><i class="bz est"></i>розвантаження за оцінкою</span><span><i class="nx"></i>наступний рейс</span><span><i class="rp"></i>ремонт / техогляд</span><span><i class="vc"></i>відпустка водія</span><button type="button" class="linkbtn" data-labs>+ Відпустка або ремонт</button></div>' +
+      '<p class="l4-note">Далі 14 днів — лише внесені рейси; без дати розвантаження — оцінка за схожими рейсами.</p>';
+  }
+  /** Місяць: календар подій із точною датою — документи (термін), техогляд, свята й заборони, відпустки, ремонти. */
+  function lhMonth(t0, B) {
+    const start = new Date(t0); start.setDate(start.getDate() - ((start.getDay() + 6) % 7)); const days = 35;
+    const iso = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    const ev = {}; const add = (d, h, k) => { (ev[d] = ev[d] || []).push({ h, k }); };
+    const docs = pk ? [].concat(pk.trucks.filter(t => t.active).flatMap(t => (t.docs || []).map(d => ({ who: t.id, type: d.type, left: d.left, odd: d.odd }))), pk.drivers.flatMap(w => (w.docs || []).map(d => ({ who: w.name, type: d.type, left: d.left, odd: d.odd })))) : [];
+    docs.filter(d => !d.odd && d.left != null && d.left >= 0 && d.left < days).forEach(d => { const x = new Date(t0); x.setDate(x.getDate() + d.left); add(iso(x), '<b>' + esc(d.who) + '</b> ' + esc(d.type), d.left <= 15 ? 'dc bad' : 'dc'); });
+    (B && B.next || []).forEach(h => add(h.d, 'свято ' + esc((h.cc || []).join(' ')), 'hol'));
+    (lhAbs || []).forEach(a => { const f = new Date(String(a['З']).slice(0, 10) + 'T00:00:00'), t = new Date(String(a['До'] || a['З']).slice(0, 10) + 'T00:00:00');
+      for (let d = new Date(f); d <= t; d.setDate(d.getDate() + 1)) add(iso(d), esc(ABS_T[a['Тип']] || a['Тип']) + ' <b>' + esc(a['Авто ID'] || a['Водій (як записано)'] || '') + '</b>', /відпуст/.test(a['Тип']) ? 'vc' : 'rp'); });
+    const today = iso(t0), cells = Array.from({ length: days }, (_, n) => { const d = new Date(start); d.setDate(d.getDate() + n); const k = iso(d), L = ev[k] || [];
+      return '<div class="pm-d' + (k === today ? ' td' : '') + (k < today ? ' past' : '') + (d.getDay() === 0 || d.getDay() === 6 ? ' we' : '') + '"><span class="pm-n">' + d.getDate() + (d.getDate() === 1 || n === 0 ? ' ' + d.toLocaleDateString('uk-UA', { month: 'short' }) : '') + '</span>' +
+        L.slice(0, 3).map(e => '<span class="pm-e ' + e.k + '">' + e.h + '</span>').join('') + (L.length > 3 ? '<span class="pm-more">ще ' + (L.length - 3) + '</span>' : '') + '</div>'; }).join('');
+    const list = Object.keys(ev).filter(k => k >= today).sort().slice(0, 20).map(k => '<li><b>' + esc(dd(k)) + '</b> ' + ev[k].map(e => '<span class="pm-e ' + e.k + '">' + e.h + '</span>').join(' ') + '</li>').join('');
+    return '<div class="pm-wd">' + ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'нд'].map(w => '<span>' + w + '</span>').join('') + '</div><div class="pm-g">' + cells + '</div>' +
+      '<ul class="pm-list">' + (list || '<li class="muted">Подій із датою на місяць немає</li>') + '</ul>' +
+      '<div class="p14-leg"><span><i class="dc"></i>документ спливає</span><span><i class="hol"></i>свято / заборона</span><span><i class="vc"></i>відпустка</span><span><i class="rp"></i>ремонт / техогляд</span><button type="button" class="linkbtn" data-labs>+ Відпустка або ремонт</button></div>' +
+      (pk ? '' : '<p class="l4-note">Документи підвантажуються…</p>');
+  }
+  async function lhAbsAdd() {
+    const trucks = (board && board.trucks || []).map(x => x.id), drv = [].concat(...(board && board.trucks || []).map(x => (x.drivers || []).map(d => [d.id, d.name])));
+    const v = await askForm('Відпустка або ремонт', [
+      { id: 't', label: 'Що', opts: [['відпустка', 'Відпустка водія'], ['ремонт', 'Ремонт машини'], ['техогляд', 'Техогляд']] },
+      { id: 'a', label: 'Машина (для ремонту й техогляду)', opts: [['', '—']].concat(trucks.map(t => [t, t])) },
+      { id: 'w', label: 'Водій (для відпустки)', opts: [['', '—']].concat(drv) },
+      { id: 'f', label: 'З', type: 'date', req: true }, { id: 'u', label: 'До (якщо кілька днів)', type: 'date' }, { id: 'n', label: 'Примітка', ph: 'напр. СТО на Городоцькій' }], 'Зберегти');
+    if (!v) return;
+    if (v.t === 'відпустка' && !v.w) return toast('Оберіть водія для відпустки', 'err');
+    if (v.t !== 'відпустка' && !v.a) return toast('Оберіть машину', 'err');
+    const wn = (drv.find(d => String(d[0]) === String(v.w)) || [])[1] || '';
+    busy(true); try { await api('save', { sheet: 'Відсутності', row: { 'Тип': v.t, 'Авто ID': v.a, 'Водій ID': v.w, 'Водій (як записано)': wn, 'З': v.f, 'До': v.u || v.f, 'Примітка': v.n } });
+      lhAbs = null; lhDraw._ab = 0; toast('✔ Записано: ' + esc(ABS_T[v.t] || v.t) + ' ' + esc(v.a || wn) + ' з ' + esc(dd(v.f))); lhDraw(); } catch (e) { toast(esc(e.message), 'err'); } finally { busy(false); }
+  }
   function lhBind() {
     $('lh').addEventListener('click', e => {
       const pg = e.target.closest('[data-lpg]'); if (pg) { lhPlanOpen[pg.dataset.lpg] = !lhPlanOpen[pg.dataset.lpg]; return lhDraw(); }
+      const pmb = e.target.closest('[data-lpm]'); if (pmb) { store.set('lhPlanM', pmb.dataset.lpm); return lhDraw(); }
+      if (e.target.closest('[data-labs]')) return lhAbsAdd();
       const t = e.target.closest('[data-msel],[data-lgo],[data-hk]'); if (!t) return;
       if (t.dataset.msel) return boardTruck(t.dataset.msel);
       if (t.dataset.hk) { hKind = t.dataset.hk; store.set('hKind', hKind); return lhDraw(); }
@@ -3872,14 +3946,14 @@
   function askForm(title, fields, okText, note) {
     return new Promise(res => {
       const w = document.createElement('div'); w.className = 'ask-wrap';
-      w.innerHTML = '<div class="ask" role="dialog" aria-modal="true"><h2></h2>' + (note ? '<p class="muted small">' + esc(note) + '</p>' : '') + fields.map(f => '<label for="af_' + f.id + '">' + esc(f.label) + '</label><input id="af_' + f.id + '" type="' + (f.type || 'text') + '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.ph || '') + '"' + (f.mode ? ' inputmode="' + f.mode + '"' : '') + '>').join('') +
+      w.innerHTML = '<div class="ask" role="dialog" aria-modal="true"><h2></h2>' + (note ? '<p class="muted small">' + esc(note) + '</p>' : '') + fields.map(f => '<label for="af_' + f.id + '">' + esc(f.label) + '</label>' + (f.opts ? '<select id="af_' + f.id + '">' + f.opts.map(o => '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(f.value || '') ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>' : '<input id="af_' + f.id + '" type="' + (f.type || 'text') + '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.ph || '') + '"' + (f.mode ? ' inputmode="' + f.mode + '"' : '') + '>')).join('') +
         '<p class="msg" id="afMsg"></p><div class="ask-btns"><button class="btn" data-a="0">Скасувати</button><button class="primary" data-a="1"></button></div></div>';
       w.querySelector('h2').textContent = title; w.querySelector('[data-a="1"]').textContent = okText || 'Зберегти';
       const val = () => fields.reduce((o, f) => (o[f.id] = w.querySelector('#af_' + f.id).value.trim(), o), {});
       const done = v => { w.remove(); res(v); };
       w.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a !== '1') return done(null); const v = val(); const miss = fields.find(f => f.req && !v[f.id]); if (miss) { w.querySelector('#afMsg').textContent = 'Заповніть: ' + miss.label; return; } done(v); };
       w.querySelectorAll('input').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); w.querySelector('[data-a="1"]').click(); } });
-      dlgOpener = document.activeElement; document.body.appendChild(w); w.querySelector('input').focus();
+      dlgOpener = document.activeElement; document.body.appendChild(w); w.querySelector('input,select').focus();
     });
   }
   /** Завантажити текст файлом на пристрій (CSV для BAS). */

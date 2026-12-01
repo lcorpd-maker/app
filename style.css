@@ -3373,3 +3373,25 @@ body.bpanel-full { overflow: hidden; }
 .bpanel details#bpDrvSec > summary { flex-wrap: nowrap; } .bpanel details#bpDrvSec > summary .bp-sum { flex: 1 1 auto; min-width: 0; }
 #bpDrvSec .bp-drv-nod { opacity: .6; }
 #bpDrvSec .kv > span { flex: 0 0 auto; white-space: nowrap; color: var(--ink-2); } #bpDrvSec p.muted.small { font-size: 12px !important; line-height: 16px; margin: 0 0 var(--s1); }
+/* 01.12: план на 14 днів і місяць подій на Головній */
+.l4-r2 > .l4-plan.wide { grid-column: 1 / -1; }
+.l4-pm { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; } .l4-pm button { border: 0; background: none; padding: 4px 10px; font: inherit; font-size: 12px; color: var(--ink-2); cursor: pointer; min-height: 28px; }
+.l4-pm button[aria-pressed="true"] { background: var(--navy, #0C1333); color: #fff; }
+.p14 { display: flex; flex-direction: column; gap: 2px; overflow-x: auto; }
+.p14-r { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: var(--s2); border: 0; background: none; padding: 2px 0; text-align: left; font: inherit; cursor: pointer; min-width: 760px; }
+.p14-r:hover { background: var(--surface-2); } .p14-h { cursor: default; } .p14-h:hover { background: none; }
+.p14-n { display: flex; align-items: center; gap: 6px; } .p14-n small { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.p14-c { display: grid; grid-template-columns: repeat(14, 1fr); gap: 2px; } .p14-h .p14-c span { text-align: center; font-size: 11px; } .p14-h .p14-c span b { display: block; font-weight: 600; } .p14-h .p14-c small { color: var(--muted); }
+.p14-c i { height: 22px; border-radius: 4px; background: transparent; font-style: normal; font-size: 11px; display: grid; place-items: center; color: #fff; }
+.p14-c i.we, .p14-h .p14-c span.we { background-color: rgba(12,19,51,.04); } .p14-c i.td { box-shadow: inset 2px 0 0 var(--accent, #856FCA); }
+.p14-c i.bz, .p14-leg i.bz { background: var(--navy, #0C1333); } .p14-c i.bz.est, .p14-leg i.bz.est { background: repeating-linear-gradient(135deg, #0C1333 0 4px, #5a6080 4px 8px); }
+.p14-c i.nx, .p14-leg i.nx { background: transparent; border: 1.5px solid var(--navy, #0C1333); } .p14-c i.nx.est { border-style: dashed; }
+.p14-c i.rp, .p14-leg i.rp, .pm-e.rp { background: #E7E1F7; color: #4B3A9A; } .p14-c i.vc, .p14-leg i.vc { box-shadow: inset 0 -4px 0 #856FCA; }
+.p14-leg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: var(--s3); font-size: 12px; color: var(--muted); } .p14-leg i { display: inline-block; width: 18px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+.p14-leg i.dc { background: #F4E3C0; } .p14-leg i.hol { background: #D4EAFC; } .p14-leg .linkbtn { margin-left: auto; }
+.pm-wd, .pm-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .pm-wd span { font-size: 11px; color: var(--muted); text-align: center; }
+.pm-d { min-height: 78px; border: 1px solid var(--line); border-radius: 8px; padding: 4px; display: flex; flex-direction: column; gap: 2px; overflow: hidden; } .pm-d.we { background: rgba(12,19,51,.03); } .pm-d.past { opacity: .45; } .pm-d.td { border-color: var(--accent, #856FCA); box-shadow: inset 0 0 0 1px var(--accent, #856FCA); }
+.pm-n { font-size: 12px; font-weight: 700; } .pm-e { font-size: 11px; line-height: 14px; border-radius: 4px; padding: 1px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pm-e.dc { background: #F4E3C0; } .pm-e.dc.bad { background: #F6D5D5; } .pm-e.hol { background: #D4EAFC; } .pm-e.vc { background: #EEE9FA; } .pm-more { font-size: 11px; color: var(--muted); }
+.pm-list { display: none; list-style: none; padding: 0; margin: 0; } .pm-list li { padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+@media (max-width: 760px) { .pm-wd, .pm-g { display: none; } .pm-list { display: block; } .p14 { display: none; } .l4-plan.wide .p14 + .p14-leg::before { content: 'На телефоні — список нижче'; } }
+.p14-r { grid-template-columns: 200px 1fr; } .p14-n { flex-direction: row; } .p14-n .plate { flex: 0 0 auto; } .p14-n small { overflow: hidden; text-overflow: ellipsis; }
