@@ -3423,3 +3423,4 @@ body.bpanel-full { overflow: hidden; }
 .mf-r:hover, .mf-r:focus-visible { background: var(--bg, #f4f6fb); }
 .mf-r .mf-id { font-weight: 700; font-size: 14px; } .mf-r .mf-u { font-weight: 700; text-align: right; font-size: 14px; } .mf-r .mf-u.low { color: #6b4fc0; }
 .mf-r .mf-bar { height: 8px; } .mf-r small { grid-column: 3; color: var(--ink-2); font-size: 12px; margin-top: 2px; }
+.mf-warn { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #fff6e0; color: #6b4a00; font-size: 14px; } .mf-warn svg { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 2px; }

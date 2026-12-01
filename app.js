@@ -2130,6 +2130,7 @@
     const idleT = c.rp + c.vc + c.idle + c.check;
     const body = '<div class="mf-g"><div><div class="mf-top"><div><div class="ut-big tnum">' + (c.util == null ? '—' : c.util + '<small>%</small>') + '</div><div class="ut-sub">машино-днів у рейсі за ' + esc(L.name) + '</div></div><div class="mf-cmp"><small>раніше</small>' + cmp + '</div></div>' + bar(c) +
       '<div class="plgs ut-lg">' + MF_K.filter(x => c[x[0]]).map(x => '<span class="plg"><i class="' + x[2] + '"></i>' + x[1] + ' <b>' + c[x[0]] + '</b></span>').join('') + '</div>' +
+      (c.check > (c.trucks * L.days) * 0.1 ? '<p class="mf-warn">' + svgI(PROB.trip) + '<span><b>' + c.check + ' ' + plural(c.check, 'машино-день', 'машино-дні', 'машино-днів') + ' не ясні</b> — машини стоять понад 14 днів без рейсу. Поки логісти не внесуть рейси, відсоток неточний.</span></p>' : '') +
       '<p class="mf-sum">Простоїв <b>' + idleT + ' ' + plural(idleT, 'машино-день', 'машино-дні', 'машино-днів') + '</b>' + (idleT ? ': ' + [c.rp ? 'ремонт ' + c.rp : '', c.vc ? 'відпустки ' + c.vc : '', c.idle ? 'без вантажу ' + c.idle : '', c.check ? 'не ясно ' + c.check : ''].filter(Boolean).join(', ') : '') + ' · рейсів завантажено ' + c.trips + '</p>' +
       '</div><div>' + (rows ? '<h3 class="l4-sh">По машинах · найменш завантажені вгорі</h3><div class="mf-list">' + rows + '</div>' : '') + '</div></div>' +
       '<p class="l4-note">Ремонти й відпустки — з «Відсутностей» (вносить логіст на головній). Простій без запису — «без вантажу».</p>';
