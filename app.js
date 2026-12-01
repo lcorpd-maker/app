@@ -1338,6 +1338,7 @@
   function bDistHtml(x) {
     const d = x.dist; if (!d) return '';
     if (d.route) return '<div class="bdist miss">перевірте маршрут — обидва пункти в Україні</div>';
+    if (d.off) return '<div class="bdist miss">машина далеко від свого рейсу — чи внесено новий рейс?</div>';
     if (d.check) return '<div class="bdist miss">перевірте етап — машина вже в ' + esc(d.cc) + '</div>';
     const ex = bExact[x.id]; if (ex && ex.key === d.key && ex.km) return '<div class="bdist"><b>' + ex.km.toLocaleString('uk-UA') + ' км</b> до ' + esc(d.to) + (d.name ? ' · ' + esc(d.name) : '') + (ex.eta ? ' · прибуде ≈ ' + esc(etaTxt(ex.eta)) : '') + '</div>';
     if (d.miss && d.nf) return '<div class="bdist miss">не знайшли на мапі «' + esc(d.name) + '» (' + esc(d.to) + ')</div>';
