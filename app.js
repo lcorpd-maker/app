@@ -1464,7 +1464,7 @@
   const DRV_SRC = { manual: 'за відмітками водія', mixed: 'відмітки водія + GPS', gps: 'за GPS' };
   function bpDrvSum(x) {
     const d = x.drive; if (!d) return '';
-    const left = d.dayLeft != null ? ' · сьогодні лишилось за кермом ' + hTxt(d.dayLeft) : '';
+    const left = d.dayLeft != null ? ' · сьогодні лишилось за кермом ' + hTxt(Math.max(0, d.dayLeft - (d.dayLeft > 540 ? 60 : 0))) : '';
     return esc(d.main + left) + ' · <span class="muted">' + esc(DRV_SRC[d.src] || 'за GPS') + '</span>';
   }
   function bpDrvSec(x) {
@@ -1478,17 +1478,20 @@
     if (!window.DRV) return '<p class="msg">Оновіть програму.</p>';
     const now = Date.now(), cur = T.cur ? Object.assign({}, T.cur, { stale: T.cur.stale || now - T.now > 40 * 60000 }) : null;
     const R = DRV.driverTime({ now, recs: T.log || [], rows: T.rows || [], cur, dailyMovingSec: T.daily || {} }), ev = R.ev, tx = DRV.shortText(ev, now, 'logist');
+    { const bx = $('bpDrvB'); if (bx) bx._sum = ev.status === 'nodata' ? esc(tx.main) + ' · <span class="muted">за GPS</span>' : esc(tx.main) + ' · сьогодні лишилось за кермом ' + hTxt(Math.max(0, 540 - (ev.day || 0))) + ' · <span class="muted">' + esc(DRV_SRC[ev.source] || 'за GPS') + '</span>'; }   // один стан для згорнутого й розгорнутого
     const src = ' <span class="bp-src">' + esc(DRV_SRC[ev.source] || 'за GPS') + '</span>';
     const dl = ev.dayLimit > 540 ? 600 : 540, d0 = new Date(now); d0.setHours(0, 0, 0, 0);
     const row = (k, v, sub) => '<div class="kv"><span>' + k + '</span><b>' + v + (sub ? '<small>' + sub + '</small>' : '') + '</b></div>';
     const wk = ev.weeklyRestDue ? new Date(ev.weeklyRestDue).toLocaleDateString('uk-UA', { weekday: 'short', day: '2-digit', month: '2-digit' }) + ' ' + hm(ev.weeklyRestDue) : '—';
-    let h = '<div class="bp-drv1"><b>' + esc(tx.main) + '</b>' + (tx.sub ? '<small>' + esc(tx.sub) + '</small>' : '') + src + '</div>' + bDayBar(R, ev, now) +
-      row('За кермом сьогодні', hTxt(ev.day || 0) + ' з ' + dl / 60 + ' год', ev.dayLeft != null ? 'лишилось ' + hTxt(ev.dayLeft) : '') +
+    const nod = ev.status === 'nodata';   // GPS замовк — цифри «станом на …», без смуги й без «може їхати»
+    let h = '<div class="bp-drv1"><b>' + esc(tx.main) + '</b>' + (tx.sub && !nod ? '<small>' + esc(tx.sub) + '</small>' : '') + src + '</div>' + (nod ? '<p class="muted small">Нижче — станом на останні дані; що зараз — невідомо.</p><div class="bp-drv-nod">' : bDayBar(R, ev, now)) +
+      row('За кермом сьогодні', hTxt(ev.day || 0) + ' з 9 год' + (dl > 540 ? ' (можна 10)' : ''), 'лишилось ' + hTxt(Math.max(0, 540 - (ev.day || 0))) + (dl > 540 ? ', з подовженням ' + hTxt(Math.max(0, 600 - (ev.day || 0))) : '')) +
+      (ev.dayStart ? row('Зміна', 'почалась о ' + hm(ev.dayStart), ev.restDeadline ? 'відпочити треба з ' + hm(ev.restDeadline) + ' (робота й стоянки — теж зміна)' : '') : '') +
       row('Без перерви', hTxt(ev.cont || 0) + ' з 4 год 30 хв', ev.contLeft != null ? 'до перерви ' + hTxt(ev.contLeft) : '') +
       row('Довгий відпочинок (45 год)', ev.weeklyRestDue ? 'до ' + esc(wk) : '—') +
       row('Цей тиждень', hTxt(ev.week || 0) + ' з 56 год', 'лишилось ' + hTxt(Math.max(0, ev.weekLeft != null ? ev.weekLeft : 3360 - (ev.week || 0)))) +
       row('Подовжень до 10 год', (ev.extendedUsed || 0) + ' з 2 цього тижня') +
-      row('Скорочених відпочинків (9 год)', (ev.reducedUsed || 0) + ' з 3');
+      row('Скорочених відпочинків (9 год)', (ev.reducedUsed || 0) + ' з 3') + (nod ? '</div>' : '');
     const recs = (T.log || []).filter(q => q.at >= now - 2 * 864e5).slice(-8).reverse();
     h += '<details class="bp-fold"><summary>Докладніше: 2 тижні, відмітки водія, аркуш доби</summary>' +
       row('Два тижні', hTxt(ev.twoWeek || 0) + ' з 90 год') +
@@ -1500,7 +1503,7 @@
   }
   function bpDrvBind(x) {
     const ds = document.querySelector('#bPanel details[data-bpk="drv"]'), box = $('bpDrvB'); if (!ds || !box) return;
-    const load = async () => { if (box._ld) return; box._ld = 1; try { const T = await api('tacho', { workerId: box.dataset.w, truck: x.id }); box.innerHTML = bpDrvBody(T, x); } catch (e) { box._ld = 0; box.innerHTML = '<p class="msg">' + esc(e.message) + '</p>'; } };
+    const load = async () => { if (box._ld) return; box._ld = 1; try { const T = await api('tacho', { workerId: box.dataset.w, truck: x.id }); box.innerHTML = bpDrvBody(T, x); const sm = ds.querySelector('summary .bp-sum'); if (sm && box._sum) sm.innerHTML = box._sum; } catch (e) { box._ld = 0; box.innerHTML = '<p class="msg">' + esc(e.message) + '</p>'; } };
     ds.addEventListener('toggle', () => { if (ds.open) load(); }); if (ds.open) load();
   }
   /** Смуга дня (їхав / перерва / відпочинок / ще треба відпочити) — спільна для розгортки й панелі. */
@@ -1513,7 +1516,7 @@
       (canAt && canAt < b ? '<i class="nd" style="left:' + pct(now) + '%;width:' + Math.max(0.3, pct(canAt) - pct(now)) + '%"></i><u class="st" style="left:' + pct(canAt) + '%"><span>старт ≈ ' + esc(hm(canAt)) + '</span></u>' : '') +
       '<u class="now" style="left:' + pct(now) + '%"><span>зараз ' + esc(hm(now)) + '</span></u></div>' +
       '<div class="bdhrs"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>' +
-      '<div class="bdleg"><span><i class="dr"></i>їхав</span><span><i class="br"></i>перерва</span><span><i class="st"></i>коротка зупинка</span><span><i class="rs"></i>відпочинок</span><span><i class="nd"></i>ще треба відпочити</span></div>';
+      '<div class="bdleg"><span><i class="dr"></i>їхав</span><span><i class="br"></i>перерва</span><span><i class="st"></i>зупинка</span><span><i class="rs"></i>відпочинок</span></div>';
   }
   function bDayHtml(T, x) {
     if (!window.DRV) return '<p class="msg">Оновіть програму.</p>';
@@ -3089,7 +3092,7 @@
     if (!t || t.order) return '';
     const c = t.circle || '', f = wr ? '<span class="bp-circf" hidden><input id="bpCirc" value="' + esc(c) + '" placeholder="напр. ' + esc((truck || '0000') + '-…') + '" size="10"> <button type="button" class="btn small" id="bpCircSave">Зберегти</button></span>' : '';
     if (!c && !wr) return '';
-    return bpKv('Кругорейс', (c ? esc(c) : '<span class="muted">не вказано</span>') + (wr ? ' <button type="button" class="linkbtn" id="bpCircEd">' + (c ? 'змінити' : 'вказати') + '</button>' + f : ''));
+    return bpKv('Кругорейс', (c ? esc(c) : '<span class="muted">' + (t.dir && t.dir.v === 'імпорт' ? 'чекає експорт — з\'явиться, коли його внесуть' : 'не вказано') + '</span>') + (wr ? ' <button type="button" class="linkbtn" id="bpCircEd">' + (c ? 'змінити' : 'вказати') + '</button>' + f : ''));
   }
   function bpQueueSec(t, wr) {
     if (!t || !t.dir || t.dir.v !== 'експорт' || !t.qh) return '';
@@ -3230,8 +3233,8 @@
       '<details class="bp-col bp-kvd" data-bpk="kv"' + (bpOpen('kv', false) ? ' open' : '') + '><summary><span class="bp-sum">' + esc([t.type, t.cross, t.dir && t.dir.v].filter(Boolean).join(' · ')) + '</span><span class="bp-more">деталі рейсу</span></summary>' +
       '<dl class="bp-kv">' + bpKv('Клієнт', esc(t.client || '')) + bpKv('Тип', esc([t.type, t.adr ? 'АДР' : ''].filter(Boolean).join(', '))) + bpKv('Перехід', esc(t.cross || '')) + bpDirKv(t, wr) + bpCircKv(t, wr, x.id) + bpKv('Фрахт', bFreight(t)) + (t.cont ? bpKv('Контейнер', esc([t.cont.n, t.cont.term && 'термінал ' + t.cont.term, t.cont.ret && 'повернути: ' + t.cont.ret + (t.cont.by ? ' до ' + dd(t.cont.by) : '')].filter(Boolean).join(' · '))) : '') +
         bpKv('Дати', 'завантаження ' + (dd(t.load) || '?') + ' · розвантаження ' + (t.unload ? dd(t.unload) : '<span class="bpr">не вказано</span>' + (ct ? ' <button type="button" class="bp-a linkbtn" data-bpo2="unl">поставити</button>' : ''))) + '</dl></details>' + lgH + '</section>' + bpHandoff(t, tid) +
-      bpSecC('mv', 'Рух зараз' + (mv && mv.at ? ' <span class="bp-cap">GPS ' + esc(hhmm(mv.at)) + '</span>' : ''), '<div id="bpMoveNow">' + bpMoveHtml(x, mv) + '</div>' + drvH + '<details class="bp-fold" id="bpMv" open><summary>План до розвантаження · рух і зупинки</summary><div id="bpMvBody"><p class="muted small">Завантажую…</p></div></details>', ' id="bpMoveSec"', esc(mv ? (mv.moving ? 'їде' : 'стоїть') + (mv.min != null && mv.min >= 0 ? ' ' + durTxt(mv.min) : '') + (mv.place ? ' · ' + mv.place : '') : 'немає GPS'), true) +
-      bpDrvSec(x) + bpQueueSec(t, wr) +
+      bpSecC('mv', 'Рух зараз' + (mv && mv.at ? ' <span class="bp-cap">GPS ' + esc(hhmm(mv.at)) + '</span>' : ''), '<div id="bpMoveNow">' + bpMoveHtml(x, mv) + '</div>' + drvH, ' id="bpMoveSec"', esc(mv ? (mv.moving ? 'їде' : 'стоїть') + (mv.min != null && mv.min >= 0 ? ' ' + durTxt(mv.min) : '') + (mv.place ? ' · ' + mv.place : '') : 'немає GPS'), true) +
+      bpDrvSec(x) + '<section class="bp-sec"><details class="bp-fold" id="bpMv" open><summary>План до розвантаження · рух і зупинки</summary><div id="bpMvBody"><p class="muted small">Завантажую…</p></div></details></section>' + bpQueueSec(t, wr) +
       bpSecC('open', 'Що зробити <span class="count-pill" id="bpOpenN">…</span>', '<ul class="bp-open" id="bpProb"><li class="muted"><span></span><span>Перевіряю RMPD, адреси, проблеми…</span></li></ul>', ' id="bpOpenSec"', '', true) +
       (x.prev ? bpHandoff(x.prev, x.prev.id) : '') +   // v57.1: попередній рейс — після «Що зробити», з номером
       bpSecC('st', 'Статуси водія', '<ol class="bp-tl2" id="bpSteps"></ol><div id="bpMark"></div>', '', esc(t.st && t.st.event ? cap(t.st.event) + ' · ' + durTxt(STEP_AGE(x) * 60) + ' тому' : ''), false) + (nextH || nextNo) +
@@ -3834,7 +3837,8 @@
             }
           } catch (e) { tplMsg += ' Шаблон не збережено: ' + esc(e.message); }
         }
-        toast((isNew ? '✔ Рейс <b>' + esc(out.row['Рейс ID']) + '</b> створено.' : (out.saved ? '✔ Зміни збережено.' : 'Без змін.')) + tplMsg);
+        const cm = isNew && out.circle ? (out.circle.pending ? ' Кругорейс — коли внесуть експорт перед ним.' : out.circle.id ? ' Кругорейс ' + esc(out.circle.id) + '.' + (out.circle.relinked && out.circle.relinked.length ? ' До нього перенесено пізніші: ' + out.circle.relinked.map(esc).join(', ') + '.' : '') : '') : '';   // 01.12: рейси не по черзі
+        toast((isNew ? '✔ Рейс <b>' + esc(out.row['Рейс ID']) + '</b> створено.' : (out.saved ? '✔ Зміни збережено.' : 'Без змін.')) + cm + tplMsg);
         if (isNew && opts.onSaved) openBoard(true); else openTrip(out.row['Рейс ID'], z ? 'view' : tripFrom);   // v50: з «Причепи в черзі» — назад на дошку, запис «призначено»
       } catch (e) {
         b.disabled = false;

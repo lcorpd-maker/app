@@ -3370,3 +3370,6 @@ body.bpanel-full { overflow: hidden; }
 #bpDrvSec .bdbar { margin-top: var(--s2); } #bpDrvSec .bdleg { font-size: 11px; } #bpDrvSec .bp-drvact { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
 #bpDrvSec .bp-drvact .btn .ico { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
 #bpDrvSec .bdbar { margin-top: 24px; } #bpDrvSec .bdnote { font-size: 12px !important; line-height: 16px; margin-top: var(--s2); } #bpDrvSec .bp-drv1 .bp-src { margin-left: auto; }
+.bpanel details#bpDrvSec > summary { flex-wrap: nowrap; } .bpanel details#bpDrvSec > summary .bp-sum { flex: 1 1 auto; min-width: 0; }
+#bpDrvSec .bp-drv-nod { opacity: .6; }
+#bpDrvSec .kv > span { flex: 0 0 auto; white-space: nowrap; color: var(--ink-2); } #bpDrvSec p.muted.small { font-size: 12px !important; line-height: 16px; margin: 0 0 var(--s1); }
