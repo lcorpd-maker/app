@@ -3404,3 +3404,22 @@ body.bpanel-full { overflow: hidden; }
 .l4-r2:has(> .l4-plan.wide) { grid-template-columns: 7fr 5fr; }
 @media (max-width: 760px) { .l4-r2:has(> .l4-plan.wide) { grid-template-columns: 1fr; } }
 .p14-hl { flex-direction: column; align-items: flex-start; font-size: 12px; color: var(--ink-2); } .p14-hl small { font-size: 11px; color: var(--muted); }
+/* v57 «Минулий місяць · факт» (керівник) */
+.mf-g { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px 28px; align-items: start; }
+@media (max-width: 1023px) { .mf-g { grid-template-columns: 1fr; } }
+.mf-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 12px; }
+.mf-cmp { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; color: var(--ink-2); font-size: 13px; }
+.mf-cmp small { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.mf-pm b { color: var(--ink); }
+.mf-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--line); gap: 1px; }
+.mf-bar i { display: block; min-width: 2px; }
+.mf-trip { background: #0C1333; } .mf-nod { background: repeating-linear-gradient(135deg, #0C1333 0 3px, #4a5277 3px 6px); }
+.mf-rp { background: #856FCA; } .mf-vc { background: #b9abe3; } .mf-idle { background: #D4EAFC; box-shadow: inset 0 0 0 1px #a9c9e8; }
+.mf-chk { background: repeating-linear-gradient(135deg, #D4EAFC 0 3px, #fff 3px 6px); box-shadow: inset 0 0 0 1px #a9c9e8; }
+.plg i.mf-trip, .plg i.mf-nod, .plg i.mf-rp, .plg i.mf-vc, .plg i.mf-idle, .plg i.mf-chk { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.mf-sum { margin: 12px 0 0; font-size: 14px; color: var(--ink-2); } .mf-sum b { color: var(--ink); }
+.mf-list { display: flex; flex-direction: column; gap: 2px; max-height: 360px; overflow-y: auto; }
+.mf-r { display: grid; grid-template-columns: 92px 44px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 10px; align-items: center; width: 100%; padding: 6px 8px; border: 0; border-radius: 8px; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.mf-r:hover, .mf-r:focus-visible { background: var(--bg, #f4f6fb); }
+.mf-r .mf-id { font-weight: 700; font-size: 14px; } .mf-r .mf-u { font-weight: 700; text-align: right; font-size: 14px; } .mf-r .mf-u.low { color: #6b4fc0; }
+.mf-r .mf-bar { height: 8px; } .mf-r small { grid-column: 3; color: var(--ink-2); font-size: 12px; margin-top: 2px; }
