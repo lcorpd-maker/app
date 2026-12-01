@@ -3206,3 +3206,11 @@ body.nav-on #board .bhead .btn, #board .bhead .btn { min-height: var(--ctl); pad
 .linkbtn { background: none; border: 0; padding: 0 0 0 6px; color: var(--violet, #856FCA); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: underline; }
 @media (max-width: 760px) { .d2-mx .d2-r.d2-h { display: none !important; } .d2-mx .d2-r > .d2-who { flex-direction: row; justify-content: flex-start; align-items: center; text-align: left; } .d2-mx .d2-r > .d2-who small { display: inline; } }
 @media (max-width: 760px) { .d2-mx .d2x.x::before { color: rgba(255,255,255,.85); } }
+/* 01.12 (власниця) · Рейси: активні (заплановано / в рейсі) — чітко виділені */
+.tt tr.tt-act > td { background: #F3F8FE; } .tt tr.tt-act > td:first-child { box-shadow: inset 4px 0 0 var(--violet, #856FCA); }
+.tt tr.tt-act.tt-plan > td:first-child { box-shadow: inset 4px 0 0 #B9AAE6; }
+.tt-stp { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+.tt-stp.go { background: var(--violet, #856FCA); color: #fff; } .tt-stp.go::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #fff; }
+.tt-stp.plan { background: #EFEDFF; color: #4B3A93; border: 1px dashed #B9AAE6; }
+.tc.tt-act { border-left: 4px solid var(--violet, #856FCA); background: #F8FBFF; } .tc.tt-act.tt-plan { border-left-color: #B9AAE6; }
+.tt tr.tt-mon.tt-odd > td { color: var(--warn-fg); }
