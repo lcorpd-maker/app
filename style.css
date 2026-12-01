@@ -3317,3 +3317,11 @@ body.bpanel-on .bfilters #bSearch { margin-left: 0; flex: 1 1 200px; max-width: 
 @media (max-width: 760px) { .toolbar.bsig { flex-direction: row; align-items: center; } .toolbar.bsig .bcm, .toolbar.bsig .chip, .toolbar.bsig .dupchip { width: auto; } }
 .bsig .chip.bchip-w { background: transparent; border-color: var(--warn-bd); color: var(--warn-fg); }
 @media (max-width: 760px) { .toolbar.bsig { display: flex !important; } }
+.bpos-alt { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+/* 01.12: картка машини на телефоні — коротка (знак, статус, маршрут, де зараз, відстань, час водія одним рядком, один сигнал) */
+.bcard summary .bst, .bcard summary .bech, .bcard summary .bdrive small { display: none; }
+.bcard summary .bmore { min-height: 32px; padding: 4px 0; }
+.bcard summary .bcl { display: none; }
+.bcard .bc1 { flex-wrap: nowrap; align-items: center; gap: var(--s2); } .bcard .bc1 .bwho { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bcard summary { display: flex; flex-direction: column; gap: 2px; } .bcard summary .bmore { align-self: flex-start; }
+.bp-dist .muted.small { font-size: 12px; line-height: 16px; }
