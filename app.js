@@ -960,7 +960,7 @@
     if (l && !u && trEnded(r)) return ['neu', 'розвантажено (дату не внесено)'];   // v57.1 (аналітик 01.12): на Дошці в машини вже пізніший рейс
     if (l && !u && l < isoDay(new Date(Date.now() - 21 * 864e5))) return ['neu', 'без дати розвантаження'];   // як на дошці: старший за 21 день без дати — не «в рейсі»
     const bq = l && !u && l <= t && board && board.trucks ? board.trucks.find(x => String(x.id) === String(r['Авто ID'] || '')) : null;   // фінальна перевірка 01.12: одне правило з Дошкою
-    if (bq && bq.next && String(bq.next.id) === String(r['Рейс ID'] || '') && bq.trip) return ['plan', 'наступний — водій ще на ' + String(bq.trip.id).split('-').pop()];
+    if (bq && bq.trip && String(bq.trip.id) !== String(r['Рейс ID'] || '') && bq.trip.load && l > bq.trip.load) return ['plan', 'наступний — водій ще на ' + String(bq.trip.id).split('-').pop()];   // і всі пізніші за поточний рейс Дошки
     if (l && !u && l <= t && trLater(r)) return ['neu', 'закінчено · немає дати розвантаження'];   // 01.12 (аналітик): у машини вже завантажено пізніший рейс
     if (l && !u && l <= t) { const dom = /україн|внутр|переїзд|контейнер/i.test(String(r['Перехід'] || '') + ' ' + String(r['Тип'] || '')), age = (new Date(t) - new Date(l)) / 864e5;
       if (age > (dom ? 3 : 10)) return ['warn', 'перевірте, чи закінчено'];   // по Україні — понад 3 дні, міжнародний — понад 10
@@ -1040,6 +1040,7 @@
       const b = B[id];
       if (b && !trFr(r) && !(b.y.freight)) put(r, { o: 5, lv: 'warn', st: 'Фрахт не вказано', tx: b.cur ? 'рейс уже йде' : 'наступний рейс' });
       const ret = trDay(r['Повернути до']); if (ret && !r['Повернення порожнього'] && ret <= isoDay(new Date(Date.now() + 864e5))) put(r, { o: 4, lv: ret < t ? 'bad' : 'warn', st: 'Повернути контейнер', tx: 'до ' + dd(ret) + (r['Контейнер'] ? ' · ' + String(r['Контейнер']) : '') });
+      if (trState(r)[1] === 'перевірте, чи закінчено' && (new Date(trToday()) - new Date(trDay(r['Дата завантаження']))) / 864e5 > 14 && !trEnded(r)) put(r, { o: 5, lv: 'warn', st: 'Немає дати розвантаження', tx: 'понад 14 дн — рейс закінчено?' });   // фінальна перевірка 01.12: як на Дошці (понад 14 днів)
       if (trState(r)[1].indexOf('закінчено') === 0) put(r, { o: 4, lv: 'warn', st: 'Поставте дату розвантаження', tx: 'у машини вже наступний рейс' });   // 01.12 (критик, тест-логіст)
       // 01.12 (власниця + критик): дата під сумнівом — проблема даних, не дія логіста: окрема група «Дати під сумнівом» унизу й таблиця «Проблеми з даними»
     });
@@ -4267,7 +4268,7 @@
   }
   const tdWhen = t => new Date(t).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   function tdocCard(list, office) {
-    return '<section class="card tdlist"><h2>Документи рейсу <span class="count">' + list.length + '</span></h2>' + (list.length ? list.map(x => {
+    return '<section class="card tdlist"><h2>Документи рейсу ' + (list.length ? '<span class="count">' + list.length + '</span>' : '') + '<span hidden>' + list.length + '</span></h2>' + (list.length ? list.map(x => {
       const canUndo = x.pending || office || (me && x.who === me.login && Date.now() - x.at < ((td && td.undoMin) || 15) * 60000);
       return '<div class="exitem"><div class="exmain">' + svgI(tdIco(x.kind)) + '<div><b>' + esc(x.kind) + '</b><small>' + tdWhen(x.at) + (x.note ? ' · ' + esc(x.note) : '') + '</small>' +
         (x.pending ? '<span class="exst pend">ще на телефоні</span>' : '') + '</div></div><div class="exact">' + (x.photo && !x.pending ? '<button class="btn" data-tph="' + esc(x.id) + '">Фото</button>' : '') +
