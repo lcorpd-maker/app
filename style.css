@@ -3424,3 +3424,16 @@ body.bpanel-full { overflow: hidden; }
 .mf-r .mf-id { font-weight: 700; font-size: 14px; } .mf-r .mf-u { font-weight: 700; text-align: right; font-size: 14px; } .mf-r .mf-u.low { color: #6b4fc0; }
 .mf-r .mf-bar { height: 8px; } .mf-r small { grid-column: 3; color: var(--ink-2); font-size: 12px; margin-top: 2px; }
 .mf-warn { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #fff6e0; color: #6b4a00; font-size: 14px; } .mf-warn svg { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 2px; }
+.mf-chk { background: #e3e5ec; box-shadow: none; }   /* «не ясно» — нейтральний сірий, не штрих (критик) */
+.mf-r .mf-u.low { color: var(--ink); } .mf-unc { color: var(--ink-2); font-weight: 400; }
+/* дизайнер: ремонт і відпустка — сірі (violet = кордон), рядок машини — один, без внутрішньої прокрутки */
+.mf-g { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+.mf-bar { height: 16px; border-radius: 8px; }
+.mf-rp { background: #6E777D; } .mf-vc { background: repeating-linear-gradient(135deg, #C5CCD3 0 3px, #fff 3px 6px); }
+.mf-list { max-height: none; overflow: visible; }
+.mf-r { grid-template-columns: 56px 44px minmax(0, 1fr) 170px; grid-template-rows: auto; padding: 4px 8px; }
+.mf-r small { grid-column: 4; margin: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mf-more { align-self: flex-start; margin: 6px 8px 0; }
+.p14-c i.vc, .p14-leg i.vc { box-shadow: inset 0 -4px 0 #6E777D; }
+@media (max-width: 767px) { .mf-r { grid-template-columns: 52px 40px minmax(0, 1fr); grid-template-rows: auto auto; } .mf-r small { grid-column: 3; text-align: left; } }
+.mf-pm { white-space: nowrap; } .mf-cmp small.mf-unc { display: block; text-transform: none; letter-spacing: 0; font-size: 11px; text-align: right; }
