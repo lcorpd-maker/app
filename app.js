@@ -1965,7 +1965,7 @@
   const W_CHEV = '<svg class="nav-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
   /** Оболонка віджета: o.short — коротка версія (без неї коротка = скелет / повідомлення); o.scls — ширина в сітці, коли коротко. */
   function hw(key, title, body, o) {
-    o = o || {}; if (hwRaw) return { key, title, body, meta: o.meta || '' };   // v51: розгортка на головній логіста — лише розгорнутий вміст
+    o = o || {}; if (hwRaw) return { key, title, body, meta: o.meta || '', short: o.short, smeta: o.smeta };   // v51: розгортка на головній логіста — лише розгорнутий вміст
     const open = wOpen(key), sh = o.short != null ? o.short : body, lab = (open ? 'Згорнути' : 'Розгорнути');
     return '<section class="hw ' + (o.cls || '') + (open ? ' is-open' : ' is-short ' + (o.scls || '')) + '" id="hw-' + key + '" data-w="' + key + '" aria-labelledby="hwt-' + key + '">' +
       '<div class="hw-h"><h2 id="hwt-' + key + '"><button type="button" class="hw-ttl" data-wtg="' + key + '" aria-expanded="' + open + '" aria-controls="hwb-' + key + '" title="' + lab + '">' + esc(title) + '</button></h2>' +
@@ -2117,6 +2117,13 @@
   }
   /** v57 «Минулий місяць · факт» (керівник): машино-дні в рейсі й простої з причиною за минулий місяць, порівняння з двома попередніми; по машинах — найменш завантажені вгорі. */
   const MF_K = [['trip', 'у рейсі', 'mf-trip'], ['nodata', 'у рейсі без дати розвант.', 'mf-nod'], ['rp', 'ремонт', 'mf-rp'], ['vc', 'відпустка водія', 'mf-vc'], ['idle', 'без вантажу', 'mf-idle'], ['check', 'не ясно: стоїть понад 14 днів — чи внесено рейси?', 'mf-chk']];
+  /** 02.12 (власниця): у керівника «Календар парку» і «Звільняються за 72 год» — одним віджетом, щоб не засмічувати сторінку. */
+  function hwCalFree() {
+    const F = hwBody(hwFree), C = hwBody(hwCal);
+    const short = '<div class="cf-s"><div class="cf-sf"><span class="cf-st">Звільняються за 72 год</span>' + (F.short != null ? F.short : '') + '</div><div class="cf-sc"><span class="cf-st">Вільних машин по днях</span>' + (C.short != null ? C.short : '') + '</div></div>';
+    const body = '<h3 class="l4-sh">Звільняються за 72 год' + (F.meta ? ' · ' + F.meta : '') + '</h3>' + F.body + '<h3 class="l4-sh cf-h2">Календар · 7 днів назад і 7 уперед</h3>' + C.body;
+    return hw('calfree', 'Календар парку', body, { cls: (wOpen('calfree') ? 's12' : 's7') + ' o3', scls: 'ss6', short, smeta: F.meta || '', meta: C.meta || '' });
+  }
   let mfAll = false;
   function hwMonthF() {
     if (!homeL) return hw('mfact', 'Минулий місяць · факт', homeLErr ? '<p class="msg small">' + esc(homeLErr) + '</p>' : hSk(4), { cls: 's12 o1' });
@@ -2136,6 +2143,9 @@
       '<div class="plgs ut-lg">' + MF_K.filter(x => c[x[0]]).map(x => '<span class="plg"><i class="' + x[2] + '"></i>' + x[1] + ' <b>' + c[x[0]] + '</b></span>').join('') + '</div>' +
       (c.check > (c.trucks * L.days) * 0.1 ? '<p class="mf-warn">' + svgI(PROB.trip) + '<span><b>' + c.check + ' ' + plural(c.check, 'машино-день', 'машино-дні', 'машино-днів') + ' не ясні</b> — машини стоять понад 14 днів без рейсу. Поки логісти не внесуть рейси, відсоток неточний.</span></p>' : '') +
       '<p class="mf-sum">Простоїв <b>' + idleT + ' ' + plural(idleT, 'машино-день', 'машино-дні', 'машино-днів') + '</b>' + (idleT ? ': ' + [c.rp ? 'ремонт ' + c.rp : '', c.vc ? 'відпустки ' + c.vc : '', c.idle ? 'без вантажу ' + c.idle : ''].filter(Boolean).join(', ') : '') + (c.check ? ' · не ясно ще ' + c.check : '') + ' · рейсів завантажено ' + c.trips + (Object.keys(c.fr || {}).length ? ' · фрахт розвантажених ' + b2Sum(c.fr) : '') + (c.idleE ? '. «Без вантажу» включає ' + c.idleE + ' днів за оцінкою — рейси без дати розвантаження після очікуваного кінця' : '') + '.' + (c.rp ? ' Дні ремонту й «не ясні» у відсоток не входять.' : ' «Не ясні» дні у відсоток не входять.') + '</p>' +
+      (homeL.bench && (c.idle || c.rp || c.vc) ? '<div class="mf-lost"><div class="mf-lost-t">Недоотримано ≈ <b class="tnum">' + b2Sum({ UAH: c.idle * homeL.bench }) + '</b> <span class="mf-beta">оцінка, перевіряємо</span></div>' +
+        '<small>без вантажу ' + c.idle + ' дн × ' + b2Sum({ UAH: homeL.bench }) + ' — середній прибуток машини за день' + (c.idleE ? ' (з них ' + c.idleE + ' дн за оцінкою кінця рейсу)' : '') +
+        (c.rp + c.vc ? '. Окремо ремонти й відпустки: ' + (c.rp + c.vc) + ' дн ≈ ' + b2Sum({ UAH: (c.rp + c.vc) * homeL.bench }) : '') + (c.check ? '. «Не ясні» ' + c.check + ' дн не враховано' : '') + '.</small></div>' : '') +
       '</div><div>' + (rows ? '<h3 class="l4-sh">По машинах · найдовший простій без вантажу вгорі</h3><div class="mf-list">' + rows + (T.length > 8 ? '<button type="button" class="link mf-more" data-mfall="1">' + (mfAll ? 'Згорнути' : 'Ще ' + (T.length - 8) + ' ›') + '</button>' : '') + '</div>' : '') + '</div></div>' +
       '<p class="l4-note">Ремонти й відпустки — з «Відсутностей» (вносить логіст на головній). Простій без запису — «без вантажу».</p>';
     const short = '<div class="mf-top"><div><div class="ut-big tnum">' + (c.util == null ? '—' : c.util + '<small>%</small>') + '</div><div class="ut-sub">' + sub + '</div></div><div class="mf-cmp"><small>раніше</small>' + cmp + '</div></div>' + bar(c) + '<p class="mf-sum">Простоїв <b>' + idleT + '</b> машино-днів' + (c.check ? ', не ясно ' + c.check : '') + (c.rp + c.vc ? ', з них ремонт і відпустки ' + (c.rp + c.vc) : '') + '</p>';
@@ -2225,7 +2235,7 @@
     const box = $('hwBox'), ae = document.activeElement, fk = ae && box.contains(ae) ? ['data-wtg', 'data-wtt', 'data-wall', 'data-lact', 'data-hk', 'data-htg', 'data-htruck', 'data-hgo'].map(a => ae.getAttribute(a) ? '[' + a + '="' + ae.getAttribute(a) + '"]' : '').find(Boolean) : '';
     const seg = '<div class="seg" role="group" aria-label="Які рейси показувати">' + [['all', 'Усі'], ['dom', 'Внутрішні'], ['intl', 'Міжнародні']].map(k => '<button type="button" data-hk="' + k[0] + '" aria-pressed="' + (hKind === k[0]) + '">' + k[1] + '</button>').join('') + '</div>';
     const boss = me.role !== 'логіст';
-    const grid = '<div class="hgrid' + (boss ? ' hgrid-boss' : '') + '">' + (boss ? '' : hwAct()) + (boss ? hwPlanB() + hwMonthF() : '') + hwFree() + hwUtil() + hwConv() + hwWeek() + hwBorder() + hwCal() + '</div>';
+    const grid = '<div class="hgrid' + (boss ? ' hgrid-boss' : '') + '">' + (boss ? '' : hwAct()) + (boss ? hwPlanB() + hwMonthF() + hwCalFree() : hwFree()) + hwUtil() + hwConv() + hwWeek() + hwBorder() + (boss ? '' : hwCal()) + '</div>';
     const ks = (grid.match(/data-w="[^"]+"/g) || []).map(x => x.slice(8, -1)).concat(wExtra()), nOpen = ks.filter(wOpen).length;
     const wall = '<span class="hwall"><button type="button" class="btn small" data-wall="short"' + (nOpen ? '' : ' disabled') + '>Згорнути все</button><button type="button" class="btn small" data-wall="open"' + (nOpen === ks.length ? ' disabled' : '') + '>Розгорнути все</button></span>';
     box.innerHTML = '<div class="hbar">' + (boss ? '<h2 class="hbar-h">Парк і рейси</h2>' : '') + seg + '<span class="muted small hupd"><span id="hAgo">' + esc(hAgo()) + '</span> · <button type="button" class="link" data-hgo="reload">оновити</button></span>' + wall + '</div>' + grid;
