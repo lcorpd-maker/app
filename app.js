@@ -2683,6 +2683,13 @@
   const L4_CAT = [['Документи', m => /карт|серт|техогляд|страх|Код 95|ліценз|ТІР|паспорт|посвід|автоцив|прострочено|до \d\d\.\d\d/i.test(m.tx) && !/контейнер/i.test(m.tx)], ['Адреси водію', m => /адрес/i.test(m.tx)], ['Кордон і черги', m => ['rmpd', 'q', 'hold'].indexOf(m.key) >= 0],
     ['Простій і наступний рейс', m => ['idle', 'next'].indexOf(m.key) >= 0], ['Розвантаження й документи', m => ['pack', 'unl', 'cont'].indexOf(m.key) >= 0]];
   /** Кордон: пункти (єЧерга) і наші в черзі — однаково в логіста й керівника (02.12: керівнику потрібна інформація про кордон). */
+  /** З-007 (02.12): чому немає поточних черг і що зробити — дані надсилає розширення «Л-КОРП → єЧерга» зі сторінки «Завантаженість» (сервер сам до єЧерги не ходить). */
+  function brdFeed(W) {
+    const url = 'https://echerha.gov.ua/workload/truck/1', at = W && W.at ? Date.parse(W.at) : 0;
+    const why = !W ? 'Даних про черги ще немає.' : W.stale && at ? 'Черги станом на ' + tkTime(new Date(at).toISOString()) + ' — застарілі.' : 'Поточних черг немає: розширення ще не надсилало дані.';
+    const act = W && !W.linked ? '<button type="button" class="link" data-echext="1">Підключити розширення</button> — один раз, потім ' : '';
+    return '<p class="l4-feed">' + svgI(ST_ICO.alert || PROB.tir) + '<span><b>' + why + '</b> ' + act + '<a href="' + url + '" target="_blank" rel="noopener">відкрийте «Завантаженість» єЧерги</a> — розширення надішле черги всім за хвилину.</span></p>';
+  }
   function brdHtml(all) {
     const PQ = board && board.pos && board.pos.trucks || {};
     // єЧерга — на виїзд з України: машина вже за кордоном — не в черзі; виклик, старший за добу, — уже не черга (4969 у Чехії)
@@ -2690,10 +2697,10 @@
     const holds = all.filter(x => x.holdFor), W = echW, cps = W && W.linked && (W.rows || []).length ? W.rows : null, miss = W && W.missing || [];
     const typ = (miss.find(m => m.typical) || {}).typical, mxH = Math.max(typ ? typ.p75 : 0, ...inQ.map(o => o.e.waited || 0), 24);
     const cpH = cps ? cps.slice(0, 4).map(r => '<div class="l4-cp"><b>' + esc(cap(String(r.name || r.key || '').split(' – ')[0])) + '</b><span class="tnum">' + esc(r.wait || r.text || '') + '</span>' + (r.d24 != null ? l4D(r.d24, 'down') : '') + '</div>').join('')
-      : miss.slice(0, 4).map(m => '<div class="l4-cp"><b>' + esc(cap(String(m.name).split(' – ')[0])) + '</b><span>' + (m.typical ? 'зазвичай ≈ ' + Math.round(m.typical.med / 24 * 10) / 10 + ' дн' : '—') + '</span><small>наших за рік: ' + m.ours + '</small></div>').join('');
+      : miss.slice(0, 4).map(m => '<div class="l4-cp"><b>' + esc(cap(String(m.name).split(' – ')[0])) + '</b><span>' + (m.typical ? 'зазвичай ≈ ' + Math.round(m.typical.med / 24 * 10) / 10 + ' дн' : '') + '</span><small>наших за рік: ' + m.ours + '</small></div>').join('');
     const meta = inQ.length + ' у черзі' + (W && W.at && !W.stale ? ' · ' + esc(lhAgoM(Date.parse(W.at))) : '');
     return { n: inQ.length, meta, html:
-      '<div class="l4-bgrid"><div><h3 class="l4-sh">Пункти' + (cps ? ' · зараз' : ' · за нашими рейсами') + '</h3>' + (cpH || '<p class="l4-calm">Даних єЧерги ще немає</p>') + (!cps ? '<p class="l4-note">Поточні черги з’являться, коли розширення єЧерги надішле дані</p>' : '') + '</div>' +
+      '<div class="l4-bgrid"><div><h3 class="l4-sh">Пункти' + (cps ? ' · зараз' : ' · за нашими рейсами') + '</h3>' + (cpH || '<p class="l4-calm">Даних єЧерги ще немає</p>') + (!cps || (W && W.stale) ? brdFeed(W) : '') + '</div>' +
       '<div><h3 class="l4-sh">Наші в черзі</h3>' + (inQ.length ? inQ.slice(0, 6).map(o => { const h = o.e.waited || 0, call = /виклик|готуйт/.test(o.e.state || '');
         return '<button type="button" class="l4-q' + (call ? ' call' : '') + '" data-msel="' + esc(o.x.id) + '"><span class="l4-ql">' + esc(o.x.id) + '</span><span class="l4-qb">' + (typ ? '<i class="band" style="left:' + (typ.p25 / mxH * 100) + '%;width:' + ((typ.p75 - typ.p25) / mxH * 100) + '%"></i>' : '') + '<i class="f" style="width:' + Math.min(100, h / mxH * 100) + '%"></i></span><small>' + (call ? 'виклик' : Math.round(h) + ' год') + '</small></button>'; }).join('') + (typ ? '<p class="l4-note">смуга — тут зазвичай викликають (' + Math.round(typ.p25) + '–' + Math.round(typ.p75) + ' год)</p>' : '') : '<p class="l4-calm">Зараз ніхто не стоїть у черзі</p>') +
       holds.map(x => '<button type="button" class="l4-swap" data-msel="' + esc(x.holdFor) + '">⇄ <b>' + esc(x.id) + ' → ' + esc(x.holdFor) + '</b> · заміна тягача' + (x.ech && /виклик/.test(x.ech.state || '') ? ' — <b class="l4-bad">викликано!</b>' : '') + '</button>').join('') + '</div></div>' };
@@ -3223,6 +3230,7 @@
     const p = $('bPanel'); if (!p || p.hidden || !bWide()) { if (p) p.style.maxHeight = ''; return; }
     const top = Math.max(0, p.getBoundingClientRect().top); p.style.maxHeight = Math.max(320, innerHeight - top - 12) + 'px';
   }
+  document.addEventListener('click', e => { if (e.target.closest('[data-echext]')) { e.preventDefault(); echExtOpen(); } });
   addEventListener('resize', () => bpFit()); addEventListener('scroll', () => bpFit(), { passive: true });
   function markPanelRow() { document.querySelectorAll('#m51List [data-mid]').forEach(r => r.setAttribute('aria-pressed', String(!$('bPanel').hidden && !!bPanelX && r.dataset.mid === bPanelX.id)));
     m51Side();

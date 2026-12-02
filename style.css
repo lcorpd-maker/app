@@ -3506,3 +3506,4 @@ body.bpanel-full { overflow: hidden; }
 .bcompact td { height: auto; min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
 .bcompact td.c-trip > *, .bcompact td.c-trip .bdist, .bcompact td.c-trip .bdist-alt, .bcompact td.c-trip .bpos-alt { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bcompact th { white-space: normal; line-height: 1.25; overflow-wrap: anywhere; }
+.l4-feed { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: #fff6e0; color: #6b4a00; font-size: 13px; line-height: 1.4; } .l4-feed svg { flex: none; width: 16px; height: 16px; margin-top: 2px; } .l4-feed a, .l4-feed .link { color: inherit; text-decoration: underline; font-weight: 600; }
