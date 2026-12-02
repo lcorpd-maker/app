@@ -1417,7 +1417,7 @@
       tr.innerHTML = '<td class="c-car"><button type="button" class="bopen" aria-expanded="false" aria-label="Машина ' + esc(x.id) + (dName ? ', ' + esc(dName) : '') + ': деталі"><span class="plate ua">' + esc(x.id) + '</span></button></td>' +
         '<td class="c-drv" title="' + esc((dName || 'водія не вказано') + (x.trailer ? ' · причіп ' + x.trailer : '')) + '">' + (x.trailer ? '<span class="t1">' : '') + (dName ? esc(dName) : '<span class="muted">—</span>') + (x.drivers.some(d => d.fromApp) ? ' <span class="ok-mark" title="прийняв машину в програмі">✓</span>' : '') +
           (x.trailer ? '</span><span class="t2 trl2">П ' + esc(trlShort(x.trailer)) + '</span>' : '') + '</td>' +   // v51: причіп під водієм — як у макеті («П 4417»)
-        '<td class="c-trip">' + (t ? '<div class="broute">' + tripText(t) + '</div>' + '<div class="bdist-alt"><div class="bpos-alt">' + bPosText(x) + '</div>' + bDistHtml(x) + '</div>' + '<div class="bsub">' + esc(t.id) + (t.dir && t.dir.v ? ' · ' + esc(t.dir.v) : '') + (x.trip ? ' · розвант. ' + (x.trip.unload ? dd(x.trip.unload) : x.trip.order ? '—' : '<button type="button" class="bunl" data-bunl="' + esc(x.id) + '" title="' + esc(cap(bEstWhy(x.trip))) + '. Натисніть, щоб поставити дату">≈ ' + dd(bUnlEst(x)) + '</button>') : ' · останній') + '</div>' : '<span class="muted">немає рейсу</span>') + '</td>' +
+        '<td class="c-trip"' + (t ? ' title="' + esc((tripText(t) + ' · ' + bPosText(x) + ' · ' + bDistHtml(x)).replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim()) + '"' : '') + '>' + (t ? '<div class="broute">' + tripText(t) + '</div>' + '<div class="bdist-alt"><div class="bpos-alt">' + bPosText(x) + '</div>' + bDistHtml(x) + '</div>' + '<div class="bsub">' + esc(t.id) + (t.dir && t.dir.v ? ' · ' + esc(t.dir.v) : '') + (x.trip ? ' · розвант. ' + (x.trip.unload ? dd(x.trip.unload) : x.trip.order ? '—' : '<button type="button" class="bunl" data-bunl="' + esc(x.id) + '" title="' + esc(cap(bEstWhy(x.trip))) + '. Натисніть, щоб поставити дату">≈ ' + dd(bUnlEst(x)) + '</button>') : ' · останній') + '</div>' : '<span class="muted">немає рейсу</span>') + '</td>' +
         '<td class="c-st">' + badgeOf(x) + (R.t ? bProg(R) : '') + '<div class="bsub bstep">' + (x.trip ? (s && s.event ? 'водій: ' + esc(s.event) + (s.at ? ' · ' + esc(durTxt(STEP_AGE(x) * 60)) + ' тому' : '') : '') : esc(stSub || '')) + '</div></td>' +
         '<td class="c-pos"><div class="bpos1">' + bPosText(x) + (x.drive && x.drive.worker ? '<button type="button" class="bday" data-bday="' + esc(x.id) + '" aria-expanded="false">час водія <span aria-hidden="true">›</span></button>' : '') + '</div>' + bDistHtml(x) + (x.drive && bPosHas(x) ? driveHtml(x) : '') + '</td>' +
         '<td class="c-prob">' + sigHtml(R.miss.filter(q => !bCommon(q))) + '</td>';
@@ -3217,6 +3217,13 @@
   /* ── Бокова панель рейсу (P2): клік по рядку на широкому екрані — деталі справа, дошка лишається на місці ── */
   let bPanelX = null, bPanelFrom = null, bPanelSeq = 0;
   const bWide = () => window.innerWidth >= 1200;
+  /** З-009 (02.12): бічна панель «sticky» мала висоту на весь екран від своєї верхньої точки — на короткій сторінці (1 рядок на Дошці)
+   *  низ панелі виходив за край вікна і до нього не догорнути. Висота = від верху панелі до низу вікна, з відступом. */
+  function bpFit() {
+    const p = $('bPanel'); if (!p || p.hidden || !bWide()) { if (p) p.style.maxHeight = ''; return; }
+    const top = Math.max(0, p.getBoundingClientRect().top); p.style.maxHeight = Math.max(320, innerHeight - top - 12) + 'px';
+  }
+  addEventListener('resize', () => bpFit()); addEventListener('scroll', () => bpFit(), { passive: true });
   function markPanelRow() { document.querySelectorAll('#m51List [data-mid]').forEach(r => r.setAttribute('aria-pressed', String(!$('bPanel').hidden && !!bPanelX && r.dataset.mid === bPanelX.id)));
     m51Side();
     document.querySelectorAll('#bRows tr.brow').forEach(r => { const on = !$('bPanel').hidden && bPanelX && r.dataset.truck === bPanelX.id; r.classList.toggle('sel', on); const o = r.querySelector('.bopen'); if (o) o.setAttribute('aria-expanded', String(on)); }); }
@@ -3414,7 +3421,7 @@
     const freeAt = tid && !x.next ? (t.unload || bUnlEst(x)) : '';   // v57.1: «Далі» без наступного рейсу — коли й де звільниться
     const nextH = x.next ? bpSec('Далі', '<div class="bp-next"><b>' + dd(x.next.load) + ' ' + tripText(x.next) + '</b> <span class="muted">' + (x.next.order ? 'заявка ' + esc(x.next.id) + (x.next.status ? ' · ' + esc(x.next.status) : '') : esc(x.next.id)) + '</span>' +
       (x.next.order && ct ? '<div><button type="button" class="btn small" data-bpz="' + esc(x.next.id) + '">Створити рейс із заявки</button></div>' : !x.next.order ? '<div><a href="#" class="tlink" data-trip="' + esc(x.next.id) + '">Відкрити ' + esc(x.next.id) + '</a></div>' : '') + '</div>') : '';
-    const nextNo = !x.next && tid ? bpSec('Далі', '<div class="bp-next bp-none"><span><b>Немає наступного рейсу</b><br><span class="muted">звільняється ' + (t.unload ? '' : '≈ ') + esc(dd(freeAt)) + (t.to ? ' у ' + esc(t.to) : '') + '</span></span>' + (ct ? '<button type="button" class="btn small" data-bpnew="' + esc(x.id) + '">+ Наступний рейс</button>' : '') + '</div>') : '';
+    const nextNo = !x.next && tid ? bpSec('Далі', '<div class="bp-next bp-none"><span><b>Немає наступного рейсу</b><br><span class="muted">звільняється ' + (t.unload ? '' : '≈ ') + esc(dd(freeAt)) + (t.to ? ' · ' + esc(t.to) : '') + '</span></span>' + (ct ? '<button type="button" class="btn small" data-bpnew="' + esc(x.id) + '">+ Наступний рейс</button>' : '') + '</div>') : '';
     const docH = docs.map(q => '<li class="' + (q.urgent ? 'bad' : 'warn') + '"><span class="bp-m" aria-hidden="true">✕</span><span>' + esc(q.t) + '</span></li>').join('');
     const echH = '<li><span class="bp-m" aria-hidden="true">·</span><span>' + (x.ech ? esc(echShort(x.ech).replace(/^єЧерга:\s*/, 'єЧерга: ')) : 'єЧерга: листів немає') + '</span>' + (() => { const pl = (x.ech && x.ech.plate) || echLatin(x.plate); return pl ? '<a class="bp-a" target="_blank" rel="noopener" href="https://echerha.gov.ua?plate_number=' + encodeURIComponent(pl) + '">Черга ↗</a>' : ''; })() + '</li>';
     const holdH = bpHoldHtml(x);   // v56.6: «тримає чергу для…»
@@ -3426,6 +3433,7 @@
       } catch (e) {} }, 50);
     const drvBtn = x.drive && x.drive.worker ? '<button class="btn tdrv" data-tdrv="' + esc(x.drive.worker) + '" data-truck="' + esc(x.id) + '" data-name="' + esc(dName) + '">Час водія</button>' : '';
     p.hidden = false; document.body.classList.add('bpanel-on'); document.body.classList.toggle('bpanel-full', !bWide()); navAuto(); markPanelRow();
+    bpFit();
     if (!tid) {   // без поточного рейсу: машина, останній рейс, «Далі», документи
       const l = x.last;
       p.innerHTML = back + '<section class="bp-sec bp-top"><div class="bp-ttl"><h2 id="bpTitle">Машина ' + esc(x.id) + '</h2>' + badgeOf(x) + xBtn + '</div>' + plates +

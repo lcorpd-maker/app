@@ -3502,3 +3502,7 @@ body.bpanel-full { overflow: hidden; }
 .cv2-ln-free .cv2-h { display: none; } .cv2-ln-free .cv2 { grid-template-columns: 1fr !important; }
 .cv2-ln-free .cv2-cs { flex-direction: row !important; flex-wrap: wrap !important; } .cv2-ln-free .cv2.full .cv2-c { width: auto; min-width: 200px; }
 @media (max-width: 767px) { .cv2-ln { grid-template-columns: 1fr; } }
+/* З-010 (02.12): колонка «Рейс» на Дошці — рядки не обрізаються посеред слова; висота рядка вміщає всі рядки; назви колонок повністю */
+.bcompact td { height: auto; min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
+.bcompact td.c-trip > *, .bcompact td.c-trip .bdist, .bcompact td.c-trip .bdist-alt, .bcompact td.c-trip .bpos-alt { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bcompact th { white-space: normal; line-height: 1.25; overflow-wrap: anywhere; }
