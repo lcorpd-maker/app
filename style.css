@@ -3660,3 +3660,4 @@ button.ck-e { cursor: pointer; } button.ck-e:hover span { text-decoration: under
 .ck-leg { margin-top: 8px !important; }
 .l4-dn button span { white-space: nowrap; overflow-wrap: normal; }
 .ck-d { min-height: 150px; }
+.ck-d { min-height: 110px; } .ck-leg { display: block !important; line-height: 22px; } .ck-leg .ck-e { display: inline-flex; margin-right: 14px; vertical-align: middle; } .ck-leg .link { float: right; }
