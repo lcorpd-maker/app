@@ -3661,3 +3661,15 @@ button.ck-e { cursor: pointer; } button.ck-e:hover span { text-decoration: under
 .l4-dn button span { white-space: nowrap; overflow-wrap: normal; }
 .ck-d { min-height: 150px; }
 .ck-d { min-height: 110px; } .ck-leg { display: block !important; line-height: 22px; } .ck-leg .ck-e { display: inline-flex; margin-right: 14px; vertical-align: middle; } .ck-leg .link { float: right; }
+
+/* 02.12: «Сьогодні» — рядок на машину (власниця: «куценький») */
+.ck.ck2 { grid-template-columns: 1fr; gap: 10px; }
+.ck-today h3 small, .ck-h small { font-weight: 400; color: var(--ink-2); font-size: 11.5px; } .ck-h { margin: 0 0 6px; font-size: 14px; display: flex; gap: 10px; align-items: baseline; }
+.ck-gs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 22px; align-items: start; } @media (max-width: 900px) { .ck-gs { grid-template-columns: 1fr; } }
+.ck-g { padding: 5px 0 6px; border-top: 1px solid var(--line); } .ck-gs > div > .ck-g:first-child { border-top: 0; }
+.ck-gh { display: flex; gap: 7px; align-items: baseline; font-size: 12.5px; font-weight: 600; margin-bottom: 2px; } .ck-gh small { font-weight: 400; color: var(--ink-2); font-size: 11.5px; margin-left: 4px; }
+.ck-g.need .ck-gh { color: #9a6700; } .ck-g.need { box-shadow: inset 3px 0 0 #E0A21B; padding-left: 9px; background: #fffaf0; } .ck-g.off .ck-gh { color: var(--ink-2); }
+.ck-l { display: grid; grid-template-columns: 46px 92px minmax(0, 1.1fr) minmax(0, 1.2fr); gap: 8px; align-items: center; width: 100%; min-height: 0 !important; padding: 2px 0 !important; border: 0; background: none; font: inherit; font-size: 12px; text-align: left; color: inherit; cursor: pointer; }
+.ck-l:hover { background: #f3f5fa; } .ck-l .ck-id { text-align: center; }
+.ck-w, .ck-a, .ck-b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } .ck-w { font-weight: 600; } .ck-b { color: var(--ink-2); } .ck-b.need { color: #9a6700; }
+.ck-l { grid-template-columns: 46px 92px minmax(0, 1fr) minmax(0, 1.25fr); } .ck2 .ck-d { min-height: 64px; }
