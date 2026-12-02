@@ -3454,3 +3454,28 @@ body.bpanel-full { overflow: hidden; }
 @media (max-width: 1023px) { .rb-g { grid-template-columns: 1fr; } }
 .bb-h { margin-top: 16px; } .bb-rs { margin-top: 10px; }
 .pcard.p-calm { background: var(--surface, #fff); } .pcard.p-calm .prows { min-height: 0; }
+/* 02.12 «Конвеєр рейсів» v2: доріжка етапів, етап від водія — суцільно, за GPS — пунктир «≈» */
+.cv2 { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; position: relative; }
+.cv2-st { padding: 0 6px; border-left: 1px solid var(--line); min-width: 0; }
+.cv2-st:first-child { border-left: 0; padding-left: 0; }
+.cv2-h { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 6px 8px; margin-bottom: 8px; border-radius: 8px; background: #EEF1F8; position: relative; }
+.cv2-h::after { content: ''; position: absolute; right: -10px; top: 50%; width: 8px; height: 8px; border-top: 2px solid #b8bfd3; border-right: 2px solid #b8bfd3; transform: translateY(-50%) rotate(45deg); }
+.cv2-st:last-child .cv2-h::after, .cv2-unl .cv2-h::after { display: none; }
+.cv2-t { font-size: 12px; font-weight: 600; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv2-h b { font-size: 18px; color: var(--ink); }
+.cv2-brd .cv2-h { background: #EDE8F8; } .cv2-brd .cv2-h b { color: #5b44a8; }
+.cv2-free .cv2-h { background: #E6F2FD; }
+.cv2-st.zero .cv2-h b { color: var(--ink-3, #9aa1b5); }
+.cv2-cs { display: flex; flex-wrap: wrap; gap: 4px; }
+.cv2.full .cv2-cs { flex-direction: column; flex-wrap: nowrap; }
+.cv2-c { display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-height: 28px; padding: 3px 8px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--card, #fff); color: var(--ink); font: inherit; cursor: pointer; text-align: left; }
+.cv2-c b { font-size: 13px; font-weight: 700; } .cv2-c small { font-size: 11px; color: var(--ink-2); line-height: 1.25; }
+.cv2-c.g { border-style: dashed; background: #fafbfd; }
+.cv2-c.warn { box-shadow: inset 3px 0 0 #E0A21B; } .cv2-c.bad { box-shadow: inset 3px 0 0 #D64545; }
+.cv2-c.idle { background: #F3F4F7; }
+.cv2-c:hover, .cv2-c:focus-visible { border-color: #0C1333; }
+.cv2-sum { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; font-size: 13px; color: var(--ink-2); } .cv2-sum b { color: var(--ink); } .cv2-sum .w b { color: #9a6700; }
+.lg-cv2 { display: inline-block; width: 16px; height: 10px; border: 1px solid var(--line-strong); border-radius: 3px; margin: 0 4px 0 10px; vertical-align: -1px; background: #fff; }
+.lg-cv2.g { border-style: dashed; } .lg-cv2.warn { box-shadow: inset 3px 0 0 #E0A21B; }
+@media (max-width: 1023px) { .cv2 { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 12px; } .cv2-h::after { display: none; } }
+@media (max-width: 600px) { .cv2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

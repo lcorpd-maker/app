@@ -2063,7 +2063,30 @@
   }
   // 3. Конвеєр рейсів. Машина, що сьогодні (чи пізніше) завантажується без жодного кроку водія, — «Чекаємо крок», а не «в дорозі»
   const CV = [['Чекаємо крок', []], ['На завантаженні', ['на завантаженні']], ['Завантажено', ['завантажено']], ['Митниця й кордон', ['замитнення', 'на кордоні', 'розмитнення']], ['В дорозі', ['кордон пройдено', '']], ['Розвантаження', ['на розвантаженні']], ['Вільні', ['розвантажено']]];
+  /** 02.12 (власниця): «Конвеєр» лишається — важливо бачити, хто де. Новий вигляд: етапи рейсу як доріжка, у кожному етапі машини
+   *  з тим, що попереду (км до точки за GPS). Етап від водія — суцільна картка; припущення за GPS — пунктир і «≈» (водії ще вчаться ставити статуси). */
+  const CV2 = [['load', 'Завантаження'], ['tob', 'До кордону'], ['brd', 'Кордон'], ['tou', 'Після кордону'], ['dmov', 'По Україні'], ['unl', 'Розвантаження'], ['free', 'Вільні']];
+  const CV2_PT = { load: 'завантаження', cust: 'замитнення', cross: 'кордону', uncust: 'розмитнення', unload: 'розвантаження' };
   function hwConv() {
+    if (!board) return hw('conv', 'Конвеєр рейсів', hSk(2), { cls: 's12 o4' });
+    const T = board.trucks.filter(kOk), R = T.map(mRow), col = {}; CV2.forEach(c => col[c[0]] = []);
+    R.forEach(r => { const k = r.st === 'idle' ? 'free' : r.st; (col[k] || col.free).push(r); });
+    const moving = T.length - col.free.length, conf = R.filter(r => r.t && !r.t.order && r.t.st && r.t.st.event).length, gs = R.filter(r => r.guess).length, inTrip = R.filter(r => r.t && !r.t.order).length;
+    const nxt = x => { const d = x.dist; if (!d || d.route || d.off) return ''; if (d.at) return 'на місці · ' + (CV2_PT[d.key] || ''); return d.km > 0 ? Math.round(d.km) + ' км до ' + (CV2_PT[d.key] || 'точки') : ''; };
+    const card = (r, full) => { const x = r.x, t = r.t, h = t && !t.order ? STEP_AGE(x) : 0, ev = t && t.st && t.st.event;
+      const old = ev && h > 24 ? 'bad' : ev && h > 12 ? 'warn' : '';
+      const q = qE(x), qs = q && r.st === 'brd' ? (/виклик|готуйт/.test(q.state || '') ? q.state : 'у черзі' + (q.waited ? ' ' + Math.round(q.waited) + ' год' : '')) + (q.checkpoint ? ' · ' + q.checkpoint : '') : '';
+      const sub = qs ? qs : r.st === 'free' || r.st === 'idle' ? (x.next ? 'далі ' + dd(x.next.load) : x.since ? 'вільна з ' + dd(x.since) : 'без рейсу') : nxt(x) || (t && t.to ? '→ ' + String(t.to).split(',')[0] : '');
+      const tip = x.id + ' · ' + (t ? tripTextP(t) + ' · ' : '') + (ev ? 'водій: ' + ev + ' ' + Math.round(h) + ' год тому' : r.guess ? 'етап за GPS (водій не відмітив)' : r.st === 'free' || r.st === 'idle' ? 'вільна' : 'водій ще нічого не відмічав');
+      return '<button type="button" class="cv2-c' + (r.guess ? ' g' : '') + (old ? ' ' + old : '') + (r.st === 'idle' ? ' idle' : '') + '" data-htruck="' + esc(x.id) + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"><b>' + (r.guess ? '≈ ' : '') + esc(x.id) + '</b>' + (full && sub ? '<small>' + esc(sub) + '</small>' : '') + '</button>'; };
+    const lane = full => '<ol class="cv2' + (full ? ' full' : '') + '">' + CV2.map(([k, l]) => { const L = col[k].sort((a, b) => ((a.x.dist && a.x.dist.km) || 9e9) - ((b.x.dist && b.x.dist.km) || 9e9)), lim = full ? 99 : 6;
+      return '<li class="cv2-st cv2-' + k + (L.length ? '' : ' zero') + '"><div class="cv2-h"><span class="cv2-t">' + l + '</span><b class="tnum">' + L.length + '</b></div><div class="cv2-cs">' + L.slice(0, lim).map(r => card(r, full)).join('') + (L.length > lim ? '<span class="cv-more">+' + (L.length - lim) + '</span>' : '') + '</div></li>'; }).join('') + '</ol>';
+    const stuck = R.filter(r => r.t && !r.t.order && r.t.st && r.t.st.event && STEP_AGE(r.x) > 12).length;
+    const sumL = '<p class="cv2-sum"><span>етап від водія: <b class="tnum">' + conf + '</b> з ' + inTrip + '</span>' + (gs ? '<span>за GPS (≈): <b class="tnum">' + gs + '</b></span>' : '') + (stuck ? '<span class="w">без нового кроку понад 12 год: <b class="tnum">' + stuck + '</b></span>' : '') + '</p>';
+    const leg = '<p class="hleg"><span class="lg-cv2"></span>етап відмітив водій <span class="lg-cv2 g"></span>≈ припущення за GPS — водій не відмітив <span class="lg-cv2 warn"></span>крок не оновлювався &gt; 12 год · км — до наступної точки за GPS · натисніть машину — рейс збоку</p>';
+    return hw('conv', 'Конвеєр рейсів', lane(true) + sumL + leg, { cls: 's12 o4', short: lane(false) + sumL, meta: 'у русі <b class="tnum">' + moving + '</b> з ' + T.length });
+  }
+  function hwConvOld() {
     if (!board) return hw('conv', 'Конвеєр рейсів', hSk(2), { cls: 's12 o4' });
     const T = board.trucks.filter(kOk), st = CV.map(() => []), todayS = isoDay(new Date()), FREE = CV.length - 1;
     T.forEach(x => { if (x.status === 'trip' && x.trip && !x.trip.order) { const ev = (x.trip.st && x.trip.st.event) || ''; let i = ev ? CV.findIndex(c => c[1].indexOf(ev) >= 0) : (x.trip.load && x.trip.load >= todayS ? 0 : 4); if (i < 0) i = 4; st[i].push(x); } else st[FREE].push(x); });
