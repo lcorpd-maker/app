@@ -3576,3 +3576,17 @@ body.bpanel-full { overflow: hidden; }
 .l4-col .l4-bgrid { grid-template-columns: 1fr 1fr; gap: 12px; }
 .l4-col .l4-cp small { display: none; } .l4-col .l4-cp { padding: 3px 0; }
 .l4-cv .cv2-cs { gap: 4px; } .l4-cv .cv2:not(.full) .cv2-c { padding: 2px 3px; border-color: transparent; background: none; } .l4-cv .cv2:not(.full) .cv2-c.g .plate { outline: 1px dashed #8a93ad; outline-offset: 1px; } .l4-cv .cv2:not(.full) .cv2-c.warn .plate, .l4-cv .cv2:not(.full) .cv2-c.bad .plate { outline: 2px solid #D64545; outline-offset: 1px; }
+/* 02.12 «Ціна за км» (керівник) */
+.ppk-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; }
+@media (max-width: 1023px) { .ppk-g { grid-template-columns: 1fr; } }
+.ppk-c + .ppk-c { border-left: 1px solid var(--line); padding-left: 24px; } @media (max-width: 1023px) { .ppk-c + .ppk-c { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 12px; } }
+.ppk-avg { font-size: 13px; color: var(--ink-2); margin: 2px 0 10px; } .ppk-avg b { font-size: 20px; color: var(--ink); margin-left: 4px; }
+.ppk-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ppk-l { display: block; font-size: 11px; font-weight: 600; color: var(--ink-2); margin-bottom: 4px; }
+.ppk-l.up::before { content: '▲ '; color: #0C1333; } .ppk-l.dn::before { content: '▼ '; color: #856FCA; }
+.ppk-t { display: flex; flex-direction: column; gap: 1px; width: 100%; padding: 6px 8px; margin-bottom: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--card, #fff); color: inherit; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.ppk-t:hover, .ppk-t:focus-visible { border-color: #0C1333; }
+.ppk-t b { font-size: 15px; } .ppk-t span { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ppk-t small { font-size: 11px; color: var(--ink-2); }
+.ppk-miss { text-transform: none; letter-spacing: 0; font-weight: 400; color: #9a6700; }
+.ppk-c, .ppk-2 > div { min-width: 0; } .ppk-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.ppk-t span { white-space: normal; line-height: 1.3; }

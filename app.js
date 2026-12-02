@@ -2195,6 +2195,23 @@
     return hw('bres', 'Результат', '<div class="mf-pnh">' + seg + '</div>' + two('<h3 class="l4-sh">Завантаженість парку</h3>' + U.body, '<h3 class="l4-sh">' + esc(W.title || 'Тиждень у цифрах') + '</h3>' + W.body),
       { cls: 's12 o3', short: '<div class="mf-pnh">' + seg + '</div>' + two('<span class="cf-st">Завантаженість парку</span>' + (U.short != null ? U.short : ''), '<span class="cf-st">' + esc(W.title || 'Тиждень у цифрах') + '</span>' + (W.short != null ? W.short : '')), meta: W.meta, smeta: W.smeta || '' });
   }
+  /** 02.12 (власниця): ціна за км — найбільша й найменша за типом перевезень, видно який саме рейс (клік відкриває рейс). */
+  function hwPriceB() {
+    if (!homeL) return hw('bprice', 'Ціна за км', hSk(3), { cls: 's12 o3' });
+    const PR = homeL.price; if (!PR) return '';
+    const cur = store.get('bPkm') === 'c', M = cur ? PR.cur : PR.prev, T = M.t || {};
+    const seg = '<span class="l4-pm" role="group" aria-label="Період">' + [['p', cap(PR.prev.name)], ['c', cap(PR.cur.name) + ' (триває)']].map(([k, l]) => '<button type="button" data-bpkm="' + k + '" aria-pressed="' + ((k === 'c') === cur) + '">' + esc(l) + '</button>').join('') + '</span>';
+    const f = v => String(v.toFixed(1)).replace('.', ',') + ' грн/км';
+    const tr = (x, cls) => '<button type="button" class="ppk-t ' + cls + '" data-ptrip="' + esc(x.id) + '" title="Відкрити рейс ' + esc(x.id) + '"><b class="tnum">' + f(x.p) + '</b><span>' + esc(x.id) + ' · ' + esc(String(x.from || '?').split(',')[0]) + ' → ' + esc(String(x.to || '?').split(',')[0]) + '</span><small class="tnum">' + hNum(x.fr) + ' ' + esc(x.cur) + ' · ' + hNum(x.km) + ' км</small></button>';
+    const col = (tp, full) => { const o = T[tp]; if (!o) return '';
+      if (!o.n) return '<div class="ppk-c zero"><h3 class="l4-sh">' + esc(o.name) + '</h3><p class="muted small">' + (o.all ? 'рейсів ' + o.all + ', але без фрахту чи км' : 'рейсів не було') + '</p></div>';
+      return '<div class="ppk-c"><h3 class="l4-sh">' + esc(o.name) + ' · ' + o.n + ' ' + plural(o.n, 'рейс', 'рейси', 'рейсів') + (o.all > o.n ? ' <span class="ppk-miss" title="рейси без фрахту або км не враховано">(ще ' + (o.all - o.n) + ' без даних)</span>' : '') + '</h3>' +
+        '<div class="ppk-avg">середня <b class="tnum">' + f(o.avg) + '</b></div>' +
+        '<div class="ppk-2"><div><span class="ppk-l up">найбільша</span>' + (full ? o.top : [o.max]).map(x => tr(x, 'up')).join('') + '</div><div><span class="ppk-l dn">найменша</span>' + (o.n > 1 ? (full ? o.low : [o.min]).map(x => tr(x, 'dn')).join('') : '<p class="muted small">лише один рейс</p>') + '</div></div></div>'; };
+    const grid = full => '<div class="mf-pnh">' + seg + '</div><div class="ppk-g">' + ['i', 'u', 'c'].map(tp => col(tp, full)).join('') + '</div>';
+    const R = PR.rates || {};
+    return hw('bprice', 'Ціна за км', grid(true) + '<p class="l4-note">Фрахт ÷ км рейсу; валюта — в гривні за курсом НБУ' + (R.EUR ? ' (€ ' + String(R.EUR).replace('.', ',') + ')' : '') + '. Рейс належить місяцю завантаження; переїзди не рахуються.</p>', { cls: 's12 o3', short: grid(false), meta: 'за ' + esc(M.name) + ' · у гривні за км', smeta: 'за ' + esc(M.name) });
+  }
   let mfAll = false;
   function hwMonthF() {
     if (!homeL) return hw('mfact', 'Минулий місяць · факт', homeLErr ? '<p class="msg small">' + esc(homeLErr) + '</p>' : hSk(4), { cls: 's12 o1' });
@@ -2306,7 +2323,7 @@
     const box = $('hwBox'), ae = document.activeElement, fk = ae && box.contains(ae) ? ['data-wtg', 'data-wtt', 'data-wall', 'data-lact', 'data-hk', 'data-htg', 'data-htruck', 'data-hgo'].map(a => ae.getAttribute(a) ? '[' + a + '="' + ae.getAttribute(a) + '"]' : '').find(Boolean) : '';
     const seg = '<div class="seg" role="group" aria-label="Які рейси показувати">' + [['all', 'Усі'], ['dom', 'Внутрішні'], ['intl', 'Міжнародні']].map(k => '<button type="button" data-hk="' + k[0] + '" aria-pressed="' + (hKind === k[0]) + '">' + k[1] + '</button>').join('') + '</div>';
     const boss = me.role !== 'логіст';
-    const grid = '<div class="hgrid' + (boss ? ' hgrid-boss' : '') + '">' + (boss ? '' : hwAct()) + (boss ? hwPlanB() + hwCalFree() + hwResB() + hwConv() : hwFree() + hwUtil() + hwConv() + hwWeek() + hwBorder() + hwCal()) + '</div>';
+    const grid = '<div class="hgrid' + (boss ? ' hgrid-boss' : '') + '">' + (boss ? '' : hwAct()) + (boss ? hwPlanB() + hwCalFree() + hwResB() + hwPriceB() + hwConv() : hwFree() + hwUtil() + hwConv() + hwWeek() + hwBorder() + hwCal()) + '</div>';
     const ks = (grid.match(/data-w="[^"]+"/g) || []).map(x => x.slice(8, -1)).concat(wExtra()), nOpen = ks.filter(wOpen).length;
     const wall = '<span class="hwall"><button type="button" class="btn small" data-wall="short"' + (nOpen ? '' : ' disabled') + '>Згорнути все</button><button type="button" class="btn small" data-wall="open"' + (nOpen === ks.length ? ' disabled' : '') + '>Розгорнути все</button></span>';
     box.innerHTML = '<div class="hbar">' + (boss ? '<h2 class="hbar-h">Парк і рейси</h2>' : '') + seg + '<span class="muted small hupd"><span id="hAgo">' + esc(hAgo()) + '</span> · <button type="button" class="link" data-hgo="reload">оновити</button></span>' + wall + '</div>' + grid;
@@ -2322,11 +2339,13 @@
   }
   $('homeWork').addEventListener('click', e => {
     if (!hRole() || $('home').hidden) return;
-    const t = e.target.closest('[data-wtg],[data-wtt],[data-wall],[data-lact],[data-hk],[data-htg],[data-htruck],[data-hnew],[data-hgo],[data-mfall],[data-bpn],[data-bres]'); if (!t || !t.closest('#hwBox, #m51Drop')) return;
+    const t = e.target.closest('[data-wtg],[data-wtt],[data-wall],[data-lact],[data-hk],[data-htg],[data-htruck],[data-hnew],[data-hgo],[data-mfall],[data-bpn],[data-bres],[data-bpkm],[data-ptrip]'); if (!t || !t.closest('#hwBox, #m51Drop')) return;
     const d = t.dataset;
     if (d.mfall) { mfAll = !mfAll; return logDraw(); }
     if (d.bpn) { store.set('bPlanN', d.bpn); return logDraw(); }
     if (d.bres) { store.set('bRes', d.bres); return logDraw(); }
+    if (d.bpkm) { store.set('bPkm', d.bpkm); return logDraw(); }
+    if (d.ptrip) return openTrip(d.ptrip, 'home');
     if (d.wtg || d.wtt) { const k = d.wtg || d.wtt; wSet(k, !wOpen(k)); logDraw(); }
     else if (d.wall) { $('homeWork').querySelectorAll('#hwBox .hw[data-w], #bwL .hw[data-w], #bwR .hw[data-w]').forEach(w => wSet(w.dataset.w, d.wall === 'open')); if ($('bwL')) bossDraw(); logDraw(); const b = $('hwBox').querySelector('[data-wall="' + (d.wall === 'open' ? 'short' : 'open') + '"]'); if (b) b.focus(); }
     else if (d.lact) { if (d.lact === 'dups') { if (dups && dups.length) dupsOpen(); else openBoardF('all'); } else openBoardF(d.lact); }
