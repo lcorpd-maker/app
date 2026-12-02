@@ -2148,8 +2148,10 @@
     const all = board.trucks.filter(kAct), t0 = new Date(new Date().toDateString()), di = s => s ? Math.round((new Date(s + 'T00:00:00') - t0) / 864e5) : null, RX = {}; all.forEach(x => RX[x.id] = mRow(x));
     const freeD = x => { const t = x.trip && !x.trip.order ? x.trip : null; if (x.next) return 99; if (!t) return 0; if (t.st && t.st.event === 'розвантажено') return 0; return t.unload ? Math.max(0, di(t.unload)) : mEst(RX[x.id], t, true); };
     const dayL = n => { const d = new Date(t0); d.setDate(d.getDate() + n); return d.toLocaleDateString('uk-UA', { weekday: 'short' }) + ' ' + pad2(d.getDate()); };
-    const body = lhPlan14(all, freeD, di, dayL, t0).replace(/data-msel=/g, 'data-htruck='), nF = all.filter(x => freeD(x) <= 0).length;
-    return hw('plan14', 'План · 14 днів', body, { cls: 's12 o2', short: '<p class="muted small">Вільні зараз: <b>' + nF + '</b>. Розгорніть — машини по днях на 2 тижні, ремонти й відпустки.</p>', smeta: '', meta: all.length + ' ' + plural(all.length, 'машина', 'машини', 'машин') });
+    const pn = store.get('bPlanN') === '14' ? 14 : 7;   // 02.12 власниця: звично 7 днів, розгортається на 14
+    const seg = '<span class="l4-pm" role="group" aria-label="Період плану">' + [7, 14].map(n => '<button type="button" data-bpn="' + n + '" aria-pressed="' + (pn === n) + '">' + n + ' днів</button>').join('') + '</span>';
+    const body = '<div class="mf-pnh">' + seg + '</div>' + '<div class="p14-n' + pn + '">' + lhPlan14(all, freeD, di, dayL, t0, pn).replace(/data-msel=/g, 'data-htruck=') + '</div>', nF = all.filter(x => freeD(x) <= 0).length;
+    return hw('plan14', 'План · ' + pn + ' днів', body, { cls: 's12 o2', short: '<p class="muted small">Вільні зараз: <b>' + nF + '</b>. Розгорніть — машини по днях на 2 тижні, ремонти й відпустки.</p>', smeta: '', meta: all.length + ' ' + plural(all.length, 'машина', 'машини', 'машин') });
   }
   /** «Перевірити, чи внесено рейс» — однаково в логіста й керівника: вільна понад 14 днів або без жодного рейсу. */
   const hCheckList = T => T.filter(x => (x.status === 'free' && daysFrom(x.since) > 14) || x.status === 'none');
@@ -2239,9 +2241,10 @@
   }
   $('homeWork').addEventListener('click', e => {
     if (!hRole() || $('home').hidden) return;
-    const t = e.target.closest('[data-wtg],[data-wtt],[data-wall],[data-lact],[data-hk],[data-htg],[data-htruck],[data-hnew],[data-hgo],[data-mfall]'); if (!t || !t.closest('#hwBox, #m51Drop')) return;
+    const t = e.target.closest('[data-wtg],[data-wtt],[data-wall],[data-lact],[data-hk],[data-htg],[data-htruck],[data-hnew],[data-hgo],[data-mfall],[data-bpn]'); if (!t || !t.closest('#hwBox, #m51Drop')) return;
     const d = t.dataset;
     if (d.mfall) { mfAll = !mfAll; return logDraw(); }
+    if (d.bpn) { store.set('bPlanN', d.bpn); return logDraw(); }
     if (d.wtg || d.wtt) { const k = d.wtg || d.wtt; wSet(k, !wOpen(k)); logDraw(); }
     else if (d.wall) { $('homeWork').querySelectorAll('#hwBox .hw[data-w], #bwL .hw[data-w], #bwR .hw[data-w]').forEach(w => wSet(w.dataset.w, d.wall === 'open')); if ($('bwL')) bossDraw(); logDraw(); const b = $('hwBox').querySelector('[data-wall="' + (d.wall === 'open' ? 'short' : 'open') + '"]'); if (b) b.focus(); }
     else if (d.lact) { if (d.lact === 'dups') { if (dups && dups.length) dupsOpen(); else openBoardF('all'); } else openBoardF(d.lact); }
@@ -2684,8 +2687,8 @@
       return String(a['Авто ID'] || '') === String(x.id) || (a['Водій ID'] && (x.drivers || []).some(d => String(d.id) === String(a['Водій ID']))); });
   }
   /** План на 14 днів: рядок — машина, клітинка — день. Поточний рейс до дати розвантаження (немає — до оцінки, штриховкою «≈»), наступний рейс — контуром, ремонт і відпустка — позначкою. */
-  function lhPlan14(all, freeD, di, dayL, t0) {
-    const N = 14, isoN = n => { const d = new Date(t0); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
+  function lhPlan14(all, freeD, di, dayL, t0, N0) {
+    const N = N0 || 14, isoN = n => { const d = new Date(t0); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
     const wk = n => { const d = new Date(t0); d.setDate(d.getDate() + n); return d.getDay() === 0 || d.getDay() === 6; };
     const rows = all.map(x => {
       const t = x.trip && !x.trip.order ? x.trip : null, fd = freeD(x) === 99 ? null : freeD(x), est = t && !t.unload;

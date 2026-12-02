@@ -3437,3 +3437,5 @@ body.bpanel-full { overflow: hidden; }
 .p14-c i.vc, .p14-leg i.vc { box-shadow: inset 0 -4px 0 #6E777D; }
 @media (max-width: 767px) { .mf-r { grid-template-columns: 52px 40px minmax(0, 1fr); grid-template-rows: auto auto; } .mf-r small { grid-column: 3; text-align: left; } }
 .mf-pm { white-space: nowrap; } .mf-cmp small.mf-unc { display: block; text-transform: none; letter-spacing: 0; font-size: 11px; text-align: right; }
+.mf-pnh { display: flex; justify-content: flex-end; margin: -4px 0 8px; }
+.p14-n7 .p14-c { grid-template-columns: repeat(7, 1fr); }
