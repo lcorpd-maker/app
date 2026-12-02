@@ -2201,16 +2201,17 @@
     const PR = homeL.price; if (!PR) return '';
     const cur = store.get('bPkm') === 'c', M = cur ? PR.cur : PR.prev, T = M.t || {};
     const seg = '<span class="l4-pm" role="group" aria-label="Період">' + [['p', cap(PR.prev.name)], ['c', cap(PR.cur.name) + ' (триває)']].map(([k, l]) => '<button type="button" data-bpkm="' + k + '" aria-pressed="' + ((k === 'c') === cur) + '">' + esc(l) + '</button>').join('') + '</span>';
-    const f = v => String(v.toFixed(1)).replace('.', ',') + ' грн/км';
-    const tr = (x, cls) => '<button type="button" class="ppk-t ' + cls + '" data-ptrip="' + esc(x.id) + '" title="Відкрити рейс ' + esc(x.id) + '"><b class="tnum">' + f(x.p) + '</b><span>' + esc(x.id) + ' · ' + esc(String(x.from || '?').split(',')[0]) + ' → ' + esc(String(x.to || '?').split(',')[0]) + '</span><small class="tnum">' + hNum(x.fr) + ' ' + esc(x.cur) + ' · ' + hNum(x.km) + ' км</small></button>';
-    const col = (tp, full) => { const o = T[tp]; if (!o) return '';
+    const f = (v, u) => u === 'EUR' ? String(v.toFixed(2)).replace('.', ',') + ' €/км' : String(v.toFixed(1)).replace('.', ',') + ' грн/км';
+    const tr = (x, cls, u) => '<button type="button" class="ppk-t ' + cls + '" data-ptrip="' + esc(x.id) + '" title="Відкрити рейс ' + esc(x.id) + '"><b class="tnum">' + f(x.p, u) + '</b><span>' + esc(x.id) + ' · ' + esc(String(x.from || '?').split(',')[0]) + ' → ' + esc(String(x.to || '?').split(',')[0]) + '</span><small class="tnum">' + hNum(x.fr) + ' ' + esc(x.cur) + ' · ' + hNum(x.km) + ' км</small></button>';
+    const col = (tp, full) => { const o = T[tp]; if (!o || !o.all) return '';   // типу без рейсів не показуємо (власниця 02.12)
+      const u = o.unit;
       if (!o.n) return '<div class="ppk-c zero"><h3 class="l4-sh">' + esc(o.name) + '</h3><p class="muted small">' + (o.all ? 'рейсів ' + o.all + ', але без фрахту чи км' : 'рейсів не було') + '</p></div>';
       return '<div class="ppk-c"><h3 class="l4-sh">' + esc(o.name) + ' · ' + o.n + ' ' + plural(o.n, 'рейс', 'рейси', 'рейсів') + (o.all > o.n ? ' <span class="ppk-miss" title="рейси без фрахту або км не враховано">(ще ' + (o.all - o.n) + ' без даних)</span>' : '') + '</h3>' +
-        '<div class="ppk-avg">середня <b class="tnum">' + f(o.avg) + '</b></div>' +
-        '<div class="ppk-2"><div><span class="ppk-l up">найбільша</span>' + (full ? o.top : [o.max]).map(x => tr(x, 'up')).join('') + '</div><div><span class="ppk-l dn">найменша</span>' + (o.n > 1 ? (full ? o.low : [o.min]).map(x => tr(x, 'dn')).join('') : '<p class="muted small">лише один рейс</p>') + '</div></div></div>'; };
+        '<div class="ppk-avg">середня <b class="tnum">' + f(o.avg, u) + '</b></div>' +
+        '<div class="ppk-2"><div><span class="ppk-l up">найбільша</span>' + (full ? o.top : [o.max]).map(x => tr(x, 'up', u)).join('') + '</div><div><span class="ppk-l dn">найменша</span>' + (o.n > 1 ? (full ? o.low : [o.min]).map(x => tr(x, 'dn', u)).join('') : '<p class="muted small">лише один рейс</p>') + '</div></div></div>'; };
     const grid = full => '<div class="mf-pnh">' + seg + '</div><div class="ppk-g">' + ['i', 'u', 'c'].map(tp => col(tp, full)).join('') + '</div>';
     const R = PR.rates || {};
-    return hw('bprice', 'Ціна за км', grid(true) + '<p class="l4-note">Фрахт ÷ км рейсу; валюта — в гривні за курсом НБУ' + (R.EUR ? ' (€ ' + String(R.EUR).replace('.', ',') + ')' : '') + '. Рейс належить місяцю завантаження; переїзди не рахуються.</p>', { cls: 's12 o3', short: grid(false), meta: 'за ' + esc(M.name) + ' · у гривні за км', smeta: 'за ' + esc(M.name) });
+    return hw('bprice', 'Ціна за км', grid(true) + '<p class="l4-note">Фрахт ÷ км рейсу; міжнародні — у євро, решта — у гривні, за курсом НБУ' + (R.EUR ? ' (€ ' + String(R.EUR).replace('.', ',') + ')' : '') + '. Рейс належить місяцю завантаження; переїзди не рахуються.</p>', { cls: 's12 o3', short: grid(false), meta: 'за ' + esc(M.name), smeta: 'за ' + esc(M.name) });
   }
   let mfAll = false;
   function hwMonthF() {
@@ -2679,7 +2680,8 @@
         '<button type="button" class="btn small" data-lgo="board">Дошка машин</button>' +
         (canTrip() && !me.viewAs ? '<button type="button" class="primary small" data-lgo="new">+ Новий рейс</button>' : '') + '</span></div>' +
       '<section class="lw4 l4-strip" id="lhS" aria-label="Тиждень, курс і паливо"></section><section class="lh-a" id="lhA" aria-label="Результат тижня" hidden></section>' +
-      '<div class="l4-r1 l4-r1c"><div class="l4-col"><section class="lw4 l4-do" id="lhDo" aria-labelledby="lhDoT"></section><section class="lw4 l4-brd" id="lhBrd" aria-labelledby="lhBrdT"></section></div><section class="lw4 l4-park l4-cv" id="lhPark" aria-labelledby="lhParkT"></section></div>' +
+      '<div class="l4-r1 l4-r1d"><section class="lw4 l4-do" id="lhDo" aria-labelledby="lhDoT"></section><section class="lw4 l4-brd" id="lhBrd" aria-labelledby="lhBrdT"></section></div>' +
+      '<section class="lw4 l4-park l4-cv l4-cvw" id="lhPark" aria-labelledby="lhParkT"></section>' +
       '<div class="l4-r2"><section class="lw4 l4-plan" id="lhPlan" aria-labelledby="lhPlanT"></section><section class="lw4 l4-bans" id="lhBans" aria-labelledby="lhBansT"></section><section class="lw4 l4-doc" id="lhDoc" aria-labelledby="lhDocT"></section></div></div>';
   }
   const l4H = (id, t, ico, go, right) => '<div class="l4-h"><h2 id="' + id + '">' + (ico ? svgI(ico) : '') + esc(t) + '</h2>' + (go ? '<button type="button" class="l4-go" data-lgo="' + go[0] + '">' + esc(go[1]) + ' ›</button>' : '') + (right ? '<span class="l4-m">' + right + '</span>' : '') + '</div>';
@@ -2720,7 +2722,7 @@
   function brdFeed(W) {
     const url = 'https://echerha.gov.ua/workload/truck/1', at = W && W.at ? Date.parse(W.at) : 0;
     const why = W && W.stale && at ? 'Черги на пунктах — станом на ' + tkTime(new Date(at).toISOString()) : 'Черги на пунктах зараз невідомі';
-    const act = W && !W.linked ? '<button type="button" class="link" data-echext="1">підключити розширення</button>' : '<a href="' + url + '" target="_blank" rel="noopener" title="Відкрийте сторінку «Завантаженість» єЧерги — розширення надішле черги всім за хвилину">оновити з єЧерги ↗</a>';
+    const act = W && !W.linked ? '<button type="button" class="link" data-echext="1">підключити розширення</button>' : '<a href="' + url + '" target="_blank" rel="noopener" title="Щоб черги оновлювались самі: значок розширення → «Стежити за чергами» на комп’ютері, що працює весь день">оновити з єЧерги ↗</a>';
     return '<p class="l4-feed" title="Поточні черги надсилає розширення «Л-КОРП → єЧерга» зі сторінки «Завантаженість»; сервер сам до єЧерги не звертається">' + svgI(ST_ICO.alert || PROB.tir) + '<span><b>' + why + '</b> · ' + act + '</span></p>';
   }
   function brdHtml(all) {
@@ -2778,7 +2780,7 @@
     const dayL = n => { const d = new Date(t0); d.setDate(d.getDate() + n); return d.toLocaleDateString('uk-UA', { weekday: 'short' }) + ' ' + pad2(d.getDate()); };
     const cnt = n => all.filter(x => freeD(x) <= n).length, gOpen = lhPlanOpen;
     // 02.12 (власниця): на місці «Вивільнення» — той самий «Конвеєр рейсів», що в керівника (доріжки Експорт / Імпорт / По Україні / Без рейсу)
-    { const cvOpen = store.get('lhCv') !== '0', C = board ? hwBody(hwConv) : null, fix = h => String(h || '').replace(/data-htruck=/g, 'data-msel=');
+    { const cvOpen = store.get('lhCv') === '1', C = board ? hwBody(hwConv) : null, fix = h => String(h || '').replace(/data-htruck=/g, 'data-msel=');
       $('lhPark').innerHTML = l4H('lhParkT', 'Конвеєр рейсів', PROB.gps, ['board', 'дошка'], C ? C.meta + ' <button type="button" class="link l4-cvt" data-lgo="cvTg" aria-expanded="' + cvOpen + '">' + (cvOpen ? 'коротко' : 'докладно') + '</button>' : '') + (!C ? hSk(4) : fix(cvOpen ? C.body : C.short)); }
     // 01.12 (власниця + команда): «7 днів · 14 днів · Місяць». 14 днів — «машина × день»; місяць — лише події з точною датою (документи, техогляди, свята, відпустки, ремонти)
     const pm = lhPlanM(), segH = '<span class="l4-pm" role="group" aria-label="Період плану">' + [['7', '7 днів'], ['14', '14 днів'], ['m', 'Місяць']].map(o => '<button type="button" data-lpm="' + o[0] + '" aria-pressed="' + (pm === o[0]) + '">' + o[1] + '</button>').join('') + '</span>';
@@ -2892,7 +2894,7 @@
       if (t.dataset.msel) return boardTruck(t.dataset.msel);
       if (t.dataset.hk) { hKind = t.dataset.hk; store.set('hKind', hKind); return lhDraw(); }
       const g = t.dataset.lgo;
-      if (g === 'cvTg') { store.set('lhCv', store.get('lhCv') === '0' ? '1' : '0'); lhDraw(); }
+      if (g === 'cvTg') { store.set('lhCv', store.get('lhCv') === '1' ? '0' : '1'); lhDraw(); }
       else if (g === 'statsTg') { store.set('lhA', store.get('lhA') === '1' ? '0' : '1'); lhDraw(); }
       else if (g === 'bansTg') { store.set('lhBans', store.get('lhBans') === '1' ? '0' : '1'); lhDraw(); }
       else if (g === 'ref') logLoad(true);

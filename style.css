@@ -3590,3 +3590,21 @@ body.bpanel-full { overflow: hidden; }
 .ppk-miss { text-transform: none; letter-spacing: 0; font-weight: 400; color: #9a6700; }
 .ppk-c, .ppk-2 > div { min-width: 0; } .ppk-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .ppk-t span { white-space: normal; line-height: 1.3; }
+/* 02.12 «ужати головну» (власниця погодила): усе видно без гортання, нічого не прибрано */
+.l4-strip { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 2px !important; min-height: 0 !important; margin: -6px 0 -2px; font-size: 12.5px; }
+.l4-strip .l4-wk { padding: 2px 8px; min-height: 0; }
+.l4-r1.l4-r1d { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.l4-cvw .cv2-ln { grid-template-columns: 78px minmax(0, 1fr); padding: 6px 0; }
+.l4-cvw .cv2:not(.full) .cv2-cs { flex-direction: row; flex-wrap: wrap; }
+.l4-cvw .cv2-h { margin-bottom: 5px; padding: 4px 8px; }
+.l4-cvw .cv2-sum { margin-top: 6px; }
+.l4-cvw .cv2-st.zero .cv2-t { max-width: 58px; overflow: visible; white-space: normal; line-height: 1.1; text-align: center; }
+.l4-hol { display: flex; flex-wrap: nowrap; gap: 6px; overflow: hidden; white-space: nowrap; } .l4-hol span { flex: none; }
+.l4-plan .l4-g small, .l4-plan .l4-gn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lw4 { padding-top: 12px; padding-bottom: 12px; }
+.l4-do .l4-top { margin-top: 4px; }
+.l4-dn button span { overflow: visible; }
+.l4-r1d .l4-cp { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; } .l4-r1d .l4-cp small { display: none; }
+.l4-r1d .l4-feed { margin-top: 6px; }
+.l4-cvw .cv2-st.zero .cv2-t { font-size: 9.5px; max-width: 60px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.l4-r1d .l4-cnt b { font-size: 28px; } .l4-r1d .l4-cats { gap: 2px; margin-bottom: 4px; } .l4-r1d .l4-docl { margin-bottom: 4px; }
