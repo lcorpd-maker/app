@@ -336,7 +336,7 @@
     bpRescue();   // v51: панель рейсу могла бути в правій колонці головної — повернути на дошку до перемальовування
     const office = isOffice(), m51 = !!me && me.role === 'логіст';
     if (office) { document.body.classList.add('nav-on'); userRender(); navRender(); }
-    $('homeTitle').textContent = m51 ? 'Головна' : office ? hGreet() : 'Кабінет: ' + me.role;
+    $('homeTitle').textContent = m51 || (office && KA.indexOf(me.role) >= 0) ? 'Головна' : office ? hGreet() : 'Кабінет: ' + me.role;   // 02.12 (власниця): керівнику без «Добрий день»
     $('homeHint').textContent = m51 ? '' : office ? hDateLine() : HINT[me.role] || '';
     const can = new Set(sheets.map(s => s.name));
     const box = $('tiles'); box.innerHTML = '';
@@ -427,9 +427,10 @@
       row(ex.fresh, 'warn', 'Витрати водіїв на перевірку', ex.ask ? 'з питанням: ' + ex.ask : '', 'exp'),
       dc.over ? row(dc.over, 'bad', 'Документи прострочено', 'деталі — у віджеті «Документи»', 'docs') : '',   // аналітик: прострочені — і тут; ті, що спливають, — лише у віджеті
       row(db.clients, 'warn', 'Прострочені борги клієнтів', esc(pnlSums(db.recent)), 'debts')].join('');
+    const rpt = pnlRpt();
     const pBox = $('pnlBox') || $('homeWork');
     // v51: дві колонки, як у макеті v0.3 — ліворуч «Нагальне», «Звіти водіїв і розрахунок», «Прострочені борги»; праворуч RMPD (якщо є дані), «Машини»
-    pBox.innerHTML = '<div class="pnl pnl-b"><div class="pcol pcol-l"><section class="card pcard pwide' + (urgent ? '' : ' p-calm') + '"><h2>Нагальне</h2><div class="prows">' + (urgent || '<p class="hcalm">' + svgI(ST_ICO.ok) + ' Нагального немає</p>') + '</div><p class="muted small">Оновлено ' + tkTime(p.at) + ' · <button class="link" data-pact="reload">оновити</button></p></section>' +
+    pBox.innerHTML = '<div class="pnl pnl-b"><div class="pcol pcol-l"><section class="card pcard pwide' + (urgent || rpt ? '' : ' p-calm') + '"><h2>Нагальне</h2><div class="prows">' + (urgent + '<div id="pnlRpt" class="prows-in">' + rpt + '</div>') + '<p class="hcalm" id="pnlCalm"' + (urgent || rpt ? ' hidden' : '') + '>' + svgI(ST_ICO.ok) + ' Нагального немає</p></div><p class="muted small">Оновлено ' + tkTime(p.at) + ' · <button class="link" data-pact="reload">оновити</button></p></section>' +
       '<div class="bw-slot" id="bwL"></div></div><div class="pcol pcol-r"><div class="bw-slot" id="bwR"></div>' +
       '</div></div>';   // 02.12: «Машини» прибрано — це є в «Плані», «Календарі парку» й «Конвеєрі»
     pBox.onclick = e => {
@@ -455,6 +456,14 @@
   }
   const b2Sum = o => { const k = Object.keys(o || {}).filter(c => o[c]); k.sort((a, b) => (a === 'UAH' ? -1 : b === 'UAH' ? 1 : 0)); return k.length ? k.map(c => money(Math.round(o[c])) + ' ' + (DBCUR[c] || c)).join(' + ') : '—'; };
   const b2Bar = (st, tot) => '<div class="b2bar" role="img" aria-label="' + esc(st.map(x => B2_ST[x.key][1] + ' ' + x.n).join(', ')) + '">' + st.filter(x => x.n).map(x => '<i class="b2-' + B2_ST[x.key][0] + '" style="flex:' + x.n + '"></i>').join('') + (tot ? '' : '<i class="b2-none" style="flex:1"></i>') + '</div>';
+  /** 02.12 (власниця): «Звіти водіїв» — рядками в «Нагальному» замість окремого віджета. */
+  function pnlRpt() {
+    const R = boss2 && boss2.reports; if (!R || R.error || !R.total) return '';
+    const N = {}; (R.stages || []).forEach(x => N[x.key] = x.n); const W = R.wait || [], w0 = W[0];
+    const r = (n, lvl, label, sub) => n ? '<button class="prow p-' + lvl + '" data-bact="circles"><span class="pn">' + n + '</span><span><b>' + esc(label) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></button>' : '';
+    const long = k => { const w = W.find(x => x.stage === k); return w ? 'найдовше: ' + w.circle + ' ' + (w.driver || '') + ' — ' + w.days + ' дн' : ''; };
+    return r(N.accepted, (w0 && w0.days > 30) ? 'bad' : 'warn', 'Звіти прийнято — не пораховано', long('accepted')) + r(N.review, 'warn', 'Звіти водіїв на перевірці', long('review')) + r(N.question, 'warn', 'Питання водію по звіту', long('question')) + r(N.none, 'warn', 'Кругорейс закрито — звіту немає', long('none'));
+  }
   function bwRpt() {
     const R = boss2 && boss2.reports;
     const act = '<button type="button" class="link hw-lnk" data-bact="circles">Усі звіти</button>';
@@ -482,18 +491,20 @@
   }
   function bwDebt() {
     const act = '<button type="button" class="link hw-lnk" data-bact="debts">Боржники</button>';
-    if (!boss2) return hw('debt', 'Найбільші прострочені борги', boss2Err ? '<p class="msg">' + esc(boss2Err) + '</p>' : hSk(2), { cls: 'bw', act });
-    if (boss2.debtsError) return hw('debt', 'Найбільші прострочені борги', '<p class="msg">Борги не зібрались: ' + esc(boss2.debtsError) + '</p>', { cls: 'bw', act });
+    if (!boss2) return hw('debt', 'Гроші', boss2Err ? '<p class="msg">' + esc(boss2Err) + '</p>' : hSk(2), { cls: 'bw', act });
+    if (boss2.debtsError) return hw('debt', 'Гроші', '<p class="msg">Борги не зібрались: ' + esc(boss2.debtsError) + '</p>', { cls: 'bw', act });
     const L = boss2.debts || [], n = boss2.debtsTotal || 0;
     const meta = 'топ-' + Math.min(5, L.length) + ' з <b class="tnum">' + n + '</b>';
-    if (!L.length) return hw('debt', 'Найбільші прострочені борги', '<p class="hcalm">' + svgI(ST_ICO.ok) + ' Прострочених боргів немає</p>', { cls: 'bw', act, meta: '0' });
+    if (!L.length) return hw('debt', 'Гроші', '<p class="hcalm">' + svgI(ST_ICO.ok) + ' Прострочених боргів немає</p>', { cls: 'bw', act, meta: '0' });
     const late = d => d > 3650 ? '<span class="tag bad" title="Строк оплати в рейсі схожий на помилку дати — перевірте в «Боржниках»">дата?</span>' : '<span class="tag ' + (d > 30 ? 'bad' : 'warn') + '">' + d + ' дн</span>';   // десятки тисяч днів — помилкова дата в рейсі, не борг
     const t0 = L[0];
-    const short = '<p class="hs-line"><b class="tnum">' + n + '</b> ' + plural(n, 'клієнт', 'клієнти', 'клієнтів') + ' з простроченням · найбільший — <button type="button" class="linkbtn" data-bdebt="' + esc(t0.client) + '">' + esc(t0.client) + '</button> <b class="tnum">' + esc(b2Sum(t0.sum)) + '</b>' + (L.some(x => x.maxLate <= 3650) ? ' · найдовше ' + Math.max.apply(null, L.map(x => x.maxLate).filter(d => d <= 3650)) + ' дн' : '') + '</p>';
-    const body = '<div class="tscroll"><table class="b2tab b2debt"><thead><tr><th scope="col">Клієнт</th><th scope="col" class="r">Рейсів</th><th scope="col" class="r">Сума</th><th scope="col">Найдовше</th></tr></thead><tbody>' +
+    const M = boss2.money, mt = (o, lab, cls, tip) => '<span class="mn-t ' + cls + (o && Object.keys(o).some(k => o[k]) ? '' : ' zero') + '" title="' + esc(tip) + '"><small>' + lab + '</small><b class="tnum">' + esc(b2Sum(o)).split(' + ').join('<br>') + '</b></span>';
+    const mon = M ? '<div class="mn">' + mt(M.late, 'прострочено до ' + (M.lateDays || 60) + ' дн', 'bad', 'Строк оплати минув нещодавно — нагадати клієнту') + mt(M.old, 'старі борги', 'old', 'Прострочено давно') + mt(M.soon, 'чекаємо за ' + (M.soonDays || 7) + ' дн', 'ok', 'Строк оплати настає найближчими днями') + '</div>' : '';
+    const short = mon + '<p class="hs-line"><b class="tnum">' + n + '</b> ' + plural(n, 'клієнт', 'клієнти', 'клієнтів') + ' з простроченням · найбільший — <button type="button" class="linkbtn" data-bdebt="' + esc(t0.client) + '">' + esc(t0.client) + '</button> <b class="tnum">' + esc(b2Sum(t0.sum)) + '</b>' + (L.some(x => x.maxLate <= 3650) ? ' · найдовше ' + Math.max.apply(null, L.map(x => x.maxLate).filter(d => d <= 3650)) + ' дн' : '') + '</p>';
+    const body = mon + '<h3 class="l4-sh">Найбільші прострочені борги</h3><div class="tscroll"><table class="b2tab b2debt"><thead><tr><th scope="col">Клієнт</th><th scope="col" class="r">Рейсів</th><th scope="col" class="r">Сума</th><th scope="col">Найдовше</th></tr></thead><tbody>' +
       L.map(x => '<tr><td><button type="button" class="linkbtn t1" data-bdebt="' + esc(x.client) + '">' + esc(x.client) + '</button>' + (x.flagged ? ' <span class="tag bad">у списку</span>' : '') + '</td><td class="r tnum">' + x.trips + '</td><td class="r tnum">' + esc(b2Sum(x.sum)) + '</td><td>' + late(x.maxLate) + '</td></tr>').join('') +
       '</tbody></table></div><p class="muted small">Лише прострочені рейси; порядок — за сумою в гривнях (курс ' + esc((boss2.rates && boss2.rates.src) || 'параметри') + '). Рейси й нагадування клієнту — у «Боржниках».</p>';
-    return hw('debt', 'Найбільші прострочені борги', body, { cls: 'bw', short, meta, act });
+    return hw('debt', 'Гроші', body, { cls: 'bw', short, meta, act });
   }
   /** RMPD — лише коли дошка вже з даними RMPD (поле rmpd у рейсах); розгорнуто — та сама розгортка, що на головній логіста (mRmpdDrop). */
   /** v53: документи ≤15 днів і прострочені — для керівника коротко (принцип 16). */
@@ -531,7 +542,8 @@
   function bossDraw() {
     if (!me || KA.indexOf(me.role) < 0 || !$('bwL')) return;
     const ae = document.activeElement, box = $('pnlBox'), fk = ae && box && box.contains(ae) && ae.closest('.bw') ? ['data-wtg', 'data-wtt'].map(a => ae.getAttribute(a) ? '[' + a + '="' + ae.getAttribute(a) + '"]' : '').find(Boolean) : '';
-    $('bwL').innerHTML = bwRpt() + bwDebt();
+    $('bwL').innerHTML = bwDebt();
+    if ($('pnlRpt')) { const h = pnlRpt(); $('pnlRpt').innerHTML = h; if (h && $('pnlCalm')) $('pnlCalm').hidden = true; }
     $('bwR').innerHTML = bwBrd() + bwDocs();
     wallSync();
     if (fk) { const f = box.querySelector(fk); if (f) f.focus({ preventScroll: true }); }
