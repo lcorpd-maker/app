@@ -1280,7 +1280,7 @@
     if (!board) { try { const c = JSON.parse(store.get('boardCache') || 'null'); if (c && c.login === me.login) board = c.b; } catch (e) {} }
     if (board) renderBoard(); else $('bRows').innerHTML = '<tr><td colspan="7" class="muted">Завантаження дошки…</td></tr>';
     $('bRefresh').disabled = true; $('bRefresh').textContent = '↻ Оновлюю…';
-    try { const b = await api('board', force ? { force: true } : {}); board = b; try { store.set('boardCache', JSON.stringify({ login: me.login, b })); } catch (e) {} if (nav === navSeq) renderBoard(); }
+    try { const b = await api('board', force ? { force: true } : {}); board = b; rmpdNorm(b); try { store.set('boardCache', JSON.stringify({ login: me.login, b })); } catch (e) {} if (nav === navSeq) renderBoard(); }
     catch (e) { if (!board) $('bRows').innerHTML = '<tr><td colspan="7" class="msg">' + esc(e.message) + '</td></tr>'; else toast(esc(e.message), 'err', { label: 'Спробувати ще раз', run: () => openBoard(true) }); }
     finally { $('bRefresh').disabled = false; $('bRefresh').textContent = '↻ Оновити'; }
   }
@@ -1923,9 +1923,10 @@
   const pad2 = n => String(n).padStart(2, '0');
   const isoDay = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
   const DOWS = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+  const rmpdNorm = b => (b && b.trucks || []).forEach(x => [x.trip, x.next].forEach(t => { if (t && t.rmpd === 'maybe') { t.rmpdMaybe = true; delete t.rmpd; } }));
   const rmpdCalc = b => { const after = ['кордон пройдено', 'розмитнення', 'на розвантаженні', 'розвантажено'];
     // З-012 (02.12): «maybe» — маршрут не визначено; не тривога, не в лічильниках — лише м'яка позначка в панелі
-    (b.trucks || []).forEach(x => [x.trip, x.next].forEach(t => { if (t && t.rmpd === 'maybe') { t.rmpdMaybe = true; delete t.rmpd; } }));
+    rmpdNorm(b);
     const cand = b.trucks.filter(x => x.status === 'trip' && x.trip && !x.trip.order && !(x.trip.st && after.indexOf(x.trip.st.event) >= 0) && !/україн/i.test(x.trip.cross || '') && !/україн/i.test(x.trip.type || ''));
     logRmpd = new Set(cand.filter(x => x.trip.rmpd && x.trip.rmpd !== 'ok').map(x => x.id)); };
   const hLive = (nav, login) => () => nav === navSeq && !$('home').hidden && me && me.login === login && hRole();
