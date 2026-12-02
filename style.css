@@ -3539,3 +3539,26 @@ body.bpanel-full { overflow: hidden; }
 .v-r .plate { font-size: 12px; }
 .v-nx { overflow: hidden; text-overflow: ellipsis; }
 .v-day i { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.v-zl { display: block; font-size: 11px; color: var(--ink-2); margin-bottom: 3px; }
+.v-r { grid-template-columns: auto minmax(0, 1fr) auto; }
+.v-dr { font-size: 12px; color: var(--ink-2); white-space: nowrap; max-width: 90px; overflow: hidden; text-overflow: ellipsis; align-self: start; padding-top: 2px; }
+.v-bl { font-size: 11px; color: #b42318; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v-day i { font-size: 9.5px; }
+/* 02.12 З-001: головна логіста на один екран (дизайнер) */
+.v-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.v-day { flex-direction: row; justify-content: center; align-items: baseline; gap: 6px; padding: 6px; flex-wrap: wrap; }
+.v-day span { font-size: 12px; } .v-day i { font-size: 11px; flex-basis: 100%; }
+.l4-cnt { margin-bottom: 6px; } .l4-cnt b { font-size: 32px; }
+.l4-top button { padding: 5px 0; font-size: 13px; }
+.l4-top small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.l4-top li > button > span { min-width: 0; } .l4-top b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.l4-more { display: inline-block; margin-top: 4px; font-size: 12px; color: #C9D2DC; }
+.l4-feed { margin-top: 8px; padding: 6px 10px; } .l4-feed span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.l4-dn { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.l4-dn button { flex-direction: column; align-items: flex-start; padding: 6px 8px !important; min-height: 0 !important; }
+.l4-dn button b { font-size: 22px !important; }
+.l4-feed span { white-space: normal; }
+.v-r { grid-template-columns: auto minmax(0, 1fr); }
+.v-w b { flex: 0 1 auto; min-width: 40px; } .v-w small { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.l4-dn button span { font-size: 11px; line-height: 1.2; white-space: normal; }
+.v-l2 { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .v-l2 .v-nx { font-size: 12px; }
