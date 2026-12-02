@@ -425,13 +425,13 @@
       row(pr.fresh, 'bad', 'Нові проблеми водіїв', pr.boss ? 'керівника: ' + pr.boss + (pr.top && pr.top[0] ? ' · ' + esc(pr.top[0].truck + ' ' + pr.top[0].text) : '') : (pr.top && pr.top[0] ? esc(pr.top[0].truck + ' ' + pr.top[0].text) : ''), 'probs'),
       row(q.open, 'warn', 'Питання по зарплаті', q.open ? 'без відповіді — відповісти тут' : '', 'payq'),
       row(ex.fresh, 'warn', 'Витрати водіїв на перевірку', ex.ask ? 'з питанням: ' + ex.ask : '', 'exp'),
-      row((dc.over || 0) + (dc.soon || 0), dc.over ? 'bad' : 'warn', 'Документи', (dc.over ? 'прострочено: ' + dc.over : '') + (dc.soon ? (dc.over ? ' · ' : '') + 'спливають: ' + dc.soon : ''), 'docs'),
+      // 02.12: «Документи» — лише окремим віджетом праворуч, без повтору тут
       row(db.clients, 'warn', 'Прострочені борги клієнтів', esc(pnlSums(db.recent)), 'debts')].join('');
     const pBox = $('pnlBox') || $('homeWork');
     // v51: дві колонки, як у макеті v0.3 — ліворуч «Нагальне», «Звіти водіїв і розрахунок», «Прострочені борги»; праворуч RMPD (якщо є дані), «Машини»
     pBox.innerHTML = '<div class="pnl pnl-b"><div class="pcol pcol-l"><section class="card pcard pwide"><h2>Нагальне</h2><div class="prows">' + urgent + '</div><p class="muted small">Оновлено ' + tkTime(p.at) + ' · <button class="link" data-pact="reload">оновити</button></p></section>' +
       '<div class="bw-slot" id="bwL"></div></div><div class="pcol pcol-r"><div class="bw-slot" id="bwR"></div>' +
-      '<section class="card pcard pc-trucks"><h2>Машини <small>' + (t.total || 0) + '</small></h2>' + trucks + '<button class="link" data-pact="board">Дошка машин →</button></section></div></div>';
+      '</div></div>';   // 02.12: «Машини» прибрано — це є в «Плані», «Календарі парку» й «Конвеєрі»
     pBox.onclick = e => {
       if (bossClick(e)) return;
       const b = e.target.closest('[data-pact]'); if (!b) return; const a = b.dataset.pact;
@@ -505,9 +505,18 @@
     return hw('bdocs', 'Документи', docsHotHtml(L), { cls: 'bw' + (over ? ' bw-alert' : ''), short, meta: 'прострочено ' + over + ' · 15 днів і менше ' + (L.length - over), smeta: L.length + ' ' + plural(L.length, 'документ', 'документи', 'документів'),
       act: '<button type="button" class="link hw-lnk" data-bact="park">Парк</button> <button type="button" class="link hw-lnk" data-bact="drivers">Водії</button>' });
   }
-  function bwRmpd() {
+  /** 02.12 (власниця): керівнику потрібна інформація про кордон — пункти (єЧерга), наші в черзі, заміни тягача й RMPD перед кордоном одним віджетом. */
+  function bwBrd() {
+    if (!board) return hw('bbrd', 'Кордон', hSk(3), { cls: 'bw' });
+    const B = brdHtml(board.trucks.filter(kAct)), R = hwBody(() => bwRmpd(true));
+    const html = B.html.replace(/data-msel=/g, 'data-htruck=');
+    const body = html + (R.body ? '<h3 class="l4-sh bb-h">RMPD перед кордоном' + (R.meta ? ' · ' + R.meta : '') + '</h3>' + R.body : '');
+    const short = '<p class="b2rn"><span class="b2r ' + (B.n ? '' : 'zero') + '"><b class="tnum">' + B.n + '</b> у черзі єЧерги</span></p>' + (R.short ? '<div class="bb-rs"><span class="cf-st">RMPD перед кордоном</span>' + R.short + '</div>' : '');
+    return hw('bbrd', 'Кордон', body, { cls: 'bw', short, meta: B.meta, smeta: B.meta, act: '<button type="button" class="link hw-lnk" data-bact="board">Дошка</button>' });
+  }
+  function bwRmpd(noQ) {
     if (!board || !board.trucks.some(x => x.trip && x.trip.rmpd)) return '';
-    const T = board.trucks, r = mRmpdDrop(T);
+    const T = board.trucks, r = mRmpdDrop(T, noQ);
     const cand = T.filter(x => x.status === 'trip' && x.trip && !x.trip.order && x.trip.rmpd && tKind(x) === 'i' && !(x.trip.st && M_AFTER.indexOf(x.trip.st.event) >= 0));   // v53.2: x.trip.rmpd ставить сервер лише там, де RMPD потрібен (через Польщу)
     const n = s => cand.filter(x => s.indexOf(x.trip.rmpd || '') >= 0).length;
     const rows = cand.map(mRow).filter(q => q.t && (q.t.rmpd === 'none' || q.t.rmpd === 'warn')).sort((a, b) => (b.nearB - a.nearB) || a.x.id.localeCompare(b.x.id));
@@ -521,7 +530,7 @@
     if (!me || KA.indexOf(me.role) < 0 || !$('bwL')) return;
     const ae = document.activeElement, box = $('pnlBox'), fk = ae && box && box.contains(ae) && ae.closest('.bw') ? ['data-wtg', 'data-wtt'].map(a => ae.getAttribute(a) ? '[' + a + '="' + ae.getAttribute(a) + '"]' : '').find(Boolean) : '';
     $('bwL').innerHTML = bwRpt() + bwDebt();
-    $('bwR').innerHTML = bwRmpd() + bwDocs();
+    $('bwR').innerHTML = bwBrd() + bwDocs();
     wallSync();
     if (fk) { const f = box.querySelector(fk); if (f) f.focus({ preventScroll: true }); }
   }
@@ -1934,7 +1943,7 @@
     logDraw();
     const live = hLive(nav, login);
     const pB = hBoardFetch(force, live);
-    if (me.role === 'логіст') echWFetch(live);   // «Черги зараз» (v49)
+    if (me.role === 'логіст' || me.role === 'керівник' || me.role === 'адмін') echWFetch(live);   // «Черги зараз» (v49); 02.12 — і керівнику («Кордон»)
     if (me.role === 'логіст') api('dups').then(dp => { if (dp && dp.list) { dups = dp.list; dupsAt = Date.now(); logDups = dups.length; if (live()) logDraw(); } }).catch(() => {});
     hHomeFetch(force, live);
     return pB;
@@ -1948,7 +1957,7 @@
     if (Date.now() - boardAt >= 5 * 60000) hBoardFetch(false, live);
     if (Date.now() - homeLAt >= 10 * 60000) hHomeFetch(false, live);
     if (KA.indexOf(me.role) >= 0 && Date.now() - boss2At >= 10 * 60000) { boss2At = Date.now(); bossLoad(); }   // v51: home.boss2 — кеш сервера 5 хв
-    if (me.role === 'логіст' && Date.now() - echWAt >= 5 * 60000) echWFetch(live);
+    if ((me.role === 'логіст' || me.role === 'керівник' || me.role === 'адмін') && Date.now() - echWAt >= 5 * 60000) echWFetch(live);
   }
   setInterval(hTick, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(hTick, 300); });
@@ -2122,7 +2131,18 @@
     const F = hwBody(hwFree), C = hwBody(hwCal);
     const short = '<div class="cf-s"><div class="cf-sf"><span class="cf-st">Звільняються за 72 год</span>' + (F.short != null ? F.short : '') + '</div><div class="cf-sc"><span class="cf-st">Вільних машин по днях</span>' + (C.short != null ? C.short : '') + '</div></div>';
     const body = '<h3 class="l4-sh">Звільняються за 72 год' + (F.meta ? ' · ' + F.meta : '') + '</h3>' + F.body + '<h3 class="l4-sh cf-h2">Календар · 7 днів назад і 7 уперед</h3>' + C.body;
-    return hw('calfree', 'Календар парку', body, { cls: (wOpen('calfree') ? 's12' : 's7') + ' o3', scls: 'ss6', short, smeta: F.meta || '', meta: C.meta || '' });
+    return hw('calfree', 'Календар парку', body, { cls: 's12 o3', scls: 'ss6', short, smeta: F.meta || '', meta: C.meta || '' });
+  }
+  /** 02.12: «Результат» керівника — тиждень (завантаженість + цифри тижня) або минулий місяць (факт) одним віджетом із перемикачем. */
+  function hwResB() {
+    const m = store.get('bRes') === 'm';
+    const seg = '<span class="l4-pm" role="group" aria-label="Період">' + [['w', 'Тиждень'], ['m', 'Минулий місяць']].map(([k, l]) => '<button type="button" data-bres="' + k + '" aria-pressed="' + ((k === 'm') === m) + '">' + l + '</button>').join('') + '</span>';
+    if (m) { const M = hwBody(hwMonthF);
+      return hw('bres', 'Результат', '<div class="mf-pnh">' + seg + '</div>' + M.body, { cls: 's12 o3', short: '<div class="mf-pnh">' + seg + '</div>' + (M.short != null ? M.short : M.body), meta: M.meta, smeta: M.meta }); }
+    const U = hwBody(hwUtil), W = hwBody(hwWeek), op = wOpen('bres');
+    const two = (a, b) => '<div class="rb-g"><div>' + a + '</div><div>' + b + '</div></div>';
+    return hw('bres', 'Результат', '<div class="mf-pnh">' + seg + '</div>' + two('<h3 class="l4-sh">Завантаженість парку</h3>' + U.body, '<h3 class="l4-sh">' + esc(W.title || 'Тиждень у цифрах') + '</h3>' + W.body),
+      { cls: 's12 o3', short: '<div class="mf-pnh">' + seg + '</div>' + two('<span class="cf-st">Завантаженість парку</span>' + (U.short != null ? U.short : ''), '<span class="cf-st">' + esc(W.title || 'Тиждень у цифрах') + '</span>' + (W.short != null ? W.short : '')), meta: W.meta, smeta: W.smeta || '' });
   }
   let mfAll = false;
   function hwMonthF() {
@@ -2235,7 +2255,7 @@
     const box = $('hwBox'), ae = document.activeElement, fk = ae && box.contains(ae) ? ['data-wtg', 'data-wtt', 'data-wall', 'data-lact', 'data-hk', 'data-htg', 'data-htruck', 'data-hgo'].map(a => ae.getAttribute(a) ? '[' + a + '="' + ae.getAttribute(a) + '"]' : '').find(Boolean) : '';
     const seg = '<div class="seg" role="group" aria-label="Які рейси показувати">' + [['all', 'Усі'], ['dom', 'Внутрішні'], ['intl', 'Міжнародні']].map(k => '<button type="button" data-hk="' + k[0] + '" aria-pressed="' + (hKind === k[0]) + '">' + k[1] + '</button>').join('') + '</div>';
     const boss = me.role !== 'логіст';
-    const grid = '<div class="hgrid' + (boss ? ' hgrid-boss' : '') + '">' + (boss ? '' : hwAct()) + (boss ? hwPlanB() + hwMonthF() + hwCalFree() : hwFree()) + hwUtil() + hwConv() + hwWeek() + hwBorder() + (boss ? '' : hwCal()) + '</div>';
+    const grid = '<div class="hgrid' + (boss ? ' hgrid-boss' : '') + '">' + (boss ? '' : hwAct()) + (boss ? hwPlanB() + hwCalFree() + hwResB() + hwConv() : hwFree() + hwUtil() + hwConv() + hwWeek() + hwBorder() + hwCal()) + '</div>';
     const ks = (grid.match(/data-w="[^"]+"/g) || []).map(x => x.slice(8, -1)).concat(wExtra()), nOpen = ks.filter(wOpen).length;
     const wall = '<span class="hwall"><button type="button" class="btn small" data-wall="short"' + (nOpen ? '' : ' disabled') + '>Згорнути все</button><button type="button" class="btn small" data-wall="open"' + (nOpen === ks.length ? ' disabled' : '') + '>Розгорнути все</button></span>';
     box.innerHTML = '<div class="hbar">' + (boss ? '<h2 class="hbar-h">Парк і рейси</h2>' : '') + seg + '<span class="muted small hupd"><span id="hAgo">' + esc(hAgo()) + '</span> · <button type="button" class="link" data-hgo="reload">оновити</button></span>' + wall + '</div>' + grid;
@@ -2251,10 +2271,11 @@
   }
   $('homeWork').addEventListener('click', e => {
     if (!hRole() || $('home').hidden) return;
-    const t = e.target.closest('[data-wtg],[data-wtt],[data-wall],[data-lact],[data-hk],[data-htg],[data-htruck],[data-hnew],[data-hgo],[data-mfall],[data-bpn]'); if (!t || !t.closest('#hwBox, #m51Drop')) return;
+    const t = e.target.closest('[data-wtg],[data-wtt],[data-wall],[data-lact],[data-hk],[data-htg],[data-htruck],[data-hnew],[data-hgo],[data-mfall],[data-bpn],[data-bres]'); if (!t || !t.closest('#hwBox, #m51Drop')) return;
     const d = t.dataset;
     if (d.mfall) { mfAll = !mfAll; return logDraw(); }
     if (d.bpn) { store.set('bPlanN', d.bpn); return logDraw(); }
+    if (d.bres) { store.set('bRes', d.bres); return logDraw(); }
     if (d.wtg || d.wtt) { const k = d.wtg || d.wtt; wSet(k, !wOpen(k)); logDraw(); }
     else if (d.wall) { $('homeWork').querySelectorAll('#hwBox .hw[data-w], #bwL .hw[data-w], #bwR .hw[data-w]').forEach(w => wSet(w.dataset.w, d.wall === 'open')); if ($('bwL')) bossDraw(); logDraw(); const b = $('hwBox').querySelector('[data-wall="' + (d.wall === 'open' ? 'short' : 'open') + '"]'); if (b) b.focus(); }
     else if (d.lact) { if (d.lact === 'dups') { if (dups && dups.length) dupsOpen(); else openBoardF('all'); } else openBoardF(d.lact); }
@@ -2610,6 +2631,22 @@
   }
   const L4_CAT = [['Документи', m => /карт|серт|техогляд|страх|Код 95|ліценз|ТІР|паспорт|посвід|автоцив|прострочено|до \d\d\.\d\d/i.test(m.tx) && !/контейнер/i.test(m.tx)], ['Адреси водію', m => /адрес/i.test(m.tx)], ['Кордон і черги', m => ['rmpd', 'q', 'hold'].indexOf(m.key) >= 0],
     ['Простій і наступний рейс', m => ['idle', 'next'].indexOf(m.key) >= 0], ['Розвантаження й документи', m => ['pack', 'unl', 'cont'].indexOf(m.key) >= 0]];
+  /** Кордон: пункти (єЧерга) і наші в черзі — однаково в логіста й керівника (02.12: керівнику потрібна інформація про кордон). */
+  function brdHtml(all) {
+    const PQ = board && board.pos && board.pos.trucks || {};
+    // єЧерга — на виїзд з України: машина вже за кордоном — не в черзі; виклик, старший за добу, — уже не черга (4969 у Чехії)
+    const inQ = all.filter(x => x.trip && qE(x) && !x.heldBy && !(PQ[x.id] && PQ[x.id].cc && PQ[x.id].cc !== 'UA')).map(x => ({ x, e: qE(x) })).filter(o => o.e && (o.e.waited || (/виклик|готуйт/.test(o.e.state || '') && (!o.e.call || Date.now() - Date.parse(o.e.call) < 864e5)))).sort((a, b) => (b.e.waited || 0) - (a.e.waited || 0));
+    const holds = all.filter(x => x.holdFor), W = echW, cps = W && W.linked && (W.rows || []).length ? W.rows : null, miss = W && W.missing || [];
+    const typ = (miss.find(m => m.typical) || {}).typical, mxH = Math.max(typ ? typ.p75 : 0, ...inQ.map(o => o.e.waited || 0), 24);
+    const cpH = cps ? cps.slice(0, 4).map(r => '<div class="l4-cp"><b>' + esc(String(r.name || r.key || '').split(' – ')[0]) + '</b><span class="tnum">' + esc(r.wait || r.text || '') + '</span>' + (r.d24 != null ? l4D(r.d24, 'down') : '') + '</div>').join('')
+      : miss.slice(0, 4).map(m => '<div class="l4-cp"><b>' + esc(String(m.name).split(' – ')[0]) + '</b><span>' + (m.typical ? 'зазвичай ≈ ' + Math.round(m.typical.med / 24 * 10) / 10 + ' дн' : '—') + '</span><small>наших за рік: ' + m.ours + '</small></div>').join('');
+    const meta = inQ.length + ' у черзі' + (W && W.at && !W.stale ? ' · ' + esc(lhAgoM(Date.parse(W.at))) : '');
+    return { n: inQ.length, meta, html:
+      '<div class="l4-bgrid"><div><h3 class="l4-sh">Пункти' + (cps ? ' · зараз' : ' · за нашими рейсами') + '</h3>' + (cpH || '<p class="l4-calm">Даних єЧерги ще немає</p>') + (!cps ? '<p class="l4-note">Поточні черги з’являться, коли розширення єЧерги надішле дані</p>' : '') + '</div>' +
+      '<div><h3 class="l4-sh">Наші в черзі</h3>' + (inQ.length ? inQ.slice(0, 6).map(o => { const h = o.e.waited || 0, call = /виклик|готуйт/.test(o.e.state || '');
+        return '<button type="button" class="l4-q' + (call ? ' call' : '') + '" data-msel="' + esc(o.x.id) + '"><span class="l4-ql">' + esc(o.x.id) + '</span><span class="l4-qb">' + (typ ? '<i class="band" style="left:' + (typ.p25 / mxH * 100) + '%;width:' + ((typ.p75 - typ.p25) / mxH * 100) + '%"></i>' : '') + '<i class="f" style="width:' + Math.min(100, h / mxH * 100) + '%"></i></span><small>' + (call ? 'виклик' : Math.round(h) + ' год') + '</small></button>'; }).join('') + (typ ? '<p class="l4-note">смуга — тут зазвичай викликають (' + Math.round(typ.p25) + '–' + Math.round(typ.p75) + ' год)</p>' : '') : '<p class="l4-calm">Зараз ніхто не стоїть у черзі</p>') +
+      holds.map(x => '<button type="button" class="l4-swap" data-msel="' + esc(x.holdFor) + '">⇄ <b>' + esc(x.id) + ' → ' + esc(x.holdFor) + '</b> · заміна тягача' + (x.ech && /виклик/.test(x.ech.state || '') ? ' — <b class="l4-bad">викликано!</b>' : '') + '</button>').join('') + '</div></div>' };
+  }
   function lhDraw() {
     if (!lhOn()) return;
     lhXFetch(hLive(navSeq, me.login));
@@ -2631,18 +2668,8 @@
       '<div class="l4-cats">' + cats.map(c => '<div class="l4-cat"><span>' + esc(c[0]) + '</span><span class="l4-bar"><i class="b" style="width:' + (c[1] / mx * 100) + '%"></i><i class="w" style="width:' + (c[2] / mx * 100) + '%"></i></span><b class="tnum">' + (c[1] + c[2]) + '</b></div>').join('') + '</div>' +
       (top.length ? '<ul class="l4-top">' + top.map(r => { const s = r.miss.filter(m => m.lv !== 'info' && !bCommon(m)); return '<li><button type="button" data-msel="' + esc(r.x.id) + '">' + mPlate(r.x.id) + '<span><b>' + esc(cap(s[0] ? s[0].tx : '')) + '</b>' + (s.length > 1 ? '<small>+ ' + esc(s.slice(1, 3).map(m => m.tx).join(', ')) + (s.length > 3 ? ' і ще ' + (s.length - 3) : '') + '</small>' : '') + '</span></button></li>'; }).join('') + '</ul>' : '<p class="l4-calm">Термінового немає</p>'));
     // ── Кордон
-    const PQ = board && board.pos && board.pos.trucks || {};
-    // єЧерга — на виїзд з України: машина вже за кордоном — не в черзі; виклик, старший за добу, — уже не черга (4969 у Чехії)
-    const inQ = all.filter(x => x.trip && qE(x) && !x.heldBy && !(PQ[x.id] && PQ[x.id].cc && PQ[x.id].cc !== 'UA')).map(x => ({ x, e: qE(x) })).filter(o => o.e && (o.e.waited || (/виклик|готуйт/.test(o.e.state || '') && (!o.e.call || Date.now() - Date.parse(o.e.call) < 864e5)))).sort((a, b) => (b.e.waited || 0) - (a.e.waited || 0));
-    const holds = all.filter(x => x.holdFor), W = echW, cps = W && W.linked && (W.rows || []).length ? W.rows : null, miss = W && W.missing || [];
-    const typ = (miss.find(m => m.typical) || {}).typical, mxH = Math.max(typ ? typ.p75 : 0, ...inQ.map(o => o.e.waited || 0), 24);
-    const cpH = cps ? cps.slice(0, 4).map(r => '<div class="l4-cp"><b>' + esc(String(r.name || r.key || '').split(' – ')[0]) + '</b><span class="tnum">' + esc(r.wait || r.text || '') + '</span>' + (r.d24 != null ? l4D(r.d24, 'down') : '') + '</div>').join('')
-      : miss.slice(0, 4).map(m => '<div class="l4-cp"><b>' + esc(String(m.name).split(' – ')[0]) + '</b><span>' + (m.typical ? 'зазвичай ≈ ' + Math.round(m.typical.med / 24 * 10) / 10 + ' дн' : '—') + '</span><small>наших за рік: ' + m.ours + '</small></div>').join('');
-    $('lhBrd').innerHTML = l4H('lhBrdT', 'Кордон', PROB.tir, ['q', 'єЧерга'], inQ.length + ' у черзі' + (W && W.at && !W.stale ? ' · ' + esc(lhAgoM(Date.parse(W.at))) : '')) + (!board ? hSk(4) :
-      '<div class="l4-bgrid"><div><h3 class="l4-sh">Пункти' + (cps ? ' · зараз' : ' · за нашими рейсами') + '</h3>' + (cpH || '<p class="l4-calm">Даних єЧерги ще немає</p>') + (!cps ? '<p class="l4-note">Поточні черги з’являться, коли розширення єЧерги надішле дані</p>' : '') + '</div>' +
-      '<div><h3 class="l4-sh">Наші в черзі</h3>' + (inQ.length ? inQ.slice(0, 6).map(o => { const h = o.e.waited || 0, call = /виклик|готуйт/.test(o.e.state || '');
-        return '<button type="button" class="l4-q' + (call ? ' call' : '') + '" data-msel="' + esc(o.x.id) + '"><span class="l4-ql">' + esc(o.x.id) + '</span><span class="l4-qb">' + (typ ? '<i class="band" style="left:' + (typ.p25 / mxH * 100) + '%;width:' + ((typ.p75 - typ.p25) / mxH * 100) + '%"></i>' : '') + '<i class="f" style="width:' + Math.min(100, h / mxH * 100) + '%"></i></span><small>' + (call ? 'виклик' : Math.round(h) + ' год') + '</small></button>'; }).join('') + (typ ? '<p class="l4-note">смуга — тут зазвичай викликають (' + Math.round(typ.p25) + '–' + Math.round(typ.p75) + ' год)</p>' : '') : '<p class="l4-calm">Зараз ніхто не стоїть у черзі</p>') +
-      holds.map(x => '<button type="button" class="l4-swap" data-msel="' + esc(x.holdFor) + '">⇄ <b>' + esc(x.id) + ' → ' + esc(x.holdFor) + '</b> · заміна тягача' + (x.ech && /виклик/.test(x.ech.state || '') ? ' — <b class="l4-bad">викликано!</b>' : '') + '</button>').join('') + '</div></div>');
+    const BR = brdHtml(all);
+    $('lhBrd').innerHTML = l4H('lhBrdT', 'Кордон', PROB.tir, ['q', 'єЧерга'], BR.meta) + (!board ? hSk(4) : BR.html);
     // ── Парк зараз: схема + смуга зон
     const P = board && board.pos && board.pos.trucks || {}, zone = x => { const p = P[x.id], r = mRow(x); if (!x.trip) return 'free'; if (r.st === 'brd' || qE(x)) return 'brd'; return p && p.cc && p.cc !== 'UA' ? 'eu' : 'ua'; };
     const Z = { brd: ['біля кордону', 'z-brd'], eu: ['ЄС', 'z-eu'], ua: ['UA', 'z-ua'], free: ['вільні', 'z-free'] }, zc = {}; all.forEach(x => { const z = zone(x); zc[z] = (zc[z] || 0) + 1; });
@@ -2807,7 +2834,7 @@
   /* ── розгортки ── */
   var hwRaw = false;
   const hwBody = fn => { hwRaw = true; try { const o = fn(); return o && typeof o === 'object' ? o : { body: o || '', meta: '' }; } finally { hwRaw = false; } };
-  function mRmpdDrop(T) {
+  function mRmpdDrop(T, noQ) {
     const cand = T.filter(x => x.status === 'trip' && x.trip && !x.trip.order && x.trip.rmpd && tKind(x) === 'i' && !(x.trip.st && M_AFTER.indexOf(x.trip.st.event) >= 0));   // v53.2: x.trip.rmpd ставить сервер лише там, де RMPD потрібен (через Польщу)
     const n = s => cand.filter(x => s.indexOf(x.trip.rmpd || '') >= 0).length;
     const rows = cand.map(mRow).filter(r => r.t && (r.t.rmpd === 'none' || r.t.rmpd === 'warn')).sort((a, b) => (b.nearB - a.nearB) || ((a.t.rmpd === 'none' ? 0 : 1) - (b.t.rmpd === 'none' ? 0 : 1)) || a.x.id.localeCompare(b.x.id));
@@ -2823,7 +2850,7 @@
     const body = '<div class="dcols"><div><div class="nums"><div><b>' + cand.length + '</b><span>потрібно</span></div><div class="' + (n(['none']) ? 'b' : '') + '"><b>' + n(['none']) + '</b><span>не надіслано</span></div>' +
       '<div><b>' + n(['wait', 'ai']) + '</b><span>на перевірці</span></div><div class="' + (n(['warn']) ? 'w' : '') + '"><b>' + n(['warn']) + '</b><span>розбіжність</span></div><div><b>' + n(['ok']) + '</b><span>звірено</span></div></div>' +
       (rows.length ? '<ul class="ilist">' + rows.map(li).join('') + '</ul>' : '<p class="hcalm">' + svgI(ST_ICO.ok) + ' Усі RMPD перед кордоном надіслано</p>') + '</div>' +
-      '<div><div class="dsub">У черзі єЧерги зараз</div>' + bp + '</div></div>';
+      (noQ ? '' : '<div><div class="dsub">У черзі єЧерги зараз</div>' + bp + '</div>') + '</div>';   // noQ: у «Кордоні» керівника черга вже є вгорі
     return { n: rows.length, lv: bad ? 'bad' : rows.length ? 'warn' : '', body, meta: 'міжнародні рейси через Польщу, ще до кордону: ' + cand.length,
       foot: '<span>«Відкрити» — картка рейсу з файлом RMPD. Кому нагадувати автоматично — ще не вирішено, тож поки нагадуйте водієві самі.</span>' };
   }

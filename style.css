@@ -3442,9 +3442,14 @@ body.bpanel-full { overflow: hidden; }
 /* 02.12 «Календар парку» + «Звільняються за 72 год» одним віджетом (керівник) */
 .cf-s { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px 28px; align-items: start; }
 @media (max-width: 1023px) { .cf-s { grid-template-columns: 1fr; } }
+.cf-s { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
 .cf-st { display: block; font-size: 12px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
 .cf-h2 { margin-top: 20px; }
 .mf-lost { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2, #f4f6fb); }
 .mf-lost-t { font-size: 15px; } .mf-lost-t b { font-size: 17px; } .mf-lost small { display: block; margin-top: 4px; color: var(--ink-2); font-size: 12px; line-height: 1.4; }
 .mf-beta { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 600; background: #fff6e0; color: #6b4a00; vertical-align: 1px; }
 .hw[data-w="calfree"] .hs-cal { gap: 4px; }
+/* 02.12 головна керівника: «Результат» (тиждень/місяць), «Кордон» */
+.rb-g { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px 28px; align-items: start; }
+@media (max-width: 1023px) { .rb-g { grid-template-columns: 1fr; } }
+.bb-h { margin-top: 16px; } .bb-rs { margin-top: 10px; }
