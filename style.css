@@ -3673,3 +3673,18 @@ button.ck-e { cursor: pointer; } button.ck-e:hover span { text-decoration: under
 .ck-l:hover { background: #f3f5fa; } .ck-l .ck-id { text-align: center; }
 .ck-w, .ck-a, .ck-b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } .ck-w { font-weight: 600; } .ck-b { color: var(--ink-2); } .ck-b.need { color: #9a6700; }
 .ck-l { grid-template-columns: 46px 92px minmax(0, 1fr) minmax(0, 1.25fr); } .ck2 .ck-d { min-height: 64px; }
+
+/* 02.12: календар «7 / 14 днів» за варіантом А — смуги з підписами, групи за напрямом */
+.pa-r, .p14-n7 .pa-r { grid-template-columns: 170px minmax(0, 1fr); padding: 2px 0; border-top: 1px solid var(--line); min-height: 0 !important; }
+.p14:has(.pa-r) .p14-h, .p14:has(.pa-r) .p14-x { grid-template-columns: 170px minmax(0, 1fr); }
+.pa-w { font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pa-t { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; grid-auto-flow: column; align-items: center; min-height: 26px; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--n) - 1px), var(--line) calc(100% / var(--n) - 1px) calc(100% / var(--n))); }
+.pa-b { grid-row: 1; height: 22px; border-radius: 6px; display: flex; align-items: center; padding: 0 7px; min-width: 0; font-size: 11.5px; line-height: 1; }
+.pa-b em { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pa-b.bz { background: #0C1333; color: #fff; } .pa-b.bz.est { background: linear-gradient(90deg, #0C1333 0, #0C1333 calc(100% - 64px), transparent calc(100% - 64px)), repeating-linear-gradient(135deg, #0C1333 0 5px, #4a5173 5px 10px); }
+.pa-b.nx { background: #ECE8F8; color: #3b2f7a; box-shadow: inset 0 0 0 1px #c9bfee; }
+.pa-b.fr, .p14-leg i.fr { background: #fff6e0; color: #6b4a00; box-shadow: inset 0 0 0 1px #E0A21B; } .pa-b.fr { border: 0; outline: 1px dashed #E0A21B; outline-offset: -1px; box-shadow: none; }
+.pa-b.gap { background: none; color: var(--ink-2); justify-content: center; font-size: 10.5px; }
+.pa-b.rp, .pa-b.vc { grid-row: 1; background: #e4e7ee; color: #3a4159; z-index: 1; box-shadow: 0 0 0 2px #fff; }
+.pa-g { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); background: #f5f6fa; padding: 3px 8px; margin-top: 4px; border-radius: 4px; } .pa-g small { font-weight: 500; letter-spacing: 0; }
+.pa-r .plate { transform: scale(.8); transform-origin: left center; margin-right: -14px; } .p14-leg i.nx { background: #ECE8F8; border: 1px solid #c9bfee; } .p14-leg i.rp, .p14-leg i.vc { background: #e4e7ee; box-shadow: none; border: 0; }
