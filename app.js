@@ -2069,9 +2069,8 @@
   const CV2_PT = { load: 'завантаження', cust: 'замитнення', cross: 'кордону', uncust: 'розмитнення', unload: 'розвантаження' };
   function hwConv() {
     if (!board) return hw('conv', 'Конвеєр рейсів', hSk(2), { cls: 's12 o4' });
-    const T = board.trucks.filter(kOk), R = T.map(mRow), col = {}; CV2.forEach(c => col[c[0]] = []);
-    R.forEach(r => { const k = r.st === 'idle' ? 'free' : r.st; (col[k] || col.free).push(r); });
-    const moving = T.length - col.free.length, conf = R.filter(r => r.t && !r.t.order && r.t.st && r.t.st.event).length, gs = R.filter(r => r.guess).length, inTrip = R.filter(r => r.t && !r.t.order).length;
+    const T = board.trucks.filter(kOk), R = T.map(mRow);
+    const moving = R.filter(r => r.t && !r.t.order && r.st !== 'free' && r.st !== 'idle').length, conf = R.filter(r => r.t && !r.t.order && r.t.st && r.t.st.event).length, gs = R.filter(r => r.guess).length, inTrip = R.filter(r => r.t && !r.t.order).length;
     const nxt = x => { const d = x.dist; if (!d || d.route || d.off) return ''; if (d.at) return 'на місці · ' + (CV2_PT[d.key] || ''); return d.km > 0 ? Math.round(d.km) + ' км до ' + (CV2_PT[d.key] || 'точки') : ''; };
     const card = (r, full) => { const x = r.x, t = r.t, h = t && !t.order ? STEP_AGE(x) : 0, ev = t && t.st && t.st.event;
       const old = ev && h > 24 ? 'bad' : ev && h > 12 ? 'warn' : '';
@@ -2079,11 +2078,32 @@
       const sub = qs ? qs : r.st === 'free' || r.st === 'idle' ? (x.next ? 'далі ' + dd(x.next.load) : x.since ? 'вільна з ' + dd(x.since) : 'без рейсу') : nxt(x) || (t && t.to ? '→ ' + String(t.to).split(',')[0] : '');
       const tip = x.id + ' · ' + (t ? tripTextP(t) + ' · ' : '') + (ev ? 'водій: ' + ev + ' ' + Math.round(h) + ' год тому' : r.guess ? 'етап за GPS (водій не відмітив)' : r.st === 'free' || r.st === 'idle' ? 'вільна' : 'водій ще нічого не відмічав');
       const oldT = old ? 'без кроку ' + (h >= 48 ? Math.floor(h / 24) + ' дн' : Math.round(h) + ' год') : '';
-      const sub2 = [oldT, (r.guess ? '≈ за GPS' : '') + (r.guess && sub ? ' · ' : '') + sub].filter(Boolean).join(' · ');
+      const sub2 = [oldT, t && t.dir && t.dir.conflict ? 'напрям під питанням' : '', (r.guess ? '≈ за GPS' : '') + (r.guess && sub ? ' · ' : '') + sub].filter(Boolean).join(' · ');
       return '<button type="button" class="cv2-c' + (r.guess ? ' g' : '') + (old ? ' ' + old : '') + (r.st === 'idle' ? ' idle' : '') + '" data-htruck="' + esc(x.id) + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"><span class="cv2-p">' + mPlate(x.id, 's') + (full && r.who ? '<span class="cv2-w">' + esc(r.who) + '</span>' : '') + '</span>' + (full && sub2 ? '<small>' + (oldT ? '<b class="cv2-o">' + esc(oldT) + '</b>' + (sub2.length > oldT.length ? ' · ' : '') + esc(sub2.slice(oldT.length + (sub2.length > oldT.length ? 3 : 0))) : esc(sub2)) + '</small>' : '') + '</button>'; };
-    const tot = T.length || 1, gcols = CV2.map(([k]) => col[k].length ? 'minmax(0, ' + (1 + col[k].length / 4).toFixed(2) + 'fr)' : '64px').join(' ');   // дизайнер: порожні етапи вузькі
-    const lane = full => '<ol class="cv2' + (full ? ' full' : '') + '" style="grid-template-columns:' + gcols + '">' + CV2.map(([k, l]) => { const L = col[k].sort((a, b) => ((a.x.dist && a.x.dist.km) || 9e9) - ((b.x.dist && b.x.dist.km) || 9e9)), lim = full ? 99 : 6;
-      return '<li class="cv2-st cv2-' + k + (L.length ? '' : ' zero') + '"><div class="cv2-h"><span class="cv2-t" title="' + l + '">' + l + '</span><b class="tnum">' + L.length + '</b><i class="cv2-sh" style="width:' + Math.round(L.length / tot * 100) + '%"></i></div><div class="cv2-cs">' + L.slice(0, lim).map(r => card(r, full)).join('') + (L.length > lim ? '<span class="cv-more">+' + (L.length - lim) + '</span>' : '') + '</div></li>'; }).join('') + '</ol>';
+    // 02.12 (власниця): «після кордону» без напряму незрозуміло — окремі доріжки для експорту, імпорту й внутрішніх, етапи названо країною
+    const P = board.pos && board.pos.trucks || {};
+    const dirOf = r => { const t = r.t, v = t && t.dir && t.dir.v; if (v === 'експорт' || v === 'імпорт') return v; const cc = (P[r.x.id] && P[r.x.id].cc) || '';
+      if (r.st === 'tob') return cc && cc !== 'UA' ? 'імпорт' : 'експорт'; if (r.st === 'tou') return cc === 'UA' ? 'імпорт' : 'експорт'; return 'експорт'; };
+    // 02.12 (власниця): бракувало замитнення й розмитнення — етапи міжнародного рейсу повністю, з країною
+    const LANES = [['exp', 'Експорт', [['load', 'Завантаження · UA'], ['cust', 'Замитнення · UA'], ['tob', 'До кордону'], ['brd', 'Кордон'], ['unc', 'Розмитнення · ЄС'], ['unl', 'Розвантаження · ЄС']]],
+      ['imp', 'Імпорт', [['load', 'Завантаження · ЄС'], ['cust', 'Замитнення · ЄС'], ['tob', 'До кордону'], ['brd', 'Кордон'], ['unc', 'Розмитнення · UA'], ['unl', 'Розвантаження · UA']]],
+      ['dom', 'По Україні', [['load', 'Завантаження'], ['dmov', 'В дорозі'], ['unl', 'Розвантаження']]],
+      ['free', 'Без рейсу', [['free', 'Вільні']]]];
+    const lg = { exp: [], imp: [], dom: [], free: [] };
+    R.forEach(r => { if (r.st === 'free' || r.st === 'idle' || !r.t || r.t.order) lg.free.push(r); else if (r.k !== 'i') lg.dom.push(r); else lg[dirOf(r) === 'імпорт' ? 'imp' : 'exp'].push(r); });
+    // етап міжнародного рейсу: крок водія → наступна точка за GPS (x.dist.key) → грубий етап mRow
+    const cvStage = r => { const ev = (r.t.st && r.t.st.event) || '', dk = r.x.dist && !r.x.dist.route && !r.x.dist.off ? r.x.dist.key : '';
+      if (ev === 'на розвантаженні' || ev === 'розвантажено' || r.st === 'unl') return 'unl';
+      if (ev === 'розмитнення') return 'unc'; if (ev === 'замитнення') return 'cust';
+      if (r.st === 'brd') return 'brd'; if (r.st === 'load') return 'load';
+      if (r.st === 'tob') return dk === 'cust' ? 'cust' : 'tob';
+      return dk === 'unload' ? 'unl' : 'unc'; };
+    const tot = T.length || 1;
+    const lane = full => LANES.filter(([key]) => lg[key].length).map(([key, name, stg]) => {
+      const C = {}; stg.forEach(([k]) => C[k] = []); lg[key].forEach(r => { const k = key === 'free' ? 'free' : key === 'dom' ? (C[r.st] ? r.st : 'dmov') : cvStage(r); C[k].push(r); });
+      const gcols = stg.map(([k]) => C[k].length ? 'minmax(0, ' + (1 + C[k].length / 4).toFixed(2) + 'fr)' : '64px').join(' ');
+      return '<div class="cv2-ln cv2-ln-' + key + '"><div class="cv2-lt"><b>' + name + '</b><span class="tnum">' + lg[key].length + '</span></div><ol class="cv2' + (full ? ' full' : '') + '" style="grid-template-columns:' + gcols + '">' + stg.map(([k, l]) => { const L = C[k].sort((a, b) => ((a.x.dist && a.x.dist.km) || 9e9) - ((b.x.dist && b.x.dist.km) || 9e9)), lim = full ? 99 : 8;
+        return '<li class="cv2-st cv2-' + k + (L.length ? '' : ' zero') + '"><div class="cv2-h"><span class="cv2-t" title="' + l + '">' + l + '</span><b class="tnum">' + L.length + '</b><i class="cv2-sh" style="width:' + Math.round(L.length / tot * 100) + '%"></i></div><div class="cv2-cs">' + L.slice(0, lim).map(r => card(r, full)).join('') + (L.length > lim ? '<span class="cv-more">+' + (L.length - lim) + '</span>' : '') + '</div></li>'; }).join('') + '</ol></div>'; }).join('');
     const stuck = R.filter(r => r.t && !r.t.order && r.t.st && r.t.st.event && STEP_AGE(r.x) > 12).length;
     const sumL = '<p class="cv2-sum" title="км — до наступної точки за GPS · натисніть машину — рейс збоку"><span><i class="lg-cv2"></i>етап від водія <b class="tnum">' + conf + '</b></span>' + (gs ? '<span><i class="lg-cv2 g"></i>≈ за GPS <b class="tnum">' + gs + '</b></span>' : '') + (stuck ? '<span class="w"><i class="lg-cv2 warn"></i>без кроку &gt; 12 год <b class="tnum">' + stuck + '</b></span>' : '') + '</p>';
     const leg = '';
