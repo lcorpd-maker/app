@@ -425,7 +425,7 @@
       row(pr.fresh, 'bad', 'Нові проблеми водіїв', pr.boss ? 'керівника: ' + pr.boss + (pr.top && pr.top[0] ? ' · ' + esc(pr.top[0].truck + ' ' + pr.top[0].text) : '') : (pr.top && pr.top[0] ? esc(pr.top[0].truck + ' ' + pr.top[0].text) : ''), 'probs'),
       row(q.open, 'warn', 'Питання по зарплаті', q.open ? 'без відповіді — відповісти тут' : '', 'payq'),
       row(ex.fresh, 'warn', 'Витрати водіїв на перевірку', ex.ask ? 'з питанням: ' + ex.ask : '', 'exp'),
-      // 02.12: «Документи» — лише окремим віджетом праворуч, без повтору тут
+      dc.over ? row(dc.over, 'bad', 'Документи прострочено', 'деталі — у віджеті «Документи»', 'docs') : '',   // аналітик: прострочені — і тут; ті, що спливають, — лише у віджеті
       row(db.clients, 'warn', 'Прострочені борги клієнтів', esc(pnlSums(db.recent)), 'debts')].join('');
     const pBox = $('pnlBox') || $('homeWork');
     // v51: дві колонки, як у макеті v0.3 — ліворуч «Нагальне», «Звіти водіїв і розрахунок», «Прострочені борги»; праворуч RMPD (якщо є дані), «Машини»
@@ -510,8 +510,10 @@
     if (!board) return hw('bbrd', 'Кордон', hSk(3), { cls: 'bw' });
     const B = brdHtml(board.trucks.filter(kAct)), R = hwBody(() => bwRmpd(true));
     const html = B.html.replace(/data-msel=/g, 'data-htruck=');
-    const body = html + (R.body ? '<h3 class="l4-sh bb-h">RMPD перед кордоном' + (R.meta ? ' · ' + R.meta : '') + '</h3>' + R.body : '');
-    const short = '<p class="b2rn"><span class="b2r ' + (B.n ? '' : 'zero') + '"><b class="tnum">' + B.n + '</b> у черзі єЧерги</span></p>' + (R.short ? '<div class="bb-rs"><span class="cf-st">RMPD перед кордоном</span>' + R.short + '</div>' : '');
+    const body = html + (R.body ? '<h3 class="l4-sh bb-h">RMPD перед кордоном' + (R.meta ? ' · ' + R.meta : '') + '</h3>' + R.body.replace(/<p class="muted small">[^]*?<\/p>$/, '') : '');   // без внутрішньої примітки внизу
+    const sw = board.trucks.filter(x => x.holdFor);   // критик: заміна тягача — найгостріше, і в згорнутому вигляді
+    const swH = sw.map(x => '<button type="button" class="l4-swap" data-htruck="' + esc(x.holdFor) + '">⇄ <b>' + esc(x.id) + ' → ' + esc(x.holdFor) + '</b> · заміна тягача' + (x.ech && /виклик/.test(x.ech.state || '') ? ' — <b class="l4-bad">викликано!</b>' : '') + '</button>').join('');
+    const short = swH + '<p class="b2rn"><span class="b2r ' + (B.n ? '' : 'zero') + '"><b class="tnum">' + B.n + '</b> у черзі єЧерги</span></p>' + (R.short ? '<div class="bb-rs"><span class="cf-st">RMPD перед кордоном</span>' + R.short + '</div>' : '');
     return hw('bbrd', 'Кордон', body, { cls: 'bw', short, meta: B.meta, smeta: B.meta, act: '<button type="button" class="link hw-lnk" data-bact="board">Дошка</button>' });
   }
   function bwRmpd(noQ) {
