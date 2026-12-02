@@ -3562,3 +3562,17 @@ body.bpanel-full { overflow: hidden; }
 .v-w b { flex: 0 1 auto; min-width: 40px; } .v-w small { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .l4-dn button span { font-size: 11px; line-height: 1.2; white-space: normal; }
 .v-l2 { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .v-l2 .v-nx { font-size: 12px; }
+/* 02.12: головна логіста — «Що зробити» + «Конвеєр» угорі; «Кордон · План · Заборони · Документи» нижче */
+.l4-r1.l4-r1c { grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr); }
+.l4-r2.l4-r2c { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .62fr); }
+.l4-r2.l4-r2c:has(> .l4-plan.wide) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .62fr); }
+.l4-cv .cv2-ln { grid-template-columns: 78px minmax(0, 1fr); padding: 8px 0; }
+.l4-cv .l4-m { display: flex; gap: 10px; align-items: baseline; } .l4-cvt { font-size: 12px; }
+.l4-cv .cv2-m { color: #9a6700; }
+@media (max-width: 1200px) { .l4-r1.l4-r1c { grid-template-columns: 1fr; } .l4-r2.l4-r2c { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) { .l4-r2.l4-r2c { grid-template-columns: 1fr; } }
+.l4-r1.l4-r1c { grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); align-items: stretch; }
+.l4-col { display: flex; flex-direction: column; gap: var(--gap, 14px); min-width: 0; } .l4-col > .lw4 { flex: 1 1 auto; }
+.l4-col .l4-bgrid { grid-template-columns: 1fr 1fr; gap: 12px; }
+.l4-col .l4-cp small { display: none; } .l4-col .l4-cp { padding: 3px 0; }
+.l4-cv .cv2-cs { gap: 4px; } .l4-cv .cv2:not(.full) .cv2-c { padding: 2px 3px; border-color: transparent; background: none; } .l4-cv .cv2:not(.full) .cv2-c.g .plate { outline: 1px dashed #8a93ad; outline-offset: 1px; } .l4-cv .cv2:not(.full) .cv2-c.warn .plate, .l4-cv .cv2:not(.full) .cv2-c.bad .plate { outline: 2px solid #D64545; outline-offset: 1px; }
