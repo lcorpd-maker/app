@@ -3688,3 +3688,15 @@ button.ck-e { cursor: pointer; } button.ck-e:hover span { text-decoration: under
 .pa-b.rp, .pa-b.vc { grid-row: 1; background: #e4e7ee; color: #3a4159; z-index: 1; box-shadow: 0 0 0 2px #fff; }
 .pa-g { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); background: #f5f6fa; padding: 3px 8px; margin-top: 4px; border-radius: 4px; } .pa-g small { font-weight: 500; letter-spacing: 0; }
 .pa-r .plate { transform: scale(.8); transform-origin: left center; margin-right: -14px; } .p14-leg i.nx { background: #ECE8F8; border: 1px solid #c9bfee; } .p14-leg i.rp, .p14-leg i.vc { background: #e4e7ee; box-shadow: none; border: 0; }
+
+/* 02.12: «Коротко» — сім рівних днів, кожен розгортається (власниця) */
+.ck-wk7 { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; align-items: stretch; }
+button.ck-d { display: block; width: 100%; font: inherit; color: inherit; text-align: left; background: #fff; cursor: pointer; min-height: 96px !important; align-self: stretch; } button.ck-d.we { background: #fafbfd; }
+button.ck-d:hover { border-color: #856FCA; } button.ck-d.on { border-color: #0C1333; box-shadow: inset 0 3px 0 #0C1333; }
+.ck-d h4 small { margin-left: 5px; } .ck-chev { margin-left: auto; color: var(--ink-2); font-size: 10px; } .ck-d h4 { justify-content: flex-start; align-items: baseline; }
+.ck-ss { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 2px 0 4px; font-size: 11.5px; color: var(--ink-2); } .ck-s b { color: var(--ink); font-size: 12.5px; } .ck-s.need, .ck-s.need b { color: #9a6700; }
+.ck-x { border: 1px solid #0C1333; border-radius: 12px; padding: 8px 12px 10px; margin-top: 8px; }
+.ck-x h3 { margin: 0 0 4px; font-size: 14px; display: flex; gap: 8px; align-items: baseline; } .ck-x h3 small { font-weight: 400; color: var(--ink-2); font-size: 11.5px; } .ck-x h3 .link { margin-left: auto; font-size: 12px; min-height: 0; padding: 0; }
+.ck-xe { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-bottom: 4px; } .ck-xe .ck-e { width: auto; }
+@media (max-width: 900px) { .ck-wk7 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+button.ck-d { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; } button.ck-d h4 { display: flex; width: 100%; }

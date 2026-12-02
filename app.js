@@ -2814,7 +2814,7 @@
    *  (З завантаження, Р вписане розвантаження, Ч виклик єЧерги, ! заборони й свята, Д документи, – ремонт/відпустка).
    *  Під ними — план: хто за оцінкою (≈) стане вільним, бурштином — без наступного рейсу. */
   function lhCalShort(all, R, RX, di, dayL, t0) {
-    const N = 6, iso = n => { const d = new Date(t0); d.setDate(d.getDate() + n); return isoDay(d); }, today = iso(0), P = board.pos && board.pos.trucks || {};
+    const N = 7, iso = n => { const d = new Date(t0); d.setDate(d.getDate() + n); return isoDay(d); }, today = iso(0), P = board.pos && board.pos.trucks || {};
     const G = { off: [], idle: [], done: [], load: [], brd: [], road: [] };
     const cur = x => x.trip && !x.trip.order ? x.trip : null, unl = t => !!(t && t.st && t.st.event === 'розвантажено');
     all.forEach(x => { const t = cur(x), r = RX[x.id];
@@ -2839,36 +2839,39 @@
       off: x => [lhAbsOn(x, today).map(a => String(a['Тип'] || '').toLowerCase() + (a['До'] ? ' до ' + dd(String(a['До']).slice(0, 10)) : '')).join(', '), '', false] };
     if (G.road.length) G.road.sort((p, q) => { const a1 = lhBusy(p, di), b1 = lhBusy(q, di); return (a1 ? a1.cur : 0) - (b1 ? b1.cur : 0); });
     const MAXR = 7, opened = lhPlanOpen.td || {};
-    const row = (k, name, cls) => { const L = G[k]; if (!L.length) return ''; const lim = opened[k] ? L.length : MAXR;
-      return '<div class="ck-g ' + (cls || '') + '"><div class="ck-gh"><b class="ck-n tnum">' + L.length + '</b><span>' + name + '</span></div>' +
-        L.slice(0, lim).map(x => { const d = D[k](x); return '<button type="button" class="ck-l" data-msel="' + esc(x.id) + '"><b class="ck-id tnum">' + esc(x.id) + '</b><span class="ck-w">' + esc(dn(x)) + '</span><span class="ck-a" title="' + esc(d[0]) + '">' + esc(d[0]) + '</span><span class="ck-b' + (d[2] ? ' need' : '') + '" title="' + esc(d[1]) + '">' + esc(d[1]) + '</span></button>'; }).join('') +
-        (L.length > lim ? '<button type="button" class="link ck-more" data-cktd="' + k + '">ще ' + (L.length - lim) + ' ›</button>' : '') + '</div>'; };
-    const left = '<div class="ck-today"><h3>Сьогодні <small>' + dayL(0) + ' · ' + all.length + ' машин</small></h3><div class="ck-gs">' +
-      '<div>' + row('idle', 'Стоять без рейсу', 'need') + row('done', 'Розвантажились — далі порожньо', 'need') + row('load', 'Сьогодні вантажаться') + row('brd', 'На кордоні / в черзі') + row('off', 'Не їдуть', 'off') + '</div>' +
-      '<div>' + row('road', 'В дорозі <small>' + eu + ' у ЄС · ' + (G.road.length - eu) + ' в Україні · спершу ті, хто розвантажиться раніше</small>') + '</div></div></div>';
-    // точні події по днях
-    const B = lhX && lhX.bans, ev = Array.from({ length: N }, () => []), add = (n, k, l, h, id) => { if (n >= 1 && n <= N) ev[n - 1].push({ k, l, h, id }); };
+    const ln = (x, d) => '<button type="button" class="ck-l" data-msel="' + esc(x.id) + '"><b class="ck-id tnum">' + esc(x.id) + '</b><span class="ck-w">' + esc(dn(x)) + '</span><span class="ck-a" title="' + esc(d[0]) + '">' + esc(d[0]) + '</span><span class="ck-b' + (d[2] ? ' need' : '') + '" title="' + esc(d[1]) + '">' + esc(d[1]) + '</span></button>';
+    const grp = (name, items, cls) => items.length ? '<div class="ck-g ' + (cls || '') + '"><div class="ck-gh"><b class="ck-n tnum">' + items.length + '</b><span>' + name + '</span></div>' + items.join('') + '</div>' : '';
+    const row = (k, name, cls) => grp(name, G[k].map(x => ln(x, D[k](x))), cls);
+    // 02.12 (власниця): «Сьогодні» не виділяємо — сім звичайних днів, кожен розгортається
+    const B = lhX && lhX.bans, ev = Array.from({ length: N }, () => []), add = (n, k, l, h, id) => { if (n >= 0 && n < N) ev[n].push({ k, l, h, id }); };
+    const LD = Array.from({ length: N }, () => []), UN = Array.from({ length: N }, () => []), ES = Array.from({ length: N }, () => []), put = (A, n, x, d) => { if (n >= 0 && n < N) A[n].push({ x, d }); };
     all.forEach(x => { const t = cur(x), nx = x.next;
-      if (t && t.load && di(t.load) >= 1) add(di(t.load), 'ld', 'З', '<b>' + esc(x.id) + '</b> ' + esc(city(t.from) + ' → ' + city(t.to)), x.id);
-      if (nx && nx.load && di(nx.load) >= 1) add(di(nx.load), 'ld', 'З', '<b>' + esc(x.id) + '</b> ' + esc(city(nx.from) + ' → ' + city(nx.to)) + (nx.order ? ' <small>заявка</small>' : ''), x.id);
-      if (t && t.unload && !unl(t) && di(t.unload) >= 1) add(di(t.unload), 'un', 'Р', '<b>' + esc(x.id) + '</b> ' + esc(city(t.to)), x.id);
+      if (t && t.load && di(t.load) >= 0) { add(di(t.load), 'ld', 'З', '<b>' + esc(x.id) + '</b> ' + esc(city(t.from) + ' → ' + city(t.to)), x.id); put(LD, di(t.load), x, [city(t.from) + ' → ' + city(t.to), '', false]); }
+      if (nx && nx.load && di(nx.load) >= 0) { add(di(nx.load), 'ld', 'З', '<b>' + esc(x.id) + '</b> ' + esc(city(nx.from) + ' → ' + city(nx.to)) + (nx.order ? ' <small>заявка</small>' : ''), x.id); put(LD, di(nx.load), x, [city(nx.from) + ' → ' + city(nx.to), nx.order ? 'заявка' : 'наступний рейс', false]); }
+      if (t && t.unload && !unl(t) && di(t.unload) >= 0) { add(di(t.unload), 'un', 'Р', '<b>' + esc(x.id) + '</b> ' + esc(city(t.to)), x.id); put(UN, di(t.unload), x, [city(t.to) + ' · дата вписана', nxt(x) || 'далі порожньо', !nx]); }
+      const bz = lhBusy(x, di); if (bz && bz.est) put(ES, bz.cur, x, ['→ ' + city(bz.t.to) + (lhZone(x) ? ' (' + lhZone(x) + ')' : '') + ' · ≈ за оцінкою', nxt(x) || 'далі порожньо', !nx]);
       const q = qE(x); if (q && q.call) { const n = di(String(q.call).slice(0, 10)); add(n, 'q', 'Ч', '<b>' + esc(x.id) + '</b> виклик' + (q.checkpoint ? ' · ' + esc(q.checkpoint) : ''), x.id); } });
     (lhAbs || []).forEach(a => { const who = String(a['Авто ID'] || '') || 'водій', tp = /відпуст/i.test(a['Тип'] || '') ? 'відпустка' : String(a['Тип'] || 'ремонт').toLowerCase(), f = di(String(a['З']).slice(0, 10)), to = a['До'] ? di(String(a['До']).slice(0, 10)) : null;
       add(f, 'off', '–', '<b>' + esc(who) + '</b> ' + esc(tp) + (a['До'] ? ' до ' + dd(String(a['До']).slice(0, 10)) : '')); if (to != null && to !== f) add(to + 1, 'off', '–', '<b>' + esc(who) + '</b> знову в роботі'); });
     const dh = pk ? [].concat(pk.trucks.filter(t => t.active).flatMap(t => (t.docs || []).map(d => ({ who: t.id, type: d.type, left: d.left, odd: d.odd, missing: d.missing }))), pk.drivers.flatMap(w => (w.docs || []).map(d => ({ who: w.name, type: d.type, left: d.left, odd: d.odd, missing: d.missing })))) : (homeL && homeL.docsHot) || [];
-    dh.filter(d => !d.missing && !d.odd && !d.abroad && d.left >= 1 && d.left <= N).forEach(d => add(d.left, 'doc', 'Д', '<b>' + esc(d.who || '') + '</b> ' + esc(String(d.type || '').toLowerCase())));
-    if (B) B.days.forEach(d => { const n = di(d), L = B.rows.map(r => { const c = r.cells[B.days.indexOf(d)]; return c ? [r.name, c.t] : null; }).filter(Boolean); if (L.length) add(n, 'ban', '!', '<span title="' + esc(L.map(x => x[0] + ' ' + x[1]).join(', ')) + '">' + esc(L.map(x => (BAN_CC[x[0]] || x[0]) + ' ' + x[1]).join(', ')) + '</span>'); });
-    const ord = { q: 0, ld: 1, un: 2, doc: 3, off: 4, ban: 5 };
-    const days0 = () => '<div class="ck-wk" style="grid-template-columns:' + cols + '">' + ev.map((L, i) => { const n = i + 1, d = new Date(t0); d.setDate(d.getDate() + n); const we = d.getDay() === 0 || d.getDay() === 6; L.sort((a, b) => ord[a.k] - ord[b.k]);
-      return '<div class="ck-d' + (we ? ' we' : '') + (emp(i) ? ' emp' : '') + '"><h4>' + (n === 1 ? 'Завтра' : dayL(n)) + (n === 1 ? '<small>' + dayL(1) + '</small>' : '') + '</h4>' + (L.slice(0, 4).map(e => '<' + (e.id ? 'button type="button" data-msel="' + esc(e.id) + '"' : 'div') + ' class="ck-e ' + e.k + '"><i>' + e.l + '</i><span>' + e.h + '</span></' + (e.id ? 'button' : 'div') + '>').join('') || '') + (L.length > 4 ? '<small class="ck-more">ще ' + (L.length - 4) + '</small>' : '') + '</div>'; }).join('') + '</div>';
-    // план: за оцінкою стануть вільними (дата розвантаження не вписана)
-    const pln = Array.from({ length: N }, () => []);
-    all.forEach(x => { const bz = lhBusy(x, di), t = bz && bz.t; if (!bz || !bz.est) return; const n = bz.cur; if (n >= 1 && n <= N) { const v = t.dir && t.dir.v, z = tKind(x) !== 'i' ? 'ua' : v === 'експорт' ? 'eu' : v === 'імпорт' ? 'ua' : ''; pln[n - 1].push({ x, z, need: !x.next, to: city(t.to) }); } });
-    const emp = i => !ev[i].length, cols = ev.map((_, i) => emp(i) ? '58px' : i === 0 ? 'minmax(0, 1.4fr)' : 'minmax(0, 1fr)').join(' ');
-    const plan = '<div class="ck-ph"><b>План · розвантажаться й стануть вільними</b> <small>≈ за оцінкою — дату розвантаження ще не вписано · бурштином — далі рейсу немає</small></div><div class="ck-wk" style="grid-template-columns:' + cols + '">' +
-      pln.map((L, i) => '<div class="ck-pl' + (emp(i) ? ' emp' : '') + '">' + (L.slice(0, 3).map(o => '<button type="button" class="ck-pr' + (o.need ? ' need' : '') + '" data-msel="' + esc(o.x.id) + '" title="' + esc(o.x.id + ' · ≈ ' + o.to + (o.need ? ' · без наступного рейсу' : ' · наступний рейс є')) + '">' + '<b class="ck-id tnum">' + esc(o.x.id) + '</b>' + (o.z ? '<span class="v-z ' + o.z + '">' + (o.z === 'eu' ? 'ЄС' : 'UA') + '</span>' : '') + '</button>').join('') || '') + (L.length > 3 ? '<button type="button" class="link ck-more" data-lpm="7">ще ' + (L.length - 3) + ' ›</button>' : '') + '</div>').join('') + '</div>';
+    dh.filter(d => !d.missing && !d.odd && !d.abroad && d.left >= 0 && d.left < N).forEach(d => add(d.left, 'doc', 'Д', '<b>' + esc(d.who || '') + '</b> ' + esc(String(d.type || '').toLowerCase())));
+    if (B) B.days.forEach(d => { const n = di(d), L = B.rows.map(r => { const c = r.cells[B.days.indexOf(d)]; return c ? [r.name, c.t] : null; }).filter(Boolean); if (L.length) add(n, 'ban', '!', esc(L.map(x => (BAN_CC[x[0]] || x[0]) + ' ' + x[1]).join(', '))); });
+    // без рейсу цього дня: стоять зараз або поточний рейс закінчиться раніше, а наступного немає
+    const IDL = n => all.filter(x => { if (lhAbsOn(x, iso(n)).length) return false; const t = cur(x), bz = lhBusy(x, di); return !x.next && (!t || (bz && bz.cur < n)); });
+    const ord = { q: 0, ld: 1, un: 2, doc: 3, off: 4, ban: 5 }; ev.forEach(L => L.sort((a, b) => ord[a.k] - ord[b.k]));
+    const evH = (e, btn) => '<' + (btn && e.id ? 'button type="button" data-msel="' + esc(e.id) + '"' : 'div') + ' class="ck-e ' + e.k + '"><i>' + e.l + '</i><span>' + e.h + '</span></' + (btn && e.id ? 'button' : 'div') + '>';
+    const op = lhPlanOpen.day == null ? -1 : lhPlanOpen.day;
+    const stat = n => (n === 0 ? [[G.idle.length + G.done.length, 'без рейсу', 1], [G.load.length, 'вантажаться'], [G.brd.length, 'на кордоні'], [G.road.length, 'в дорозі'], [G.off.length, 'не їдуть']] : [[IDL(n).length, 'без рейсу' + (ES.slice(0, n).some(L => L.length) ? ' ≈' : ''), 1], [ES[n].length, '≈ розвантаж.']]).filter(a => a[0]).map(a => '<span class="ck-s' + (a[2] ? ' need' : '') + '"><b class="tnum">' + a[0] + '</b> ' + a[1] + '</span>').join('');
+    const days0 = '<div class="ck-wk ck-wk7">' + ev.map((L, n) => { const d = new Date(t0); d.setDate(d.getDate() + n); const we = d.getDay() === 0 || d.getDay() === 6, E = L.filter(e => n > 0 || e.k !== 'ld');
+      return '<button type="button" class="ck-d' + (we ? ' we' : '') + (op === n ? ' on' : '') + '" data-ckday="' + n + '" aria-expanded="' + (op === n) + '"><h4>' + dayL(n) + (n === 0 ? ' <small>сьогодні</small>' : '') + '<span class="ck-chev">' + (op === n ? '▴' : '▾') + '</span></h4><span class="ck-ss">' + stat(n) + '</span>' + E.slice(0, 3).map(e => evH(e)).join('') + (E.length > 3 ? '<small class="ck-more">ще ' + (E.length - 3) + '</small>' : '') + '</button>'; }).join('') + '</div>';
+    let open = '';
+    if (op >= 0) { const n = op, oth = ev[n].filter(e => e.k !== 'ld' && e.k !== 'un');
+      const body = n === 0
+        ? '<div>' + row('idle', 'Стоять без рейсу', 'need') + row('done', 'Розвантажились — далі порожньо', 'need') + row('load', 'Сьогодні вантажаться') + row('brd', 'На кордоні / в черзі') + row('off', 'Не їдуть', 'off') + '</div><div>' + row('road', 'В дорозі <small>' + eu + ' у ЄС · ' + (G.road.length - eu) + ' в Україні · спершу ті, хто розвантажиться раніше</small>') + '</div>'
+        : '<div>' + grp('Завантаження', LD[n].map(o => ln(o.x, o.d))) + grp('Розвантаження — дата вписана', UN[n].map(o => ln(o.x, o.d))) + grp('Розвантаження ≈ за оцінкою', ES[n].map(o => ln(o.x, o.d))) + '</div><div>' + grp('Без рейсу цього дня <small>точно й за оцінкою</small>', IDL(n).map(x => { const t = cur(x), bz = lhBusy(x, di); return ln(x, t ? [city(t.to) + (lhZone(x) ? ' (' + lhZone(x) + ')' : ''), 'після розвант. ' + (bz.est ? '≈ ' : '') + dayL(bz.cur), true] : D.idle(x)); }), 'need') + '</div>';
+      open = '<div class="ck-x"><h3>' + dayL(n) + (n === 0 ? ' · сьогодні' : '') + ' <small>' + all.length + ' машин</small><button type="button" class="link" data-ckday="' + n + '">згорнути ▴</button></h3>' + (oth.length ? '<div class="ck-xe">' + oth.map(e => evH(e, true)).join('') + '</div>' : '') + '<div class="ck-gs">' + body + '</div></div>'; }
     const leg = '<p class="ck-leg">' + [['ld', 'З', 'завантаження'], ['un', 'Р', 'розвантаження — дата вписана'], ['q', 'Ч', 'виклик єЧерги'], ['ban', '!', 'заборона руху / свято'], ['doc', 'Д', 'документ — останній день'], ['off', '–', 'ремонт / відпустка']].map(e => '<span class="ck-e ' + e[0] + '"><i>' + e[1] + '</i>' + e[2] + '</span>').join('') + '<button type="button" class="link" data-labs="1">+ відпустка / ремонт</button></p>';
-    return '<div class="ck ck2"><div>' + left + '</div><div><h3 class="ck-h">Далі · 6 днів <small>лише точні події: вписані дати, виклики, заборони</small></h3>' + days0() + leg + '</div></div>';   // 02.12 (власниця): рядок «План ≈» прибрано — оцінки лише в режимі «7 / 14 днів»
+    return '<div class="ck ck2 ck3"><div>' + days0 + open + leg + '</div></div>';
   }
   const lhPlanOpen = {};
   let lhAbs = null;   // «Відсутності»: відпустки водіїв і ремонти
@@ -2970,6 +2973,7 @@
   function lhBind() {
     $('lh').addEventListener('click', e => {
       const pg = e.target.closest('[data-lpg]'); if (pg) { lhPlanOpen[pg.dataset.lpg] = !lhPlanOpen[pg.dataset.lpg]; return lhDraw(); }
+      const ckd = e.target.closest('[data-ckday]'); if (ckd) { const n = +ckd.dataset.ckday; lhPlanOpen.day = lhPlanOpen.day === n ? null : n; return lhDraw(); }
       const ctd = e.target.closest('[data-cktd]'); if (ctd) { (lhPlanOpen.td = lhPlanOpen.td || {})[ctd.dataset.cktd] = 1; return lhDraw(); }
       const pmb = e.target.closest('[data-lpm]'); if (pmb) { store.set('lhPlanM', pmb.dataset.lpm); return lhDraw(); }
       if (e.target.closest('[data-labs]')) return lhAbsAdd();
