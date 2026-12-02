@@ -2151,7 +2151,7 @@
     const pn = store.get('bPlanN') === '14' ? 14 : 7;   // 02.12 власниця: звично 7 днів, розгортається на 14
     const seg = '<span class="l4-pm" role="group" aria-label="Період плану">' + [7, 14].map(n => '<button type="button" data-bpn="' + n + '" aria-pressed="' + (pn === n) + '">' + n + ' днів</button>').join('') + '</span>';
     const body = '<div class="mf-pnh">' + seg + '</div>' + '<div class="p14-n' + pn + '">' + lhPlan14(all, freeD, di, dayL, t0, pn).replace(/data-msel=/g, 'data-htruck=') + '</div>', nF = all.filter(x => freeD(x) <= 0).length;
-    return hw('plan14', 'План · ' + pn + ' днів', body, { cls: 's12 o2', short: '<p class="muted small">Вільні зараз: <b>' + nF + '</b>. Розгорніть — машини по днях на 2 тижні, ремонти й відпустки.</p>', smeta: '', meta: all.length + ' ' + plural(all.length, 'машина', 'машини', 'машин') });
+    return hw('plan14', 'План · ' + pn + ' днів', body, { cls: 's12 o2', short: '<p class="muted small">Вільні зараз: <b>' + nF + '</b>. Розгорніть — машини по днях на 7 днів (можна 14), ремонти й відпустки.</p>', smeta: '', meta: all.length + ' ' + plural(all.length, 'машина', 'машини', 'машин') });
   }
   /** «Перевірити, чи внесено рейс» — однаково в логіста й керівника: вільна понад 14 днів або без жодного рейсу. */
   const hCheckList = T => T.filter(x => (x.status === 'free' && daysFrom(x.since) > 14) || x.status === 'none');
