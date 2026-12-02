@@ -3507,3 +3507,35 @@ body.bpanel-full { overflow: hidden; }
 .bcompact td.c-trip > *, .bcompact td.c-trip .bdist, .bcompact td.c-trip .bdist-alt, .bcompact td.c-trip .bpos-alt { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bcompact th { white-space: normal; line-height: 1.25; overflow-wrap: anywhere; }
 .l4-feed { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: #fff6e0; color: #6b4a00; font-size: 13px; line-height: 1.4; } .l4-feed svg { flex: none; width: 16px; height: 16px; margin-top: 2px; } .l4-feed a, .l4-feed .link { color: inherit; text-decoration: underline; font-weight: 600; }
+/* З-006 (02.12): категорії й рядок документів — клікабельні, ведуть до дії */
+.l4-cat { width: 100%; grid-template-columns: minmax(0, 170px) 1fr 28px 14px; padding: 3px 6px; margin: 0 -6px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.l4-cat span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.l4-cat:hover, .l4-cat:focus-visible, .l4-docl:hover, .l4-docl:focus-visible { background: rgba(255,255,255,.08); }
+.l4-cat .l4-go, .l4-docl .l4-go { background: none !important; color: #AEB8C6 !important; font-size: 16px; line-height: 1; }
+.l4-docl { display: flex; align-items: center; gap: 8px; width: calc(100% + 12px); margin: 0 -6px 10px; padding: 6px; border: 0; border-radius: 6px; background: none; color: #DDE3EA; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.l4-docl svg { flex: none; width: 16px; height: 16px; } .l4-docl span:nth-child(2) { flex: 1; } .l4-docl b { color: #fff; }
+.l4-top { margin-top: 6px; }
+/* З-002 (02.12) «Вивільнення» */
+.v-zb { margin-bottom: 10px; }
+.v-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 10px; }
+.v-day { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--card, #fff); color: var(--ink); font: inherit; cursor: pointer; min-width: 0; }
+.v-day span { font-size: 11px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.v-day b { font-size: 18px; line-height: 1.1; }
+.v-day i { font-style: normal; font-size: 10px; line-height: 1.2; color: #9a6700; text-align: center; } .v-day i.ok { color: var(--ink-3, #9aa1b5); }
+.v-day.zero b { color: var(--ink-3, #9aa1b5); }
+.v-day:hover, .v-day:focus-visible { border-color: #0C1333; }
+.v-day.on { background: #0C1333; border-color: #0C1333; } .v-day.on span, .v-day.on b, .v-day.on i { color: #fff; }
+.v-h { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 6px; } .v-h .link { margin-left: auto; font-size: 12px; text-transform: none; letter-spacing: 0; }
+.v-list { list-style: none; margin: 0; padding: 0; } .v-list li + li { border-top: 1px solid var(--line); }
+.v-r { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 6px 4px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.v-r:hover, .v-r:focus-visible { background: var(--surface-2, #f4f6fb); }
+.v-r.need { box-shadow: inset 3px 0 0 #E0A21B; padding-left: 8px; }
+.v-w { display: flex; align-items: baseline; gap: 6px; min-width: 0; } .v-w b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .v-w small { font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.v-z { flex: none; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; } .v-z.eu { background: #E6EEFB; color: #1d4ed8; } .v-z.ua { background: #FFF6CC; color: #6b5300; }
+.v-nx { font-size: 12px; white-space: nowrap; } .v-nx.ok { color: var(--ink-2); } .v-nx.no { color: #9a6700; font-weight: 600; }
+.v-more { display: inline-block; margin-top: 4px; font-size: 12px; }
+.v-r { grid-template-columns: auto minmax(0, 1fr); }
+.v-m { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.v-r .plate { font-size: 12px; }
+.v-nx { overflow: hidden; text-overflow: ellipsis; }
+.v-day i { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
