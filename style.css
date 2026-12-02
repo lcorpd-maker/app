@@ -3453,3 +3453,4 @@ body.bpanel-full { overflow: hidden; }
 .rb-g { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px 28px; align-items: start; }
 @media (max-width: 1023px) { .rb-g { grid-template-columns: 1fr; } }
 .bb-h { margin-top: 16px; } .bb-rs { margin-top: 10px; }
+.pcard.p-calm { background: var(--surface, #fff); } .pcard.p-calm .prows { min-height: 0; }
