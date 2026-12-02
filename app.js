@@ -1924,6 +1924,8 @@
   const isoDay = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
   const DOWS = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
   const rmpdCalc = b => { const after = ['кордон пройдено', 'розмитнення', 'на розвантаженні', 'розвантажено'];
+    // З-012 (02.12): «maybe» — маршрут не визначено; не тривога, не в лічильниках — лише м'яка позначка в панелі
+    (b.trucks || []).forEach(x => [x.trip, x.next].forEach(t => { if (t && t.rmpd === 'maybe') { t.rmpdMaybe = true; delete t.rmpd; } }));
     const cand = b.trucks.filter(x => x.status === 'trip' && x.trip && !x.trip.order && !(x.trip.st && after.indexOf(x.trip.st.event) >= 0) && !/україн/i.test(x.trip.cross || '') && !/україн/i.test(x.trip.type || ''));
     logRmpd = new Set(cand.filter(x => x.trip.rmpd && x.trip.rmpd !== 'ok').map(x => x.id)); };
   const hLive = (nav, login) => () => nav === navSeq && !$('home').hidden && me && me.login === login && hRole();
@@ -3275,6 +3277,7 @@
     out.push(t.st && t.st.event ? c(age > 24 ? 'bad' : age > 12 ? 'warn' : 'ok', '●', 'Водій: ' + esc(t.st.event) + ' <small>' + esc(durTxt(age * 60)) + ' тому</small>', 'Останній крок водія')
       : c('warn', '○', 'Водій: кроків ще немає', 'Водій не відмічав кроки в програмі'));
     if (intl && qE(x)) out.push(c(qE(x).state === 'викликано' ? 'ok' : 'neu', '⏳', esc(echTxt(qE(x))) + (x.heldBy ? ' · тримає ' + esc(x.heldBy.by) : ''), 'єЧерга'));
+    if (!t.rmpd && t.rmpdMaybe && intl) out.push(c('neu', '?', 'RMPD: перевірте, чи потрібен', 'Маршрут не визначено — RMPD потрібен лише через Польщу'));
     if (t.rmpd) out.push(t.rmpd === 'ok' ? c('ok', '✓', 'RMPD') : t.rmpd === 'warn' ? c('warn', '≠', 'RMPD ≠ CMR') : t.rmpd === 'none' ? c('bad', '✕', 'RMPD немає') : c('neu', '…', 'RMPD перевіряється'));
     const P = bProbs(x);
     if (P.some(q => q.k === 'addr')) out.push(c('bad', '✕', 'адрес немає', 'Рейс без адрес для водія'));
