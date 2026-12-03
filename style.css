@@ -3776,3 +3776,5 @@ button.ck-d { min-height: 64px !important; } .ck-e, .ck-ss { font-size: 12px; } 
 .hgrid-boss .hw, .pnl-b .hw.bw { padding: 12px 16px; } .hgrid-boss, .pnl.pnl-b { gap: var(--gap, 16px); }
 @media (max-width: 900px) { .cv-1 .l4-h, #hw-conv.is-short .hw-h { flex-wrap: wrap; } .cv-1 .l4-m, #hw-conv.is-short .hw-meta { flex: 1 1 100%; margin-left: 0; order: 3; } }
 .p14-leg i.lt { width: 22px; height: 12px; border-radius: 4px; display: inline-block; }
+/* 03.12: телефон — дні календаря по два в ряд, заголовок календаря переноситься, без прокрутки вбік */
+@media (max-width: 760px) { .ck-wk7 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } #lhPlan .l4-h { flex-wrap: wrap; } #lhPlan .l4-m { margin-left: 0; } .ck-d { overflow-wrap: anywhere; } .ck-ss small { display: block; } }
