@@ -3800,3 +3800,15 @@ button.ck-d { min-height: 64px !important; } .ck-e, .ck-ss { font-size: 12px; } 
 .ppk-s { display: grid; gap: 4px; } .ppk-1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; font-size: 13px; } .ppk-1 > b { min-width: 110px; } .ppk-1 span { color: var(--ink-2); } .ppk-1 span b, .ppk-1 .linkbtn { color: var(--ink); font-weight: 700; } .ppk-1 small { color: var(--ink-2); }
 .ppk-g { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); } .ppk-c.zero p { margin: 0; }
 .hw.is-short .hw-b:empty { display: none; }
+
+.mn-tot { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 6px 0 2px; padding: 6px 0 0 12px; border-top: 1px solid var(--line); font-size: 13px; } .mn-tot span { color: var(--ink-2); } .mn-tot b { text-align: right; }
+.mn-h { margin: 10px 0 2px; } .mn-top3 li { padding: 4px 0; } .mn-top3 .mn-c b { white-space: nowrap; font-size: 13px; } .mn-top3 .mn-g { margin-top: 0; }
+/* 03.12 (власниця): картки верхнього ряду — за висотою свого вмісту, без розтягування; «Документи» під «Нагальним» */
+@media (min-width: 1200px) {
+  .pnl.pnl-b, .pnl.pnl-b.pnl-4 { grid-template-rows: auto; align-items: start; }
+  .pnl-b .pcol-l { display: flex; flex-direction: column; gap: var(--gap, 16px); grid-column: 1; grid-row: 1; } .pnl-b #bwL { display: flex; flex-direction: column; }
+  .pnl-b .pwide { grid-column: auto; grid-row: auto; height: auto; align-self: auto; }
+  .pnl-b #hw-bbrd, .pnl-b.pnl-4 #hw-bbrd { grid-column: 2; grid-row: 1; align-self: start; } .pnl-b #hw-debt { grid-column: 3; grid-row: 1; align-self: start; } .pnl-b #hw-bdocs { grid-column: auto; grid-row: auto; }
+}
+.mn-top3 .mn-g { font-size: 12px; }
+@media (min-width: 1200px) { .pnl-b #bwR > .hw, .pnl-b #bwL > .hw { align-self: start !important; } }
