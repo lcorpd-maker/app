@@ -282,9 +282,9 @@
         <button class="primary" id="issue">Отримати код</button>
         <div id="permBox" hidden>
           <p class="muted small">Офісному працівникові (за поштою) адмін може видати <b>постійний код</b> — 10 цифр, не згорає, ним можна входити з будь-якого пристрою, доки його не відкличете. У людини один такий код: новий скасовує попередній.</p>
-          <button class="btn" id="issuePerm">Видати постійний код</button> <button class="btn" id="revokePerm">Відкликати постійний код</button>
+          <button type="button" class="btn" id="issuePerm">Видати постійний код</button> <button type="button" class="btn" id="revokePerm">Відкликати постійний код</button>
         </div>
-        <div id="issued" class="issued" hidden></div>
+        <div id="issued" class="issued" aria-live="polite" hidden></div>
         <p class="muted small">Загубили телефон або людина звільнилась — закрийте її вхід на всіх пристроях (і сповіщення туди).</p>
         <button class="btn" id="closeSes">Закрити вхід цієї людини</button>
       </div>
