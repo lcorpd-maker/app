@@ -3754,3 +3754,4 @@ button.ck-d { min-height: 64px !important; } .ck-e, .ck-ss { font-size: 12px; } 
 .cvm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; } .cvm-r > b { min-width: 0; } .cvm-n { min-width: 0; }
 .cvm + .cv2-sum { display: inline-flex; margin: 0 0 0 22px; } .hw-b:has(> .cvm), #lhPark:has(.cvm) { } .cvm { float: left; margin-right: 22px; } .cvm + .cv2-sum { float: left; margin: 3px 0 0; } .hw-b:has(> .cvm)::after, #lhPark:has(.cvm)::after { content: ''; display: block; clear: both; }
 .cvm + .cv2-sum { width: auto; clear: none; display: inline-flex; }
+.cvm { float: none; margin-right: 0; } .cvm-w { color: #9a6700; margin-left: auto; }
