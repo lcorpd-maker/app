@@ -69,9 +69,9 @@
       </div>
       <form id="codeForm" autocomplete="off">
         <label for="code">Код входу</label>
-        <input id="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder="6 цифр" required>
+        <input id="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="14" placeholder="6 цифр (постійний — 10)" required>
         <button class="primary" type="submit">Увійти</button>
-        <p class="muted small">Код одноразовий, його дає керівник. Після входу програма пам'ятає вас 30 днів.</p>
+        <p class="muted small">Код дає керівник: одноразовий (6 цифр) або постійний (10 цифр). Після входу програма пам'ятає вас 30 днів.</p>
       </form>
       <p id="loginMsg" class="msg" role="alert"></p>
     </section>
@@ -280,6 +280,10 @@
         <input id="worker" list="workers" placeholder="Прізвище, D01 або пошта">
         <datalist id="workers"></datalist>
         <button class="primary" id="issue">Отримати код</button>
+        <div id="permBox" hidden>
+          <p class="muted small">Офісному працівникові (за поштою) адмін може видати <b>постійний код</b> — 10 цифр, не згорає, ним можна входити з будь-якого пристрою, доки його не відкличете. У людини один такий код: новий скасовує попередній.</p>
+          <button class="btn" id="issuePerm">Видати постійний код</button> <button class="btn" id="revokePerm">Відкликати постійний код</button>
+        </div>
         <div id="issued" class="issued" hidden></div>
         <p class="muted small">Загубили телефон або людина звільнилась — закрийте її вхід на всіх пристроях (і сповіщення туди).</p>
         <button class="btn" id="closeSes">Закрити вхід цієї людини</button>

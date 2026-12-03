@@ -5830,7 +5830,7 @@
   $('cDate').addEventListener('input', e => { const d = e.target.value.replace(/\D/g, '').slice(0, 8); e.target.value = d.length > 4 ? d.slice(0, 2) + '.' + d.slice(2, 4) + '.' + d.slice(4) : d.length > 2 ? d.slice(0, 2) + '.' + d.slice(2) : d; });
 
   async function openCodes() {
-    show('codes'); $('issued').hidden = true; $('worker').value = '';
+    show('codes'); $('issued').hidden = true; $('worker').value = ''; if ($('permBox')) $('permBox').hidden = !(me && me.role === 'адмін');
     try {
       const out = await api('list', { sheet: 'Працівники' });
       $('workers').innerHTML = '';
@@ -5856,13 +5856,27 @@
         '<div class="muted small">Одноразовий, діє ' + out.validHours + ' год. Вхід: app.lcorp.com.ua</div>';
     } catch (e) { toast(esc(e.message), 'err'); } finally { busy(false); }
   }
+  /** 03.12 (власниця): постійний код офісному працівникові — видає й відкликає лише адмін. */
+  async function issuePerm(mode) {
+    const v = $('worker').value.trim(); if (!/@/.test(v)) { toast('Постійний код — лише офісному працівникові: оберіть або впишіть його пошту', 'err'); return; }
+    if (mode === 'on' && !confirm('Видати постійний код для ' + v + '?\nЯкщо в людини вже був постійний код, він перестане діяти.')) return;
+    if (mode === 'off' && !confirm('Відкликати постійний код ' + v + ' і закрити вхід на всіх пристроях?')) return;
+    busy(true);
+    try {
+      const out = await api('issueCode', { workerId: v, perm: mode });
+      $('issued').hidden = false;
+      $('issued').innerHTML = mode === 'on'
+        ? '<div class="muted">Постійний код для ' + esc(out.name) + ':</div><div class="big">' + esc(String(out.code).replace(/(\d{4})(\d{3})(\d{3})/, '$1 $2 $3')) + '</div><div class="muted small">Не згорає. Показується лише зараз — передайте людині особисто й не зберігайте в листуванні. Вхід: app.lcorp.com.ua' + (out.replaced ? ' · попередній код скасовано' : '') + '</div>'
+        : '<div class="muted">' + esc(out.name) + ': ' + (out.revoked ? 'постійний код відкликано' : 'постійного коду не було') + ' · закрито сесій: ' + out.closed + '</div>';
+    } catch (e) { toast(esc(e.message), 'err'); } finally { busy(false); }
+  }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   /* ── Вхід ── */
   async function loginCode(e) {
     e.preventDefault();
     const code = $('code').value.replace(/\D/g, '');
-    if (code.length !== 6) { $('loginMsg').textContent = 'Код — 6 цифр'; return; }
+    if (code.length !== 6 && code.length !== 10) { $('loginMsg').textContent = 'Код — 6 цифр (постійний — 10)'; return; }
     busy(true);
     try { enter(await api('login.code', { code })); $('code').value = ''; }
     catch (err) { $('loginMsg').textContent = err.message; } finally { busy(false); }
@@ -6048,7 +6062,7 @@
   $('dRefresh').onclick = () => openDocs(true);
   $('dSearch').addEventListener('input', () => docs && renderDocs());
   $('tripBack').onclick = () => tripFrom === 'home' ? renderHome() : tripFrom === 'probs' ? openProbs() : tripFrom === 'mypay' ? show('mypay') : tripFrom === 'debts' ? show('debts') : tripFrom === 'inv' ? show('inv') : tripFrom === 'view' ? (show('view'), current && renderTable()) : (board ? (show('board')) : renderHome());
-  $('issue').onclick = issue;
+  $('issue').onclick = issue; if ($('issuePerm')) { $('issuePerm').onclick = () => issuePerm('on'); $('revokePerm').onclick = () => issuePerm('off'); }
   $('closeSes').onclick = async () => {   // утрачений телефон водія (безпека-10)
     const v = $('worker').value.trim(); if (!v) { toast('Оберіть, кому закрити вхід', 'err'); return; }
     const who = /@/.test(v) ? v : v.split(' ')[0];
