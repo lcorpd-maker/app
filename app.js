@@ -2010,7 +2010,7 @@
     const open = wOpen(key), sh = o.short != null ? o.short : body, lab = (open ? 'Згорнути' : 'Розгорнути');
     return '<section class="hw ' + (o.cls || '') + (open ? ' is-open' : ' is-short ' + (o.scls || '')) + '" id="hw-' + key + '" data-w="' + key + '" aria-labelledby="hwt-' + key + '">' +
       '<div class="hw-h"><h2 id="hwt-' + key + '"><button type="button" class="hw-ttl" data-wtg="' + key + '" aria-expanded="' + open + '" aria-controls="hwb-' + key + '" title="' + lab + '">' + (o.ico ? svgI(o.ico) : '') + esc(title) + '</button></h2>' +
-      ((open || o.smeta == null ? o.meta : o.smeta) ? '<span class="hw-meta">' + (open || o.smeta == null ? o.meta : o.smeta) + '</span>' : '') + (o.act && open ? o.act : '') +
+      ((open || o.smeta == null ? o.meta : o.smeta) ? '<span class="hw-meta">' + (open || o.smeta == null ? o.meta : o.smeta) + '</span>' : '') + (o.act && open ? o.act : '') + (o.seg ? '<span class="hw-seg">' + o.seg + '</span>' : '') +
       '<button type="button" class="hw-wt" data-wtt="' + key + '" aria-expanded="' + open + '" aria-controls="hwb-' + key + '" aria-label="' + lab + ': ' + esc(title) + '"><span class="hw-wtl">' + lab + '</span>' + W_CHEV + '</button></div>' +
       '<div class="hw-b" id="hwb-' + key + '">' + (open ? body : sh) + '</div></section>';
   }
@@ -2222,11 +2222,19 @@
     const m = store.get('bRes') === 'm';
     const seg = '<span class="l4-pm" role="group" aria-label="Період">' + [['w', 'Тиждень'], ['m', 'Минулий місяць']].map(([k, l]) => '<button type="button" data-bres="' + k + '" aria-pressed="' + ((k === 'm') === m) + '">' + l + '</button>').join('') + '</span>';
     if (m) { const M = hwBody(hwMonthF);
-      return hw('bres', 'Результат', '<div class="mf-pnh">' + seg + '</div>' + M.body, { cls: 's12 o3', short: '<div class="mf-pnh">' + seg + '</div>' + (M.short != null ? M.short : M.body), meta: M.meta, smeta: M.meta }); }
-    const U = hwBody(hwUtil), W = hwBody(hwWeek), op = wOpen('bres');
+      return hw('bres', 'Результат', M.body, { ico: ST_ICO.plan, cls: 's12 o3', seg, short: (M.short != null ? M.short : M.body), meta: M.meta, smeta: M.meta }); }
+    const U = hwBody(hwUtil), W = hwBody(hwWeek);
     const two = (a, b) => '<div class="rb-g"><div>' + a + '</div><div>' + b + '</div></div>';
-    return hw('bres', 'Результат', '<div class="mf-pnh">' + seg + '</div>' + two('<h3 class="l4-sh">Завантаженість парку</h3>' + U.body, '<h3 class="l4-sh">' + esc(W.title || 'Тиждень у цифрах') + '</h3>' + W.body),
-      { cls: 's12 o3', short: '<div class="mf-pnh">' + seg + '</div>' + two('<span class="cf-st">Завантаженість парку</span>' + (U.short != null ? U.short : ''), '<span class="cf-st">' + esc(W.title || 'Тиждень у цифрах') + '</span>' + (W.short != null ? W.short : '')), meta: W.meta, smeta: W.smeta || '' });
+    // 03.12 (власниця: «недоречного розміру блоки»): згорнуто — один рядок: завантаженість, смуга, головні цифри тижня
+    let short = '';
+    if (homeL && homeL.kinds) { const K = homeL.kinds[hKey()], c = K.toDate.cur, p = K.toDate.prev, sg = (n, cls, l) => n ? '<span class="ut-' + cls + '" style="flex:' + n + '" title="' + esc(l + ': ' + n + ' машино-днів') + '"></span>' : '';
+      const frK = Object.keys(c.fr || {}).filter(k => c.fr[k]).sort((x, y) => (c.fr[y] || 0) - (c.fr[x] || 0));
+      short = '<div class="rb-1"><span class="rb-u"><b class="tnum">' + (c.util == null ? '—' : c.util + '%') + '</b><small>завантаженість цього тижня' + (c.util != null && p.util != null ? ' · ' + hDelta(c.util, p.util, '', true) : '') + '</small></span>' +
+        '<span class="rb-b"><span class="ut-bar" aria-hidden="true">' + sg(c.trip, 'trip', 'у рейсі') + sg(c.nodata, 'nod', 'у рейсі, без дати розвантаження') + sg(c.idle, 'idle', 'простій') + sg(c.check, 'chk', 'перевірити') + '</span><small>машино-дні: у рейсі <b>' + (c.trip + (c.nodata || 0)) + '</b>' + (c.nodata ? ' (з них ' + c.nodata + ' без дати розвантаження)' : '') + ' · простій <b>' + c.idle + '</b></small></span>' +
+        '<span class="rb-n">розвантажень <b class="tnum">' + hNum(c.unl) + '</b> ' + hDelta(c.unl, p.unl, '', false, 'минулого') + '</span><span class="rb-n">завантажень <b class="tnum">' + hNum(c.load) + '</b> ' + hDelta(c.load, p.load, '', false, 'минулого') + '</span>' +
+        (c.km > 0 ? '<span class="rb-n">км <b class="tnum">' + hNum(c.km) + '</b></span>' : '') + (frK.length ? '<span class="rb-n">фрахт <b class="tnum">' + frK.map(k => hNum(Math.round(c.fr[k])) + ' ' + (DBCUR[k] || k)).join(' + ') + '</b></span>' : '') + '</div>'; }
+    return hw('bres', 'Результат', two('<h3 class="l4-sh">Завантаженість парку</h3>' + U.body, '<h3 class="l4-sh">' + esc(W.title || 'Тиждень у цифрах') + '</h3>' + W.body),
+      { ico: ST_ICO.plan, cls: 's12 o3', seg, short: short || two('<span class="cf-st">Завантаженість парку</span>' + (U.short != null ? U.short : ''), '<span class="cf-st">' + esc(W.title || 'Тиждень у цифрах') + '</span>' + (W.short != null ? W.short : '')), meta: W.meta, smeta: W.smeta || '' });
   }
   /** 02.12 (власниця): ціна за км — найбільша й найменша за типом перевезень, видно який саме рейс (клік відкриває рейс). */
   function hwPriceB() {
@@ -2235,16 +2243,21 @@
     const cur = store.get('bPkm') === 'c', M = cur ? PR.cur : PR.prev, T = M.t || {};
     const seg = '<span class="l4-pm" role="group" aria-label="Період">' + [['p', cap(PR.prev.name)], ['c', cap(PR.cur.name) + ' (триває)']].map(([k, l]) => '<button type="button" data-bpkm="' + k + '" aria-pressed="' + ((k === 'c') === cur) + '">' + esc(l) + '</button>').join('') + '</span>';
     const f = (v, u) => u === 'EUR' ? String(v.toFixed(2)).replace('.', ',') + ' €/км' : String(v.toFixed(1)).replace('.', ',') + ' грн/км';
-    const tr = (x, cls, u) => '<button type="button" class="ppk-t ' + cls + '" data-ptrip="' + esc(x.id) + '" title="Відкрити рейс ' + esc(x.id) + '"><b class="tnum">' + f(x.p, u) + '</b><span>' + esc(x.id) + ' · ' + esc(String(x.from || '?').split(',')[0]) + ' → ' + esc(String(x.to || '?').split(',')[0]) + '</span><small class="tnum">' + hNum(x.fr) + ' ' + esc(x.cur) + ' · ' + hNum(x.km) + ' км</small></button>';
+    const tr = (x, cls, u) => '<button type="button" class="ppk-t ' + cls + '" data-ptrip="' + esc(x.id) + '" title="Відкрити рейс ' + esc(x.id) + '"><b class="tnum">' + f(x.p, u) + '</b><span>' + esc(x.id) + ' · ' + esc(String(x.from || '?').split(',')[0]) + ' → ' + esc(String(x.to || '?').split(',')[0]) + '</span><small class="tnum">' + hNum(x.fr) + ' ' + esc(x.cur) + ' · ' + (x.kmE ? '≈ ' : '') + hNum(x.km) + ' км</small></button>';
     const col = (tp, full) => { const o = T[tp]; if (!o || !o.all) return '';   // типу без рейсів не показуємо (власниця 02.12)
       const u = o.unit;
-      if (!o.n) return '<div class="ppk-c zero"><h3 class="l4-sh">' + esc(o.name) + '</h3><p class="muted small">' + (o.all ? 'рейсів ' + o.all + ', але без фрахту чи км' : 'рейсів не було') + '</p></div>';
-      return '<div class="ppk-c"><h3 class="l4-sh">' + esc(o.name) + ' · ' + o.n + ' ' + plural(o.n, 'рейс', 'рейси', 'рейсів') + (o.all > o.n ? ' <span class="ppk-miss" title="рейси без фрахту або км не враховано">(ще ' + (o.all - o.n) + ' без даних)</span>' : '') + '</h3>' +
+      const why = o.noFr != null ? [o.noFr ? 'у ' + o.noFr + ' не вписано фрахт' : '', o.noKm ? 'для ' + o.noKm + ' немає км' : ''].filter(Boolean).join(', ') : 'без фрахту чи км';
+      if (!o.n) return '<div class="ppk-c zero"><h3 class="l4-sh">' + esc(o.name) + ' · ' + o.all + ' ' + plural(o.all, 'рейс', 'рейси', 'рейсів') + '</h3><p class="muted small">порахувати не можна: ' + why + '</p></div>';
+      return '<div class="ppk-c"><h3 class="l4-sh">' + esc(o.name) + ' · ' + o.n + ' ' + plural(o.n, 'рейс', 'рейси', 'рейсів') + (o.all > o.n ? ' <span class="ppk-miss" title="рейси без фрахту або км не враховано">(ще ' + (o.all - o.n) + ' не враховано: ' + why + ')</span>' : '') + (o.est ? ' <span class="ppk-miss" title="Кілометрів немає ні в рейсі, ні у «Відстанях» — узято пряму між містами × 1,25">· км за оцінкою в ' + o.est + '</span>' : '') + '</h3>' +
         '<div class="ppk-avg">середня <b class="tnum">' + f(o.avg, u) + '</b></div>' +
         '<div class="ppk-2"><div><span class="ppk-l up">найбільша</span>' + (full ? o.top : [o.max]).map(x => tr(x, 'up', u)).join('') + '</div><div><span class="ppk-l dn">найменша</span>' + (o.n > 1 ? (full ? o.low : [o.min]).map(x => tr(x, 'dn', u)).join('') : '<p class="muted small">лише один рейс</p>') + '</div></div></div>'; };
-    const grid = full => '<div class="mf-pnh">' + seg + '</div><div class="ppk-g">' + ['i', 'u', 'c'].map(tp => col(tp, full)).join('') + '</div>';
+    const grid = full => '<div class="ppk-g">' + ['i', 'u', 'c'].map(tp => col(tp, full)).join('') + '</div>';
+    // згорнуто — рядок на тип: середня, найбільша, найменша (клік відкриває рейс)
+    const lnk = (x, u) => '<button type="button" class="linkbtn" data-ptrip="' + esc(x.id) + '" title="' + esc(x.id + ' · ' + String(x.from || '?').split(',')[0] + ' → ' + String(x.to || '?').split(',')[0] + ' · ' + hNum(x.fr) + ' ' + x.cur + ' · ' + (x.kmE ? '≈ ' : '') + hNum(x.km) + ' км') + '">' + f(x.p, u) + '</button>';
+    const line = tp => { const o = T[tp]; if (!o || !o.all) return ''; const why = o.noFr != null ? [o.noFr ? 'без фрахту ' + o.noFr : '', o.noKm ? 'без км ' + o.noKm : ''].filter(Boolean).join(', ') : '';
+      return '<div class="ppk-1"><b>' + esc(o.name) + '</b>' + (o.n ? '<span>середня <b class="tnum">' + f(o.avg, o.unit) + '</b></span>' + (o.n > 1 ? '<span>▲ ' + lnk(o.max, o.unit) + '</span><span>▼ ' + lnk(o.min, o.unit) + '</span>' : '') + '<small>' + o.n + ' з ' + o.all + ' ' + plural(o.all, 'рейсу', 'рейсів', 'рейсів') + (why ? ' · ' + why : '') + '</small>' : '<small>' + o.all + ' ' + plural(o.all, 'рейс', 'рейси', 'рейсів') + ' — порахувати не можна' + (why ? ': ' + why : '') + '</small>') + '</div>'; };
     const R = PR.rates || {};
-    return hw('bprice', 'Ціна за км', grid(true) + '<p class="l4-note">Фрахт ÷ км рейсу; міжнародні — у євро, решта — у гривні, за курсом НБУ' + (R.EUR ? ' (€ ' + String(R.EUR).replace('.', ',') + ')' : '') + '. Рейс належить місяцю завантаження; переїзди не рахуються.</p>', { cls: 's12 o3', short: grid(false), meta: 'за ' + esc(M.name), smeta: 'за ' + esc(M.name) });
+    return hw('bprice', 'Ціна за км', grid(true) + '<p class="l4-note">Фрахт ÷ км рейсу; міжнародні — у євро, решта — у гривні, за курсом НБУ' + (R.EUR ? ' (€ ' + String(R.EUR).replace('.', ',') + ')' : '') + '. Рейс належить місяцю завантаження; переїзди не рахуються. «≈ км» — кілометрів немає в рейсі й у «Відстанях», узято пряму між містами × 1,25.</p>', { ico: PROB.debt, cls: 's12 o3', seg, short: '<div class="ppk-s">' + ['i', 'u', 'c'].map(line).join('') + '</div>', meta: 'за ' + esc(M.name), smeta: 'за ' + esc(M.name) });
   }
   let mfAll = false;
   function hwMonthF() {
@@ -2284,8 +2297,8 @@
     const dayL = n => { const d = new Date(t0); d.setDate(d.getDate() + n); return d.toLocaleDateString('uk-UA', { weekday: 'short' }) + ' ' + pad2(d.getDate()); };
     const pn = store.get('bPlanN') === '14' ? 14 : 7, fix = h => String(h).replace(/data-msel=/g, 'data-htruck=').replace(/<button type="button" class="link[^"]*" data-labs="1">[^<]*<\/button>/g, '');
     const seg = '<span class="l4-pm" role="group" aria-label="Період">' + [7, 14].map(n => '<button type="button" data-bpn="' + n + '" aria-pressed="' + (pn === n) + '">' + n + ' днів</button>').join('') + '</span>';
-    const body = '<div class="mf-pnh">' + seg + '</div><div class="p14-n' + pn + '">' + fix(lhPlan14(all, freeD, di, dayL, t0, pn)) + '</div>';
-    return hw('calp', 'Календар перевезень', body, { ico: PROB.trip, cls: 's12 o2', short: fix(lhCalShort(all, R, RX, di, dayL, t0)), smeta: 'коротко · розгорніть — машини по днях', meta: all.length + ' ' + plural(all.length, 'машина', 'машини', 'машин') });
+    const body = '<div class="p14-n' + pn + '">' + fix(lhPlan14(all, freeD, di, dayL, t0, pn)) + '</div>';
+    return hw('calp', 'Календар перевезень', body, { ico: PROB.trip, cls: 's12 o2', seg: wOpen('calp') ? seg : '', short: fix(lhCalShort(all, R, RX, di, dayL, t0)), smeta: 'коротко · розгорніть — машини по днях', meta: all.length + ' ' + plural(all.length, 'машина', 'машини', 'машин') });
   }
   function hwPlanB() {
     if (!board) return hw('plan14', 'План · 14 днів', hSk(5), { cls: 's12 o2' });

@@ -3791,3 +3791,12 @@ button.ck-d { min-height: 64px !important; } .ck-e, .ck-ss { font-size: 12px; } 
   .pnl-b #hw-bbrd { grid-column: 3; grid-row: 1 / span 2; } .pnl-b.pnl-4 #hw-bbrd { grid-row: 1; } .pnl-b #hw-bdocs { grid-column: 3; grid-row: 2; }
 }
 .pnl-b #hw-bdocs .b2rl { display: grid; gap: 2px; } .pnl-b #hw-bdocs .b2rl li { font-size: 13px; }
+
+/* 03.12 (власниця): «Результат» і «Ціна за км» — перемикач у заголовку, згорнуто — один-два рядки без порожніх зон */
+.hw-seg { margin-left: auto; display: inline-flex; } .hw-seg + .hw-wt { margin-left: 8px; } .hw-seg .l4-pm button { min-height: 28px; padding: 2px 10px; font-size: 12.5px; }
+.rb-1 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; } .rb-u { display: inline-flex; align-items: baseline; gap: 8px; } .rb-u > b { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1; } .rb-u small, .rb-b small { color: var(--ink-2); font-size: 12px; }
+.rb-b { display: inline-flex; flex-direction: column; gap: 3px; flex: 1 1 220px; max-width: 360px; min-width: 180px; } .rb-b .ut-bar { margin: 0; height: 10px; } .rb-n { font-size: 13px; color: var(--ink-2); white-space: nowrap; } .rb-n > b { color: var(--ink); font-size: 15px; }
+.ut-idle { background: #D4EAFC !important; } .plg i.ut-idle { background: #D4EAFC !important; }
+.ppk-s { display: grid; gap: 4px; } .ppk-1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; font-size: 13px; } .ppk-1 > b { min-width: 110px; } .ppk-1 span { color: var(--ink-2); } .ppk-1 span b, .ppk-1 .linkbtn { color: var(--ink); font-weight: 700; } .ppk-1 small { color: var(--ink-2); }
+.ppk-g { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); } .ppk-c.zero p { margin: 0; }
+.hw.is-short .hw-b:empty { display: none; }
