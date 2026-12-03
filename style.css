@@ -3812,3 +3812,4 @@ button.ck-d { min-height: 64px !important; } .ck-e, .ck-ss { font-size: 12px; } 
 }
 .mn-top3 .mn-g { font-size: 12px; }
 @media (min-width: 1200px) { .pnl-b #bwR > .hw, .pnl-b #bwL > .hw { align-self: start !important; } }
+@media (min-width: 1200px) { .pnl-b #bwL > .hw { align-self: stretch !important; width: 100%; } }
