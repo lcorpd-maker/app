@@ -3778,3 +3778,16 @@ button.ck-d { min-height: 64px !important; } .ck-e, .ck-ss { font-size: 12px; } 
 .p14-leg i.lt { width: 22px; height: 12px; border-radius: 4px; display: inline-block; }
 /* 03.12: телефон — дні календаря по два в ряд, заголовок календаря переноситься, без прокрутки вбік */
 @media (max-width: 760px) { .ck-wk7 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } #lhPlan .l4-h { flex-wrap: wrap; } #lhPlan .l4-m { margin-left: 0; } .ck-d { overflow-wrap: anywhere; } .ck-ss small { display: block; } }
+
+/* 03.12 (власниця): верхній ряд керівника — низькі картки за розміром вмісту, чотири в ряд, без гортання */
+@media (min-width: 1200px) { .pnl-b .pcol-l, .pnl-b #bwL { display: contents; } .pnl.pnl-b { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; } .pnl.pnl-b.pnl-4 { grid-template-columns: minmax(0, 3fr) minmax(0, 3fr) minmax(0, 3fr) minmax(0, 4fr); } .pnl-b .pwide { height: auto; } .pnl-b #bwL > .hw, .pnl-b #bwR > .hw { grid-column: auto; align-self: stretch; } .pnl-b .pwide { align-self: stretch; } }
+.mn-l { list-style: none; margin: 0 0 4px; padding: 0; } .mn-r { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; padding: 3px 0 3px 9px; font-size: 13px; border-left: 3px solid transparent; }
+.mn-r span { color: var(--ink-2); min-width: 0; } .mn-r b { white-space: nowrap; } .mn-r.bad { border-left-color: var(--bad-fg, #C0392B); } .mn-r.warn { border-left-color: #E0A21B; } .mn-r.old b { font-weight: 500; color: var(--ink-2); }
+.mn-big { margin: 2px 0 0; font-size: 13px; } .pnl-b .hw.bw .b2rl { margin: 2px 0 0; } .pnl-b .pwide .prows { min-height: 0; }
+/* 03.12: три колонки — «Нагальне» | «Гроші» | «Кордон» над «Документами» (обидві короткі) */
+@media (min-width: 1200px) {
+  .pnl.pnl-b, .pnl.pnl-b.pnl-4 { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto 1fr; align-items: stretch; }
+  .pnl-b .pwide { grid-column: 1; grid-row: 1 / span 2; } .pnl-b #hw-debt { grid-column: 2; grid-row: 1 / span 2; }
+  .pnl-b #hw-bbrd { grid-column: 3; grid-row: 1 / span 2; } .pnl-b.pnl-4 #hw-bbrd { grid-row: 1; } .pnl-b #hw-bdocs { grid-column: 3; grid-row: 2; }
+}
+.pnl-b #hw-bdocs .b2rl { display: grid; gap: 2px; } .pnl-b #hw-bdocs .b2rl li { font-size: 13px; }
