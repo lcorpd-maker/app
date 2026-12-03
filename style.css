@@ -3730,3 +3730,23 @@ button.ck-d { min-height: 64px !important; } .ck-e, .ck-ss { font-size: 12px; } 
 @media (max-width: 560px) { .mn, .mn.mn4 { grid-template-columns: 1fr; } }
 
 .cv2-st.zero .cv2-t { font-size: 10.5px; max-width: none; white-space: nowrap; } .l4-dn { grid-template-columns: 1.3fr 1fr 1fr; }
+
+/* 03.12: конвеєр згорнуто — рядок на напрям (власниця) */
+.cvm { display: grid; gap: 4px; } .cvm-r { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; }
+.cvm-r > b { min-width: 92px; } .cvm-n { min-width: 22px; font-weight: 700; } .cvm-r > i { font-style: normal; color: #b8bfd3; }
+.cvm-c { background: #EEF1F8; border-radius: 6px; padding: 2px 8px; color: var(--ink-2); } .cvm-c b { color: var(--ink); } .cvm-c.brd { background: #EDE8F8; } .cvm-c.brd b { color: #5b44a8; } .cvm-c.need { background: #fff6e0; color: #6b4a00; }
+.mn-all { margin: 0 0 4px; }
+
+/* 03.12 (власниця): головна керівника — у стилістиці кабінету логіста: три картки в ряд, темне «Нагальне», заголовки з іконками */
+@media (min-width: 1200px) { .pnl.pnl-b { grid-template-columns: minmax(0, 4fr) minmax(0, 4fr) minmax(0, 4fr); gap: 14px; align-items: stretch; } .pnl-b .pcol-r, .pnl-b #bwR { display: contents; } }
+.pnl-b .pwide { background: var(--chrome); color: #fff; border-color: var(--chrome); border-radius: 16px; padding: 16px 18px; }
+.pnl-b .pwide h2 { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; color: #fff; margin: 0 0 10px; } .pnl-b .pwide h2 svg { width: 18px; height: 18px; }
+.pnl-b .pwide .prow, .pnl-b .pwide .prow.p-warn, .pnl-b .pwide .prow.p-bad { background: rgba(255,255,255,.07); border-color: transparent; color: #fff; min-height: 46px; padding: 6px 10px; width: 100%; }
+.pnl-b .pwide .prow:hover { background: rgba(255,255,255,.14); } .pnl-b .pwide .prow .pn, .pnl-b .pwide .prow.p-warn .pn { color: #FFC85C; font-size: 22px; min-width: 28px; } .pnl-b .pwide .prow.p-bad .pn { color: #FF8FA3; }
+.pnl-b .pwide .prow b { font-size: 14px; } .pnl-b .pwide .prow small { display: block; color: rgba(255,255,255,.72); font-size: 12px; } .pnl-b .pwide .prow .hgo { margin-left: auto; color: rgba(255,255,255,.6); }
+.pnl-b .pwide .muted, .pnl-b .pwide .hcalm { color: rgba(255,255,255,.72); } .pnl-b .pwide .link { color: #fff; } .pnl-b .pwide .prows { gap: 6px; }
+.hgrid-boss .hw-h h2, .pnl-b .hw-h h2 { font-size: 16px; } .hw-ttl svg { width: 18px; height: 18px; vertical-align: -3px; margin-right: 8px; }
+.hgrid-boss .hw, .pnl-b .hw.bw { padding: 14px 16px 16px; border-radius: 16px; } .hgrid-boss { gap: 14px; }
+.pnl-b .mn.mn4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pnl-b .mn-t b { font-size: 14px; }
+@media (min-width: 1200px) { .pnl-b #bwR > .hw, .pnl-b .pcol-l { grid-column: auto; min-width: 0; } .pnl-b #bwR > .hw { align-self: stretch; } .pnl-b .pwide { height: 100%; box-sizing: border-box; } }
+.pnl-b .mn-t { padding: 5px 8px; } .mn-t.zero { display: none; }
