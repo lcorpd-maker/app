@@ -3623,7 +3623,7 @@ body.bpanel-full { overflow: hidden; }
 .ck-chip { font: inherit; font-size: 11px; color: var(--ink-2); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; line-height: 18px; background: none; cursor: pointer; }
 .ck-wk { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
 .ck-d { border: 1px solid var(--line); border-radius: 10px; padding: 6px 7px; min-height: 118px; min-width: 0; } .ck-d.we { background: #fafbfd; }
-.ck-d h4 { margin: 0 0 3px; font-size: 12px; display: flex; justify-content: space-between; } .ck-d h4 small { font-weight: 400; color: var(--ink-2); }
+.ck-d .ck-dh { margin: 0 0 3px; font-size: 12px; display: flex; justify-content: space-between; } .ck-d .ck-dh small { font-weight: 400; color: var(--ink-2); }
 .ck-e { display: flex; gap: 5px; align-items: flex-start; width: 100%; font: inherit; font-size: 11.5px; line-height: 1.3; margin: 3px 0; padding: 0; border: 0; background: none; text-align: left; color: inherit; min-width: 0; }
 button.ck-e { cursor: pointer; } button.ck-e:hover span { text-decoration: underline; }
 .ck-e i { flex: none; width: 16px; height: 16px; border-radius: 4px; display: grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 700; color: #fff; background: #0C1333; }
@@ -3693,16 +3693,40 @@ button.ck-e { cursor: pointer; } button.ck-e:hover span { text-decoration: under
 .ck-wk7 { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; align-items: stretch; }
 button.ck-d { display: block; width: 100%; font: inherit; color: inherit; text-align: left; background: #fff; cursor: pointer; min-height: 96px !important; align-self: stretch; } button.ck-d.we { background: #fafbfd; }
 button.ck-d:hover { border-color: #856FCA; } button.ck-d.on { border-color: #0C1333; box-shadow: inset 0 3px 0 #0C1333; }
-.ck-d h4 small { margin-left: 5px; } .ck-chev { margin-left: auto; color: var(--ink-2); font-size: 10px; } .ck-d h4 { justify-content: flex-start; align-items: baseline; }
+.ck-d .ck-dh small { margin-left: 5px; } .ck-chev { margin-left: auto; color: var(--ink-2); font-size: 10px; } .ck-d .ck-dh { justify-content: flex-start; align-items: baseline; }
 .ck-ss { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 2px 0 4px; font-size: 11.5px; color: var(--ink-2); } .ck-s b { color: var(--ink); font-size: 12.5px; } .ck-s.need, .ck-s.need b { color: #9a6700; }
 .ck-x { border: 1px solid #0C1333; border-radius: 12px; padding: 8px 12px 10px; margin-top: 8px; }
 .ck-x h3 { margin: 0 0 4px; font-size: 14px; display: flex; gap: 8px; align-items: baseline; } .ck-x h3 small { font-weight: 400; color: var(--ink-2); font-size: 11.5px; } .ck-x h3 .link { margin-left: auto; font-size: 12px; min-height: 0; padding: 0; }
 .ck-xe { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-bottom: 4px; } .ck-xe .ck-e { width: auto; }
 @media (max-width: 900px) { .ck-wk7 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
-button.ck-d { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; } button.ck-d h4 { display: flex; width: 100%; }
+button.ck-d { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; } button.ck-d .ck-dh { display: flex; width: 100%; }
 
 /* 02.12: віджет «Гроші» (керівник) */
 .mn { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 2px 0 8px; }
 .mn-t { border: 1px solid var(--line); border-radius: 10px; padding: 6px 9px; min-width: 0; } .mn-t small { display: block; font-size: 11.5px; color: var(--ink-2); } .mn-t b { font-size: 15px; overflow-wrap: anywhere; }
 .mn-t.bad { box-shadow: inset 3px 0 0 #C0392B; } .mn-t.old { box-shadow: inset 3px 0 0 #6E777D; } .mn-t.ok { box-shadow: inset 3px 0 0 #856FCA; } .mn-t.zero b { color: var(--ink-2); font-weight: 500; }
 .prows-in { display: contents; }
+
+/* 03.12 (тест-логіст): наступний рейс із минулою датою завантаження — сигнал */
+.pa-b.nx.late { background: #fdecea; color: #8f1d14; box-shadow: inset 0 0 0 1px #C0392B; } .ck-s small { color: var(--ink-2); }
+
+/* 03.12: правки після перевірки командою (дизайнер, UX-розробник, фінансист, тест-логіст) */
+.ck-d .ck-dh { font-weight: 700; } .ck-e { display: flex; } span.ck-e { width: 100%; }
+button.ck-d { min-height: 64px !important; } .ck-e, .ck-ss { font-size: 12px; } .p14-ban, .p14-doc { font-size: 11px; line-height: 16px; }
+.ck-s.est, .ck-s.est b { color: var(--ink-2); }
+.ck-leg { display: flex !important; flex-wrap: wrap; align-items: center; gap: 4px 14px; } .ck-leg .link { float: none; margin-left: auto; order: 9; }
+.ck-l { grid-template-columns: 46px 84px minmax(0, 1.3fr) minmax(0, 1.3fr); min-height: 28px !important; }
+@media (max-width: 1100px) { .ck-wk7 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+@media (max-width: 760px) { .ck-l { grid-template-columns: 46px minmax(0, 1fr); min-height: 44px !important; } .ck-l .ck-w, .ck-l .ck-a, .ck-l .ck-b { grid-column: 2; white-space: normal; } .ck-l .ck-id { grid-row: 1 / span 3; } [data-lpm="7"], [data-lpm="14"] { display: none; } }
+.pa-b.fr { background: none; outline: 0; box-shadow: inset 3px 0 0 #E0A21B; color: #6b4a00; border-radius: 0; } .p14-leg i.fr { background: #fff; box-shadow: inset 3px 0 0 #E0A21B; outline: 0; }
+.pa-b.nx { background: #fff; color: #0C1333; box-shadow: inset 0 0 0 1.5px #0C1333; } .p14-leg i.nx { background: #fff; border: 1.5px solid #0C1333; }
+.p14:not(.p14-n7) .pa-b.bz.est { background: linear-gradient(90deg, #0C1333 0, #0C1333 calc(100% - 20px), transparent calc(100% - 20px)), repeating-linear-gradient(135deg, #0C1333 0 5px, #4a5173 5px 10px); }
+.p14:not(.p14-n7) .pa-b { padding: 0 5px; font-size: 11px; }
+.pa-t { min-height: 22px; grid-template-rows: auto; } .pa-b { height: 20px; } .pa-b.rp, .pa-b.vc { grid-row: 2; height: 14px; font-size: 10.5px; box-shadow: none; }
+.pa-b.vc, .p14-leg i.vc { background: repeating-linear-gradient(135deg, #e4e7ee 0 3px, #fff 3px 6px); }
+.pa-g { min-width: 760px; }
+.mn.mn4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mn-t em { display: block; font-style: normal; font-size: 11.5px; color: var(--ink-2); }
+.mn-t.ok { box-shadow: inset 3px 0 0 #0C1333; } .mn-t.warn { box-shadow: inset 3px 0 0 #E0A21B; } .mn-t.old { box-shadow: none; background: #f5f6fa; } .mn-t.old b { font-weight: 500; color: var(--ink-2); } .mn-n { margin: 0 0 6px; }
+@media (max-width: 560px) { .mn, .mn.mn4 { grid-template-columns: 1fr; } }
+
+.cv2-st.zero .cv2-t { font-size: 10.5px; max-width: none; white-space: nowrap; } .l4-dn { grid-template-columns: 1.3fr 1fr 1fr; }
