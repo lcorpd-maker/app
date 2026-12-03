@@ -2084,6 +2084,7 @@
   const CV2 = [['load', 'Завантаження'], ['tob', 'До кордону'], ['brd', 'Кордон'], ['tou', 'Після кордону'], ['dmov', 'По Україні'], ['unl', 'Розвантаження'], ['free', 'Вільні']];
   const CV2_PT = { load: 'завантаження', cust: 'замитнення', cross: 'кордону', uncust: 'розмитнення', unload: 'розвантаження' };
   let cvMini = '';
+  const lhConvBody = C => C.body;
   function hwConv() {
     if (!board) return hw('conv', 'Конвеєр рейсів', hSk(2), { cls: 's12 o4' });
     const T = board.trucks.filter(kOk), R = T.map(mRow);
@@ -2126,8 +2127,8 @@
     const leg = '';
     // 03.12 (власниця): на головній логіста конвеєр згорнутий «із короткою інформацією» — рядок на напрям, лише етапи, де є машини
     cvMini = '<div class="cvm">' + LANES.filter(([key]) => lg[key].length).map(([key, name, stg]) => { const C = {}; stg.forEach(([k]) => C[k] = 0); lg[key].forEach(r => { const k = key === 'free' ? 'free' : key === 'dom' ? (C[r.st] != null ? r.st : 'dmov') : cvStage(r); C[k] = (C[k] || 0) + 1; });
-      return '<div class="cvm-r"><b>' + name + '</b><span class="cvm-n tnum">' + lg[key].length + '</span>' + (key === 'free' ? '<span class="cvm-c need">' + esc(lg[key].map(r => r.x.id).join(', ')) + '</span>' : stg.filter(([k]) => C[k]).map(([k, l]) => '<span class="cvm-c' + (k === 'brd' ? ' brd' : '') + '">' + esc(l.replace(/ · .*$/, '').toLowerCase()) + ' <b class="tnum">' + C[k] + '</b></span>').join('<i aria-hidden="true">›</i>')) + '</div>'; }).join('') + (stuck ? '<span class="cvm-r cvm-w"><i class="lg-cv2 warn"></i>без кроку &gt; 12 год <b class="tnum">' + stuck + '</b></span>' : '') + '</div>';
-    return hw('conv', 'Конвеєр рейсів', lane(false) + sumL + leg, { ico: PROB.gps, cls: 's12 o4', short: cvMini,   // 03.12 (власниця): як у логіста — згорнуто зведенням, розгорнуто доріжками
+      return '<div class="cvm-r"><b>' + name + '</b><span class="cvm-n tnum">' + lg[key].length + '</span>' + (key === 'free' ? '<span class="cvm-c need">' + esc(lg[key].map(r => r.x.id).join(', ')) + '</span>' : stg.filter(([k]) => C[k]).map(([k, l]) => '<span class="cvm-c' + (k === 'brd' ? ' brd' : '') + '">' + esc(l.replace(/ · .*$/, '').toLowerCase().replace('завантаження', 'завант.').replace('замитнення', 'замитн.').replace('розмитнення', 'розмитн.').replace('розвантаження', 'розвант.')) + ' <b class="tnum">' + C[k] + '</b></span>').join('')) + '</div>'; }).join('') + (stuck ? '<span class="cvm-r cvm-w" title="Водій не відмічав крок понад 12 годин"><i class="lg-cv2 warn"></i><b class="tnum">' + stuck + '</b><span class="sr"> без кроку понад 12 годин</span></span>' : '') + '</div>';
+    return hw('conv', 'Конвеєр рейсів', lane(false) + sumL + leg, { ico: PROB.gps, cls: 's12 o4', short: '', smeta: cvMini,   // 03.12 (власниця): згорнуто — зведення прямо в рядку заголовка; розгорнуто — доріжки
        meta: 'у рейсі <b class="tnum">' + moving + '</b> з ' + T.length + (inTrip ? ' · <span class="cv2-m">етап відмітили ' + conf + ' з ' + inTrip + ' водіїв</span>' : '') });
   }
   function hwConvOld() {
@@ -2821,7 +2822,7 @@
     const cnt = n => all.filter(x => freeD(x) <= n).length, gOpen = lhPlanOpen;
     // 02.12 (власниця): на місці «Вивільнення» — той самий «Конвеєр рейсів», що в керівника (доріжки Експорт / Імпорт / По Україні / Без рейсу)
     { const cvOpen = store.get('lhCv') === '1', C = board ? hwBody(hwConv) : null, fix = h => String(h || '').replace(/data-htruck=/g, 'data-msel=');
-      $('lhPark').innerHTML = l4H('lhParkT', 'Конвеєр рейсів', PROB.gps, ['board', 'дошка'], C ? C.meta + ' <button type="button" class="link l4-cvt" data-lgo="cvTg" aria-expanded="' + cvOpen + '">' + (cvOpen ? 'згорнути' : 'розгорнути') + '</button>' : '') + (!C ? hSk(2) : fix(cvOpen ? C.short : cvMini)); }
+      $('lhPark').innerHTML = l4H('lhParkT', 'Конвеєр рейсів', PROB.gps, ['board', 'дошка'], C ? (cvOpen ? C.meta : fix(cvMini)) + ' <button type="button" class="link l4-cvt" data-lgo="cvTg" aria-expanded="' + cvOpen + '">' + (cvOpen ? 'згорнути' : 'розгорнути') + '</button>' : '') + (!C ? hSk(2) : cvOpen ? fix(lhConvBody(C)) : ''); $('lhPark').classList.toggle('cv-1', !cvOpen); }
     // 01.12 (власниця + команда): «7 днів · 14 днів · Місяць». 14 днів — «машина × день»; місяць — лише події з точною датою (документи, техогляди, свята, відпустки, ремонти)
     const pm = lhPlanM(), segH = '<span class="l4-pm" role="group" aria-label="Вигляд календаря">' + [['k', 'Коротко'], ['7', '7 днів'], ['14', '14 днів'], ['m', 'Місяць']].map(o => '<button type="button" data-lpm="' + o[0] + '" aria-pressed="' + (pm === o[0]) + '">' + o[1] + '</button>').join('') + '</span>';
     $('lhPlan').classList.toggle('wide', false);
