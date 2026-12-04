@@ -4674,8 +4674,9 @@
         r.people.map(p => '<tr><td>' + esc(p.who) + '<small>' + esc([p.role].concat(p.top).join(' · ')) + '</small></td><td>' + p.days + '</td><td>' + p.actions + '</td><td>' + p.changes + '</td><td>' + (p.last ? esc(tkTime(p.last).split(',')[0]) : '—') + '</td></tr>').join('') +
         '</table></div><p class="muted small">Дія — будь-яке звернення до сервера (відкрити екран, зберегти). Зміна — запис у базі через програму. Хто є в довіднику, але не заходив, — у рядках вище «з N».</p></section>';
       h += '<section class="card hl-group" id="hlNp"><h2>Нова пошта</h2><p class="muted small">Перевіряю ключ…</p></section>';
+      if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlSw"><h2>Митниця · Єдине вікно</h2><p class="muted small">Перевіряю…</p></section>';
       h += '<button class="btn" id="hlAgain">Перевірити ще раз</button>';
-      $('hlBody').innerHTML = h; $('hlAgain').onclick = openHealth; hlNpDraw();
+      $('hlBody').innerHTML = h; $('hlAgain').onclick = openHealth; hlNpDraw(); hlSwDraw();
     } catch (e) { if (nav === navSeq) $('hlBody').innerHTML = '<p class="msg">' + esc(e.message) + '</p>'; }
   }
 
@@ -4688,6 +4689,31 @@
       (info.set ? '<button class="btn" id="hlNpRec">Що є в кабінеті Нової пошти</button><div id="hlNpOut"></div>' : '');
     $('hlNpSave').onclick = async () => { const k = $('hlNpKey').value.trim(); if (!k) return toast('Вставте ключ', 'err'); busy(true); try { await api('np.key', { key: k }); $('hlNpKey').value = ''; toast('✔ Ключ збережено'); hlNpDraw(); } catch (e) { toast(esc(e.message), 'err'); } finally { busy(false); } };
     if ($('hlNpRec')) $('hlNpRec').onclick = hlNpRec;
+  }
+  /* ── 04.12: «Єдине вікно» митниці — токен API (сервер тримає у властивостях, назад не віддає) + перевірка, чи бачимо МД наших рейсів ── */
+  async function hlSwDraw() {
+    const box = $('hlSw'); if (!box) return;
+    let i = null; try { i = await api('sw.info', {}); } catch (e) { box.innerHTML = '<h2>Митниця · Єдине вікно</h2><p class="msg">' + esc(e.message) + '</p>'; return; }
+    box.innerHTML = '<h2>Митниця · Єдине вікно</h2><div class="hl-row lv-' + (i.set && i.code ? 'ok' : 'warn') + '"><span class="hl-dot">' + (i.set && i.code ? '●' : '▲') + '</span><div><b>Токен API ' + (i.set ? 'задано' : 'не задано') + (i.code ? ' · ЄДРПОУ ' + esc(i.code) : '') + '</b><small>' +
+      (i.last ? 'API відповів ' + esc(tkTime(i.last)) : 'токен — у кабінеті cabinet.customs.gov.ua: «Бізнесу» → «Моя акредитація»') + '</small></div></div>' +
+      '<div class="hl-npf"><input id="hlSwCode" inputmode="numeric" autocomplete="off" placeholder="ЄДРПОУ Л-КОРП" aria-label="ЄДРПОУ підприємства" value="' + esc(i.code || '') + '" style="max-width:9em"><input id="hlSwTok" type="password" autocomplete="off" placeholder="' + (i.set ? 'новий токен — щоб замінити' : 'вставте токен з кабінету') + '" aria-label="Токен API Єдиного вікна"><button class="primary" id="hlSwSave">Зберегти</button></div>' +
+      (i.set && i.code ? '<button class="btn" id="hlSwTest">Перевірити API (МД за 30 днів)</button><div id="hlSwOut"></div>' : '');
+    $('hlSwSave').onclick = async () => { const t = $('hlSwTok').value.trim(), c = $('hlSwCode').value.trim(); if (!t && !c) return toast('Вставте токен', 'err');
+      busy(true); try { const q = { code: c }; if (t) q.token = t; await api('sw.key', q); $('hlSwTok').value = ''; toast('✔ Збережено'); hlSwDraw(); } catch (e) { toast(esc(e.message), 'err'); } finally { busy(false); } };
+    if ($('hlSwTest')) $('hlSwTest').onclick = hlSwTest;
+  }
+  async function hlSwTest() {
+    const o = $('hlSwOut'); o.innerHTML = '<p class="muted small">Питаю митницю (до хвилини)…</p>';
+    try { const r = await api('sw.test', { days: 30 }); let h = '';
+      if (r.works) {
+        h += '<p><b>✔ API працює.</b> Декларацій за ' + r.days + ' днів: ' + r.total + (r.total > r.items.length ? ' (показано ' + r.items.length + ')' : '') + '</p>';
+        if (!r.total) h += '<p class="muted small">Порожньо: схоже, API бачить лише декларації, де Л-КОРП — декларант. Тоді МД наших рейсів беремо з Telegram-бота митниці.</p>';
+        else h += '<div class="use-wrap"><table class="hl-tab"><tr><th>MRN / номер</th><th>Дата</th><th>Статус</th><th>Тип</th><th>Транспорт</th></tr>' + r.items.map(x => '<tr><td>' + esc(x.mrn || x.num) + (x.mrn && x.num ? '<small>' + esc(x.num) + '</small>' : '') + '</td><td>' + esc(x.date) + '</td><td>' + esc(x.status) + '</td><td>' + esc(x.type) + '</td><td>' + esc(x.transport || '—') + '</td></tr>').join('') + '</table></div>' +
+          (r.total > 100 ? '<p class="muted small">Номер авто митниця віддає, лише коли записів до 100 — для звірки з рейсами беремо коротші періоди.</p>' : '');
+      } else h += '<p class="msg">Митниця не дала зрозумілої відповіді. Нижче — що саме відповів сервер; перешліть це Claude.</p>';
+      h += '<details' + (r.works ? '' : ' open') + '><summary class="muted small">Технічно: спроби (' + r.tries.length + ')</summary>' + r.tries.map(t => '<div class="np-li"><b>' + esc(t.host + ' · ' + t.fmt + ' · HTTP ' + t.http) + '</b><small style="white-space:pre-wrap;word-break:break-all">' + esc(t.text || '(порожньо)') + '</small></div>').join('') + '</details>';
+      o.innerHTML = h;
+    } catch (e) { o.innerHTML = '<p class="msg">' + esc(e.message) + '</p>'; }
   }
   let hlNpProp = [];
   async function hlNpRec() {
