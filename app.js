@@ -214,7 +214,7 @@
       rj.map(x => '<div class="exitem"><div><b>' + esc(x.label || x.action) + '</b><small>' + new Date(x.at).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' · ' + esc(x.error) + '</small></div>' +
         '<div class="exact"><button class="btn" data-rr="' + esc(x.id) + '">Надіслати ще раз</button><button class="btn" data-rd="' + esc(x.id) + '">Прибрати</button></div></div>').join('') +
       '<div class="ask-btns"><button class="primary" data-a="0">Закрити</button></div></div>';
-    document.body.appendChild(w);
+    document.body.appendChild(w); npEsc(w);
     w.onclick = async e => {
       const rr = e.target.closest('[data-rr]'), rd = e.target.closest('[data-rd]');
       if (rr || rd) { const id = (rr || rd).dataset[rr ? 'rr' : 'rd'], x = REJ.find(y => y.id === id); REJ = REJ.filter(y => y.id !== id); await kvSet('rej', REJ);
@@ -2717,9 +2717,10 @@
   }
   function npPendAsk(p) {
     const w = document.createElement('div'); w.className = 'ask-wrap';
+    const pre = (npPend || []).filter(x => x.client === p.client).length <= 1;   // кілька накладних тому самому клієнту — можливо, окремі конверти: галочок наперед не ставимо
     w.innerHTML = '<div class="ask" role="dialog" aria-modal="true" aria-labelledby="npAskH"><h2 id="npAskH">ТТН ' + esc(p.ttn) + '</h2><p class="muted small">' + esc([p.clientName, p.date && dd(p.date), p.city].filter(Boolean).join(' · ')) + '</p>' +
-      '<p>Документи за які рейси в цьому конверті? Позначено всі, що чекають відправки — зніміть зайве.</p>' +
-      p.trips.map(t => '<label class="np-row"><input type="checkbox" value="' + esc(t.id) + '" checked><span><b>' + esc(t.id) + '</b> ' + mPlate(t.truck) + '<small>' + esc([t.route, t.unload && 'розвантажено ' + dd(t.unload)].filter(Boolean).join(' · ')) + '</small></span></label>').join('') +
+      '<p>' + (pre ? 'Документи за які рейси в цьому конверті? Позначено всі, що чекають відправки — зніміть зайве.' : 'Цьому клієнту кілька накладних — позначте рейси саме цього конверта.') + '</p>' +
+      p.trips.map(t => '<label class="np-row"><input type="checkbox" value="' + esc(t.id) + '"' + (pre ? ' checked' : '') + '><span><b>' + esc(t.id) + '</b> ' + mPlate(t.truck) + '<small>' + esc([t.route, t.unload && 'розвантажено ' + dd(t.unload)].filter(Boolean).join(' · ')) + '</small></span></label>').join('') +
       '<div class="ask-btns"><button class="linkbtn" data-a="skip">Не стосується рейсів</button><button class="btn" data-a="x">Пізніше</button><button class="primary" data-a="ok">Прив\'язати</button></div></div>';
     document.body.appendChild(w);
     w.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b && e.target !== w) return; const a = b ? b.dataset.a : 'x';
@@ -2732,6 +2733,8 @@
       } catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); } };
   }
   document.addEventListener('click', e => { const b = e.target.closest('[data-npp]'); if (!b) return; e.preventDefault(); e.stopPropagation(); document.querySelectorAll('.ask-wrap').forEach(x => { if (x.querySelector('.np-pick')) x.remove(); }); const p = (npPend || [])[+b.dataset.npp]; if (p) npPendAsk(p); }, true);
+  /** Esc закриває вікно. */
+  function npEsc(w) { const k = e => { if (e.key === 'Escape') { w.remove(); document.removeEventListener('keydown', k); } }; document.addEventListener('keydown', k); const f = w.querySelector('input,button'); if (f) f.focus(); }
   /** Рядок у «Що зробити зараз»: накладні, які чекають вибору рейсів (один рядок, щоб головна лишалась на один екран). */
   function npLine() {
     const L = npPend || []; if (!L.length) return '';
@@ -2739,16 +2742,16 @@
   }
   document.addEventListener('click', e => { const b = e.target.closest('[data-npl]'); if (!b) return; e.preventDefault(); e.stopPropagation();
     const w = document.createElement('div'); w.className = 'ask-wrap';
-    w.innerHTML = '<div class="ask" role="dialog" aria-modal="true"><h2>Накладні — за які рейси?</h2>' + (npPend || []).map((p, i) => '<button type="button" class="np-li np-pick" data-npp="' + i + '"><b>ТТН ' + esc(p.ttn) + ' · ' + esc(p.clientName) + '</b><small>' + esc([p.date && dd(p.date), p.trips.length + ' ' + plural(p.trips.length, 'рейс чекає', 'рейси чекають', 'рейсів чекають') + ' відправки'].filter(Boolean).join(' · ')) + '</small></button>').join('') + '<div class="ask-btns"><button class="btn" data-a="x">Закрити</button></div></div>';
-    document.body.appendChild(w); w.addEventListener('click', ev => { if (ev.target === w || ev.target.closest('[data-a]') || ev.target.closest('[data-npp]')) w.remove(); }); }, true);
+    w.innerHTML = '<div class="ask" role="dialog" aria-modal="true" aria-labelledby="npListH"><h2 id="npListH">Накладні — за які рейси?</h2>' + (npPend || []).map((p, i) => '<button type="button" class="np-li np-pick" data-npp="' + i + '"><b>ТТН ' + esc(p.ttn) + ' · ' + esc(p.clientName) + '</b><small>' + esc([p.date && dd(p.date), p.trips.length + ' ' + plural(p.trips.length, 'рейс чекає', 'рейси чекають', 'рейсів чекають') + ' відправки'].filter(Boolean).join(' · ')) + '</small></button>').join('') + '<div class="ask-btns"><button class="btn" data-a="x">Закрити</button></div></div>';
+    document.body.appendChild(w); npEsc(w); w.addEventListener('click', ev => { if (ev.target === w || ev.target.closest('[data-a]') || ev.target.closest('[data-npp]')) w.remove(); }); }, true);
   /** Свіжі накладні клієнту рейсу — під полем ТТН у «Надіслано»: клік вписує номер. */
   async function npChips(inputId, tid) {
     const inp = $(inputId); if (!inp || inp.dataset.npc) return; inp.dataset.npc = '1';
     const box = document.createElement('div'); box.className = 'npch'; box.innerHTML = '<span class="muted small">шукаю накладні в кабінеті…</span>';
     (inp.closest('label') || inp).after(box);
     try { const r = await api('np.recent', { trip: tid });
-      box.innerHTML = r.items.length ? '<span class="muted small">Накладні цьому клієнту за 2 тижні:</span>' + r.items.map(x => '<button type="button" class="c2npo" data-ttn="' + esc(x.ttn) + '">' + esc(x.ttn) + '<small>' + esc([x.date && dd(x.date), x.city].filter(Boolean).join(' · ')) + '</small></button>').join('') : (r.nokey ? '' : '<span class="muted small">Свіжих накладних цьому клієнту в кабінеті немає — впишіть номер.</span>');
-      box.onclick = e => { const b = e.target.closest('[data-ttn]'); if (b) { inp.value = b.dataset.ttn; box.querySelectorAll('[data-ttn]').forEach(x => x.classList.toggle('on', x === b)); } };
+      box.innerHTML = r.items.length ? '<span class="muted small">Накладні цьому клієнту за 2 тижні:</span>' + r.items.map(x => '<button type="button" class="c2npo" data-ttn="' + esc(x.ttn) + '">' + esc(x.ttn) + '<small>' + esc([x.date && dd(x.date), x.city, x.trips && x.trips.length ? 'уже в рейсі ' + x.trips.join(', ') : ''].filter(Boolean).join(' · ')) + '</small></button>').join('') : (r.nokey ? '' : '<span class="muted small">Свіжих накладних цьому клієнту в кабінеті немає — впишіть номер.</span>');
+      box.onclick = e => { const b = e.target.closest('[data-ttn]'); if (b) { inp.value = b.dataset.ttn; const sec = inp.closest('.pksend, #tpSend'), rd = sec && sec.querySelector('input[type=radio][value="Нова пошта"]'); if (rd) rd.checked = true; box.querySelectorAll('[data-ttn]').forEach(x => x.classList.toggle('on', x === b)); } };
     } catch (e) { box.innerHTML = ''; }
   }
   function lhDraw0() {
