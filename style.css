@@ -3960,3 +3960,13 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 .bsub.bech.need { color: var(--warn-fg); font-weight: 600; }
 .bcard summary .bech.q23 { display: block; }   /* З-023: стан черги видно й на телефоні */
 .cv2-c.qneed small { color: var(--warn-fg); font-weight: 600; }
+/* Правило 1 (З-025): «Гроші» з одного підсумку — рядок клікабельний, підрядок «з них…», підсумок = сума рядків над ним */
+.mn-l1 .mn-r { display: block; padding: 0; }
+.mn-rb { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; padding: 3px 0 3px 9px; background: none; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.mn-rb:hover span, .mn-rb:focus-visible span { text-decoration: underline; }
+.mn-rb span { color: var(--ink-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mn-rb b { white-space: nowrap; }
+.mn-sub { display: block; padding: 0 0 2px 9px; color: var(--ink-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mn-r.ok { border-left-color: var(--ok-fg); }
+.mn-r.zero b { color: var(--ink-2); font-weight: 500; }
+.mn-r.mn-sum { border-top: 1px solid var(--line); margin-top: 2px; } .mn-r.mn-sum span { color: var(--ink); font-weight: 600; }
+.mn-r.old { opacity: .85; }
