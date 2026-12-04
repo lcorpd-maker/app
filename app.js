@@ -33,7 +33,7 @@
     'адмін': 'Повний доступ. Таблиці поки лише для перегляду — змінювати їх можна буде згодом.',
     'керівник': 'Дошка, калькулятор і документи працюють. Таблиці поки лише для перегляду.',
     'логіст': 'Машини зараз — головне. Кроки від водіїв видно в списку машин і в картці рейсу.',
-    'бухгалтер': 'Поки — перегляд даних. Рахунки, акти й оплати з банку з\'являться згодом.',
+    'бухгалтер': 'Зробити: нагадування про строки, рейси без рахунку і картка для рахунку. Пошук угорі знайде будь-який рейс.',
     'механік': 'Дошка машин і документи працюють. Облік ремонтів і ТО з\'явиться згодом.',
     'водій': 'Почніть з «Моя машина»: відмітьте, яку машину ви прийняли. Тут же ваші рейси, витрати й зарплата.'
   };
@@ -347,8 +347,8 @@
     bpRescue();   // v51: панель рейсу могла бути в правій колонці головної — повернути на дошку до перемальовування
     const office = isOffice(), m51 = !!me && me.role === 'логіст';
     if (office) { document.body.classList.add('nav-on'); userRender(); navRender(); }
-    $('homeTitle').textContent = m51 || (office && KA.indexOf(me.role) >= 0) ? 'Головна' : office ? hGreet() : 'Кабінет: ' + me.role;   // 02.12 (власниця): керівнику без «Добрий день»
-    $('homeHint').textContent = m51 ? '' : office ? hDateLine() : HINT[me.role] || '';
+    $('homeTitle').textContent = me.role === 'бухгалтер' ? 'Зробити' : m51 || (office && KA.indexOf(me.role) >= 0) ? 'Головна' : office ? hGreet() : 'Кабінет: ' + me.role;   // 02.12 (власниця): керівнику без «Добрий день»
+    $('homeHint').textContent = m51 || me.role === 'бухгалтер' ? '' : office ? hDateLine() : HINT[me.role] || '';
     const can = new Set(sheets.map(s => s.name));
     const box = $('tiles'); box.innerHTML = '';
     (office ? [] : TILES[me.role] || []).forEach(t => {   // плитки-розділи лишились лише у водія (у нього вони сховані за нижньою стрічкою); офіс — меню (v47)
@@ -394,7 +394,8 @@
       c.innerHTML = '<span class="nh-ar" aria-hidden="true">' + ico(window.innerWidth >= 768 ? 'left' : 'menu') + '</span><p><b>Розділи тепер у меню ' + (window.innerWidth >= 1280 ? 'ліворуч' : window.innerWidth >= 768 ? 'ліворуч (значки) — ☰ відкриває весь список' : '☰ угорі') + '.</b> Зірочкою закріпіть до 4 найпотрібніших. Пошук угорі (клавіша /) знайде машину, рейс, водія чи розділ.</p><button type="button" class="btn small" id="navHintOk">Зрозуміло</button>';
       w.before(c); $('navHintOk').onclick = () => { store.set('navhint_v47', '1'); c.remove(); };
     }
-    if (me.role === 'бухгалтер' || me.role === 'механік') {
+    if (me.role === 'бухгалтер') { w.onclick = null; bzLoad(); return; }   // v59: «Зробити» бухгалтера
+    if (me.role === 'механік') {
       const items = navItems(), pins = navPins().map(id => items.find(n => n.id === id)).filter(Boolean);
       w.innerHTML = (me.role === 'бухгалтер' ? '<div id="buhBox"></div><div id="packBox"></div>' : '') + '<section class="hw hquick" aria-labelledby="hqT"><div class="hw-h"><h2 id="hqT">Закріплене</h2><span class="hw-meta">змінюється зірочкою в меню</span></div><div class="hq">' +
         pins.map(n => '<a class="hq-a" href="' + navHref(n.id) + '" data-nav="' + esc(n.id) + '">' + ico(n.ico) + '<span>' + esc(n.t) + '</span>' + navBadgeHtml(n.id) + '</a>').join('') + '</div></section>';
@@ -1705,26 +1706,26 @@
     { id: 'home', t: 'Головна', ico: 'home', roles: OFF },
     { id: 'board', t: 'Дошка машин', g: 0, ico: 'board', roles: ['адмін', 'керівник', 'механік', 'логіст'] },   // v54: дошка повертається логісту за прототипом (рішення 27.11)   // v52: у логіста дошка = головна «Машини зараз» (рішення власниці 27.11)
     { id: 'sheet:Заявки', t: 'Заявки', g: 0, sheet: 'Заявки', ico: 'inbox', roles: LKA, hideFor: ['логіст'] },   // v57.1 (власниця 30.11): окремої вкладки не треба — заявки вносяться в рейси, файли — у папці рейсу
-    { id: 'sheet:Рейси', t: 'Рейси', g: 0, sheet: 'Рейси', ico: 'route', roles: ['адмін', 'керівник', 'логіст', 'бухгалтер'] },
+    { id: 'sheet:Рейси', t: 'Рейси', g: 0, sheet: 'Рейси', ico: 'route', roles: ['адмін', 'керівник', 'логіст'] },
     { id: 'sheet:Кругорейси', t: 'Кругорейси', g: 0, sheet: 'Кругорейси', ico: 'loop', roles: KA },   // v53: у логіста кругорейс — у рейсі (автономер), окремої вкладки немає
     { id: 'calc', t: 'Калькулятор', g: 0, ico: 'calc', roles: LKA },
     { id: 'probs', t: 'Проблеми водіїв', g: 1, ico: 'alert', roles: LKA, hideFor: ['логіст'] },   // v57.1 (власниця 30.11): у логіста — не в меню, архів (пошук); проблеми — на дошці й у панелі
-    { id: 'exp', t: 'Витрати водіїв', g: 1, ico: 'receipt', roles: ['адмін', 'керівник', 'бухгалтер'] },   // v54: у логіста поки сховано (рішення 28.11)
+    { id: 'exp', t: 'Витрати водіїв', g: 1, ico: 'receipt', roles: ['адмін', 'керівник'] },   // v54: у логіста поки сховано (рішення 28.11)
     { id: 'drivers', t: 'Водії', g: 1, gL: 1, ico: 'user', roles: ['адмін', 'керівник', 'логіст', 'механік'] },   // v53: документи водіїв, дні за кордоном 90/180
     { id: 'sheet:Водій на авто', t: 'Водій на авто', g: 1, sheet: 'Водій на авто', ico: 'user', roles: ['логіст'], hideFor: ['логіст'] },   // v57.1: історія «хто на якій машині» — у картці водія / машини
     { id: 'clients', t: 'Клієнти', g: 4, gL: 2, ico: 'money', roles: ['логіст'] },   // v57.1: Клієнти + фільтр «з боргом» замість окремих «Боржників»
-    { id: 'debts', t: 'Боржники', g: 2, gL: 2, hideFor: ['логіст'], sub: 'c', ico: 'money', roles: ['адмін', 'керівник', 'логіст', 'бухгалтер'] },
-    { id: 'inv', t: 'До виставлення', g: 2, sub: 'c', ico: 'doc', roles: ['адмін', 'керівник', 'бухгалтер'] },
-    { id: 'sheet:Готівка від клієнтів', t: 'Готівка від клієнтів', g: 2, sub: 'c', sheet: 'Готівка від клієнтів', ico: 'money', roles: ['бухгалтер'] },
+    { id: 'debts', t: 'Боржники', g: 2, gL: 2, hideFor: ['логіст'], sub: 'c', ico: 'money', roles: ['адмін', 'керівник', 'логіст'] },
+    { id: 'inv', t: 'До виставлення', g: 2, sub: 'c', ico: 'doc', roles: ['адмін', 'керівник', 'бухгалтер'], hideFor: ['бухгалтер'] },
+    { id: 'sheet:Готівка від клієнтів', t: 'Готівка від клієнтів', g: 2, sub: 'c', sheet: 'Готівка від клієнтів', ico: 'money', roles: ['бухгалтер'], hideFor: ['бухгалтер'] },
     { id: 'sheet:Нарахування', t: 'Нарахування', g: 2, sub: 'w', sheet: 'Нарахування', ico: 'table', roles: KA },
-    { id: 'sheet:Виплати й доплати', t: 'Виплати й доплати', g: 2, sub: 'w', sheet: 'Виплати й доплати', ico: 'table', roles: ['адмін', 'керівник', 'бухгалтер'] },
-    { id: 'sheet:Рухи коштів', t: 'Рухи коштів', g: 2, sub: 'k', sheet: 'Рухи коштів', ico: 'table', roles: ['адмін', 'керівник', 'бухгалтер'] },
+    { id: 'sheet:Виплати й доплати', t: 'Виплати й доплати', g: 2, sub: 'w', sheet: 'Виплати й доплати', ico: 'table', roles: ['адмін', 'керівник', 'бухгалтер'], hideFor: ['бухгалтер'] },
+    { id: 'sheet:Рухи коштів', t: 'Рухи коштів', g: 2, sub: 'k', sheet: 'Рухи коштів', ico: 'table', roles: ['адмін', 'керівник', 'бухгалтер'], hideFor: ['бухгалтер'] },
     { id: 'park', t: 'Парк', g: 3, gL: 1, ico: 'truck', roles: ['адмін', 'керівник', 'логіст', 'механік'] },   // v53: тягачі й причепи — характеристики й документи
     { id: 'docs', t: 'Документи', g: 3, gL: 1, ico: 'doc', roles: ['адмін', 'керівник', 'механік', 'логіст'] },   // v57.1: і в логіста — матриця як «зелена карта» (власниця 30.11)   // v53: у логіста — «Парк» і «Водії»
     { id: 'sheet:Авто', t: 'Авто', g: 3, sheet: 'Авто', ico: 'truck', roles: ['адмін', 'механік'] },
     { id: 'sheet:Причепи', t: 'Причепи', g: 3, sheet: 'Причепи', ico: 'table', roles: ['механік'] },
     { id: 'sheet:Спідометр і пальне', t: 'Спідометр і пальне', g: 3, sheet: 'Спідометр і пальне', ico: 'table', roles: ['механік'] },
-    { id: 'sheet:Клієнти', t: 'Клієнти', g: 4, gL: 2, ordL: -1, hideFor: ['логіст'], sheet: 'Клієнти', ico: 'table', roles: ['адмін', 'керівник', 'логіст', 'бухгалтер'] },
+    { id: 'sheet:Клієнти', t: 'Клієнти', g: 4, gL: 2, ordL: -1, hideFor: ['логіст', 'бухгалтер'], sheet: 'Клієнти', ico: 'table', roles: ['адмін', 'керівник', 'логіст', 'бухгалтер'] },
 
     { id: 'sheet:Працівники', t: 'Працівники', g: 4, sheet: 'Працівники', ico: 'table', roles: ['адмін'] },
     { id: 'sheet:Користувачі', t: 'Користувачі', g: 4, sheet: 'Користувачі', ico: 'table', roles: ['адмін'] },
@@ -1732,7 +1733,7 @@
     { id: 'sheet:Журнал змін', t: 'Журнал змін', g: 5, sheet: 'Журнал змін', ico: 'table', roles: KA },
     { id: 'health', t: 'Здоров\'я програми', g: 5, ico: 'pulse', roles: KA }
   ];
-  const PINS_DEF = { 'логіст': ['board', 'sheet:Рейси', 'calc', 'clients'],   /* v52: дошка в логіста = головна */ 'керівник': ['board', 'probs', 'exp', 'debts'], 'адмін': ['health', 'board', 'codes', 'sheet:Журнал змін'], 'бухгалтер': ['debts', 'inv', 'exp'], 'механік': ['board', 'docs'] };
+  const PINS_DEF = { 'логіст': ['board', 'sheet:Рейси', 'calc', 'clients'],   /* v52: дошка в логіста = головна */ 'керівник': ['board', 'probs', 'exp', 'debts'], 'адмін': ['health', 'board', 'codes', 'sheet:Журнал змін'], 'бухгалтер': [], 'механік': ['board', 'docs'] };
   const ICO = { home: 'M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10', board: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', inbox: 'M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5',
     route: 'M6 20a2 2 0 100-4 2 2 0 000 4zM18 8a2 2 0 100-4 2 2 0 000 4zM6 16V9a3 3 0 013-3h7M18 8v7a3 3 0 01-3 3H8', loop: 'M4 12a8 8 0 0114-5.3M20 12a8 8 0 01-14 5.3M18 3v4h-4M6 21v-4h4',
     calc: 'M6 3h12a1 1 0 011 1v16a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01', alert: 'M12 4l9 16H3zM12 10v4M12 17h.01',
@@ -1744,7 +1745,7 @@
   const ico = k => '<svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (ICO[k] || ICO.table) + '"/></svg>';
   let navCur = 'home', navOpenNow = false, navOpener = null, navBadge = {}, navGOpen = {};
   const isOffice = () => !!me && me.role !== 'водій' && OFF.indexOf(me.role) >= 0;
-  const navItems = () => { const can = new Set(sheets.map(s => s.name)); return NAV.filter(n => n.roles.indexOf(me.role) >= 0 && (!n.sheet || can.has(n.sheet))); };
+  const navItems = () => { const can = new Set(sheets.map(s => s.name)); return NAV.filter(n => n.roles.indexOf(me.role) >= 0 && (!n.sheet || can.has(n.sheet))).map(n => n.id === 'home' && me.role === 'бухгалтер' ? { ...n, t: 'Зробити' } : n); };
   const navHref = id => '#' + (id.indexOf('sheet:') === 0 ? 'sheet/' + encodeURIComponent(id.slice(6)) : id);
   const navPins = () => { let p = null; try { p = JSON.parse(store.get('pins_' + me.login) || 'null'); } catch (e) {} const ok = new Set(navItems().filter(n => (n.hideFor || []).indexOf(me.role) < 0).map(n => n.id)); return (p || PINS_DEF[me.role] || []).filter(id => ok.has(id) && id !== 'home').slice(0, 4); };
   const navDocked = () => window.innerWidth >= 1280 && !document.body.classList.contains('nav-mini');
@@ -3475,6 +3476,71 @@
     catch (e) { toast(esc(e.message), 'err'); } finally { busy(false); }
   }
 
+  /* ── v59 · Кабінет бухгалтера «Зробити» (власниця 04.12): календар-нагадування + черга рахунків + картка рейсу. Без нових дій сервера: inv, pack.list, inv.mark, pack.file.add, save. ── */
+  let bz = null, bzSel = '';
+  /** Нагадування на 35 днів: ПН і звіти — на наступний робочий день (ПКУ 49.20), сплати — на попередній (раніше не штрафують), аванс 15–16 і залишок 30–31 — правило власниці (вихідні → наступні робочі дні). Чиста. */
+  function bzCal(today) {
+    const T = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())), END = new Date(T.getTime() + 35 * 864e5), out = [];
+    const wd = d => [0, 6].indexOf(d.getUTCDay()) < 0, mv = (d, s) => { d = new Date(d); while (!wd(d)) d.setUTCDate(d.getUTCDate() + s); return d; };
+    const MN = ['січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'], last = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    for (let k = -1; k <= 1; k++) {
+      const y = T.getUTCFullYear(), m = T.getUTCMonth() + k, D = d => new Date(Date.UTC(y, m, d)), pm = new Date(Date.UTC(y, m - 1, 1)), pmn = MN[pm.getUTCMonth()], L = last(y, m), pL = last(pm.getUTCFullYear(), pm.getUTCMonth());
+      out.push([mv(D(15), 1), 'tx', 'Реєстрація ПН', 'складені 16–' + pL + ' (' + pmn + ')'], [mv(D(L), 1), 'tx', 'Реєстрація ПН', 'складені 01–15 (' + MN[new Date(Date.UTC(y, m, 1)).getUTCMonth()] + ')'],
+        [mv(D(20), 1), 'tx', 'Декларація з ПДВ', 'за ' + pmn], [mv(D(20), -1), 'tx', 'ЄСВ — сплата', 'за ' + pmn], [mv(D(30 > L ? L : 30), -1), 'tx', 'ПДВ — сплата', 'за ' + pmn],
+        [mv(D(15), 1), 'pay', 'Аванс водіям', '15–16 · ПДФО і ВЗ — у день виплати'], [mv(D(30 > L ? L : 30), 1), 'pay', 'Залишок зарплати', '30–31 · ПДФО і ВЗ — у день виплати']);
+    }
+    return out.filter(e => e[0] >= T && e[0] <= END).sort((a, b) => a[0] - b[0] || (a[1] === 'tx' ? -1 : 1)).map(e => ({ d: e[0], kind: e[1], t: e[2], s: e[3], n: Math.round((e[0] - T) / 864e5) }));
+  }
+  function bzCalHtml() {
+    const WD = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'], E = bzCal(new Date()), first = E.find(e => e.kind === 'tx');
+    return '<div class="bz-cal" aria-label="Нагадування за календарем — звіряйте в BAS">' + E.map(e => '<div class="bz-ev ' + e.kind + (e === first && e.n <= 11 ? ' soon' : '') + '" title="нагадування за календарем — звіряйте в BAS"><span>' + WD[e.d.getUTCDay()] + ' ' + String(e.d.getUTCDate()).padStart(2, '0') + '.' + String(e.d.getUTCMonth() + 1).padStart(2, '0') + ' · ' + (e.n ? 'через ' + e.n + ' дн' : 'сьогодні') + '</span><b>' + esc(e.t) + '</b><span>' + esc(e.s) + '</span></div>').join('') + '</div>';
+  }
+  async function bzLoad() {
+    const w = $('homeWork'); if (!w) return; const nav = navSeq;
+    w.innerHTML = bzCalHtml() + '<div class="bz-wk"><section class="card bz-tl" id="bzTl"><p class="muted">Збираю рейси…</p></section><section class="card bz-rc" id="bzRc"></section></div>';
+    let I, P; try { [I, P] = await Promise.all([api('inv'), api('pack.list').catch(() => ({ list: [] }))]); } catch (e) { $('bzTl').innerHTML = '<p class="msg">' + esc(e.message) + '</p>'; return; }
+    if (nav !== navSeq || $('home').hidden) return;
+    const pk = {}; (P.list || []).forEach(t => pk[t.id] = t);
+    bz = { todo: I.todo || [], pk, canMark: !!I.canMark };
+    if (!bzSel || !bz.todo.find(t => t.id === bzSel)) { const h = bz.todo.filter(t => pk[t.id]); bzSel = (h[0] || bz.todo[0] || {}).id || ''; }
+    bzRender();
+  }
+  const bzAge = s => { if (!s) return ''; const n = Math.floor((Date.now() - new Date(String(s).slice(0, 10)).getTime()) / 864e5); return n <= 0 ? 'сьогодні' : n + ' дн'; };
+  const bzSum = t => (typeof t.sum === 'number' ? money(t.sum) : String(t.sum || '—')) + ' ' + (t.cur || '');
+  function bzRender() {
+    const H = bz.todo.filter(t => bz.pk[t.id]).sort((a, b) => String(bz.pk[a.id].since).localeCompare(String(bz.pk[b.id].since))), O = bz.todo.filter(t => !bz.pk[t.id]);
+    const it = (t, tag) => '<div class="bz-it' + (t.id === bzSel ? ' on' : '') + '" data-bz="' + esc(t.id) + '" role="button" tabindex="0"><span><b>' + esc(t.id) + '</b> · ' + esc(t.client || '— без клієнта —') + '<small>' + esc((t.from || '?') + ' → ' + (t.to || '?')) + ' · ' + esc(bzSum(t)) + '</small></span>' + tag + '</div>';
+    $('bzTl').innerHTML = (H.length || O.length ? '' : '<p class="hcalm">Усе виставлено — нових рейсів немає.</p>') +
+      (H.length ? '<h3>Передано від логістів <span class="bz-c">' + H.length + '</span></h3>' + H.map(t => it(t, '<span class="tag' + (bzAge(bz.pk[t.id].since) !== 'сьогодні' && parseInt(bzAge(bz.pk[t.id].since)) >= 2 ? ' warn' : '') + '">' + esc(bzAge(bz.pk[t.id].since)) + '</span>')).join('') : '') +
+      (O.length ? '<h3>Без рахунку, логіст не передавав <span class="bz-c">' + O.length + '</span></h3>' + O.slice(0, 40).map(t => it(t, /ЄДРПОУ|код/i.test(t.check || '') ? '<span class="tag bad">немає коду</span>' : '<span class="muted small">' + esc(ddmm(t.day)) + '</span>')).join('') + (O.length > 40 ? '<p class="muted small">ще ' + (O.length - 40) + ' — у пошуку</p>' : '') : '');
+    $('bzTl').querySelectorAll('[data-bz]').forEach(x => { x.onclick = () => { bzSel = x.dataset.bz; bzRender(); }; x.onkeydown = e => { if (e.key === 'Enter') x.click(); }; });
+    bzCard();
+  }
+  function bzCard() {
+    const box = $('bzRc'), t = bz.todo.find(x => x.id === bzSel); if (!t) { box.innerHTML = '<p class="muted">Виберіть рейс ліворуч.</p>'; return; }
+    const P = bz.pk[t.id], files = (P && P.files) || [], hasPdf = files.length > 0, block = /ЄДРПОУ|код/i.test(t.check || '');
+    box.innerHTML = '<div class="hw-h"><h2>' + esc(t.id) + ' · ' + esc((t.from || '?') + ' → ' + (t.to || '?')) + '</h2><a href="#" class="small" id="bzTrip">картка рейсу ›</a></div>' +
+      (t.check ? '<div class="bz-red">' + esc(t.check) + '</div>' : '') +
+      '<div class="bz-sec"><h3>Клієнт <button type="button" class="btn small" id="bzReq">виправити реквізити</button></h3><dl class="bz-kv"><dt>Назва</dt><dd>' + esc(t.full || t.client || '—') + '</dd><dt>Код</dt><dd>' + (t.code ? esc(t.code) : '<b class="bad-t">немає — рахунок не виставити</b>') + '</dd></dl></div>' +
+      '<div class="bz-sec"><h3>Послуга <button type="button" class="btn small" id="bzCopy">копіювати</button></h3><div class="bz-tx">' + esc(t.text || '') + '</div>' +
+      '<p class="bz-sum">' + esc(ddmm(t.day)) + (t.rate ? ' · ПДВ ' + esc(t.rate) : '') + (typeof t.net === 'number' ? ' · ' + esc(money(t.net)) + ' + ' + esc(money(t.vat || 0)) + ' = ' : ' · ') + '<b>' + esc(bzSum(t)) + '</b></p></div>' +
+      '<div class="bz-sec"><h3>Рахунок з BAS</h3><div class="bz-bas"><input id="bzNo" placeholder="№ рахунку" aria-label="№ рахунку з BAS"' + (bz.canMark ? '' : ' disabled') + '><input id="bzDt" type="date" value="' + new Date().toISOString().slice(0, 10) + '" aria-label="Дата рахунку"><label class="btn small">' + (hasPdf ? '✓ ' + esc(files[files.length - 1].name) : '+ PDF акта й рахунку') + '<input type="file" accept="application/pdf,image/*" id="bzUp" hidden></label></div></div>' +
+      '<div class="bz-acts"><button type="button" class="btn primary" id="bzDone">Готово → логісту</button><span class="muted small" id="bzGh"></span></div>';
+    const gate = () => { const n = $('bzNo').value.trim(), miss = [block && 'код клієнта', !n && '№ з BAS', !hasPdf && 'PDF'].filter(Boolean); $('bzDone').disabled = !!miss.length || !bz.canMark; $('bzGh').textContent = miss.length ? 'бракує: ' + miss.join(' · ') : (P ? 'логіст побачить акт і рахунок у рейсі' : 'рейс позначиться виставленим'); };
+    $('bzNo').oninput = gate; gate();
+    $('bzTrip').onclick = e => { e.preventDefault(); openTrip(t.id, 'home'); };
+    $('bzReq').onclick = () => openSheetQ('Клієнти', t.client || t.code || '');
+    $('bzCopy').onclick = async () => { try { await navigator.clipboard.writeText(t.text || ''); toast('Текст послуги скопійовано.'); } catch (er) { toast('Не вдалося скопіювати — виділіть текст вручну', 'err'); } };
+    $('bzUp').onchange = e => packFileUp(t.id, e.target.files[0], bzLoad);
+    $('bzDone').onclick = async () => {
+      const num = $('bzNo').value.trim(), date = $('bzDt').value; if (!num || !date) return;
+      busy(true); try {
+        await api('inv.mark', { tripId: t.id, num, date });
+        if (P) await api('save', { sheet: 'Рейси', row: { 'Рейс ID': t.id, 'Акт і рахунок готові': new Date().toISOString(), 'Затвердив акт': me.name } });
+        toast('✔ ' + esc(t.id) + ': рахунок № ' + esc(num) + (P ? ' — логіст бачить' : '')); bzSel = ''; await bzLoad();
+      } catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); }
+    };
+  }
   /* ── Головна бухгалтера (v48): невеликий дашборд з дій, що вже є для ролі (inv, debts, expense) — без нових прав ── */
   /** v55: у бухгалтера — «Передано від логістів: зробити акт і рахунок». */
   async function packBoxLoad() {
@@ -6207,17 +6273,17 @@
       ['Картка рейсу', 'Натисніть номер рейсу — побачите маршрут, дати, оплату, кроки водія.'],
       ['Калькулятор', 'Перед тим як погодити заявку — порахуйте рейс або кругорейс у «Калькуляторі». Більший шрифт і кольори — у меню вашого імені вгорі праворуч.'],
       ['Новий рейс', '«+ Новий рейс» на дошці — завести рейс вручну. У «Заявках» рядок «+ рейс» — створити рейс із заявки: поля підставляться самі, лишиться обрати водія. Постійні клієнти без заявок — «Із шаблону».']],
-    'бухгалтер': [['Меню і пошук', 'Усі розділи — у меню ліворуч (на телефоні — ☰ угорі). Зірочкою закріпіть найпотрібніші — вони будуть і на головній. Пошук угорі (клавіша /) знайде розділ або рейс.'],
-      ['Витрати водіїв', 'Чеки й витрати від водіїв — на перевірку. Фото чеків відкриваються лише в програмі.'],
-      ['Дві суми в рейсі', '«Фрахт» — від нього рахується зарплата водію. «Сума для рахунку» — на неї виставляють рахунок клієнту (більша, коли є повернення). Порожня — як фрахт.'],
-      ['Боржники', 'Хто не оплатив: за клієнтом, з прострочкою. «Текст нагадування» копіює готовий лист. Рейс без позначки «Оплачено» може бути вже оплачений — звіряйте з банком.']]
+    'бухгалтер': [['Зробити', 'Угорі — нагадування про строки: реєстрація ПН, ПДВ, ЄСВ, аванс і залишок зарплати. Це лише календар — звіряйте в BAS.'],
+      ['Рейси без рахунку', 'Ліворуч — рейси, які логісти передали після розвантаження, і давні без рахунку. Праворуч — усе для рахунку: клієнт, текст послуги (копіювати), суми.'],
+      ['Готово → логісту', 'Внесіть № рахунку з BAS і прикріпіть PDF акта й рахунку — логіст побачить це в рейсі й збере пакет для клієнта.'],
+      ['Пошук', 'Пошук угорі (клавіша /) знайде будь-який рейс чи клієнта. Реквізити клієнта — кнопка «виправити реквізити» в картці.']]
   };
   // «Що нового» — один раз на пристрої для тих, хто вже бачив підказки (ADR-076)
   const NEWS49 = { key: 'news_v49', roles: ['адмін', 'керівник', 'логіст'], title: 'Що нового: єЧерга',
     items: ['Рейс (бокова панель або повна картка) → «Підготувати реєстрацію в єЧергу»: усі дані для форми єЧерги в її порядку — пункт пропуску й черга, водії, тягач і причіп, вантаж. Кожне поле — кнопка «Копіювати». Закордонний паспорт водія можна зберегти один раз («Зберегти для цього водія») — далі він підставляється сам.',
       'Розширення Chrome «Л-КОРП → єЧерга»: на сторінці форми — плашка «Заповнити з Л-КОРП». Вставте те, що скопіювала кнопка «Скопіювати все для розширення», — поля поточного кроку заповняться. «Продовжити» і «Стати в чергу» натискаєте лише ви.',
       'Головна логіста → чип «RMPD» → «Черги зараз»: скільки чекають на пунктах, якими ми їздимо, поруч — скільки зазвичай чекаємо ми, і наші машини в черзі. Дані надсилає розширення, поки в Chrome відкрита сторінка «Черга зараз» (раз на 10 хв).'] };
-  const NEWS = { key: 'news_v48', roles: ['адмін', 'керівник', 'логіст', 'бухгалтер'], title: 'Що нового',
+  const NEWS = { key: 'news_v48', roles: ['адмін', 'керівник', 'логіст'], title: 'Що нового',
     items: ['«Звільняються за 72 год»: прогрес дня («розвантажено 2 з 4»), машини без наступного рейсу. У понеділок «Тиждень у цифрах» показує минулий повний тиждень.',
       'Календар парку: машина в рейсі без дати розвантаження — «невідомо», а не «вільно». Натисніть смугу — рейс відкриється збоку.',
       'Головна й дошка оновлюються самі кожні 5 хв; угорі видно, коли оновлено. Пошук знаходить і заявки без машини.',
@@ -6235,7 +6301,7 @@
   TOURS['керівник'] = TOURS['логіст'].slice(1); TOURS['адмін'] = TOURS['логіст'].slice(1);   // v51: крок «Машини зараз» — лише логісту
   function tour() {
     const steps = me && TOURS[me.role]; if (!steps) return;
-    const key = 'tour1_' + me.role; if (store.get(key)) return news();
+    const key = (me.role === 'бухгалтер' ? 'tour2_' : 'tour1_') + me.role; if (store.get(key)) return news();
     let i = 0; const w = document.createElement('div'); w.className = 'ask-wrap';
     const draw = () => { const [t, x] = steps[i];
       w.innerHTML = '<div class="ask tour" role="dialog" aria-modal="true"><div class="tour-dots">' + steps.map((_, k) => '<i class="' + (k === i ? 'on' : '') + '"></i>').join('') + '</div><h2>' + esc(t) + '</h2><p>' + esc(x) + '</p><div class="ask-btns"><button class="btn" data-a="skip">Пропустити</button><button class="primary" data-a="next">' + (i < steps.length - 1 ? 'Далі' : 'Зрозуміло') + '</button></div></div>';

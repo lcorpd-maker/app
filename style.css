@@ -3902,3 +3902,29 @@ button.ck-d { min-height: 64px !important; } .ck-e, .ck-ss { font-size: 12px; } 
 .npch { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; flex-basis: 100%; } .npch .c2npo small { display: block; color: var(--muted); font-size: 12px; } .npch .c2npo.on { border-color: var(--accent, #2563eb); background: var(--sel, #eef4ff); }
 .ask .np-row .plate, .ask .np-row [class*="plate"] { margin: 0 4px; }
 .np-pick { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); font: inherit; cursor: pointer; padding: 8px 0; }
+/* v59 · кабінет бухгалтера «Зробити» */
+.bz-cal { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; margin: 0 0 10px; }
+.bz-ev { flex: 0 0 auto; border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 6px 10px; min-width: 128px; font-size: 12px; line-height: 1.3; }
+.bz-ev b { display: block; font-size: 13.5px; color: var(--ink); } .bz-ev span { color: var(--muted); }
+.bz-ev.tx { border-color: #cfc5ee; } .bz-ev.pay { border-color: #b8e0cb; }
+.bz-ev.soon { background: var(--warn-bg); border-color: var(--warn-bd); } .bz-ev.soon b { color: var(--warn-fg); }
+.bz-wk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 12px; align-items: start; }
+.bz-tl, .bz-rc { margin: 0; }
+.bz-tl h3 { margin: 10px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); display: flex; gap: 8px; align-items: center; } .bz-tl h3:first-child { margin-top: 0; }
+.bz-c { background: var(--primary); color: var(--primary-ink); border-radius: 999px; padding: 0 7px; font-size: 11px; letter-spacing: 0; }
+.bz-it { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 7px 8px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+.bz-it:hover { background: var(--surface-2); } .bz-it.on { background: var(--sky); border-color: #a9cdee; color: var(--sky-ink); }
+.bz-it small { display: block; color: var(--muted); font-size: 12px; }
+.bz-rc .hw-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .bz-rc h2 { margin: 0; font-size: 16px; }
+.bz-red { color: var(--bad-fg); background: var(--bad-bg); border: 1px solid var(--bad-bd); border-radius: 8px; padding: 6px 10px; font-size: 13px; margin-top: 8px; }
+.bz-sec { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+.bz-sec h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); display: flex; justify-content: space-between; align-items: center; } .bz-sec h3 .btn { text-transform: none; letter-spacing: 0; }
+.bz-kv { display: grid; grid-template-columns: 80px 1fr; gap: 4px 10px; margin: 0; font-size: 13.5px; } .bz-kv dt { color: var(--muted); } .bz-kv dd { margin: 0; }
+.bad-t { color: var(--bad-fg); }
+.bz-tx { font-size: 13.5px; background: var(--surface-2); border-radius: 8px; padding: 8px 10px; }
+.bz-sum { margin: 8px 0 0; font-size: 13.5px; text-align: right; }
+.bz-bas { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 8px; } .bz-bas label.btn { text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bz-acts { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+@media (max-width: 900px) { .bz-wk { grid-template-columns: 1fr; } .bz-bas { grid-template-columns: 1fr 1fr; } }
+#homeWork:has(.bz-wk) { max-width: none; }
+body[data-role="бухгалтер"]:has(#home:not([hidden])) main { max-width: 1400px; }
