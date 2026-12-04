@@ -43,7 +43,7 @@
   // скільки чекати відповіді (ADR-019, Водій.md §9): довше — вважаємо, що зв'язку немає, і запис лишається в черзі на телефоні
   const WAIT = { 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000 };
   /* «Подивитися як…» (v48): лише читання; ті самі дії, що в білому списку сервера (VIEW.READ) */
-  const VIEW_RO = ['me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
+  const VIEW_RO = ['np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
     'tripdoc', 'tripdoc.photo', 'rmpd.file', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.boss2', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra'];
   function viewErr() { const e = new Error('Режим перегляду — зміни вимкнено. Щоб змінювати, поверніться до свого входу.'); e.code = 'viewonly'; return e; }
   /* 02.12 (швидкість): однакові запити на читання, надіслані одночасно, йдуть на сервер один раз.
@@ -4626,9 +4626,34 @@
       if (r.people && r.people.length) h += '<section class="card hl-group"><h2>Хто працює в програмі (7 днів)</h2><div class="use-wrap"><table class="hl-tab use-tab"><tr><th>Хто</th><th>Днів</th><th>Дій</th><th>Змін</th><th>Востаннє</th></tr>' +
         r.people.map(p => '<tr><td>' + esc(p.who) + '<small>' + esc([p.role].concat(p.top).join(' · ')) + '</small></td><td>' + p.days + '</td><td>' + p.actions + '</td><td>' + p.changes + '</td><td>' + (p.last ? esc(tkTime(p.last).split(',')[0]) : '—') + '</td></tr>').join('') +
         '</table></div><p class="muted small">Дія — будь-яке звернення до сервера (відкрити екран, зберегти). Зміна — запис у базі через програму. Хто є в довіднику, але не заходив, — у рядках вище «з N».</p></section>';
+      h += '<section class="card hl-group" id="hlNp"><h2>Нова пошта</h2><p class="muted small">Перевіряю ключ…</p></section>';
       h += '<button class="btn" id="hlAgain">Перевірити ще раз</button>';
-      $('hlBody').innerHTML = h; $('hlAgain').onclick = openHealth;
+      $('hlBody').innerHTML = h; $('hlAgain').onclick = openHealth; hlNpDraw();
     } catch (e) { if (nav === navSeq) $('hlBody').innerHTML = '<p class="msg">' + esc(e.message) + '</p>'; }
+  }
+
+  /* ── 04.12: ключ Нової пошти задається тут (сервер тримає його у властивостях бази, назад не віддає) + перегляд, що є в кабінеті НП ── */
+  async function hlNpDraw() {
+    const box = $('hlNp'); if (!box) return;
+    let info = null; try { info = await api('np.info', {}); } catch (e) { box.innerHTML = '<h2>Нова пошта</h2><p class="msg">' + esc(e.message) + '</p>'; return; }
+    box.innerHTML = '<h2>Нова пошта</h2><div class="hl-row lv-' + (info.set ? 'ok' : 'warn') + '"><span class="hl-dot">' + (info.set ? '●' : '▲') + '</span><div><b>Ключ API ' + (info.set ? 'задано' : 'не задано') + '</b><small>' + (info.set ? 'статуси ТТН оновлюються раз на 3 год' + (info.last ? ' · востаннє ' + esc(tkTime(info.last)) : '') : 'без ключа статуси ТТН і довідник відділень не працюють') + '</small></div></div>' +
+      '<div class="hl-npf"><input id="hlNpKey" type="password" autocomplete="off" placeholder="' + (info.set ? 'новий ключ — щоб замінити' : 'вставте ключ з кабінету Нової пошти') + '" aria-label="Ключ API Нової пошти"><button class="primary" id="hlNpSave">Зберегти ключ</button></div>' +
+      (info.set ? '<button class="btn" id="hlNpRec">Що є в кабінеті Нової пошти</button><div id="hlNpOut"></div>' : '');
+    $('hlNpSave').onclick = async () => { const k = $('hlNpKey').value.trim(); if (!k) return toast('Вставте ключ', 'err'); busy(true); try { await api('np.key', { key: k }); $('hlNpKey').value = ''; toast('✔ Ключ збережено'); hlNpDraw(); } catch (e) { toast(esc(e.message), 'err'); } finally { busy(false); } };
+    if ($('hlNpRec')) $('hlNpRec').onclick = hlNpRec;
+  }
+  async function hlNpRec() {
+    const o = $('hlNpOut'); o.innerHTML = '<p class="muted small">Читаю кабінет Нової пошти (до хвилини)…</p>';
+    try { const r = await api('np.recipients', {}), R = r.recipients || { n: 0, sample: [] }, D = r.docs || { n: 0, perClient: [], unmatched: [] };
+      let h = (r.errors || []).length ? '<p class="msg">' + esc(r.errors.join(' · ')) + '</p>' : '';
+      h += '<p><b>Отримувачі в кабінеті:</b> ' + R.n + ' (організацій ' + (R.orgs || 0) + '), збігаються з нашими клієнтами: ' + (R.matched || 0) + '</p>';
+      if (R.sample.length) h += '<div class="use-wrap"><table class="hl-tab"><tr><th>Отримувач у НП</th><th>ЄДРПОУ</th><th>Наш клієнт</th><th>Контакти</th></tr>' + R.sample.map(x => '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.code || '—') + '</td><td>' + (x.client ? esc(x.client) + '<small>за ' + esc(x.how) + '</small>' : '<span class="muted">—</span>') + '</td><td>' + (x.contacts ? esc(x.contacts.map(c => c.name + (c.phone ? ' ' + c.phone : '')).join('; ') || '—') : '') + '</td></tr>').join('') + '</table></div>';
+      h += '<p><b>Відправлення за 3 місяці:</b> ' + D.n + ', з них нашим клієнтам: ' + (D.matched || 0) + ' (клієнтів: ' + (D.clients || 0) + ')</p>';
+      if (D.perClient.length) h += '<div class="use-wrap"><table class="hl-tab"><tr><th>Клієнт</th><th>Разів</th><th>Куди востаннє</th><th>Кому</th></tr>' + D.perClient.map(c => '<tr><td>' + esc(c.client) + '</td><td>' + c.n + '</td><td>' + esc([c.city, c.wh].filter(Boolean).join(', ') || '—') + '</td><td>' + esc([c.contact, c.phone].filter(Boolean).join(' · ') || '—') + '</td></tr>').join('') + '</table></div>';
+      if (D.unmatched.length) h += '<p class="muted small">Не зіставлено з клієнтами (перші): ' + esc(D.unmatched.map(u => u.recipient + (u.city ? ' (' + u.city + ')' : '')).join('; ')) + '</p>';
+      h += '<p class="muted small">Це лише перегляд — у програму нічого не записано.</p>';
+      o.innerHTML = h;
+    } catch (e) { o.innerHTML = '<p class="msg">' + esc(e.message) + '</p>'; }
   }
 
   /* ── «Витрата за 10 секунд» (ADR-060): тип → сума → валюта → фото чека → Зберегти. Без зв'язку — у чергу, фото теж ── */
@@ -5533,11 +5558,57 @@
     return '<div class="c2-req' + (r.miss.length ? ' miss' : '') + '"><div class="c2-reqh"><b>Реквізити для рахунку</b>' + (all ? '<button type="button" class="btn" data-c2cp="' + esc(all) + '">Копіювати всі</button>' : '') + '</div>' + (r.miss.length ? '<p class="small">Бракує: ' + esc(r.miss.join(', ')) + ' — візьміть із заявки.</p>' : '') +
       kv('Юридична назва', r.legal) + kv('ЄДРПОУ / код', r.code) + kv('Юридична адреса', r.addr) + kv('Поштова адреса', r.post) + (r.ibanOk ? kv('IBAN', r.iban) : kv('Рахунок (не IBAN)', r.iban, 0, 1)) + kv('Банк', r.bank) + kv('Телефон', r.phone) + kv('Пошта', r.email) + '</div>';
   }
+  /* ── 04.12 (власниця): куди слати оригінали Новою поштою — місто, відділення, контактна особа, телефон (колонки «НП …» у «Клієнтах»). Місто й відділення — з довідника НП, або вручну, якщо довідник недоступний. ── */
+  const c2NpOf = r => ({ city: r['НП місто'] || '', wh: r['НП відділення'] || '', contact: r['НП контактна особа'] || '', phone: r['НП телефон'] || '', cref: r['НП ref міста'] || '', wref: r['НП ref відділення'] || '' });
+  let c2Np = null, c2NpT = 0;
+  const npPhoneOk = v => { let d = String(v || '').replace(/\D/g, ''); if (d.length === 10 && d[0] === '0') d = '38' + d; if (d.length === 9) d = '380' + d; return /^380\d{9}$/.test(d) ? d : ''; };
+  function c2NpBlock(x) {
+    if (!x.id) return '';
+    const n = x.np || {}, ed = c2Np && c2Np.id === String(x.id);
+    if (!ed) {
+      const has = n.city || n.wh || n.contact || n.phone, kv = (k, v) => v ? '<div class="kv"><span>' + k + '</span><b>' + esc(v) + '</b></div>' : '';
+      return '<div class="c2-req c2-np' + (has ? '' : ' miss') + '"><div class="c2-reqh"><b>Нова пошта — куди слати оригінали</b><button type="button" class="btn" data-c2np="' + esc(x.id) + '">' + (has ? 'Змінити' : 'Додати') + '</button></div>' +
+        (has ? kv('Місто', n.city) + kv('Відділення', n.wh) + kv('Контактна особа', n.contact) + kv('Телефон', n.phone) : '<p class="small">Ще не вказано. Додайте, коли відправлятимете документи цьому клієнту.</p>') + '</div>';
+    }
+    const v = c2Np;
+    return '<div class="c2-req c2-np c2-npe"><b>Нова пошта — куди слати оригінали</b>' +
+      '<label class="c2npl">Місто<input id="c2npCity" autocomplete="off" value="' + esc(v.city) + '" placeholder="почніть вводити назву"></label><div id="c2npCityRes" class="c2npres"></div>' +
+      '<label class="c2npl">Відділення або поштомат<input id="c2npWh" autocomplete="off" value="' + esc(v.wh) + '" placeholder="' + (v.cref ? 'номер або вулиця' : 'спершу виберіть місто зі списку') + '"></label><div id="c2npWhRes" class="c2npres"></div>' +
+      '<label class="c2npl">Контактна особа (отримувач)<input id="c2npContact" value="' + esc(v.contact) + '" placeholder="Прізвище Ім\'я"></label>' +
+      '<label class="c2npl">Телефон отримувача<input id="c2npPhone" inputmode="tel" value="' + esc(v.phone) + '" placeholder="067 123 45 67"></label>' +
+      (v.msg ? '<p class="small muted">' + esc(v.msg) + '</p>' : '') +
+      '<div class="ask-btns"><button type="button" class="btn" data-c2npx="1">Скасувати</button><button type="button" class="primary" data-c2nps="1">Зберегти</button></div></div>';
+  }
+  function c2NpRes(box, items, attr) { const b = $(box); if (b) b.innerHTML = items.map((it, i) => '<button type="button" class="c2npo" data-' + attr + '="' + i + '">' + esc(it.label) + '</button>').join(''); }
+  async function c2NpCity(q) {
+    try { const r = await api('np.city', { q }); if (!c2Np) return; c2Np.cities = r.items.map(c => ({ ref: c.ref, name: c.name, label: c.name + (c.area ? ' · ' + c.area + ' обл.' : '') })); c2NpRes('c2npCityRes', c2Np.cities, 'c2npc'); }
+    catch (e) { if (c2Np && !c2Np.msg) { c2Np.msg = 'Довідник Нової пошти недоступний (' + e.message + ') — впишіть місто й відділення вручну.'; const b = $('c2npCityRes'); if (b) b.innerHTML = '<p class="small muted">' + esc(c2Np.msg) + '</p>'; } }
+  }
+  async function c2NpWh(q) {
+    if (!c2Np || !c2Np.cref) return;
+    try { const r = await api('np.wh', { city: c2Np.cref, q }); if (!c2Np) return; c2Np.whs = r.items.map(w => ({ ref: w.ref, name: w.name, label: w.name })); c2NpRes('c2npWhRes', c2Np.whs, 'c2npw'); }
+    catch (e) { const b = $('c2npWhRes'); if (b) b.innerHTML = '<p class="small muted">' + esc(e.message) + '</p>'; }
+  }
+  $('c2Body') && $('c2Body').addEventListener('input', e => {
+    if (!c2Np) return; const t = e.target;
+    if (t.id === 'c2npCity') { c2Np.city = t.value; c2Np.cref = ''; c2Np.wref = ''; clearTimeout(c2NpT); const q = t.value.trim(); if (q.length >= 2) c2NpT = setTimeout(() => c2NpCity(q), 350); else c2NpRes('c2npCityRes', [], 'c2npc'); }
+    else if (t.id === 'c2npWh') { c2Np.wh = t.value; c2Np.wref = ''; clearTimeout(c2NpT); c2NpT = setTimeout(() => c2NpWh(t.value.trim()), 350); }
+    else if (t.id === 'c2npContact') c2Np.contact = t.value;
+    else if (t.id === 'c2npPhone') c2Np.phone = t.value;
+  });
+  $('c2Body') && $('c2Body').addEventListener('focusin', e => { if (c2Np && e.target.id === 'c2npWh' && c2Np.cref && !(c2Np.whs || []).length) c2NpWh(''); });
+  async function c2NpSave() {
+    const v = c2Np, ph = v.phone.trim() ? npPhoneOk(v.phone) : '';
+    if (v.phone.trim() && !ph) return toast('Телефон — 10 цифр, напр. 067 123 45 67', 'err');
+    const row = { 'Клієнт ID': v.id, 'НП місто': v.city.trim(), 'НП відділення': v.wh.trim(), 'НП контактна особа': v.contact.trim(), 'НП телефон': ph, 'НП ref міста': v.cref, 'НП ref відділення': v.wref };
+    busy(true); try { const out = await api('save', { sheet: 'Клієнти', row }); const r = c2.rows.find(x => String(x['Клієнт ID']) === String(v.id)); if (r) Object.assign(r, out.row || row); c2Np = null; c2Draw(); toast('✔ Збережено'); }
+    catch (e) { toast(esc(e.message), 'err'); } finally { busy(false); }
+  }
   function c2Draw() {
     if (!c2 || $('clients2').hidden) return;
     const q = $('c2Search').value.trim().toLowerCase(), D = c2.debts, R0 = D.recentDays, byId = {}, byName = {};
     D.clients.forEach((g, i) => { g._i = i; if (g.clientId) byId[g.clientId] = g; byName[String(g.client).toLowerCase()] = g; });
-    const seen = new Set(), L = c2.rows.map(r => { const g = byId[r['Клієнт ID']] || byName[String(r['Назва'] || '').toLowerCase()]; if (g) seen.add(g); return { id: r['Клієнт ID'], name: r['Назва'] || '—', contact: [r['Контакт'], r['Телефон']].map(c2Contact).filter(Boolean).join(' · ') || (g && c2Contact(g.contact)) || '', dir: r['Напрямки'] || '', note: /з об.єднання написань/.test(r['Примітки'] || '') ? '' : (r['Примітки'] || ''), code: r['Код (ЄДРПОУ / РНОКПП / VAT)'] || '', delay: r['Відстрочка, днів'] || '', g }; });
+    const seen = new Set(), L = c2.rows.map(r => { const g = byId[r['Клієнт ID']] || byName[String(r['Назва'] || '').toLowerCase()]; if (g) seen.add(g); return { id: r['Клієнт ID'], name: r['Назва'] || '—', contact: [r['Контакт'], r['Телефон']].map(c2Contact).filter(Boolean).join(' · ') || (g && c2Contact(g.contact)) || '', dir: r['Напрямки'] || '', note: /з об.єднання написань/.test(r['Примітки'] || '') ? '' : (r['Примітки'] || ''), code: r['Код (ЄДРПОУ / РНОКПП / VAT)'] || '', delay: r['Відстрочка, днів'] || '', np: c2NpOf(r), g }; });
     D.clients.filter(g => !seen.has(g)).forEach(g => L.push({ id: g.clientId, name: g.client, contact: g.contact || '', dir: '', note: '', code: '', delay: '', g }));   // борг є, а в довіднику клієнта немає
     const late = x => x.g ? x.g.trips.filter(t => t.late > 0 && (t.late <= R0 || t.flagged)).length : 0, hasDebt = x => !!x.g && (late(x) > 0 || Object.keys(x.g.soon || {}).length > 0);
     const F = { debt: ['З боргом', hasDebt], all: ['Усі', () => true] }; if (!F[c2F]) c2F = 'debt';
@@ -5549,7 +5620,7 @@
       return '<div class="c2-x' + (op ? ' open' : '') + '"><button type="button" class="c2-r" data-c2o="' + esc(k) + '" aria-expanded="' + op + '"><span><b>' + esc(x.name) + '</b>' + (g && g.flagged && c2F !== 'debt' ? ' <span class="badge b-bad">у списку боржників</span>' : '') + '<small>' + esc([x.dir && 'напрямки: ' + x.dir, x.code || ((c2R(x) || {}).code)].filter(Boolean).join(' · ')) + (c2.req && g && (() => { const rr = c2R(x); return !rr || rr.miss.length; })() ? (x.dir || x.code ? ' · ' : '') + '<span class="c2-nr">' + (c2R(x) ? 'реквізити неповні' : 'реквізитів немає') + '</span>' : '') + '</small></span>' +
         '<span>' + (x.contact ? esc(x.contact) : '<span class="muted">контакту немає</span>') + '</span><span class="tnum">' + (n ? '<b>' + esc(dbSums(g.recent)) + '</b><small>' + n + ' ' + plural(n, 'рейс', 'рейси', 'рейсів') + '</small>' : g && Object.keys(g.soon || {}).length ? '<span class="muted">скоро строк: ' + esc(dbSums(g.soon)) + '</span>' : '<span class="muted">—</span>') + '</span>' +
         '<span>' + (n ? (g.maxLate > 3650 ? '<span class="pill st-warn" title="Строк оплати раніше 2016 року — у рейсі неправильна дата">перевірте дату оплати</span>' : '<span class="pill ' + (g.maxLate > 30 ? 'st-bad' : 'st-idle') + '">' + 'оплату не відмічено · ' + g.maxLate + ' дн</span>') : '') + '</span></button>' +
-        (op ? '<div class="c2-d">' + c2Req(x) + (x.note || x.delay ? '<p class="muted small">' + esc([x.delay ? 'відстрочка ' + x.delay + ' дн' : '', x.note].filter(Boolean).join(' · ')) + '</p>' : '') +
+        (op ? '<div class="c2-d">' + c2Req(x) + c2NpBlock(x) + (x.note || x.delay ? '<p class="muted small">' + esc([x.delay ? 'відстрочка ' + x.delay + ' дн' : '', x.note].filter(Boolean).join(' · ')) + '</p>' : '') +
           (g ? g.trips.map(t => '<a href="#" class="drow dbrow" data-dtrip="' + esc(t.trip) + '"><div class="dmain"><b>' + esc(t.trip) + '</b> <span class="muted small">' + esc(t.route) + '</span><div class="muted small">строк ' + esc(t.due.split('-').reverse().join('.')) + (t.guessed ? ' (розвантаження + відстрочка)' : '') + '</div></div><div class="dwhen"><b>' + esc(money(t.sum)) + ' ' + esc(DBCUR[t.cur] || t.cur) + '</b><span class="pill ' + (t.late < 0 ? 'st-none' : t.late <= 7 ? 'st-idle' : 'st-bad') + '">' + (t.late < 0 ? 'через ' + (-t.late) + ' дн' : t.late === 0 ? 'сьогодні' : t.late + ' дн прострочки') + '</span></div></a>').join('') + (n ? '<button type="button" class="btn small" data-c2rem="' + g._i + '">Текст нагадування</button>' : '') : '<p class="muted small">Боргів немає.</p>') + '</div>' : '') + '</div>'; }).join('') + '</div>'
       : '<p class="hcalm">' + (c2F === 'debt' && !q ? 'Боржників немає' : 'Нічого не знайдено') + '</p>';
   }
@@ -5559,7 +5630,12 @@
     const a = e.target.closest('[data-dtrip]'); if (a) { e.preventDefault(); return openTrip(a.dataset.dtrip, 'debts'); }
     const rm = e.target.closest('[data-c2rem]'); if (rm) { const txt = remindText(c2.debts.clients[+rm.dataset.c2rem]); try { await navigator.clipboard.writeText(txt); toast('Текст скопійовано — вставте в лист чи месенджер клієнту.'); } catch (er) { const w = document.createElement('div'); w.className = 'ask-wrap'; w.innerHTML = '<div class="ask" role="dialog" aria-modal="true"><h2>Скопіюйте текст нагадування</h2><textarea rows="8" readonly style="width:100%"></textarea><div class="ask-btns"><button class="primary" data-a="1">Готово</button></div></div>'; w.querySelector('textarea').value = txt; document.body.appendChild(w); w.querySelector('textarea').select(); w.onclick = ev => { if (ev.target.closest('[data-a]')) w.remove(); }; } return; }
     const cp = e.target.closest('[data-c2cp]'); if (cp) { e.stopPropagation(); try { await navigator.clipboard.writeText(cp.dataset.c2cp); toast('Скопійовано'); } catch (er) {} return; }
-    const o = e.target.closest('[data-c2o]'); if (o) { c2Open = c2Open === o.dataset.c2o ? '' : o.dataset.c2o; c2Draw(); }
+    const ne = e.target.closest('[data-c2np]'); if (ne) { const r = c2.rows.find(x => String(x['Клієнт ID']) === ne.dataset.c2np) || {}; c2Np = Object.assign({ id: ne.dataset.c2np, cities: [], whs: [], msg: '' }, c2NpOf(r)); c2Draw(); const i = $('c2npCity'); if (i) i.focus(); return; }
+    const nc = e.target.closest('[data-c2npc]'); if (nc && c2Np) { const c = c2Np.cities[+nc.dataset.c2npc]; c2Np.city = c.name; c2Np.cref = c.ref; c2Np.wh = ''; c2Np.wref = ''; c2Np.whs = []; $('c2npCity').value = c.name; $('c2npWh').value = ''; $('c2npWh').placeholder = 'номер або вулиця'; c2NpRes('c2npCityRes', [], 'c2npc'); $('c2npWh').focus(); return; }
+    const nw = e.target.closest('[data-c2npw]'); if (nw && c2Np) { const w = c2Np.whs[+nw.dataset.c2npw]; c2Np.wh = w.name; c2Np.wref = w.ref; $('c2npWh').value = w.name; c2NpRes('c2npWhRes', [], 'c2npw'); return; }
+    if (e.target.closest('[data-c2npx]')) { c2Np = null; c2Draw(); return; }
+    if (e.target.closest('[data-c2nps]')) { if (c2Np) c2NpSave(); return; }
+    const o = e.target.closest('[data-c2o]'); if (o) { c2Open = c2Open === o.dataset.c2o ? '' : o.dataset.c2o; if (c2Np && c2Np.id !== c2Open) c2Np = null; c2Draw(); }
   });
   async function openDebts(force) {
     show('debts'); $('dbBank').hidden = !me || ['адмін', 'керівник', 'бухгалтер'].indexOf(me.role) < 0; if (!debts || force) $('dbList').innerHTML = '<p class="muted">Завантаження…</p>';
