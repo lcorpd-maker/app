@@ -632,8 +632,8 @@
       if (!items.length) return;
       const lim = card.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(card).paddingBottom) || 0);
       let hid = 0, i = items.length - 1; const bot = el => el.getBoundingClientRect().bottom;
-      const keep = C.tagName === 'BUTTON' ? 1 : 0;   // у дні календаря дату й лічильники не ховаємо
-      if (bot(items[i]) > lim + 0.5) { for (; i > keep && bot(items[i]) > lim - 18; i--) { items[i].classList.add('fit-hide'); hid++; } }   // не вміщається — ховаємо з кінця, лишаючи місце на «ще N»
+      const keep = C.tagName === 'BUTTON' ? 2 : 0;   // у дні календаря дату й лічильники не ховаємо; у списку можна сховати й перший рядок — тоді лишиться «ще N» (правило 3)
+      if (bot(items[i]) > lim + 0.5) { for (; i >= keep && bot(items[i]) > lim - 18; i--) { items[i].classList.add('fit-hide'); hid++; } }   // не вміщається — ховаємо з кінця, лишаючи місце на «ще N»
       if (hid) { const b = document.createElement(C.tagName === 'BUTTON' ? 'span' : 'button'); if (b.tagName === 'BUTTON') { b.type = 'button'; b.dataset.fitmore = '1'; b.title = 'Показати все (сторінка стане довшою)'; } b.className = 'fit-more link'; b.textContent = 'ще ' + hid + ' ›'; C.appendChild(b); } });
   }
   window.addEventListener('resize', fitSoon);
@@ -2942,8 +2942,8 @@
     const feed0 = !cps || (W && W.stale) ? brdFeed(W) : '';   // З-021: плашка «черги невідомі» — у лівій колонці, а не третім рядком сітки, що вилазив за картку
     const H0 =
       '<div class="l4-bgrid"><div><h3 class="l4-sh">Пункти' + (cps ? ' · зараз' : ' · за нашими рейсами') + '</h3>' + (cpH || (feed0 ? '' : '<p class="l4-calm">Загальних черг на пунктах ще немає — праворуч лише наші машини</p>')) + feed0 + '</div>' +
-      '<div><h3 class="l4-sh">Наші в черзі</h3>' + (inQ.length ? inQ.slice(0, 6).map(o => { const h = o.e.waited || 0, call = /виклик|готуйт/.test(o.e.state || '');
-        return '<button type="button" class="l4-q' + (call ? ' call' : '') + '" data-msel="' + esc(o.x.id) + '"><span class="l4-ql">' + esc(o.x.id) + '</span><span class="l4-qb">' + (typ ? '<i class="band" style="left:' + (typ.p25 / mxH * 100) + '%;width:' + ((typ.p75 - typ.p25) / mxH * 100) + '%"></i>' : '') + '<i class="f" style="width:' + Math.min(100, h / mxH * 100) + '%"></i></span><small>' + (call ? 'виклик' : Math.round(h) + ' год') + '</small></button>'; }).join('') + (inQ.length > 6 ? '<p class="muted small">ще ' + (inQ.length - 6) + ' — на «Дошці машин»</p>' : '') + (typ ? '<p class="l4-note">смуга — тут зазвичай викликають (' + Math.round(typ.p25) + '–' + Math.round(typ.p75) + ' год)</p>' : '') : '<p class="l4-calm">Зараз ніхто не стоїть у черзі</p>') +
+      '<div><h3 class="l4-sh">Наші в черзі</h3>' + (inQ.length ? '<div class="l4-qs" data-fit="1">' + inQ.slice(0, 6).map(o => { const h = o.e.waited || 0, call = /виклик|готуйт/.test(o.e.state || '');
+        return '<button type="button" class="l4-q' + (call ? ' call' : '') + '" data-msel="' + esc(o.x.id) + '"><span class="l4-ql">' + esc(o.x.id) + '</span><span class="l4-qb">' + (typ ? '<i class="band" style="left:' + (typ.p25 / mxH * 100) + '%;width:' + ((typ.p75 - typ.p25) / mxH * 100) + '%"></i>' : '') + '<i class="f" style="width:' + Math.min(100, h / mxH * 100) + '%"></i></span><small>' + (call ? 'виклик' : Math.round(h) + ' год') + '</small></button>'; }).join('') + (inQ.length > 6 ? '<p class="muted small">ще ' + (inQ.length - 6) + ' — на «Дошці машин»</p>' : '') + '</div>' + (typ ? '<p class="l4-note">смуга — тут зазвичай викликають (' + Math.round(typ.p25) + '–' + Math.round(typ.p75) + ' год)</p>' : '') : '<p class="l4-calm">Зараз ніхто не стоїть у черзі</p>') +
       holds.map(x => '<button type="button" class="l4-swap" data-msel="' + esc(x.holdFor) + '">⇄ <b>' + esc(x.id) + ' → ' + esc(x.holdFor) + '</b> · заміна тягача' + (x.ech && /виклик/.test(x.ech.state || '') ? ' — <b class="l4-bad">викликано!</b>' : '') + '</button>').join('') + '</div></div>';
     return { n: inQ.length, meta, html: H0 };
   }
