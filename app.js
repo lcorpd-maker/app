@@ -214,7 +214,7 @@
       rj.map(x => '<div class="exitem"><div><b>' + esc(x.label || x.action) + '</b><small>' + new Date(x.at).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' · ' + esc(x.error) + '</small></div>' +
         '<div class="exact"><button class="btn" data-rr="' + esc(x.id) + '">Надіслати ще раз</button><button class="btn" data-rd="' + esc(x.id) + '">Прибрати</button></div></div>').join('') +
       '<div class="ask-btns"><button class="primary" data-a="0">Закрити</button></div></div>';
-    document.body.appendChild(w); npEsc(w);
+    document.body.appendChild(w);
     w.onclick = async e => {
       const rr = e.target.closest('[data-rr]'), rd = e.target.closest('[data-rd]');
       if (rr || rd) { const id = (rr || rd).dataset[rr ? 'rr' : 'rd'], x = REJ.find(y => y.id === id); REJ = REJ.filter(y => y.id !== id); await kvSet('rej', REJ);
@@ -2722,7 +2722,7 @@
       '<p>' + (pre ? 'Документи за які рейси в цьому конверті? Позначено всі, що чекають відправки — зніміть зайве.' : 'Цьому клієнту кілька накладних — позначте рейси саме цього конверта.') + '</p>' +
       p.trips.map(t => '<label class="np-row"><input type="checkbox" value="' + esc(t.id) + '"' + (pre ? ' checked' : '') + '><span><b>' + esc(t.id) + '</b> ' + mPlate(t.truck) + '<small>' + esc([t.route, t.unload && 'розвантажено ' + dd(t.unload)].filter(Boolean).join(' · ')) + '</small></span></label>').join('') +
       '<div class="ask-btns"><button class="linkbtn" data-a="skip">Не стосується рейсів</button><button class="btn" data-a="x">Пізніше</button><button class="primary" data-a="ok">Прив\'язати</button></div></div>';
-    document.body.appendChild(w);
+    document.body.appendChild(w); npEsc(w);
     w.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b && e.target !== w) return; const a = b ? b.dataset.a : 'x';
       if (a === 'x') return w.remove();
       busy(true); try {
