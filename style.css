@@ -4272,3 +4272,5 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 #pnlCalm:has(.pn-q) { font-size: 13px; font-weight: 400; line-height: 1.4; margin: 0 0 6px; } #pnlCalm .pn-l { font-weight: 600; } #pnlCalm .pn-l .link { font-size: 13px; font-weight: 600; padding: 0; min-height: 0; text-decoration: underline; }
 /* правило 2: білий текст на бурштині — 2,2; темний — 8+ */
 .ck-e.doc i { color: #0C1333; }
+/* З-021: підказка «Розділи тепер у меню» налазила на заголовок і перемикачі логіста (заголовок — float, перемикачі — absolute у тому самому рядку) */
+#home.fit1 .navhint { clear: both; position: relative; margin: 6px 0 8px; padding: 6px 12px; } #home.fit1 .navhint p { font-size: 13px; } #home.fit1 .navhint .btn { min-height: 30px; }
