@@ -5544,10 +5544,10 @@
     if (!L && !k.docs) { $('invList').innerHTML = '<p class="muted">З BAS ще нічого не надходило. Дані з’являться після першої передачі зі скрипта на ноутбуці бухгалтера (lcorp-bas.ps1 -Mode Sync).</p>'; return; }
     const when = L && L.at ? new Date(L.at).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
     const hit = s => !q || String(s).toLowerCase().includes(q);
-    const stateTag = t => t.state === 'оплачено' ? '<span class="tag ok">оплачено' + (t.calc ? ' · розраховано' : '') + '</span>' : t.state === 'частково' ? '<span class="tag warn">частково' + (t.calc ? ' · розраховано' : '') + '</span>' : '<span class="tag">не оплачено</span>';
+    const stateTag = t => /іншій валюті/.test(t.state) ? '<span class="tag warn">оплата в іншій валюті — перевірити</span>' : t.state === 'оплачено' ? '<span class="tag ok">оплачено' + (t.calc ? ' · розраховано' : '') + '</span>' : t.state === 'частково' ? '<span class="tag warn">частково' + (t.calc ? ' · розраховано' : '') + '</span>' : '<span class="tag">не оплачено</span>';
     let h = '<section class="card"><p class="small">Остання передача: <b>' + esc(when) + '</b>' + (L && L.env === 'test' ? ' · <span class="tag warn">тестова база BAS (знімок 03.12)</span>' : '') + '</p>' +
       '<p class="small muted">Рахунків і актів: ' + (k.docs || 0) + ', з них зіставлено з рейсами ' + (k.docsMatched || 0) + (k.docsAmbiguous ? ', на підтвердження ' + k.docsAmbiguous : '') + '. Оплат: ' + (k.pays || 0) + ', прив’язано до рейсів ' + (k.paysMatched || 0) + ' (за «Угодою» ' + (k.paysWithDeal || 0) + ', за сумою ' + (k.paysBySum || 0) + ').</p>' +
-      '<p class="small muted">«Розраховано» — оплату прив’язано за клієнтом і сумою, бо в BAS не вказано «Угоду». Позначку «Оплачено» в рейсах це не змінює.</p></section>';
+      '<p class="small muted">«Розраховано» — оплату прив’язано за клієнтом і сумою, бо в BAS не вказано «Угоду»: це припущення, перевірте. Нерезиденти платять у валюті за гривневі рахунки — для них автоматичний статус лише «перевірити». Позначку «Оплачено» в рейсах це не змінює.</p></section>';
     const un = (b.unmatched || []).filter(d => hit(d.client + ' ' + d.num + ' ' + d.text));
     if (un.length) h += '<section class="card dgroup"><div class="dbhead"><div><h2>Без рейсу · ' + un.length + '</h2><p class="muted small">Рахунки й акти з BAS, для яких програма не знайшла рейс однозначно</p></div></div>' +
       un.map(d => '<div class="drow"><div class="dmain"><b>' + esc(d.kind) + ' №' + esc(d.num) + '</b> <span class="muted small">' + esc(ddmm(d.date)) + ' · ' + esc(d.client) + '</span>' +
@@ -5560,7 +5560,7 @@
     const tr = (b.trips || []).filter(t => hit(t.trip + ' ' + t.docs));
     if (tr.length) h += '<section class="card dgroup"><div class="dbhead"><div><h2>Рейси з документами BAS · ' + tr.length + '</h2></div></div>' +
       tr.map(t => '<div class="drow"><div class="dmain"><a href="#" data-btrip="' + esc(t.trip) + '"><b>' + esc(t.trip) + '</b></a> <span class="muted small">' + esc(t.docs) + '</span></div>' +
-        '<div class="dwhen">' + stateTag(t) + '<span class="muted small">' + esc(money(t.paid)) + ' з ' + esc(money(t.due)) + '</span></div></div>').join('') + '</section>';
+        '<div class="dwhen">' + stateTag(t) + '<span class="muted small">' + esc(money(t.paid)) + ' з ' + esc(money(t.due)) + ' ' + esc(t.cur || '') + '</span></div></div>').join('') + '</section>';
     $('invList').innerHTML = h;
   }
   async function invMark(id, undo) {
