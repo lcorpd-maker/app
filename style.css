@@ -4279,4 +4279,4 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 .l4-qs { display: contents; }   /* правило 3: список «Наші в черзі» ховає зайве в «ще N» (homeFit) без зміни вигляду */
 /* правило 3: низьке вікно (керівник 1280 × 600) — у днях календаря без пояснень дрібним, лише числа; рядок не обрізається посередині */
 @media (min-width: 1200px) and (max-height: 700px) { #lh.fit .ck-d .ck-ss small, #homeWork.fit .ck-d .ck-ss small { display: none; } #lh.fit .ck-d, #homeWork.fit .ck-d { padding-top: 4px; padding-bottom: 4px; } #lh.fit .ck-d .ck-dh, #homeWork.fit .ck-d .ck-dh { margin-bottom: 1px; } }
-@media (min-width: 1200px) and (max-height: 700px) { #lh.fit .ck-d .ck-ss, #homeWork.fit .ck-d .ck-ss { display: flex; flex-wrap: wrap; column-gap: 6px; row-gap: 30px; max-height: 17px; overflow: hidden; } }
+@media (min-width: 1200px) and (max-height: 700px) { #lh.fit .ck-d .ck-ss, #homeWork.fit .ck-d .ck-ss { display: flex; flex-wrap: wrap; column-gap: 6px; row-gap: 30px; max-height: 19px; line-height: 18px; overflow: hidden; flex: none; } #lh.fit .ck-d .ck-ss > *, #homeWork.fit .ck-d .ck-ss > * { flex: none; display: inline-block; white-space: nowrap; } }
