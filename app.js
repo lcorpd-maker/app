@@ -442,7 +442,7 @@
     const rpt = pnlRpt();
     const pBox = $('pnlBox') || $('homeWork');
     // v51: дві колонки, як у макеті v0.3 — ліворуч «Нагальне», «Звіти водіїв і розрахунок», «Прострочені борги»; праворуч RMPD (якщо є дані), «Машини»
-    pBox.innerHTML = '<div class="pnl pnl-b"><div class="pcol pcol-l"><section class="card pcard pwide' + (urgent || rpt ? '' : ' p-calm') + '"><h2>' + svgI(ST_ICO.alert || ST_ICO.warn) + 'Нагальне<span class="pn-upd">' + esc(tkTime(p.at) || '') + ' · <button type="button" class="link" data-pact="reload">оновити</button></span></h2><div class="prows" data-fit="1">' + (urgent + '<div id="pnlRpt" class="prows-in">' + rpt + '</div>') + '<p class="hcalm" id="pnlCalm"' + (urgent || rpt ? ' hidden' : '') + '>' + svgI(ST_ICO.ok) + ' Нагального немає</p><div id="pnlMore" class="prows-in">' + pnlMore() + '</div></div></section>' +
+    pBox.innerHTML = '<div class="pnl pnl-b"><div class="pcol pcol-l"><section class="card pcard pwide' + (urgent || rpt ? '' : ' p-calm') + '"><h2>' + svgI(ST_ICO.alert || ST_ICO.warn) + 'Нагальне<span class="pn-upd">' + esc(tkTime(p.at) || '') + ' · <button type="button" class="link" data-pact="reload">оновити</button></span></h2><div class="prows" data-fit="1">' + (urgent + '<div id="pnlRpt" class="prows-in">' + rpt + '</div>') + '<p class="hcalm" id="pnlCalm"' + (urgent || rpt ? ' hidden' : '') + '>' + pnlCalmTxt(dc) + '</p><div id="pnlMore" class="prows-in">' + pnlMore() + '</div></div></section>' +
       '<div class="bw-slot" id="bwL"></div></div><div class="pcol pcol-r"><div class="bw-slot" id="bwR"></div>' +
       '</div></div>';   // 02.12: «Машини» прибрано — це є в «Плані», «Календарі парку» й «Конвеєрі»
     pBox.onclick = e => {
@@ -470,6 +470,14 @@
   const b2Bar = (st, tot) => '<div class="b2bar" role="img" aria-label="' + esc(st.map(x => B2_ST[x.key][1] + ' ' + x.n).join(', ')) + '">' + st.filter(x => x.n).map(x => '<i class="b2-' + B2_ST[x.key][0] + '" style="flex:' + x.n + '"></i>').join('') + (tot ? '' : '<i class="b2-none" style="flex:1"></i>') + '</div>';
   /** 02.12 (власниця): «Звіти водіїв» — рядками в «Нагальному» замість окремого віджета. */
   /** 03.12 (власниця: без пустот): коли нагального мало, картка добирає наступне за важливістю — спокійні рядки про сьогодні. Кожен веде в потрібне місце. */
+  /** Правило 5 (З-020): «Нагального немає» — лише коли з цим згодні всі віджети. Інакше — точно, про що саме нічого нового, і що лишається. */
+  function pnlCalmTxt(dc) {
+    const T = board ? board.trucks.filter(x => x.active !== false) : [], free = T.filter(x => x.status === 'free').length, over = dc && dc.over || 0;
+    const dO = boss2 && boss2.money && boss2.money.sum ? boss2.money.sum.overdue.clients : 0;
+    const left = [over ? '<button type="button" class="link" data-bact="docs">прострочено документів ' + over + '</button>' : '', free ? '<button type="button" class="link" data-bact="free">без рейсу ' + free + ' ' + plural(free, 'машина', 'машини', 'машин') + '</button>' : '',
+      dO ? '<button type="button" class="link" data-bact="debts">клієнтів з простроченням ' + dO + '</button>' : ''].filter(Boolean);
+    return left.length ? '<span class="pn-q">Від водіїв і по зарплаті нового немає.</span> <span class="pn-l">Але: ' + left.join(' · ') + '</span>' : svgI(ST_ICO.ok) + ' Нагального немає';
+  }
   function pnlMore() {
     if (!board) return '';
     const T = board.trucks.filter(x => x.active !== false), td = isoDay(new Date()), tr = x => x.trip && !x.trip.order ? x.trip : null;
@@ -554,19 +562,32 @@
   /** v53: документи ≤15 днів і прострочені — для керівника коротко (принцип 16). */
   function bwDocs() {
     const L = boss2 && Array.isArray(boss2.docsHot) ? boss2.docsHot : null; if (!L || !L.length) return '';
-    const over = L.filter(d => d.lvl === 'x').length, top = L.slice(0, 14);
-    const short = '<p class="b2rn"><span class="b2r ' + (over ? 'bad' : 'zero') + '"><b class="tnum">' + over + '</b> прострочено</span><span class="b2r warn"><b class="tnum">' + (L.length - over) + '</b> ≤15 днів</span></p>' +
-      '<ul class="b2rl" data-fit="1">' + top.map(d => '<li><button type="button" class="b2rb" data-bact="' + (d.kind === 'driver' || (!d.kind && !/^\d{4}$/.test(String(d.who))) ? 'drivers' : 'park') + '"><span>' + esc(d.who) + ' · ' + esc(d.type) + '</span><span class="pk-c ' + (d.lvl === 'x' ? 'pk-x' : 'pk-r') + '">' + esc(d.abroad ? 'лишилось ' + Math.max(d.left, 0) : d.left < 0 ? 'прострочено ' + (-d.left) + ' дн' : d.left === 0 ? 'сьогодні' : d.left + ' дн') + '</span></button></li>').join('') + '</ul>';
-    return hw('bdocs', 'Документи', docsHotHtml(L), { ico: PROB.doc, cls: 'bw' + (over ? ' bw-alert' : ''), short, meta: 'прострочено ' + over + ' · 15 днів і менше ' + (L.length - over), smeta: L.length + ' ' + plural(L.length, 'документ', 'документи', 'документів'),
+    // правило 1 (З-025): стан документа — від сервера (docState_): давня дата («805 дн») — «перевірте дату», не «прострочено»; «≤15 днів» — справді ≤15
+    const stOf = d => d.state || (d.odd ? 'odd' : d.left < 0 ? 'over' : d.left <= 15 ? 'soon' : 'ok');
+    const over = L.filter(d => !d.abroad && stOf(d) === 'over').length, soon = L.filter(d => !d.abroad && stOf(d) === 'soon').length, odd = L.filter(d => stOf(d) === 'odd').length;
+    const RK = { over: 0, soon: 1, odd: 2 }, rk = d => RK[stOf(d)] != null ? RK[stOf(d)] : 3, top = L.slice().sort((a, b) => rk(a) - rk(b) || a.left - b.left).slice(0, 14);
+    const short = '<p class="b2rn"><span class="b2r ' + (over ? 'bad' : 'zero') + '"><b class="tnum">' + over + '</b> прострочено</span><span class="b2r ' + (soon ? 'warn' : 'zero') + '"><b class="tnum">' + soon + '</b> ≤15 днів</span>' + (odd ? '<span class="b2r" title="Дата понад рік тому — схоже на помилку в «Термінах документів»"><b class="tnum">' + odd + '</b> перевірте дату</span>' : '') + '</p>' +
+      '<ul class="b2rl" data-fit="1">' + top.map(d => '<li><button type="button" class="b2rb" data-bact="' + (d.kind === 'driver' || (!d.kind && !/^\d{4}$/.test(String(d.who))) ? 'drivers' : 'park') + '"><span>' + esc(d.who) + ' · ' + esc(d.type) + '</span><span class="pk-c ' + (stOf(d) === 'odd' ? 'pk-a' : d.lvl === 'x' ? 'pk-x' : 'pk-r') + '">' + esc(d.abroad ? 'лишилось ' + Math.max(d.left, 0) : stOf(d) === 'odd' ? 'перевірте дату' : d.left < 0 ? 'прострочено ' + (-d.left) + ' дн' : d.left === 0 ? 'сьогодні' : d.left + ' дн') + '</span></button></li>').join('') + '</ul>';
+    return hw('bdocs', 'Документи', docsHotHtml(L), { ico: PROB.doc, cls: 'bw' + (over ? ' bw-alert' : ''), short, meta: 'прострочено ' + over + ' · 15 днів і менше ' + soon + (odd ? ' · перевірте дату ' + odd : ''), smeta: L.length + ' ' + plural(L.length, 'документ', 'документи', 'документів'),
       act: '<button type="button" class="link hw-lnk" data-bact="park">Парк</button> <button type="button" class="link hw-lnk" data-bact="drivers">Водії</button>' });
+  }
+  /** Правило 1 (З-025): «на кордоні», «їдуть до кордону», «у черзі єЧерги» — ОДНЕ визначення для «Кордону», «Календаря» і «Конвеєра».
+   *  Беремо етап mRow (той самий, що малює конвеєр): brd — на кордоні; tob (з замитненням) — до кордону. «У черзі єЧерги» — лише з тих, хто на кордоні,
+   *  і лише коли черга стосується цього рейсу (не після кордону, не стара черга порожнього виїзду). Віджети лише показують ці числа. */
+  function brdStat(trucks) {
+    const R = (trucks || []).filter(x => x.status === 'trip' && x.trip && !x.trip.order && tKind(x) === 'i').map(x => ({ x, r: mRow(x) }));
+    const at = R.filter(o => o.r.st === 'brd'), to = R.filter(o => o.r.st === 'tob');
+    const inQ = at.filter(o => { const e = qE(o.x); return !!(e && (e.waited || /черз/.test(e.state || '') || (/виклик|готуйт/.test(e.state || '') && (!e.call || Date.now() - Date.parse(e.call) < 864e5)))); });   // виклик, старший за добу, — уже не черга
+    const cust = to.filter(o => { const ev = (o.x.trip.st && o.x.trip.st.event) || '', dk = o.x.dist && !o.x.dist.route && !o.x.dist.off ? o.x.dist.key : ''; return ev === 'замитнення' || dk === 'cust'; });   // як у конвеєрі
+    return { at, to, inQ, cust, ids: { at: at.map(o => o.x.id), to: to.map(o => o.x.id) } };
   }
   /** 02.12 (власниця): керівнику потрібна інформація про кордон — пункти (єЧерга), наші в черзі, заміни тягача й RMPD перед кордоном одним віджетом. */
   /** 03.12–04.12: наші машини на кордоні й перед ним — список, що заповнює картку «Кордон» (керівник і логіст). attr — data-htruck / data-msel. */
   function brdNear(attr) {
-    const near = board.trucks.filter(kAct).map(x => ({ x, r: mRow(x) })).filter(o => o.r.st === 'brd' || o.r.st === 'tob' || (o.x.ech && o.x.ech.checkpoint));
+    const S = brdStat(board.trucks.filter(kAct)), near = S.at.concat(S.to);   // правило 1: без машин зі старою чергою, що вже за кордоном чи розвантажені (4969)
     const li = near.sort((a, b) => (a.r.st === 'brd' ? 0 : 1) - (b.r.st === 'brd' ? 0 : 1)).map(o => { const q = o.x.ech || {}, t = o.x.trip || {}; const st = o.r.st === 'brd' ? (q.state || (q.pos ? 'у черзі ' + q.pos : 'на кордоні')) : 'їде до кордону' + (o.x.dist && o.x.dist.km ? ' · ' + o.x.dist.km + ' км' : '');
       return '<li><button type="button" class="b2rb" ' + attr + '="' + esc(o.x.id) + '"><span><b class="tnum">' + esc(o.x.id) + '</b> ' + esc(q.checkpoint || t.cross || '') + '</span><span class="' + (/виклик/.test(st) ? 'l4-bad' : 'muted') + '">' + esc(st) + '</span></button></li>'; }).join('');
-    return { n: near.length, at: near.filter(o => o.r.st === 'brd').length, html: li ? '<ul class="b2rl bb-near" data-fit="1">' + li + '</ul>' : '' };
+    return { n: near.length, at: S.at.length, q: S.inQ.length, cust: S.cust.length, html: li ? '<ul class="b2rl bb-near" data-fit="1">' + li + '</ul>' : '' };
   }
   function bwBrd() {
     if (!board) return hw('bbrd', 'Кордон', hSk(3), { cls: 'bw' });
@@ -577,7 +598,7 @@
     const swH = sw.map(x => '<button type="button" class="l4-swap" data-htruck="' + esc(x.holdFor) + '">⇄ <b>' + esc(x.id) + ' → ' + esc(x.holdFor) + '</b> · заміна тягача' + (x.ech && /виклик/.test(x.ech.state || '') ? ' — <b class="l4-bad">викликано!</b>' : '') + '</button>').join('');
     // 03.12 (власниця: без пустот, усе клікабельне): наші машини на кордоні й перед ним — списком, що заповнює картку
     const NR = brdNear('data-htruck');
-    const short = swH + '<p class="b2rn"><span class="b2r ' + (B.n ? '' : 'zero') + '"><b class="tnum">' + B.n + '</b> у черзі єЧерги</span><span class="b2r ' + (NR.at ? '' : 'zero') + '"><b class="tnum">' + NR.at + '</b> на кордоні</span><span class="b2r ' + (NR.n - NR.at ? '' : 'zero') + '"><b class="tnum">' + (NR.n - NR.at) + '</b> їдуть до кордону</span></p>' + (R.short ? '<div class="bb-rs"><span class="cf-st">RMPD перед кордоном</span>' + R.short + '</div>' : '') + NR.html;
+    const short = swH + '<p class="b2rn"><span class="b2r ' + (NR.at ? '' : 'zero') + '"><b class="tnum">' + NR.at + '</b> на кордоні' + (NR.q ? ' <small>(у черзі єЧерги ' + NR.q + ')</small>' : '') + '</span><span class="b2r ' + (NR.n - NR.at ? '' : 'zero') + '"><b class="tnum">' + (NR.n - NR.at) + '</b> їдуть до кордону' + (NR.cust ? ' <small>(з них замитнення ' + NR.cust + ')</small>' : '') + '</span></p>' + (R.short ? '<div class="bb-rs"><span class="cf-st">RMPD перед кордоном</span>' + R.short + '</div>' : '') + NR.html;
     return hw('bbrd', 'Кордон', body, { ico: PROB.tir, cls: 'bw', short, meta: B.meta, smeta: B.meta, act: '<button type="button" class="link hw-lnk" data-bact="board">Дошка</button>' });
   }
   function bwRmpd(noQ) {
@@ -637,6 +658,8 @@
     else if (d.bact === 'debts') openDebts();
     else if (d.bact === 'park' || d.bact === 'drivers') openPark(d.bact);   // v53
     else if (d.bact === 'board') openBoardF('rmpd');
+    else if (d.bact === 'docs') openDocs();   // правило 5: «Нагальне» → прострочені документи
+    else if (d.bact === 'free') openBoardF('free');
     else if (d.bcirc) { if (d.bdo === 'remind') toast('Автоматичного нагадування водію ще немає — напишіть йому самі. Відкрито кругорейс ' + esc(d.bcirc) + '.'); openSheetQ('Кругорейси', d.bcirc); }
     else if (d.bdebt) { const c = d.bdebt; dbOld = true; openDebts().then(() => { if ($('dbSearch')) { $('dbSearch').value = c; if (debts) renderDebts(); } }); }
     else if (d.mrmpd) { const x = board && board.trucks.find(y => y.id === d.mrmpd); if (x && x.trip) openTrip(x.trip.id, 'home'); }
@@ -2193,8 +2216,9 @@
     // етап міжнародного рейсу: крок водія → наступна точка за GPS (x.dist.key) → грубий етап mRow
     const cvStage = r => { const ev = (r.t.st && r.t.st.event) || '', dk = r.x.dist && !r.x.dist.route && !r.x.dist.off ? r.x.dist.key : '';
       if (ev === 'на розвантаженні' || ev === 'розвантажено' || r.st === 'unl') return 'unl';
+      if (r.st === 'brd') return 'brd';   // правило 1: «Кордон» — рівно ті, кого brdStat рахує «на кордоні»
       if (ev === 'розмитнення') return 'unc'; if (ev === 'замитнення') return 'cust';
-      if (r.st === 'brd') return 'brd'; if (r.st === 'load') return 'load';
+      if (r.st === 'load') return 'load';
       if (r.st === 'tob') return dk === 'cust' ? 'cust' : 'tob';
       return dk === 'unload' ? 'unl' : 'unc'; };
     const tot = T.length || 1;
@@ -2518,6 +2542,10 @@
       if (k === 'i') st = !ev || ev === 'на завантаженні' ? 'load' : ev === 'завантажено' || ev === 'замитнення' ? 'tob' : ev === 'на кордоні' ? 'brd' : ev === 'кордон пройдено' || ev === 'розмитнення' ? 'tou' : 'unl';
       else st = !ev || ev === 'на завантаженні' ? 'load' : ev === 'на розвантаженні' || ev === 'розвантажено' ? 'unl' : 'dmov';
       if (k === 'i' && qE(x) && /черз|готуйт|виклик/.test(qE(x).state || '') && (st === 'load' || st === 'tob')) st = 'brd';
+      // З-025 (1951: «48 год у черзі», а машина вже під Львовом): за GPS кордон позаду — наступна точка розмитнення / розвантаження і країна вже «з того боку» — не «на кордоні»
+      if (k === 'i' && ev !== 'на кордоні' && (st === 'load' || st === 'tob' || st === 'brd') && x.dist && !x.dist.off && !x.dist.next && /^(uncust|unload)$/.test(x.dist.key || '')) {
+        const P0 = board && board.pos && board.pos.trucks, cc0 = (P0 && P0[x.id] && P0[x.id].cc) || '', imp0 = t.dir && t.dir.v === 'імпорт', exp0 = t.dir && t.dir.v === 'експорт';
+        if (!cc0 || (imp0 && cc0 === 'UA') || (exp0 && cc0 !== 'UA') || (!imp0 && !exp0)) { st = 'tou'; guess = true; } }
       // v57.1: водій кроків не відмічає (більшість рейсів), а завантаження вже минуло — етап за GPS (позначено «≈»), а не «завантаження» тижнями
       if (!ev && st === 'load' && t.load && daysFrom(t.load) >= 1) { const P = board && board.pos, p = P && P.trucks && P.trucks[x.id], cc = p && (p.cc || '');
         if (k !== 'i') { st = 'dmov'; guess = true; }
@@ -2902,7 +2930,7 @@
   function brdHtml(all) {
     const PQ = board && board.pos && board.pos.trucks || {};
     // єЧерга — на виїзд з України: машина вже за кордоном — не в черзі; виклик, старший за добу, — уже не черга (4969 у Чехії)
-    const inQ = all.filter(x => x.trip && qE(x) && !x.heldBy && !(PQ[x.id] && PQ[x.id].cc && PQ[x.id].cc !== 'UA')).map(x => ({ x, e: qE(x) })).filter(o => o.e && (o.e.waited || (/виклик|готуйт/.test(o.e.state || '') && (!o.e.call || Date.now() - Date.parse(o.e.call) < 864e5)))).sort((a, b) => (b.e.waited || 0) - (a.e.waited || 0));
+    const inQ = brdStat(all).inQ.map(o => ({ x: o.x, e: qE(o.x) })).sort((a, b) => (b.e.waited || 0) - (a.e.waited || 0));   // правило 1: ті самі машини, що «на кордоні (у черзі єЧерги N)»
     const holds = all.filter(x => x.holdFor), W = echW, cps = W && W.linked && (W.rows || []).length ? W.rows : null, miss = W && W.missing || [];
     const typ = (miss.find(m => m.typical) || {}).typical, mxH = Math.max(typ ? typ.p75 : 0, ...inQ.map(o => o.e.waited || 0), 24);
     const cpH = cps ? cps.slice(0, 4).map(r => '<div class="l4-cp"><b>' + esc(cap(String(r.name || r.key || '').split(' – ')[0])) + '</b><span class="tnum">' + esc(r.wait || r.text || '') + '</span>' + (r.d24 != null ? l4D(r.d24, 'down') : '') + '</div>').join('')
@@ -3000,12 +3028,13 @@
     const N = 7, iso = n => { const d = new Date(t0); d.setDate(d.getDate() + n); return isoDay(d); }, today = iso(0), P = board.pos && board.pos.trucks || {};
     const G = { off: [], idle: [], done: [], load: [], brd: [], road: [] };
     const cur = x => x.trip && !x.trip.order ? x.trip : null, unl = t => !!(t && t.st && t.st.event === 'розвантажено');
+    const BRD = brdStat(all).ids.at;   // правило 1: «на кордоні» — те саме число, що в «Кордоні» й «Конвеєрі»
     all.forEach(x => { const t = cur(x), r = RX[x.id];
-      if (lhAbsOn(x, today).length) G.off.push(x);
+      if (BRD.indexOf(x.id) >= 0) G.brd.push(x);
+      else if (lhAbsOn(x, today).length) G.off.push(x);
       else if ((t && t.load === today && !(t.st && t.st.event && t.st.event !== 'на завантаженні')) || (!t && x.next && x.next.load === today)) G.load.push(x);
       else if (!t) G.idle.push(x);
       else if ((unl(t) || (t.unload && di(t.unload) <= 0 && r.st === 'unl')) && !x.next) G.done.push(x);
-      else if (r.st === 'brd') G.brd.push(x);
       else G.road.push(x); });
     const city = s => String(s || '').split(',')[0], pl = L => L.slice(0, 6).map(x => '<button type="button" class="ck-p" data-msel="' + esc(x.id) + '"><b class="ck-id tnum">' + esc(x.id) + '</b></button>').join('') + (L.length > 6 ? '<span class="cv-more">+' + (L.length - 6) + '</span>' : '');
     const eu = G.road.filter(x => P[x.id] && P[x.id].cc && P[x.id].cc !== 'UA').length;
@@ -3254,14 +3283,14 @@
   }
   /** v53: документи ≤15 днів і прострочені (сервер — parkHot_ у home.logist / home.boss2) — машини, причепи, водії, дні за кордоном. */
   function docsHotHtml(L, more) {
-    const lvC = { x: 'pk-x', r: 'pk-r' }, when = d => d.abroad ? 'лишилось ' + Math.max(d.left, 0) + ' з 90 днів' : d.left < 0 ? 'прострочено ' + (-d.left) + ' дн' : d.left === 0 ? 'сьогодні' : d.left + ' ' + plural(d.left, 'день', 'дні', 'днів');
-    return L.length ? '<ul class="ilist">' + L.map(d => '<li><span class="who">' + (d.kind === 'truck' ? mPlate(d.who) : '<b>' + esc(d.who) + '</b>') + '<span>' + (d.kind === 'driver' ? 'водій' : d.kind === 'trailer' ? 'причіп' : 'тягач') + '</span></span><div><div class="t">' + esc(d.type) + '</div><div class="s"><span class="pk-c ' + (lvC[d.lvl] || '') + '">' + esc(when(d)) + '</span></div></div>' +
+    const lvC = { x: 'pk-x', r: 'pk-r' }, when = d => d.abroad ? 'лишилось ' + Math.max(d.left, 0) + ' з 90 днів' : d.odd || d.state === 'odd' ? 'перевірте дату' : d.left < 0 ? 'прострочено ' + (-d.left) + ' дн' : d.left === 0 ? 'сьогодні' : d.left + ' ' + plural(d.left, 'день', 'дні', 'днів');
+    return L.length ? '<ul class="ilist">' + L.map(d => '<li><span class="who">' + (d.kind === 'truck' ? mPlate(d.who) : '<b>' + esc(d.who) + '</b>') + '<span>' + (d.kind === 'driver' ? 'водій' : d.kind === 'trailer' ? 'причіп' : 'тягач') + '</span></span><div><div class="t">' + esc(d.type) + '</div><div class="s"><span class="pk-c ' + (d.odd || d.state === 'odd' ? 'pk-a' : lvC[d.lvl] || '') + '">' + esc(when(d)) + '</span></div></div>' +
       '<div class="acts"><button type="button" class="btn small" data-hgo="' + (d.kind === 'driver' ? 'drivers' : 'park') + '">Відкрити</button></div></li>').join('') + '</ul>' : '<p class="hcalm">' + svgI(ST_ICO.ok) + ' Документи — нічого не спливає за 15 днів</p>';
   }
   function mDocsDrop(T) {
     if (homeL && Array.isArray(homeL.docsHot)) {   // v53: одне джерело — те саме, що в «Парку» і «Водіях»
-      const L = homeL.docsHot, over = L.filter(d => d.lvl === 'x').length;
-      return { n: L.length, lv: over ? 'bad' : L.length ? 'warn' : '', meta: 'прострочено ' + over + ' · 15 днів і менше ' + (L.length - over), body: docsHotHtml(L),
+      const L = homeL.docsHot, stOf = d => d.state || (d.odd ? 'odd' : d.left < 0 ? 'over' : d.left <= 15 ? 'soon' : 'ok'), over = L.filter(d => !d.abroad && stOf(d) === 'over').length, soon = L.filter(d => !d.abroad && stOf(d) === 'soon').length, odd = L.filter(d => stOf(d) === 'odd').length;   // правило 1
+      return { n: L.length, lv: over ? 'bad' : L.length ? 'warn' : '', meta: 'прострочено ' + over + ' · 15 днів і менше ' + soon + (odd ? ' · перевірте дату ' + odd : ''), body: docsHotHtml(L),
         foot: '<button type="button" class="link" data-hgo="park">Парк →</button> <button type="button" class="link" data-hgo="drivers">Водії →</button>' };
     }
     const l = []; T.forEach(x => x.problems.filter(p => p.k === 'doc' || p.k === 'tir').forEach(p => l.push({ x, p, lv: p.urgent && x.status === 'trip' ? 'b' : p.urgent || /простроч/.test(p.t) ? 'w' : '' })));
@@ -4023,10 +4052,11 @@
     const aTxt = k => a[k] ? '<a class="link link-quiet" target="_blank" rel="noopener" href="' + esc(mapsUrl(a[k])) + '">' + esc(a[k]) + '</a>' : '<span class="bpr">адреса не вписана</span>' + (wr ? ' <button type="button" class="bp-a linkbtn" data-bpa>вписати</button>' : '');   // 01.12 (власниця): вписати адресу просто з плану
     if (intl && !passedG && !done('замитнення') && last < steps.findIndex(s => s.step === 'замитнення')) plan.push(['—', 'Замитнення', aTxt('cOut')]);
     if (intl && !done('на кордоні') && !passedG) plan.push([e && e.call ? '≈ ' + whenTxt(e.call) : e && e.eta ? esc(e.eta) : '—', 'Кордон ' + esc(t.cross), e ? '<span class="sub">єЧерга' + (e.queue ? ' №' + esc(e.queue) : '') + ' · ' + esc(e.state) + (e.call ? ', виклик о ' + esc(hhmm(e.call)) : '') + '</span>' : '<span class="sub">єЧерга: листів немає</span>']);
-    if (intl && !done('розмитнення')) plan.push(['—', 'Розмитнення', aTxt('cIn')]);
-    if (!done('на розвантаженні') && !done('розвантажено')) plan.push([t.unload ? dd(t.unload) : '≈ ' + dd(bUnlEst(x)), 'Розвантаження', esc(t.to || '') + ' · ' + aTxt('unload')]);
+    const atNow = k => !!(x.dist && x.dist.key === k && x.dist.km === 0);   // З-022: машина вже в точці за GPS — «зараз», а не оцінка від хибних км
+    if (intl && !done('розмитнення') && !(x.dist && x.dist.key === 'unload')) plan.push([atNow('uncust') ? 'зараз' : '—', 'Розмитнення', (atNow('uncust') ? '<span class="tok">машина на місці</span> · ' : '') + aTxt('cIn')]);
+    if (!done('на розвантаженні') && !done('розвантажено')) plan.push([atNow('unload') ? 'зараз' : t.unload ? dd(t.unload) : '≈ ' + dd(bUnlEst(x)), 'Розвантаження', (atNow('unload') ? '<span class="tok">машина на місці</span> · ' : '') + esc(t.to || '') + ' · ' + aTxt('unload')]);
     const segs = (mvx && mvx.segs) || [];
-    $('bpMvBody').innerHTML = (plan.length ? '<div class="mh-h">План</div><ul class="bp-mh">' + plan.map(q => '<li><span class="tm">' + q[0] + '</span><i class="k plan" aria-hidden="true"></i><span><b>' + q[1] + '</b> · ' + q[2] + '</span></li>').join('') + '</ul>' : '') +
+    $('bpMvBody').innerHTML = (plan.length ? '<div class="mh-h">План</div><ul class="bp-mh">' + plan.map(q => '<li><span class="tm">' + q[0] + '</span><i class="k plan" title="заплановано" aria-hidden="true"></i><span><b>' + q[1] + '</b> · ' + q[2] + '</span></li>').join('') + '</ul>' : '') +
       (segs.length ? '<div class="mh-h">Було (Freetrack)</div>' + bpHistHtml(segs.slice(0, 4)) + (segs.length > 4 ? '<details class="bp-fold"><summary>ще ' + (segs.length - 4) + ' відрізків</summary>' + bpHistHtml(segs.slice(4)) + '</details>' : '') : '<p class="muted small">Відрізків руху Freetrack за останню добу немає.</p>');
     // «Що не закрито»: що блокує кордон — першим
     const open = [];
