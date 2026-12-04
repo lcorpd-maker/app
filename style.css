@@ -3894,3 +3894,8 @@ button.ck-d { min-height: 64px !important; } .ck-e, .ck-ss { font-size: 12px; } 
 .c2npres { display: flex; flex-wrap: wrap; gap: 6px; } .c2npres:empty { display: none; }
 .c2npo { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; text-align: left; } .c2npo:hover { border-color: var(--accent, #2563eb); }
 .hl-npf { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; } .hl-npf input { flex: 1 1 260px; }
+.np-li { padding: 6px 0; border-bottom: 1px solid var(--line); } .np-li small, .np-row small { display: block; color: var(--muted); overflow-wrap: anywhere; }
+.np-imp { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 10px 0; } .np-imp h3 { margin: 0 0 4px; font-size: 16px; }
+.np-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--line); cursor: pointer; } .np-row input { margin-top: 4px; } .np-row b { overflow-wrap: anywhere; }
+.np-all { display: flex; gap: 8px; align-items: center; margin: 6px 0; font-size: 14px; } .np-imp .primary { margin-top: 10px; }
+.np-det { margin: 10px 0; } .np-det summary { cursor: pointer; font-weight: 600; padding: 4px 0; }

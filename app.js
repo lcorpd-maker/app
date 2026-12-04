@@ -41,7 +41,7 @@
   /* ── Сервер ── */
   const perfQ = [];
   // скільки чекати відповіді (ADR-019, Водій.md §9): довше — вважаємо, що зв'язку немає, і запис лишається в черзі на телефоні
-  const WAIT = { 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000 };
+  const WAIT = { 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000 };
   /* «Подивитися як…» (v48): лише читання; ті самі дії, що в білому списку сервера (VIEW.READ) */
   const VIEW_RO = ['np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
     'tripdoc', 'tripdoc.photo', 'rmpd.file', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.boss2', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra'];
@@ -4642,17 +4642,33 @@
     $('hlNpSave').onclick = async () => { const k = $('hlNpKey').value.trim(); if (!k) return toast('Вставте ключ', 'err'); busy(true); try { await api('np.key', { key: k }); $('hlNpKey').value = ''; toast('✔ Ключ збережено'); hlNpDraw(); } catch (e) { toast(esc(e.message), 'err'); } finally { busy(false); } };
     if ($('hlNpRec')) $('hlNpRec').onclick = hlNpRec;
   }
+  let hlNpProp = [];
   async function hlNpRec() {
-    const o = $('hlNpOut'); o.innerHTML = '<p class="muted small">Читаю кабінет Нової пошти (до хвилини)…</p>';
+    const o = $('hlNpOut'); o.innerHTML = '<p class="muted small">Читаю кабінет Нової пошти за рік (до 2 хвилин)…</p>';
     try { const r = await api('np.recipients', {}), R = r.recipients || { n: 0, sample: [] }, D = r.docs || { n: 0, perClient: [], unmatched: [] };
+      hlNpProp = r.proposals || [];
+      const li = (b, sub) => '<div class="np-li"><b>' + b + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
       let h = (r.errors || []).length ? '<p class="msg">' + esc(r.errors.join(' · ')) + '</p>' : '';
       h += '<p><b>Отримувачі в кабінеті:</b> ' + R.n + ' (організацій ' + (R.orgs || 0) + '), збігаються з нашими клієнтами: ' + (R.matched || 0) + '</p>';
-      if (R.sample.length) h += '<div class="use-wrap"><table class="hl-tab"><tr><th>Отримувач у НП</th><th>ЄДРПОУ</th><th>Наш клієнт</th><th>Контакти</th></tr>' + R.sample.map(x => '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.code || '—') + '</td><td>' + (x.client ? esc(x.client) + '<small>за ' + esc(x.how) + '</small>' : '<span class="muted">—</span>') + '</td><td>' + (x.contacts ? esc(x.contacts.map(c => c.name + (c.phone ? ' ' + c.phone : '')).join('; ') || '—') : '') + '</td></tr>').join('') + '</table></div>';
-      h += '<p><b>Відправлення за 3 місяці:</b> ' + D.n + ', з них нашим клієнтам: ' + (D.matched || 0) + ' (клієнтів: ' + (D.clients || 0) + ')</p>';
-      if (D.perClient.length) h += '<div class="use-wrap"><table class="hl-tab"><tr><th>Клієнт</th><th>Разів</th><th>Куди востаннє</th><th>Кому</th></tr>' + D.perClient.map(c => '<tr><td>' + esc(c.client) + '</td><td>' + c.n + '</td><td>' + esc([c.city, c.wh].filter(Boolean).join(', ') || '—') + '</td><td>' + esc([c.contact, c.phone].filter(Boolean).join(' · ') || '—') + '</td></tr>').join('') + '</table></div>';
-      if (D.unmatched.length) h += '<p class="muted small">Не зіставлено з клієнтами (перші): ' + esc(D.unmatched.map(u => u.recipient + (u.city ? ' (' + u.city + ')' : '')).join('; ')) + '</p>';
-      h += '<p class="muted small">Це лише перегляд — у програму нічого не записано.</p>';
+      h += '<p><b>Відправлення за рік:</b> ' + D.n + ', з них нашим клієнтам: ' + (D.matched || 0) + ' (клієнтів: ' + (D.clients || 0) + ')</p>';
+      // що можна заповнити
+      if (hlNpProp.length) {
+        h += '<div class="np-imp"><h3>Можна заповнити ' + hlNpProp.length + ' ' + plural(hlNpProp.length, 'клієнту', 'клієнтам', 'клієнтам') + '</h3><p class="muted small">З останнього відправлення кожному. Лише порожні поля — уже вписане не змінюється. Зніміть позначку, де збіг сумнівний (особливо «за назвою»).</p>' +
+          '<label class="np-all"><input type="checkbox" id="hlNpAll" checked> вибрати всі</label>' +
+          hlNpProp.map((p, i) => { const c = p.changes, w = [c['НП місто'], c['НП відділення']].filter(Boolean).join(', '), who = [c['НП контактна особа'], c['НП телефон']].filter(Boolean).join(' · ');
+            return '<label class="np-row"><input type="checkbox" data-npi="' + i + '" checked><span><b>' + esc(p.id + ' · ' + p.name) + '</b>' + (p.how ? ' <span class="pill ' + (p.how === 'ЄДРПОУ' ? 'st-none' : 'st-warn') + '">' + (p.how === 'ЄДРПОУ' ? 'за ЄДРПОУ' : 'за назвою') + '</span>' : '') +
+              (w ? '<small>' + esc(w) + '</small>' : '') + (who ? '<small>' + esc(who) + '</small>' : '') + (c['Код (ЄДРПОУ / РНОКПП / VAT)'] ? '<small>+ ЄДРПОУ ' + esc(c['Код (ЄДРПОУ / РНОКПП / VAT)']) + '</small>' : '') + '</span></label>'; }).join('') +
+          '<button class="primary" id="hlNpImp">Записати вибране</button></div>';
+      } else h += '<p class="muted small">Заповнювати нічого: у всіх зіставлених клієнтів поля Нової пошти вже є.</p>';
+      if (D.unmatched.length) h += '<details class="np-det"><summary>Кому слали, але не зіставлено з нашими клієнтами (' + D.unmatched.length + ')</summary>' + D.unmatched.map(u => li(esc(u.recipient), esc([u.code && 'ЄДРПОУ ' + u.code, u.city, u.n + ' ' + plural(u.n, 'відправлення', 'відправлення', 'відправлень')].filter(Boolean).join(' · ')))).join('') + '<p class="muted small">Якщо хтось із них — наш клієнт під іншою назвою, допишіть йому ЄДРПОУ в «Клієнтах», і наступного разу він зіставиться.</p></details>';
+      if (R.sample.length) h += '<details class="np-det"><summary>Отримувачі з кабінету (перші ' + R.sample.length + ')</summary>' + R.sample.map(x => li(esc(x.name), esc([x.code && 'ЄДРПОУ ' + x.code, x.client && 'наш: ' + x.client + (x.how === 'ЄДРПОУ' ? ' (за ЄДРПОУ)' : ' (за назвою)'), x.contacts && x.contacts.length && x.contacts.map(c => c.name + (c.phone ? ' ' + c.phone : '')).join('; ')].filter(Boolean).join(' · ')))).join('') + '</details>';
       o.innerHTML = h;
+      if ($('hlNpAll')) $('hlNpAll').onchange = e => o.querySelectorAll('[data-npi]').forEach(c => c.checked = e.target.checked);
+      if ($('hlNpImp')) $('hlNpImp').onclick = async () => {
+        const ids = [...o.querySelectorAll('[data-npi]:checked')].map(c => hlNpProp[+c.dataset.npi].id); if (!ids.length) return toast('Нічого не вибрано', 'err');
+        busy(true); try { const x = await api('np.import', { ids }); toast('✔ Заповнено клієнтів: ' + x.n); o.innerHTML = '<p>✔ Заповнено клієнтів: ' + x.n + '. Перевірити можна в «Клієнтах» — блок «Нова пошта». Кожен запис є в «Журналі змін».</p>'; }
+        catch (e) { toast(esc(e.message), 'err'); } finally { busy(false); }
+      };
     } catch (e) { o.innerHTML = '<p class="msg">' + esc(e.message) + '</p>'; }
   }
 
