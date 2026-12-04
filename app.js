@@ -633,7 +633,7 @@
       const lim = card.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(card).paddingBottom) || 0);
       let hid = 0, i = items.length - 1; const bot = el => el.getBoundingClientRect().bottom;
       const keep = C.tagName === 'BUTTON' ? 2 : 0;   // у дні календаря дату й лічильники не ховаємо; у списку можна сховати й перший рядок — тоді лишиться «ще N» (правило 3)
-      if (bot(items[i]) > lim + 0.5) { for (; i >= keep && bot(items[i]) > lim - 18; i--) { items[i].classList.add('fit-hide'); hid++; } }   // не вміщається — ховаємо з кінця, лишаючи місце на «ще N»
+      if (bot(items[i]) > lim + 0.5) { for (; i >= keep && bot(items[i]) > lim - 22; i--) { items[i].classList.add('fit-hide'); hid++; } }   // не вміщається — ховаємо з кінця, лишаючи місце на «ще N»
       if (hid) { const b = document.createElement(C.tagName === 'BUTTON' ? 'span' : 'button'); if (b.tagName === 'BUTTON') { b.type = 'button'; b.dataset.fitmore = '1'; b.title = 'Показати все (сторінка стане довшою)'; } b.className = 'fit-more link'; b.textContent = 'ще ' + hid + ' ›'; C.appendChild(b); } });
   }
   window.addEventListener('resize', fitSoon);
