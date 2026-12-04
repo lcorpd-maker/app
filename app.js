@@ -2573,7 +2573,7 @@
     if (nou) add('warn', 'Рейс понад 14 дн без дати розвантаження — закрити?', 'Поставити');
     else if (real && !t.unload) add('info', 'без дати розвантаження', 'Поставити');
     // пакет документів і розвантаження (v56.2): поточний/останній рейс і попередній, якщо вже почався новий
-    [t || x.last, x.prev].forEach(pt => { if (!pt || pt.order) return; const pk = pt.pack, sfx = pt === x.prev ? ' · ' + pt.id : '';
+    [t || x.last, x.prev].forEach(pt => { if (!pt || pt.order) return; const pk = pt.pack, sfx = pt === x.prev ? ' · попередній рейс ' + String(pt.id).replace(/^\d+-/, '№') : '';   // З-021: номер машини вже стоїть поруч — без «4969 … · 4969-219»
       if (pk && pk.step === 'docs') { const n = Math.max(0, daysFrom(pk.since)); add(n > 5 ? 'bad' : 'warn', 'Акт готовий — надіслати пакет' + (n ? ' · ' + n + ' дн' : '') + sfx, 'Відкрити', 'pack'); }
       else if (pk && pk.step === 'review') add(pk.lvl ? 'warn' : 'info', 'на перевірці в клієнта' + (pk.since ? ' з ' + dd(pk.since) : '') + sfx, 'Відкрити', 'pack');
       else if (pk && pk.step === 'handed') add('info', 'передано, акта ще немає' + sfx, 'Відкрити', 'pack');
@@ -2939,12 +2939,13 @@
     const cpH = cps ? cps.slice(0, 4).map(r => '<div class="l4-cp"><b>' + esc(cap(String(r.name || r.key || '').split(' – ')[0])) + '</b><span class="tnum">' + esc(r.wait || r.text || '') + '</span>' + (r.d24 != null ? l4D(r.d24, 'down') : '') + '</div>').join('')
       : miss.slice(0, 4).map(m => '<div class="l4-cp"><b>' + esc(cap(String(m.name).split(' – ')[0])) + '</b><span>' + (m.typical ? 'зазвичай ≈ ' + Math.round(m.typical.med / 24 * 10) / 10 + ' дн' : '') + '</span><small>наших за рік: ' + m.ours + '</small></div>').join('');
     const meta = inQ.length + ' у черзі' + (W && W.at && !W.stale ? ' · ' + esc(lhAgoM(Date.parse(W.at))) : '');
+    const feed0 = !cps || (W && W.stale) ? brdFeed(W) : '';   // З-021: плашка «черги невідомі» — у лівій колонці, а не третім рядком сітки, що вилазив за картку
     const H0 =
-      '<div class="l4-bgrid"><div><h3 class="l4-sh">Пункти' + (cps ? ' · зараз' : ' · за нашими рейсами') + '</h3>' + (cpH || '<p class="l4-calm">Загальних черг на пунктах ще немає — праворуч лише наші машини</p>') + '' + '</div>' +
+      '<div class="l4-bgrid"><div><h3 class="l4-sh">Пункти' + (cps ? ' · зараз' : ' · за нашими рейсами') + '</h3>' + (cpH || (feed0 ? '' : '<p class="l4-calm">Загальних черг на пунктах ще немає — праворуч лише наші машини</p>')) + feed0 + '</div>' +
       '<div><h3 class="l4-sh">Наші в черзі</h3>' + (inQ.length ? inQ.slice(0, 6).map(o => { const h = o.e.waited || 0, call = /виклик|готуйт/.test(o.e.state || '');
         return '<button type="button" class="l4-q' + (call ? ' call' : '') + '" data-msel="' + esc(o.x.id) + '"><span class="l4-ql">' + esc(o.x.id) + '</span><span class="l4-qb">' + (typ ? '<i class="band" style="left:' + (typ.p25 / mxH * 100) + '%;width:' + ((typ.p75 - typ.p25) / mxH * 100) + '%"></i>' : '') + '<i class="f" style="width:' + Math.min(100, h / mxH * 100) + '%"></i></span><small>' + (call ? 'виклик' : Math.round(h) + ' год') + '</small></button>'; }).join('') + (inQ.length > 6 ? '<p class="muted small">ще ' + (inQ.length - 6) + ' — на «Дошці машин»</p>' : '') + (typ ? '<p class="l4-note">смуга — тут зазвичай викликають (' + Math.round(typ.p25) + '–' + Math.round(typ.p75) + ' год)</p>' : '') : '<p class="l4-calm">Зараз ніхто не стоїть у черзі</p>') +
-      holds.map(x => '<button type="button" class="l4-swap" data-msel="' + esc(x.holdFor) + '">⇄ <b>' + esc(x.id) + ' → ' + esc(x.holdFor) + '</b> · заміна тягача' + (x.ech && /виклик/.test(x.ech.state || '') ? ' — <b class="l4-bad">викликано!</b>' : '') + '</button>').join('') + '</div></div>', feed = !cps || (W && W.stale) ? brdFeed(W) : '';
-    return { n: inQ.length, meta, html: feed && H0.slice(-12) === '</div></div>' ? H0.slice(0, -6) + feed + '</div>' : H0 + feed };
+      holds.map(x => '<button type="button" class="l4-swap" data-msel="' + esc(x.holdFor) + '">⇄ <b>' + esc(x.id) + ' → ' + esc(x.holdFor) + '</b> · заміна тягача' + (x.ech && /виклик/.test(x.ech.state || '') ? ' — <b class="l4-bad">викликано!</b>' : '') + '</button>').join('') + '</div></div>';
+    return { n: inQ.length, meta, html: H0 };
   }
   /** 03.12 (UX-розробник): після перемальовування повертаємо фокус клавіатури на той самий елемент. */
   function lhDraw() {
