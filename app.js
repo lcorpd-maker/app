@@ -4701,10 +4701,15 @@
         (i.err ? 'остання помилка: ' + esc(i.err) : i.sync ? 'машини, що чекають експортну МД, — раз на 5 хв, інакше раз на 30 хв · у журналі МД: ' + (i.total || 0) : 'номер МД сам потрапить у рейс і у форму єЧерги') + '</small></div></div>' +
         (i.sync ? '' : '<button class="primary" id="hlSwOn">Увімкнути автоматичне отримання МД</button>') +
         ((i.open || []).length ? '<details><summary class="muted small">Не прив\'язано до рейсу: ' + i.open.length + '</summary>' + i.open.map(o => '<div class="np-li"><b>' + esc(o.mrn + ' · ' + o.truck) + '</b><small>' + esc((o.date || '').slice(0, 10) + ' · ' + o.how) + '</small></div>').join('') + '</details>' : '') +
-        '<button class="btn" id="hlSwTest">Перевірити API (МД за 30 днів)</button><div id="hlSwOut"></div>' : '');
+        '<button class="btn" id="hlSwTest">Перевірити API (МД за 30 днів)</button><div id="hlSwOut"></div>' +
+        '<div class="hl-npf"><input id="hlSwMrn" autocomplete="off" placeholder="номер МД, напр. 26UA100000321285U5" aria-label="Номер МД"><button class="btn" id="hlSwOne">Показати МД</button></div><div id="hlSwOneOut"></div>' : '');
     $('hlSwSave').onclick = async () => { const t = $('hlSwTok').value.trim(), c = $('hlSwCode').value.trim(); if (!t && !c) return toast('Вставте токен', 'err');
       busy(true); try { const q = { code: c }; if (t) q.swToken = t; await api('sw.key', q); $('hlSwTok').value = ''; toast('✔ Збережено'); hlSwDraw(); } catch (e) { toast(esc(e.message), 'err'); } finally { busy(false); } };
     if ($('hlSwTest')) $('hlSwTest').onclick = hlSwTest;
+    if ($('hlSwOne')) $('hlSwOne').onclick = async () => { const m = $('hlSwMrn').value.trim(), o = $('hlSwOneOut'); if (!m) return toast('Впишіть номер МД', 'err');
+      o.innerHTML = '<p class="muted small">Питаю митницю…</p>';
+      try { const r = await api('sw.one', { mrn: m }); o.innerHTML = '<p class="muted small">HTTP ' + r.http + (r.unpacked ? ' · розпаковано з архіву' : '') + '</p><pre style="white-space:pre-wrap;word-break:break-all;max-height:28em;overflow:auto;font-size:12px">' + esc(r.text || '(порожньо)') + '</pre>'; }
+      catch (e) { o.innerHTML = '<p class="msg">' + esc(e.message) + '</p>'; } };
     if ($('hlSwOn')) $('hlSwOn').onclick = async () => { busy(true); try { const r = await api('sw.install', {}); toast('✔ Увімкнено · ' + esc(r.result || '')); hlSwDraw(); } catch (e) { toast(esc(e.message), 'err'); } finally { busy(false); } };
   }
   async function hlSwTest() {
