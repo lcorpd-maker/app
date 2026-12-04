@@ -4269,3 +4269,4 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 .ppk-in .ppk-1, .rb-in > * { flex: none; }
 #homeWork.fit .ppk-in { text-overflow: clip; }
 #pnlCalm:has(.pn-q) { display: block; }
+#pnlCalm:has(.pn-q) { font-size: 13px; font-weight: 400; line-height: 1.4; margin: 0 0 6px; } #pnlCalm .pn-l { font-weight: 600; } #pnlCalm .pn-l .link { font-size: 13px; font-weight: 600; padding: 0; min-height: 0; text-decoration: underline; }
