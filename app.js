@@ -4697,10 +4697,15 @@
     box.innerHTML = '<h2>Митниця · Єдине вікно</h2><div class="hl-row lv-' + (i.set && i.code ? 'ok' : 'warn') + '"><span class="hl-dot">' + (i.set && i.code ? '●' : '▲') + '</span><div><b>Токен API ' + (i.set ? 'задано' : 'не задано') + (i.code ? ' · ЄДРПОУ ' + esc(i.code) : '') + '</b><small>' +
       (i.last ? 'API відповів ' + esc(tkTime(i.last)) : 'токен — у кабінеті cabinet.customs.gov.ua: «Бізнесу» → «Моя акредитація»') + '</small></div></div>' +
       '<div class="hl-npf"><input id="hlSwCode" inputmode="numeric" autocomplete="off" placeholder="ЄДРПОУ Л-КОРП" aria-label="ЄДРПОУ підприємства" value="' + esc(i.code || '') + '" style="max-width:9em"><input id="hlSwTok" type="password" autocomplete="off" placeholder="' + (i.set ? 'новий токен — щоб замінити' : 'вставте токен з кабінету') + '" aria-label="Токен API Єдиного вікна"><button class="primary" id="hlSwSave">Зберегти</button></div>' +
-      (i.set && i.code ? '<button class="btn" id="hlSwTest">Перевірити API (МД за 30 днів)</button><div id="hlSwOut"></div>' : '');
+      (i.set && i.code ? '<div class="hl-row lv-' + (i.err ? 'bad' : i.sync ? 'ok' : 'warn') + '"><span class="hl-dot">' + (i.err ? '✕' : i.sync ? '●' : '▲') + '</span><div><b>МД → рейси: ' + (i.sync ? 'увімкнено' : 'вимкнено') + '</b><small>' +
+        (i.err ? 'остання помилка: ' + esc(i.err) : i.sync ? 'машини, що чекають експортну МД, — раз на 5 хв, інакше раз на 30 хв · у журналі МД: ' + (i.total || 0) : 'номер МД сам потрапить у рейс і у форму єЧерги') + '</small></div></div>' +
+        (i.sync ? '' : '<button class="primary" id="hlSwOn">Увімкнути автоматичне отримання МД</button>') +
+        ((i.open || []).length ? '<details><summary class="muted small">Не прив\'язано до рейсу: ' + i.open.length + '</summary>' + i.open.map(o => '<div class="np-li"><b>' + esc(o.mrn + ' · ' + o.truck) + '</b><small>' + esc((o.date || '').slice(0, 10) + ' · ' + o.how) + '</small></div>').join('') + '</details>' : '') +
+        '<button class="btn" id="hlSwTest">Перевірити API (МД за 30 днів)</button><div id="hlSwOut"></div>' : '');
     $('hlSwSave').onclick = async () => { const t = $('hlSwTok').value.trim(), c = $('hlSwCode').value.trim(); if (!t && !c) return toast('Вставте токен', 'err');
       busy(true); try { const q = { code: c }; if (t) q.swToken = t; await api('sw.key', q); $('hlSwTok').value = ''; toast('✔ Збережено'); hlSwDraw(); } catch (e) { toast(esc(e.message), 'err'); } finally { busy(false); } };
     if ($('hlSwTest')) $('hlSwTest').onclick = hlSwTest;
+    if ($('hlSwOn')) $('hlSwOn').onclick = async () => { busy(true); try { const r = await api('sw.install', {}); toast('✔ Увімкнено · ' + esc(r.result || '')); hlSwDraw(); } catch (e) { toast(esc(e.message), 'err'); } finally { busy(false); } };
   }
   async function hlSwTest() {
     const o = $('hlSwOut'); o.innerHTML = '<p class="muted small">Питаю митницю (до хвилини)…</p>';
