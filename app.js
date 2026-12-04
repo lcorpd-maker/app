@@ -43,7 +43,7 @@
   // скільки чекати відповіді (ADR-019, Водій.md §9): довше — вважаємо, що зв'язку немає, і запис лишається в черзі на телефоні
   const WAIT = { 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000 };
   /* «Подивитися як…» (v48): лише читання; ті самі дії, що в білому списку сервера (VIEW.READ) */
-  const VIEW_RO = ['np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
+  const VIEW_RO = ['np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
     'tripdoc', 'tripdoc.photo', 'rmpd.file', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.boss2', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra'];
   function viewErr() { const e = new Error('Режим перегляду — зміни вимкнено. Щоб змінювати, поверніться до свого входу.'); e.code = 'viewonly'; return e; }
   /* 02.12 (швидкість): однакові запити на читання, надіслані одночасно, йдуть на сервер один раз.
@@ -5506,7 +5506,7 @@
   }
   $('prSearch').oninput = () => probs && renderProbs(); $('prWorker').onchange = e => { probW = e.target.value; renderProbs(); }; $('prRefresh').onclick = openProbs;
   /* ── «До виставлення» (ADR-087): бухгалтер позначає рахунки з BAS; адмін, керівник — перегляд ── */
-  let inv = null, invTab = 'todo';
+  let inv = null, invTab = 'todo', basSt = null;
   async function openInv(force) {
     show('inv'); if (!inv || force) $('invList').innerHTML = '<p class="muted">Збираю рейси до виставлення…</p>';
     try { inv = await api('inv'); renderInv(); } catch (e) { $('invList').innerHTML = '<p class="msg">' + esc(e.message) + '</p>'; }
@@ -5517,7 +5517,8 @@
     $('invSub').textContent = 'До виставлення: ' + d.todo.length + ' рейс(ів) з ' + ddmm(d.from) + (warnN ? ' · ⚠ не готові до виставлення: ' + warnN + (noCode ? ' (без ЄДРПОУ клієнта: ' + noCode + ')' : '') : '');
     $('invCsv').hidden = !d.todo.length;
     $('invChips').innerHTML = '';
-    [['До виставлення · ' + d.todo.length, 'todo'], ['Виставлені нещодавно · ' + d.done.length, 'done']].forEach(([l, v]) => { const c = document.createElement('button'); c.className = 'chip'; c.setAttribute('aria-pressed', String(invTab === v)); c.textContent = l; c.onclick = () => { invTab = v; renderInv(); }; $('invChips').appendChild(c); });
+    [['До виставлення · ' + d.todo.length, 'todo'], ['Виставлені нещодавно · ' + d.done.length, 'done'], ['З BAS' + (basSt && basSt.counts ? ' · ' + basSt.counts.docs : ''), 'bas']].forEach(([l, v]) => { const c = document.createElement('button'); c.className = 'chip'; c.setAttribute('aria-pressed', String(invTab === v)); c.textContent = l; c.onclick = () => { invTab = v; renderInv(); }; $('invChips').appendChild(c); });
+    if (invTab === 'bas') { $('invCsv').hidden = true; return renderBas(); }
     const list = (invTab === 'todo' ? d.todo : d.done).filter(t => !q || (t.client + ' ' + t.code + ' ' + t.id + ' ' + t.from + ' ' + t.to + ' ' + t.truck + ' ' + t.num).toLowerCase().includes(q));
     const groups = []; const gi = {}; list.forEach(t => { const k = t.client || '— без клієнта —'; if (!(k in gi)) { gi[k] = groups.length; groups.push({ client: k, code: t.code, full: t.full, trips: [] }); } groups[gi[k]].trips.push(t); });
     const sums = ts => { const o = {}; ts.forEach(t => { if (typeof t.sum === 'number') o[t.cur] = (o[t.cur] || 0) + t.sum; }); return Object.keys(o).map(c => money(Math.round(o[c] * 100) / 100) + ' ' + c).join(' + '); };
@@ -5535,6 +5536,33 @@
     });
     $('invList').innerHTML = h || '<p class="muted">' + (invTab === 'todo' ? 'Усі рейси виставлено.' : 'Ще нічого не позначено.') + '</p>';
   }
+  /* ── «З BAS» (читання BAS, 04.12): що прийшло з бухгалтерії, що зіставлено з рейсами, стан оплат. Лише перегляд; «Оплачено» в рейсах не змінюється ── */
+  async function renderBas(force) {
+    const q = $('invSearch').value.trim().toLowerCase();
+    if (!basSt || force) { $('invList').innerHTML = '<p class="muted">Читаю дані з BAS…</p>'; try { basSt = await api('bas.status', { limit: 200 }); } catch (e) { $('invList').innerHTML = '<p class="msg">' + esc(e.message) + '</p>'; return; } renderInv(); return; }
+    const b = basSt, k = b.counts || {}, L = b.last;
+    if (!L && !k.docs) { $('invList').innerHTML = '<p class="muted">З BAS ще нічого не надходило. Дані з’являться після першої передачі зі скрипта на ноутбуці бухгалтера (lcorp-bas.ps1 -Mode Sync).</p>'; return; }
+    const when = L && L.at ? new Date(L.at).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+    const hit = s => !q || String(s).toLowerCase().includes(q);
+    const stateTag = t => t.state === 'оплачено' ? '<span class="tag ok">оплачено' + (t.calc ? ' · розраховано' : '') + '</span>' : t.state === 'частково' ? '<span class="tag warn">частково' + (t.calc ? ' · розраховано' : '') + '</span>' : '<span class="tag">не оплачено</span>';
+    let h = '<section class="card"><p class="small">Остання передача: <b>' + esc(when) + '</b>' + (L && L.env === 'test' ? ' · <span class="tag warn">тестова база BAS (знімок 03.12)</span>' : '') + '</p>' +
+      '<p class="small muted">Рахунків і актів: ' + (k.docs || 0) + ', з них зіставлено з рейсами ' + (k.docsMatched || 0) + (k.docsAmbiguous ? ', на підтвердження ' + k.docsAmbiguous : '') + '. Оплат: ' + (k.pays || 0) + ', прив’язано до рейсів ' + (k.paysMatched || 0) + ' (за «Угодою» ' + (k.paysWithDeal || 0) + ', за сумою ' + (k.paysBySum || 0) + ').</p>' +
+      '<p class="small muted">«Розраховано» — оплату прив’язано за клієнтом і сумою, бо в BAS не вказано «Угоду». Позначку «Оплачено» в рейсах це не змінює.</p></section>';
+    const un = (b.unmatched || []).filter(d => hit(d.client + ' ' + d.num + ' ' + d.text));
+    if (un.length) h += '<section class="card dgroup"><div class="dbhead"><div><h2>Без рейсу · ' + un.length + '</h2><p class="muted small">Рахунки й акти з BAS, для яких програма не знайшла рейс однозначно</p></div></div>' +
+      un.map(d => '<div class="drow"><div class="dmain"><b>' + esc(d.kind) + ' №' + esc(d.num) + '</b> <span class="muted small">' + esc(ddmm(d.date)) + ' · ' + esc(d.client) + '</span>' +
+        '<div class="small invtext">' + esc(d.text) + '</div><div class="small invchk">' + esc(d.how) + (d.options ? ': ' + d.options.split(', ').map(id => '<a href="#" data-btrip="' + esc(id) + '">' + esc(id) + '</a>').join(', ') : '') + '</div></div>' +
+        '<div class="dwhen"><b>' + esc(money(d.sum)) + ' ' + esc(d.cur || 'UAH') + '</b></div></div>').join('') + '</section>';
+    const pu = (b.paysUnmatched || []).filter(p => hit(p.client + ' ' + p.num));
+    if (pu.length) h += '<section class="card dgroup"><div class="dbhead"><div><h2>Оплати без рейсу · ' + pu.length + '</h2><p class="muted small">Часткові оплати, передоплати або суми, що не збіглися з рахунками</p></div></div>' +
+      pu.map(p => '<div class="drow"><div class="dmain"><b>' + esc(p.kind) + ' №' + esc(p.num) + '</b> <span class="muted small">' + esc(ddmm(p.date)) + ' · ' + esc(p.client) + '</span><div class="small muted">' + esc(p.how) + '</div></div>' +
+        '<div class="dwhen"><b>' + esc(money(p.sum)) + ' ' + esc(p.cur || 'UAH') + '</b></div></div>').join('') + '</section>';
+    const tr = (b.trips || []).filter(t => hit(t.trip + ' ' + t.docs));
+    if (tr.length) h += '<section class="card dgroup"><div class="dbhead"><div><h2>Рейси з документами BAS · ' + tr.length + '</h2></div></div>' +
+      tr.map(t => '<div class="drow"><div class="dmain"><a href="#" data-btrip="' + esc(t.trip) + '"><b>' + esc(t.trip) + '</b></a> <span class="muted small">' + esc(t.docs) + '</span></div>' +
+        '<div class="dwhen">' + stateTag(t) + '<span class="muted small">' + esc(money(t.paid)) + ' з ' + esc(money(t.due)) + '</span></div></div>').join('') + '</section>';
+    $('invList').innerHTML = h;
+  }
   async function invMark(id, undo) {
     const t = inv.todo.concat(inv.done).find(x => x.id === id); if (!t) return;
     let v = { num: '', date: '' };
@@ -5544,12 +5572,13 @@
   }
   $('invList').onclick = async e => {
     const a = e.target.closest('[data-itrip]'); if (a) { e.preventDefault(); openTrip(a.dataset.itrip, 'inv'); return; }
+    const bt = e.target.closest('[data-btrip]'); if (bt) { e.preventDefault(); openTrip(bt.dataset.btrip, 'inv'); return; }
     const m = e.target.closest('[data-imark]'); if (m) return invMark(m.dataset.imark);
     const u = e.target.closest('[data-iundo]'); if (u) return invMark(u.dataset.iundo, true);
     const c = e.target.closest('[data-icopy]'); if (c) { const t = inv.todo.concat(inv.done).find(x => x.id === c.dataset.icopy); try { await navigator.clipboard.writeText(t.text); toast('Текст послуги скопійовано.'); } catch (er) { toast('Не вдалося скопіювати — виділіть текст вручну.', 'err'); } }
   };
   $('invSearch').oninput = () => inv && renderInv();
-  $('invRefresh').onclick = () => openInv(true);
+  $('invRefresh').onclick = () => { basSt = null; return openInv(true); };
   $('invCsv').onclick = async () => { busy(true); try { const r = await api('inv.csv', {}); saveFile(r.name, r.csv); toast('Файл для BAS: ' + r.n + ' рейс(ів) — ' + esc(r.name)); } catch (e) { toast(esc(e.message), 'err'); } finally { busy(false); } };
 
   /* ── v57.1 · «Клієнти» (логіст): рядок на клієнта — контакт, борг, найдовша прострочка; «з боргом» — колишні «Боржники»; клік — рейси й текст нагадування ── */
