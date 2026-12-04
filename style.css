@@ -3955,3 +3955,8 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 .tv-et td:nth-child(2), .tv-et td:nth-child(3) { min-width: 150px; } .tv-et td:nth-child(8) { min-width: 150px; }
 .tv-ed { overflow-x: auto; }
 .tv-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; } .tv-h .btn { width: auto; flex: 0 0 auto; min-height: 34px; }
+/* З-023: стан черги єЧерги */
+.tok { color: var(--ok-fg); }
+.bsub.bech.need { color: var(--warn-fg); font-weight: 600; }
+.bcard summary .bech.q23 { display: block; }   /* З-023: стан черги видно й на телефоні */
+.cv2-c.qneed small { color: var(--warn-fg); font-weight: 600; }
