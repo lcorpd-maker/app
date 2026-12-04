@@ -4262,3 +4262,10 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 }
 /* Правило 5 (З-020): «Нагального немає» — лише коли згодні всі віджети */
 #pnlCalm .pn-q { color: var(--ink-2); } #pnlCalm .pn-l { display: block; margin-top: 2px; color: var(--ink); } #pnlCalm .pn-l .link { font: inherit; color: var(--bad-fg); }
+/* Правило 3 (З-020, «Ціна за км» «0,9…»): згорнутий рядок «Результату» й «Ціни за км» — показуємо лише ті пункти, що вміщаються ЦІЛИМИ;
+   решта переноситься на наступний (схований) рядок, а не обрізається посеред числа. Усе — у «Розгорнути». */
+.rb-in, .ppk-in { flex-wrap: wrap !important; align-content: flex-start; row-gap: 40px !important; max-height: 28px; overflow: hidden; }
+.ppk-in .ppk-1 small { display: none; }
+.ppk-in .ppk-1, .rb-in > * { flex: none; }
+#homeWork.fit .ppk-in { text-overflow: clip; }
+#pnlCalm:has(.pn-q) { display: block; }
