@@ -3954,3 +3954,4 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 .tv-et input, .tv-et select { min-height: 32px !important; border-radius: 6px; } .tv-et td:nth-child(4) select { width: 92px; } .tv-et td:nth-child(5) select { width: 84px; } .tv-et td:nth-child(5) input[type=date], .tv-et td:nth-child(7) input[type=date] { width: 136px; }
 .tv-et td:nth-child(2), .tv-et td:nth-child(3) { min-width: 150px; } .tv-et td:nth-child(8) { min-width: 150px; }
 .tv-ed { overflow-x: auto; }
+.tv-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; } .tv-h .btn { width: auto; flex: 0 0 auto; min-height: 34px; }
