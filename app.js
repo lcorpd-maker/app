@@ -3875,7 +3875,7 @@
   }
   /** 05.12 (власниця): логіст позначає, що для рейсу потрібна довідка про транспортні витрати для митниці (до і після кордону) — бухгалтер бачить її у «Зробити». */
   function bpCertKv(t, can) {
-    if (!t || t.order || !echIntl(t.type, t.cross)) return '';
+    if (!t || t.order || hKindC(t.type, t.cross) !== 'i') return '';   // міжнародний — і коли пункт пропуску ще не вписано
     const st = t.certDone ? '<span class="tok">видано ' + esc(dd(t.certDone)) + '</span>' : t.cert ? '<span>потрібна — у бухгалтера</span>' : '<span class="muted">не потрібна</span>';
     return bpKv('Довідка для митниці', st + (can && !t.certDone ? ' <button type="button" class="bp-a linkbtn" data-bpcert="' + esc(t.id) + '" data-on="' + (t.cert ? '' : '1') + '">' + (t.cert ? 'не потрібна' : 'потрібна') + '</button>' : ''));
   }
