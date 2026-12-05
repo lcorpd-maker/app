@@ -4291,3 +4291,5 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 /* 05.12: «Не внесено в маршрутні листи» — рейси за місяць */
 .tv-pend { margin: 0 0 10px; padding: 0 0 8px; border-bottom: 1px solid var(--line); } .tv-pend h3 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); display: flex; gap: 6px; align-items: center; }
 .tv-pg { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line); } .tv-pg small { display: block; color: var(--ink-2); } .tv-pg .btn { flex: none; width: auto; }
+.tv-pend h3 { flex-wrap: wrap; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--ink); } .tv-pend .tv-pn { margin: 0 0 4px; }
+.tv-pend { max-height: 45vh; overflow: auto; }
