@@ -4284,3 +4284,10 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 .l4-top b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: clip; }
 /* «ще N» у «Що зробити» не виходить за низ картки */
 #lh.fit .l4-top .fit-more { margin: 0; padding: 0; line-height: 16px; min-height: 0; }
+/* 05.12: черга бухгалтера — «в роботі», «закрито», довідки для митниці */
+.bz-g > summary { list-style: none; cursor: pointer; } .bz-g > summary::-webkit-details-marker { display: none; } .bz-g > summary h3 { display: flex; }
+.bz-g > summary h3::after { content: '▾'; margin-left: auto; } .bz-g:not([open]) > summary h3::after { content: '▸'; }
+.bz-it.bz-w { cursor: default; } .bz-it.bz-w small { display: block; color: var(--ink-2); }
+/* 05.12: «Не внесено в маршрутні листи» — рейси за місяць */
+.tv-pend { margin: 0 0 10px; padding: 0 0 8px; border-bottom: 1px solid var(--line); } .tv-pend h3 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.tv-pg { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line); } .tv-pg small { display: block; color: var(--ink-2); } .tv-pg .btn { flex: none; width: auto; }
