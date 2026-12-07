@@ -9,7 +9,7 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="style.css?v=58.18">
+  <link rel="stylesheet" href="style.css?v=58.19">
   <script src="config.js"></script>
   <script>/* тема ще до малювання сторінки — без «блимання» */try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
   <script>try{var z=localStorage.getItem("fontScale");if(z&&z!=="1")document.documentElement.style.setProperty("--zoom",z),document.documentElement.dataset.zoom=z}catch(e){}</script>
@@ -181,7 +181,7 @@
       <div class="bhead"><div><h1>До виставлення</h1><p class="muted small" id="invSub"></p></div><div class="row"><button class="primary" id="invCsv" hidden>Файл для BAS</button><button class="btn" id="invRefresh">↻ Оновити</button></div></div>
       <div class="toolbar"><input id="invSearch" type="search" placeholder="Клієнт, ЄДРПОУ, рейс, машина"><div class="chips" id="invChips"></div></div>
       <div id="invList"></div>
-      <p class="muted small">Безготівкові розвантажені рейси без рахунку, з 1 числа минулого місяця. Сума — на рахунок клієнту («Сума для рахунку», якщо порожня — фрахт; «безгот + готівка» — без готівкової частини). ПДВ 20% — для рейсів по Україні; міжнародні — 0%, уточнюйте. Рахунок створюється в BAS, тут — лише позначка з № і датою. «Файл для BAS» — CSV усіх ще не виставлених.</p>
+      <p class="muted small" id="invNote">Безготівкові розвантажені рейси без рахунку, з 1 числа минулого місяця. Сума — на рахунок клієнту («Сума для рахунку», якщо порожня — фрахт; «безгот + готівка» — без готівкової частини). ПДВ 20% — для рейсів по Україні; міжнародні — 0%, уточнюйте. Рахунок створюється в BAS, тут — лише позначка з № і датою. «Файл для BAS» — CSV усіх ще не виставлених.</p>
     </section>
     <section id="debts" hidden>
       <button class="link back" data-back>← Назад</button>
@@ -298,7 +298,7 @@
   </main>
 
   <div id="busy" class="busy" hidden><div class="spinner"></div></div>
-  <script src="drive.js?v=58.18"></script>
-  <script src="app.js?v=58.18"></script>
+  <script src="drive.js?v=58.19"></script>
+  <script src="app.js?v=58.19"></script>
 </body>
 </html>

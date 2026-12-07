@@ -4296,3 +4296,4 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 
 /* «З BAS» (читання BAS): довгі стани оплати переносяться, а не вилазять за картку на телефоні */
 #inv .dwhen .tag { white-space: normal; text-align: right; max-width: 100%; }
+@media (max-width: 560px) { #inv .drow { flex-direction: column; align-items: stretch; } #inv .drow .dwhen { justify-items: start; text-align: left; } #inv .dwhen .tag { text-align: left; } }
