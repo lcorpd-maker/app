@@ -28,6 +28,8 @@ const codes = (process.env.LCORP_CODES || '').split(',').map(s => s.trim()).filt
 const MOCK = !codes.length && process.env.MOCK !== '0';
 let FX = null;
 if (MOCK) { try { FX = JSON.parse(await readFile(join(root, 'harness', 'fixtures.json'), 'utf8')); } catch (e) { console.error('Немає harness/fixtures.json — перевіряю лише екран входу'); } }
+// QUERY=home=v2 — відкрити сайт з параметром (нова головна логіста); до назв знімків додається суфікс
+const QUERY = process.env.QUERY || '', QTAG = QUERY ? '_' + QUERY.replace(/[^\p{L}\d]+/gu, '') : '';
 const ONLY_ROLES = process.env.ROLES ? process.env.ROLES.split(',') : null;
 async function mockRoute(ctx, role) {
   const R = FX.roles[role], miss = new Set();
@@ -98,7 +100,7 @@ function audit(redact) {
 }
 
 async function login(page, base, code) {
-  await page.goto(base + (MOCK ? '/' : '/?stage=' + stage), { waitUntil: 'domcontentloaded' });
+  await page.goto(base + (MOCK ? '/' + (QUERY ? '?' + QUERY : '') : '/?stage=' + stage + (QUERY ? '&' + QUERY : '')), { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#code', { state: 'visible', timeout: 20000 });
   await page.fill('#code', code);
   await page.press('#code', 'Enter');
@@ -141,7 +143,7 @@ const main = async () => {
             if (code) { await page.evaluate(id => { location.hash = '#' + id; }, sec); }
             await settle(page);
             const a = await page.evaluate(audit, REDACT);
-            const file = [role, sec, w, theme].join('_').replace(/[^\p{L}\d_-]/gu, '') + '.png';
+            const file = [role, sec, w, theme].join('_').replace(/[^\p{L}\d_-]/gu, '') + QTAG + '.png';
             if (!REDACT) await page.screenshot({ path: join(out, file), fullPage: true });
             const low = a.contrast.filter(c => c.ratio < 3);
             const fail = a.hScroll > 0 || a.overflow.length > 0 || low.length > 0 || errors.length > 0;
