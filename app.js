@@ -41,10 +41,10 @@
   /* ── Сервер ── */
   const perfQ = [];
   // скільки чекати відповіді (ADR-019, Водій.md §9): довше — вважаємо, що зв'язку немає, і запис лишається в черзі на телефоні
-  const WAIT = { 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000 };
+  const WAIT = { 'home.v2': 45000, 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000 };
   /* «Подивитися як…» (v48): лише читання; ті самі дії, що в білому списку сервера (VIEW.READ) */
   const VIEW_RO = ['trv.list', 'trv.cfg', 'np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
-    'tripdoc', 'tripdoc.photo', 'rmpd.file', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.boss2', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra'];
+    'tripdoc', 'tripdoc.photo', 'rmpd.file', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra'];
   function viewErr() { const e = new Error('Режим перегляду — зміни вимкнено. Щоб змінювати, поверніться до свого входу.'); e.code = 'viewonly'; return e; }
   /* 02.12 (швидкість): однакові запити на читання, надіслані одночасно, йдуть на сервер один раз.
      Головна керівника при відкритті питала «дошку», «панель» і «головну» по 2–3 рази — кожен зайвий запит це 2–8 с сервера. */
@@ -345,6 +345,204 @@
     if (isOffice() && navHashPending) { const id = navHashPending; navHashPending = ''; clearHash(); navGo(id); window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 30); }
   }
 
+  /* ── 07.12 НОВА ГОЛОВНА ЛОГІСТА — за перемикачем (стара лишається за замовчуванням).
+     Вмикається пунктом «Спробувати нову головну» в меню користувача або ?home=v2 (вибір зберігається на пристрої; ?home=v1 — повернути стару).
+     Дані — одна дія home.v2: сервер рахує все (Термінове, Шукати вантаж, Кордон, Борги, Конвеєр, Тиждень), сайт нічого не перераховує. ── */
+  const L2K = 'homeV2';
+  function l2Want() { let q = ''; try { q = new URLSearchParams(location.search).get('home') || ''; } catch (e) {}
+    if (q === 'v2') store.set(L2K, '1'); else if (q === 'v1') store.del(L2K); return store.get(L2K) === '1'; }
+  const l2On = () => !!me && me.role === 'логіст' && l2Want();
+  let l2 = null, l2At = 0, l2Err = '', l2Open = {};
+  const l2Phone = () => window.innerWidth <= 760;
+  const L2CUR = { EUR: '€', UAH: '₴', USD: '$', PLN: 'zł' };
+  const l2Sum = o => Object.keys(o || {}).map(c => money(Math.round(o[c] * 100) / 100) + ' ' + (L2CUR[c] || c)).join(' + ');
+  function l2Skel() {
+    return '<div id="l2" class="l2"><header class="l2-hd"><h1 id="l2H">Головна</h1><p class="l2-sum" id="l2Sum"></p><span class="l2-eur" id="l2Eur"></span></header>' +
+      '<div class="l2-top"><div class="l2-col l2-colL"><section class="l2-w l2-urg" id="l2Urg" aria-labelledby="l2UrgT"></section><section class="l2-w l2-srch" id="l2Srch" aria-labelledby="l2SrchT"></section></div>' +
+      '<div class="l2-col l2-colR"><section class="l2-w l2-brd" id="l2Brd" aria-labelledby="l2BrdT"></section><section class="l2-w l2-debt" id="l2Debt" aria-labelledby="l2DebtT"></section><section class="l2-w l2-note" id="l2Note" aria-labelledby="l2NoteT"></section></div></div>' +
+      '<section class="l2-w l2-conv" id="l2Conv" aria-labelledby="l2ConvT"></section><section class="l2-w l2-week" id="l2Week" aria-labelledby="l2WeekT"></section></div>';
+  }
+  async function l2Load(force) {
+    const nav = navSeq, login = me.login;
+    if (!l2) { try { const c = JSON.parse(store.get('l2_' + login) || 'null'); if (c && c.v === 2) l2 = c; } catch (e) {} }
+    l2Draw();
+    try { const r = await api('home.v2', force ? { force: true } : {}); if (nav !== navSeq || !me || me.login !== login) return; l2 = r; l2At = Date.now(); l2Err = '';
+      try { store.set('l2_' + login, JSON.stringify(r)); } catch (e) {} }
+    catch (e) { l2Err = e.message; }
+    if (nav === navSeq && $('l2')) l2Draw();
+  }
+  setInterval(() => { if (me && $('l2') && !$('home').hidden && !document.hidden && Date.now() - l2At >= 5 * 60000) l2Load(); }, 30000);
+  const l2H = (id, t, meta, link) => '<div class="l2-wh"><h2 id="' + id + '">' + esc(t) + '</h2>' + (meta ? '<span class="l2-m">' + meta + '</span>' : '') + (link || '') + '</div>';
+  const l2Btn = (a, i, attrs) => a.a === 'tel' ? '<a class="l2-b' + (i ? '' : ' pri') + '" href="tel:' + esc(a.tel) + '">' + esc(a.l) + '</a>' : a.a === 'url' ? '<a class="l2-b' + (i ? '' : ' pri') + '" href="' + esc(a.url) + '" target="_blank" rel="noopener">' + esc(a.l) + '</a>'
+    : '<button type="button" class="l2-b' + (i ? '' : ' pri') + '" data-l2a="' + esc(a.a) + '"' + (a.trip ? ' data-trip="' + esc(a.trip) + '"' : '') + (a.truck ? ' data-truck="' + esc(a.truck) + '"' : '') + (attrs || '') + '>' + esc(a.l) + '</button>';
+  const l2More = (k, n, what) => n > 0 ? '<button type="button" class="l2-more" data-l2more="' + k + '" aria-expanded="' + !!l2Open[k] + '">' + (l2Open[k] ? 'згорнути' : 'ще ' + n + ' ' + what + ' ›') + '</button>' : '';
+  function l2Draw() {
+    const box = $('l2'); if (!box) return;
+    const h = l2, ph = l2Phone();
+    box.classList.toggle('l2-open', Object.keys(l2Open).some(k => l2Open[k]));
+    if (!h) { ['l2Urg', 'l2Srch', 'l2Brd', 'l2Debt', 'l2Note', 'l2Conv', 'l2Week'].forEach(id => { $(id).innerHTML = l2Err ? '<p class="msg">' + esc(l2Err) + '</p>' : hSk(2); }); $('l2Sum').textContent = l2Err ? '' : 'Збираю дані…'; return; }
+    const H = h.head;
+    $('l2Sum').innerHTML = 'Мої ' + H.trucks + ' ' + plural(H.trucks, 'машина', 'машини', 'машин') + ' · ' + (H.urgent ? '<a href="#l2UrgT" class="l2-red" data-l2go="urg">' + H.urgent + ' ' + plural(H.urgent, 'потребує', 'потребують', 'потребують') + ' вас зараз</a>' : 'нагального немає') +
+      ' · ' + H.search + ' ' + plural(H.search, 'шукає', 'шукають', 'шукають') + ' вантаж' + (l2Err ? ' · <span class="l2-red">' + esc(l2Err) + '</span>' : '');
+    $('l2Eur').innerHTML = (H.eur ? '€ ' + (H.eur.src === 'НБУ' ? 'НБУ ' : '') + '<b>' + String(H.eur.rate.toFixed(2)).replace('.', ',') + ' ₴</b> · ' : '') + esc(new Date().toLocaleDateString('uk-UA', { weekday: 'short' }) + ' ' + dd(h.today));
+    $('l2Urg').innerHTML = l2UrgHtml(h, ph);
+    $('l2Brd').innerHTML = l2BrdHtml(h);
+    // телефон: Термінове й Кордон повністю, решта — рядками-посиланнями
+    const row = (k, t, v, cls) => '<button type="button" class="l2-link" data-l2more="' + k + '" aria-expanded="' + !!l2Open[k] + '"><b>' + t + '</b><span class="' + (cls || '') + '">' + v + ' ›</span></button>';
+    const D = h.debts, nD = D.clients.length, cvE = (h.conv.rows.find(r => r.lane === 'exp') || {}).n || 0, cvI = (h.conv.rows.find(r => r.lane === 'imp') || {}).n || 0, nW = h.week.reduce((a, d) => a + d.items.length, 0);
+    $('l2Srch').innerHTML = ph && !l2Open.srch ? row('srch', 'Шукати вантаж', h.search.length) : l2SrchHtml(h, ph);
+    $('l2Debt').innerHTML = ph && !l2Open.debt ? row('debt', 'Борги', nD ? nD + ' ' + plural(nD, 'прострочений', 'прострочені', 'прострочених') : 'немає', nD ? 'l2-red' : '') : l2DebtHtml(h, ph);
+    $('l2Conv').innerHTML = ph && !l2Open.conv ? row('conv', 'Конвеєр', '▶ ' + cvE + ' · ◀ ' + cvI) : l2ConvHtml(h, ph);
+    $('l2Week').innerHTML = ph && !l2Open.week ? row('week', 'Тиждень', nW + ' ' + plural(nW, 'подія', 'події', 'подій')) : l2WeekHtml(h, ph);
+    $('l2Note').innerHTML = ph && !l2Open.note ? row('note', 'Нотатки', 'скоро') : l2NoteHtml(h);
+    ['l2Srch', 'l2Debt', 'l2Conv', 'l2Week', 'l2Note'].forEach(id => $(id).classList.toggle('l2-row', ph && !l2Open[{ l2Srch: 'srch', l2Debt: 'debt', l2Conv: 'conv', l2Week: 'week', l2Note: 'note' }[id]]));
+    l2Fit();
+  }
+  function l2UrgHtml(h, ph) {
+    const U = h.urgent;
+    if (!U.length) return l2H('l2UrgT', 'Термінове', 'зараз нічого — усі рейси йдуть за планом');
+    const card = u => '<article class="l2-c ' + (u.items.some(i => i.lvl === 'super') ? 'l2-super' : u.lvl === 'bad' ? 'l2-bad' : 'l2-warn') + '" data-fit-i>' +
+      '<div class="l2-ch"><span class="l2-n" aria-label="' + u.n + '-а за терміновістю">' + u.n + '</span><button type="button" class="l2-tk" data-l2truck="' + esc(u.truck) + '" title="Машина ' + esc(u.truck) + ' — панель на дошці">' + esc(u.truck) + '</button>' +
+      (u.trip ? '<button type="button" class="l2-cx" data-l2trip="' + esc(u.trip) + '" title="' + esc(u.ctx + ' — відкрити рейс ' + u.trip) + '">' + esc(u.ctx) + '</button>' : '<span class="l2-cx">' + esc(u.ctx) + '</span>') + '</div>' +
+      u.items.map(i => '<div class="l2-ci"><span class="l2-ct"><b class="' + (i.lvl === 'warn' ? 'l2-amb' : 'l2-red') + '">' + esc(i.t) + '</b>' + (i.s ? ' <span class="l2-s">' + esc(i.s) + '</span>' : '') +
+        (i.src ? ' <button type="button" class="l2-ed" data-l2plan="' + esc(i.src.trip) + '" data-iso="' + esc(i.src.plan) + '" title="' + esc('День на кордоні: ' + i.src.why + (i.src.q ? ' · черга зараз ' + i.src.q : '') + (i.src.grow ? ' (' + i.src.grow + ')' : '') + ' — змінити') + '" aria-label="Змінити день на кордоні">✎</button>' +
+          '<small class="l2-why">' + esc((i.src.planSrc === 'логіст' ? 'день вказали ви' : 'прогноз: ' + i.src.why) + (i.src.grow ? ' · черга ' + i.src.grow : '')) + '</small>' : '') + '</span>' +
+        '<span class="l2-ca">' + (i.act || []).map((a, j) => l2Btn(a, j)).join('') + '</span></div>').join('') + '</article>';
+    return l2H('l2UrgT', 'Термінове', U.length + ' ' + plural(U.length, 'машина', 'машини', 'машин') + ' · за терміновістю', ph ? '' : '<span class="l2-mf" data-fitm="urg"></span>') + '<div class="l2-cards" data-fit="urg">' + U.map(card).join('') + '</div>';
+  }
+  function l2SrchHtml(h, ph) {
+    const S = h.search;
+    const rows = S.map(s => '<div class="l2-sr" data-fit-i><button type="button" class="l2-tk" data-l2truck="' + esc(s.truck) + '">' + esc(s.truck) + '</button>' +
+      '<span class="l2-sl" title="' + esc('Потрібен ' + s.need + ' · ' + s.when + ' · ' + s.where + (s.cc ? ', ' + s.cc : '') + (s.trailer ? ' · ' + s.trailer : '')) + '">потрібен <b>' + esc(s.need) + '</b> · ' + (s.lvl === 'bad' ? '<b class="l2-red">' + esc(s.when) + '</b>' : esc(s.when)) + ' · ' + esc(s.where || '?') + (s.cc ? ', ' + esc(s.cc) : '') + (s.trailer ? ' · ' + esc(s.trailer) : '') + (s.ab ? ' · ' + esc(s.ab) : '') + '</span>' +
+      '<span class="l2-sa"><button type="button" class="l2-b pri" data-l2calc="' + esc(s.truck) + '">Калькулятор</button><button type="button" class="l2-b" data-l2note="' + esc(s.truck) + '">Можливий рейс</button>' + (canTrip() && !me.viewAs ? '<button type="button" class="l2-b" data-l2new="' + esc(s.truck) + '">Рейс +</button>' : '') + '</span></div>').join('');
+    return l2H('l2SrchT', 'Шукати вантаж', S.length ? 'без рейсу зараз і за 72 год · довше без рейсу — вище' : 'усі машини мають рейс на найближчі 72 год', ph ? '' : '<span class="l2-mf" data-fitm="srch"></span>') + (S.length ? '<div class="l2-srs" data-fit="srch">' + rows + '</div>' : '');
+  }
+  function l2BrdHtml(h) {
+    const B = h.border, R = B.rows;
+    const ar = t => t === 'up' ? '<span class="l2-up" title="черга зросла за добу">↑</span>' : t === 'down' ? '<span class="l2-down" title="черга зменшилась за добу">↓</span>' : t === 'flat' ? '<span class="l2-flat" title="майже без змін за добу">→</span>' : '';
+    const mineH = r => r.mine.length ? r.mine.map(m => '<button type="button" class="l2-mk' + (m.imp ? ' imp' : '') + '" data-l2truck="' + esc(m.truck) + '">' + (m.imp ? '◀' : '') + esc(m.truck) + (m.txt ? ' <span>' + esc(m.txt) + '</span>' : '') + '</button>').join(' · ') : '<span class="l2-s">моїх немає' + (r.best ? ' · найкоротша' : '') + '</span>';
+    const link = B.url ? '<a class="l2-hl" href="' + esc(B.url) + '" target="_blank" rel="noopener">єЧерга ›</a>' : '';
+    if (!R.length) return l2H('l2BrdT', 'Кордон', 'немає даних черг — відкрийте «Черга зараз» у розширенні єЧерги', link);
+    return l2H('l2BrdT', 'Кордон', '↑ черга росте за добу' + (B.at ? ' · ' + esc(B.at) : '') + (B.stale ? ' · <span class="l2-amb">дані давні</span>' : ''), '<span class="l2-mf" data-fitm="brd"></span>' + link) +
+      '<table class="l2-bt" data-fit="brd"><thead><tr><th scope="col"><span class="sr">Пункт</span></th><th scope="col">виїзд з UA</th><th scope="col" title="' + esc(B.inNote || '') + '">в\'їзд в UA</th><th scope="col">мої машини</th></tr></thead><tbody>' +
+      R.map(r => '<tr data-fit-i><th scope="row">' + esc(r.name) + '</th><td class="tnum">' + (r.out ? '<b>' + esc(r.out.txt) + '</b> ' + ar(r.out.trend) : '—') + '</td><td class="tnum" title="' + esc(B.inNote || '') + '">—</td><td>' + mineH(r) + '</td></tr>').join('') + '</tbody></table>';
+  }
+  function l2DebtHtml(h, ph) {
+    const D = h.debts, L = D.clients;
+    if (!L.length) return l2H('l2DebtT', 'Борги моїх клієнтів', 'прострочених немає');
+    return l2H('l2DebtT', 'Борги моїх клієнтів', 'прострочені' + (D.allMode ? ' · усі рейси' : ''), (ph ? '' : '<span class="l2-mf" data-fitm="debt"></span>') + '<button type="button" class="l2-hl" data-l2go="clients">Клієнти ›</button>') + '<div class="l2-dl" data-fit="debt">' +
+      L.map((g, i) => '<div class="l2-dr" data-fit-i><button type="button" class="l2-dn" data-l2cl="' + esc(g.client) + '" title="' + esc(g.client + ' — рейси: ' + g.trips.map(t => t.trip).join(', ')) + '">' + esc(g.client) + '</button><span class="l2-ds"><b class="l2-red tnum">' + esc(l2Sum(g.cur)) + '</b> · прострочено ' + g.maxLate + ' дн</span>' +
+        (me.viewAs ? '' : g.rem ? '<button type="button" class="l2-b" data-l2rem="' + i + '" title="' + esc('Нагадано ' + g.rem.dd + (g.rem.by ? ', ' + g.rem.by : '')) + '">Нагадано ' + esc(g.rem.dd) + ' · ще раз</button>' : '<button type="button" class="l2-b pri" data-l2rem="' + i + '">Нагадати</button>') + '</div>').join('') + '</div>' + (ph ? '' : '<div class="l2-mf" data-fitm="debt"></div>');
+  }
+  function l2NoteHtml(h) {
+    return l2H('l2NoteT', 'Нотатки', 'З-016 — скоро') + '<div data-fit="note"><p class="l2-s" data-fit-i>Нотатки логіста (З-016) ще в розробці: тут будуть «можливі рейси» біля машин і загальна нотатка. Поки «Можливий рейс» веде сюди.</p></div>';
+  }
+  function l2ConvHtml(h, ph) {
+    const C = h.conv, cols = C.cols;
+    const colL = {}; cols.forEach(c => colL[c.k] = c.l);
+    if (ph) return l2H('l2ConvT', 'Конвеєр', '▶ експорт · ◀ імпорт · ≈ оцінка · ✓ розвантажено') + C.rows.map(r => '<div class="l2-cvp"><b class="l2-cvl ' + r.lane + '">' + esc(r.label) + '</b>' + cols.filter(c => (r.cells[c.k] || []).length).map(c => r.cells[c.k].map(x => '<button type="button" class="l2-cv ' + (r.lane === 'imp' ? 'imp' : r.lane === 'dom' ? 'dom' : 'exp') + (x.est ? ' est' : '') + '" data-l2truck="' + esc(x.truck) + '">' + (x.est ? '≈ ' : '') + esc(x.truck) + (x.done ? ' ✓' : '') + ' <span>' + esc(c.l) + '</span></button>').join('')).join('') + '</div>').join('') +
+      (C.free.length ? '<div class="l2-cvp"><b>Не в рейсі</b>' + C.free.map(f => '<button type="button" class="l2-fr" data-l2truck="' + esc(f.truck) + '"><b>' + esc(f.truck) + '</b> <span class="' + (f.lvl === 'bad' ? 'l2-red' : '') + '">' + esc(f.why) + '</span></button>').join('') + '</div>' : '');
+    const chip = (c, lane) => '<button type="button" class="l2-cv ' + (lane === 'imp' ? 'imp' : lane === 'dom' ? 'dom' : 'exp') + (c.est ? ' est' : '') + (c.done ? ' done' : '') + '" data-l2truck="' + esc(c.truck) + '" title="' + esc(c.truck + (c.done ? ' — розвантажено' : c.est ? ' — оцінка: GPS мовчить, водій не відмічав' : c.guess ? ' — етап за GPS (водій не відмітив)' : ' — етап відмітив водій')) + '">' +
+      (c.est ? '≈ ' : '') + esc(c.truck) + (c.done ? ' ✓' : '') + '</button>';
+    const head = '<div class="l2-cvh"><span class="l2-cvt"><h2 id="l2ConvT">Конвеєр</h2></span>' + cols.map(c => '<span class="' + (c.k === 'brd' ? 'brd' : '') + '">' + esc(c.l) + '</span>').join('') + '<span>Не в рейсі</span></div>';
+    const freeH = C.free.map(f => '<button type="button" class="l2-fr" data-l2truck="' + esc(f.truck) + '"><b>' + esc(f.truck) + '</b> <span class="' + (f.lvl === 'bad' ? 'l2-red' : '') + '">' + esc(f.why) + '</span></button>').join('');
+    const rows = C.rows.map((r, i) => '<div class="l2-cvr"><span class="l2-cvl ' + r.lane + '">' + esc(r.label) + '</span>' + cols.map(c => '<span class="l2-cvc' + (c.k === 'brd' ? ' brd' : '') + '">' + (r.cells[c.k] || []).map(x => chip(x, r.lane)).join('') + '</span>').join('') +
+      (i === 0 ? '<span class="l2-cvf" style="grid-row: span ' + C.rows.length + '">' + (freeH || '<span class="l2-s">усі в рейсі</span>') + '</span>' : '') + '</div>').join('');
+    return '<div class="l2-wh l2-cvleg"><span class="l2-m"><span class="l2-exp">▶ експорт</span> іде праворуч · <span class="l2-imp">◀ імпорт</span> ліворуч · пунктир ≈ — оцінка, GPS мовчить · ✓ розвантажено</span><button type="button" class="l2-hl" data-l2go="board">Дошка машин ›</button></div>' +
+      '<div class="l2-cvg' + (ph ? ' ph' : '') + '">' + head + rows + '</div>';
+  }
+  const l2WkN = () => window.innerHeight >= 800 ? 3 : window.innerHeight >= 700 ? 2 : 1;   // скільки подій дня видно без розгортання (один екран)
+  function l2WeekHtml(h, ph) {
+    const W = h.week;
+    const it = i => (i.truck ? '<button type="button" class="l2-wi' + (i.k === 'ban' ? ' ban' : '') + '" data-l2truck="' + esc(i.truck) + '"' : '<span class="l2-wi' + (i.k === 'ban' ? ' ban' : '') + '"') + ' title="' + esc(i.t + (i.est ? ' (день на кордоні — прогноз)' : '')) + '">' + esc(i.t) + (i.truck ? '</button>' : '</span>');
+    return '<div class="l2-wk"><div class="l2-wkh">' + l2H('l2WeekT', 'Тиждень', 'лише напевне') + '</div>' +
+      W.map(d => '<div class="l2-wd' + (d.today ? ' now' : '') + '"><b>' + esc(d.dow + ' ' + d.dd) + (d.today ? '<span class="l2-tdy"> · сьогодні</span>' : '') + (l2WkN() === 1 && !ph && !l2Open.week && d.items.length > 1 ? ' <button type="button" class="l2-more" data-l2more="week" title="' + esc(d.items.slice(1).map(i => i.t).join(' · ')) + '">+' + (d.items.length - 1) + '</button>' : '') + '</b>' + (d.items.length ? d.items.slice(0, l2Open.week || ph ? 99 : l2WkN()).map(it).join('') + (d.items.length > l2WkN() && l2WkN() > 1 && !(l2Open.week || ph) ? '<button type="button" class="l2-more" data-l2more="week" title="' + esc(d.items.slice(l2WkN()).map(i => i.t).join(' · ')) + '">ще ' + (d.items.length - l2WkN()) + ' ›</button>' : '') : '<span class="l2-s">—</span>') + '</div>').join('') + '</div>';
+  }
+  /* «Без прихованого переповнення» (правило 3): на ноутбуці головна — на один екран; що не влізло в блок — «ще N ›» (розгортає, тоді гортання дозволене) */
+  function l2Fit() {
+    const box = $('l2'); if (!box) return;
+    const ph = l2Phone(), big = !ph && window.innerWidth >= 1200 && window.innerHeight >= 560 && !box.classList.contains('l2-open');
+    box.style.height = big ? Math.max(520, window.innerHeight - box.getBoundingClientRect().top - window.scrollY - 12) + 'px' : '';
+    box.classList.toggle('l2-fix', big);
+    const G = {}; box.querySelectorAll('[data-fit]').forEach(list => { const k = list.dataset.fit, items = [...list.querySelectorAll('[data-fit-i]')], m = box.querySelector('[data-fitm="' + k + '"]');
+      items.forEach(e => { e.hidden = false; e.classList.remove('l2-wide'); }); if (m) m.innerHTML = l2Open[k] ? l2More(k, 1, '') : ''; G[k] = { items, m, n: items.length, hid: 0 }; });
+    if (!big) return;
+    // спершу ховаємо менш нагальне: у лівій колонці — рядки «Шукати вантаж», потім картки Термінового (щонайменше 2); у правій — борги
+    // кроки: [блок, скільки лишити щонайменше] — Термінове до 2 карток, потім (якщо зовсім тісно) до 1, щоб «Шукати вантаж» було видно хоч рядком
+    const word = (k, n) => k === 'debt' ? plural(n, 'клієнт', 'клієнти', 'клієнтів') : k === 'note' ? '' : k === 'brd' ? plural(n, 'пункт', 'пункти', 'пунктів') : plural(n, 'машина', 'машини', 'машин');
+    const mark = k => { const g = G[k]; if (g.m) g.m.innerHTML = l2More(k, g.hid, word(k, g.hid)); };
+    const wide = () => { if (G.urg) G.urg.items.forEach((e, i) => e.classList.toggle('l2-wide', G.urg.n === 1 && i === 0)); };   // одна картка — на всю ширину, без пустоти поруч
+    [['.l2-colL', [['srch', 1], ['urg', 2], ['urg', 1], ['srch', 0]]], ['.l2-colR', [['note', 0], ['brd', 2], ['debt', 1], ['brd', 1]]]].forEach(([sel, order]) => { const col = box.querySelector(sel); if (!col) return;
+      const over = () => col.scrollHeight > col.clientHeight + 1, stack = [];
+      let guard = 60;
+      while (guard-- > 0 && over()) {
+        const st = order.find(([q, mn]) => G[q] && !l2Open[q] && G[q].n > mn); if (!st) break; const k = st[0], g = G[k];
+        g.items[--g.n].hidden = true; g.hid++; stack.push(k); mark(k); wide();
+      }
+      // після сховування місця могло звільнитись (одна картка на всю ширину нижча) — повертаємо, що влазить, у зворотному порядку
+      while (stack.length) { const k = stack.pop(), g = G[k]; g.items[g.n].hidden = false; g.n++; g.hid--; mark(k); wide();
+        if (over()) { g.items[--g.n].hidden = true; g.hid++; mark(k); wide(); break; } }
+    });
+    // нотатки поки заглушка (З-016) — коли тісно, ховаємо весь блок, а не обрізаємо
+    const nt = $('l2Note'); if (nt) { nt.hidden = false; const cR = box.querySelector('.l2-colR'); if (cR && cR.scrollHeight > cR.clientHeight + 1) nt.hidden = true; }
+    // і так не влазить (дуже багато термінового на малому екрані) — не обрізаємо, а дозволяємо гортати сторінку
+    if ([...box.querySelectorAll('.l2-col')].some(c => c.scrollHeight > c.clientHeight + 1)) { box.classList.remove('l2-fix'); box.style.height = '';
+      Object.keys(G).forEach(k => { const g = G[k]; g.items.forEach(e => { e.hidden = false; e.classList.remove('l2-wide'); }); if (g.m) g.m.innerHTML = ''; }); if (nt) nt.hidden = false; }
+  }
+  window.addEventListener('resize', () => { if ($('l2') && !$('home').hidden) { clearTimeout(l2Fit.t); l2Fit.t = setTimeout(l2Draw, 150); } });
+  function l2Calc(truck) {
+    const s = l2 && l2.search.find(x => x.truck === truck), c = s && s.calc; if (!c) return navGo('calc');
+    cTrips = [Object.assign(newTrip(), { from: c.from || '', type: s.need === 'по Україні' ? 'По Україні' : 'Міжнародний' })];
+    $('cDate').value = cDateShow(c.date || ''); $('cTruck').value = ''; $('cTruck').dataset.want = c.truck || '';
+    navGo('calc');
+  }
+  async function l2Plan(trip, iso) {
+    const it = l2 && l2.urgent.flatMap(u => u.items).find(i => i.src && i.src.trip === trip), src = it && it.src;
+    const v = await askForm('День на кордоні · ' + trip, [{ id: 'd', label: 'Коли машина має бути на кордоні (ДД.ММ.РРРР)', value: dd(iso) + '.' + String(iso).slice(0, 4) }], 'Зберегти',
+      src ? (src.planSrc === 'логіст' ? 'Зараз — день, який вказали ви. Порожнє поле — повернути прогноз програми.' : 'Прогноз програми: ' + src.why + '.') + (src.q ? ' Черга зараз ' + src.q + (src.grow ? ' (' + src.grow + ')' : '') + ' — від цього дня програма рахує, коли реєструвати в єЧергу.' : '') : '');
+    if (!v) return;
+    const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String(v.d || '').trim()), d = m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : '';
+    if (String(v.d || '').trim() && !d) return toast('Дата — у форматі ДД.ММ.РРРР', 'err');
+    busy(true); try { await api('trip.border', { trip, date: d, opId: newId() }); toast(d ? '✔ День на кордоні — ' + dd(d) : '✔ Повернуто прогноз програми'); await l2Load(true); } catch (e) { toast(esc(e.message), 'err'); } finally { busy(false); }
+  }
+  function l2Remind(i) {
+    const g = l2 && l2.debts.clients[i]; if (!g) return;
+    const w = document.createElement('div'); w.className = 'ask-wrap';
+    w.innerHTML = '<div class="ask l2-rm" role="dialog" aria-modal="true" aria-labelledby="l2RmT"><h2 id="l2RmT">Нагадати: ' + esc(g.client) + '</h2><p class="muted small">Текст можна підправити. Програма нічого не надсилає сама — відкрийте месенджер чи пошту або скопіюйте.' + (g.rem ? ' Уже нагадано ' + esc(g.rem.dd) + (g.rem.by ? ' (' + esc(g.rem.by) + ')' : '') + '.' : '') + '</p>' +
+      '<label class="sr" for="l2RmTx">Текст нагадування</label><textarea id="l2RmTx" rows="9"></textarea><div class="ask-btns l2-rmb"><button type="button" class="primary" data-rm="copy">Копіювати</button><button type="button" data-rm="tg">Telegram</button><button type="button" data-rm="viber">Viber</button><button type="button" data-rm="mail">Пошта</button><button type="button" data-rm="close">Закрити</button></div></div>';
+    document.body.appendChild(w); const tx = w.querySelector('textarea'); tx.value = g.text; tx.focus();
+    const mark = async () => { try { const r = await api('debt.remind', { trips: g.ids, opId: newId() }); g.rem = { at: r.at, dd: dd(String(r.at).slice(0, 10)), by: r.by }; try { store.set('l2_' + me.login, JSON.stringify(l2)); } catch (e) {} l2Draw(); } catch (e) { toast(esc(e.message), 'err'); } };
+    w.addEventListener('keydown', e => { if (e.key === 'Escape') w.remove(); });
+    w.onclick = async e => { const b = e.target.closest('[data-rm]'); if (!b && e.target !== w) return; const a = b ? b.dataset.rm : 'close', t = tx.value;
+      if (a === 'close') return w.remove();
+      if (a === 'copy') { try { await navigator.clipboard.writeText(t); toast('Текст скопійовано — вставте клієнту в месенджер чи лист.'); } catch (er) { tx.select(); toast('Виділено — скопіюйте вручну (Ctrl+C)'); return; } }
+      else if (a === 'tg') window.open('https://t.me/share/url?url=' + encodeURIComponent(' ') + '&text=' + encodeURIComponent(t), '_blank', 'noopener');
+      else if (a === 'viber') location.href = 'viber://forward?text=' + encodeURIComponent(t);
+      else if (a === 'mail') location.href = 'mailto:?subject=' + encodeURIComponent('Нагадування про оплату') + '&body=' + encodeURIComponent(t);
+      w.remove(); mark(); };
+  }
+  function l2Bind() {
+    const box = $('l2'); if (!box) return;
+    box.onclick = e => {
+      const t = e.target.closest('[data-l2a],[data-l2truck],[data-l2trip],[data-l2plan],[data-l2calc],[data-l2note],[data-l2new],[data-l2rem],[data-l2more],[data-l2go],[data-l2cl]'); if (!t) return;
+      const d = t.dataset; if (t.tagName === 'A' && !d.l2go) return;
+      e.preventDefault();
+      if (d.l2more) { l2Open[d.l2more] = !l2Open[d.l2more]; l2Draw(); const s = $({ urg: 'l2Urg', srch: 'l2Srch', debt: 'l2Debt', conv: 'l2Conv', week: 'l2Week', note: 'l2Note' }[d.l2more]); if (s && l2Open[d.l2more]) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
+      if (d.l2plan) return l2Plan(d.l2plan, d.iso);
+      if (d.l2calc) return l2Calc(d.l2calc);
+      if (d.l2new) return tripForm(null, { truck: d.l2new });
+      if (d.l2note) { l2Open.note = true; l2Draw(); const n = $('l2Note'); if (n) { n.scrollIntoView({ block: 'nearest', behavior: smooth() }); n.classList.add('l2-flash'); setTimeout(() => n.classList.remove('l2-flash'), 1200); } return toast('Нотатки (З-016) ще в розробці — «можливий рейс» для ' + esc(d.l2note) + ' поки запишіть у рейс чи календар.'); }
+      if (d.l2rem != null) return l2Remind(+d.l2rem);
+      if (d.l2cl) { c2F = 'debt'; store.set('c2F', 'debt'); return navGo('clients'); }
+      if (d.l2go === 'urg') { const u = $('l2Urg'); if (u) u.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
+      if (d.l2go === 'clients') { c2F = 'debt'; store.set('c2F', 'debt'); return navGo('clients'); }
+      if (d.l2go) return navGo(d.l2go);
+      if (d.l2a === 'ech') return echPrepOpen(d.trip);
+      if (d.l2a === 'trip' || d.l2trip) return openTrip(d.trip || d.l2trip, 'home');
+      if (d.l2a === 'docs') return navGo('docs');
+      if (d.l2a === 'truck' || d.l2truck) return boardTruck(d.truck || d.l2truck);
+    };
+  }
   function renderHome() {
     bpRescue();   // v51: панель рейсу могла бути в правій колонці головної — повернути на дошку до перемальовування
     const office = isOffice(), m51 = !!me && me.role === 'логіст';
@@ -382,9 +580,10 @@
       }).catch(e => { if (nav === navSeq && !cache) $('homeWork').innerHTML = '<p class="msg">' + esc(e.message) + '</p>'; });
     }
     show('home'); setTimeout(tour, 700);
-    if (office) { $('homeWork').innerHTML = m51 ? lhSkel() : (KA.indexOf(me.role) >= 0 ? '<div id="pnlBox"></div>' : '') + (hRole() ? '<div id="hwBox"></div>' : ''); if (m51) { mDropId = ''; lhBind(); navAuto(); } homeExtras(); }
+    const v2 = m51 && l2On();   // 07.12: нова головна логіста — за перемикачем
+    if (office) { $('homeWork').innerHTML = v2 ? l2Skel() : m51 ? lhSkel() : (KA.indexOf(me.role) >= 0 ? '<div id="pnlBox"></div>' : '') + (hRole() ? '<div id="hwBox"></div>' : ''); if (v2) l2Bind(); else if (m51) { mDropId = ''; lhBind(); navAuto(); } homeExtras(); }
     if (me.role === 'керівник' || me.role === 'адмін') { panelLoad(); bossLoad(); }
-    if (hRole()) logLoad();   // логіст; керівник і адмін — ті самі віджети під «Панеллю дня» (v48)
+    if (v2) l2Load(); else if (hRole()) logLoad();   // логіст; керівник і адмін — ті самі віджети під «Панеллю дня» (v48)
   }
   function hGreet() { const h = new Date().getHours(); return h < 5 ? 'Добрий вечір' : h < 12 ? 'Доброго ранку' : h < 18 ? 'Добрий день' : 'Добрий вечір'; }
   function hDateLine() { const d = new Date(); return me.name + ' · ' + d.toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · тиждень ' + isoWeek(d).w; }
@@ -1979,6 +2178,7 @@
   $('userPop').addEventListener('click', e => { const b = e.target.closest('[data-um]'); if (!b) return; const a = b.dataset.um; closeUser();
     if (a === 'viewas') return viewAsOpen();
     if (a === 'viewback') return viewBack();
+    if (a === 'home2') { if (l2Want()) store.del(L2K); else store.set(L2K, '1'); try { const u = new URL(location.href); if (u.searchParams.has('home')) { u.searchParams.delete('home'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) {} userRender(); toast(l2Want() ? 'Увімкнено нову головну. Повернути звичну — у цьому ж меню.' : 'Повернуто звичну головну.'); return navGo('home'); }
     if (a === 'viewswitch') { store.set('vaReopen', '1'); return viewBack(); }   // з перегляду — одразу інша роль (власниця 23.11)
     if (a === 'view') $('fontBtn').onclick(); else if (a === 'push') openPush(); else if (a === 'logout') askLogout(); else if (a === 'logoutAll') $('logoutAll').onclick(); else if (a === 'tour') { store.del('tour1_' + me.role); tour(); } });
   $('userPop').addEventListener('keydown', e => { const bs = [...$('userPop').querySelectorAll('button')].filter(b => !b.hidden), i = bs.indexOf(document.activeElement);
@@ -1989,6 +2189,7 @@
     $('umenu').hidden = false; $('uName').textContent = me.name; $('uAva').textContent = String(me.name || '?').trim().charAt(0).toUpperCase(); $('uPopName').textContent = me.name; $('uPopRole').textContent = me.role;
     $('umPush').hidden = KA.concat(['логіст']).indexOf(me.role) < 0 || !!me.viewAs;
     $('umViewAs').hidden = me.role !== 'адмін' || !!me.viewAs;
+    $('umHome2').hidden = me.role !== 'логіст'; $('umHome2').textContent = l2Want() ? 'Повернути звичну головну' : 'Спробувати нову головну';
     $('umViewSw').hidden = $('umViewBack').hidden = !me.viewAs; $('umLogout').hidden = $('umLogoutAll').hidden = !!me.viewAs;
     if (me.role === 'адмін' && !me.viewAs && store.get('vaReopen')) { store.del('vaReopen'); setTimeout(viewAsOpen, 300); }
     $('gs').hidden = false; $('gsBtn').hidden = false;
