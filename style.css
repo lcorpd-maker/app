@@ -351,7 +351,7 @@ select:focus { outline: 3px solid var(--focus); outline-offset: 0; border-color:
 .hero .city { font-size: 40px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; margin-top: 2px; overflow-wrap: anywhere; }
 .hero .when { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .road { position: relative; height: 6px; border-radius: 3px; background: rgba(255,255,255,.22); margin: 0 7px 0 0; }
-.road i { position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); border-radius: 3px; background: #fff; }
+.road i { position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); border-radius: 3px; background: #fff; }   /* смуга лежить на темному --grad в обох темах — біла заливка правильна; темна тема її не перефарбовує (З-025, 07.12) */
 .road b { position: absolute; top: 50%; left: var(--p, 0%); width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #0C1333; border: 3.5px solid #B3A3E6; }
 .road::after { content: ""; position: absolute; right: -7px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: #fff; }
 .hero .ends { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; color: #C9D2DC; margin-top: 8px; }
@@ -3980,8 +3980,6 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 :root { --ok-bg: #E3F5EC; --pp-bg: #EEEAF9; }
 :root[data-theme="dark"] .role { background: var(--sky); color: var(--ink); }
 :root[data-theme="dark"] .theme:hover { border-color: var(--line); }
-:root[data-theme="dark"] .road i { background: var(--card); }
-:root[data-theme="dark"] .road::after { background: var(--card); }
 :root[data-theme="dark"] .toast.err { background: var(--surface-2); color: var(--bad-fg); }
 :root[data-theme="dark"] .outbox { background: var(--warn-bg); color: var(--warn-fg); }
 :root[data-theme="dark"] .hintcard { background: var(--warn-bg); color: var(--warn-fg); }
@@ -4121,8 +4119,6 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 @media (prefers-color-scheme: dark) {
 :root:not([data-theme="light"]) .role { background: var(--sky); color: var(--ink); }
 :root:not([data-theme="light"]) .theme:hover { border-color: var(--line); }
-:root:not([data-theme="light"]) .road i { background: var(--card); }
-:root:not([data-theme="light"]) .road::after { background: var(--card); }
 :root:not([data-theme="light"]) .toast.err { background: var(--surface-2); color: var(--bad-fg); }
 :root:not([data-theme="light"]) .outbox { background: var(--warn-bg); color: var(--warn-fg); }
 :root:not([data-theme="light"]) .hintcard { background: var(--warn-bg); color: var(--warn-fg); }
@@ -4293,3 +4289,11 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 .tv-pg { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line); } .tv-pg small { display: block; color: var(--ink-2); } .tv-pg .btn { flex: none; width: auto; }
 .tv-pend h3 { flex-wrap: wrap; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--ink); } .tv-pend .tv-pn { margin: 0 0 4px; }
 .tv-pend { max-height: 45vh; overflow: auto; }
+/* головна механіка (З-025, 07.12): лічильники — кнопки, що ведуть у «Документи» */
+.b2rn button.b2r { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.b2rn button.b2r:hover, .b2rn button.b2r:focus-visible { text-decoration: underline; }
+.b2rn .soonr b { color: #9A2B12; }   /* ≤15 днів — між «прострочено» (червоний) і «16–30» (бурштин), як плашка pk-r */
+:root[data-theme="dark"] .b2rn .soonr b { color: #FFB49E; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .b2rn .soonr b { color: #FFB49E; } }
+#mechBox + .hquick { margin-top: 16px; }
+.hw.mech .b2rb { font-size: 14px; padding: 6px 0; } .hw.mech .mech-more { margin: 6px 0 0; }
