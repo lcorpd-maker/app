@@ -4407,18 +4407,15 @@ a.l2-red { text-decoration: none; } a.l2-red:hover { text-decoration: underline;
 .l2-dn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 45%; }
 .l2-ds { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .l2-dr .l2-b { margin-left: auto; }
-/* Нотатки */
-.l2-note { background: var(--note-bg); border-color: var(--note-bd); }
+/* Нотатки (З-016) — блок з'явиться разом із нотатками; токени --note-* лишаються для нього */
 .l2-w[hidden] { display: none; }
-.l2-note .l2-s { margin: 0; }
-.l2-flash { outline: 3px solid var(--focus); }
 /* Конвеєр */
 .l2-cvg { display: grid; grid-template-columns: 84px repeat(7, minmax(0, 1fr)) minmax(110px, 1.2fr); column-gap: 6px; row-gap: 4px; font-size: 13px; align-items: center; }
 .l2-cvh, .l2-cvr { display: contents; }
 .l2-cvh span { font-size: 12px; color: var(--muted); text-align: center; border-bottom: 2px solid var(--line); padding-bottom: 2px; }
 .l2-cvh span:first-child { border: 0; text-align: left; }
-.l2-cvt h2 { margin: 0; font-size: 16px; font-weight: 700; color: var(--ink); }
-.l2-cvleg { order: 2; }
+.l2-fix .l2-wh { flex-wrap: nowrap; } .l2-fix .l2-wh .l2-m { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; } .l2-fix .l2-wh h2, .l2-fix .l2-wh .l2-mf, .l2-fix .l2-wh .l2-hl { flex: none; white-space: nowrap; }
+.l2-conv .l2-wh { flex-wrap: nowrap; } .l2-conv .l2-wh .l2-m { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
 .l2-conv { position: relative; }
 .l2-cvh span.brd { color: var(--ink); font-weight: 700; border-bottom-color: var(--ink); }
 .l2-cvh span:last-child { text-align: left; border: 0; }
@@ -4427,8 +4424,10 @@ a.l2-red { text-decoration: none; } a.l2-red:hover { text-decoration: underline;
 .l2-cv { border: 1px solid var(--exp-bd); background: var(--exp-bg); color: var(--ink); border-radius: 7px; padding: 0 5px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .l2-cv.imp { border-color: var(--imp-bd); background: var(--imp-bg); }
 .l2-cv.dom { border-color: var(--line-strong); background: var(--surface-2); }
-.l2-cv.est { border-style: dashed; border-color: var(--line-strong); background: var(--card); }
+.l2-cv.est { border-style: dashed; border-color: var(--exp-fg); }
+.l2-cv.imp.est { border-color: var(--imp-fg); } .l2-cv.dom.est { border-color: var(--ink-2); }
 .l2-cvf { grid-column: -2; display: flex; flex-direction: column; gap: 2px; align-self: start; }
+.l2-soon { font-size: 12px; line-height: 1.35; } .l2-soon .l2-fr { font-size: 12px; display: inline; }
 .l2-fr { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--ink); text-align: left; cursor: pointer; }
 .l2-exp { color: var(--exp-fg); font-weight: 700; } .l2-imp { color: var(--imp-fg); font-weight: 700; }
 /* Тиждень */
@@ -4448,11 +4447,12 @@ span.l2-wi { cursor: default; }
 .l2-bt tr[hidden] { display: none; }
 .l2.l2-fix .l2-col { overflow: hidden; }
 .l2.l2-fix .l2-urg { flex: none; }
-.l2.l2-fix .l2-srch, .l2.l2-fix .l2-debt { flex: 1 0 auto; }
+.l2.l2-fix .l2-srch, .l2.l2-fix .l2-debt { flex: none; }
 .l2-srs:not(:has(> :not([hidden]))) { display: none; }
-.l2.l2-fix .l2-brd, .l2.l2-fix .l2-note { flex: none; }
+.l2.l2-fix .l2-brd { flex: none; }
 .l2.l2-fix .l2-conv, .l2.l2-fix .l2-week { flex: none; }
-@media (max-height: 700px) and (min-width: 1200px) { .l2-w { padding-top: 6px; padding-bottom: 6px; gap: 4px; } .l2-cvleg { display: none; } .l2-tdy { display: none; } .l2-c { padding: 4px 10px; gap: 2px; } .l2-cvg { row-gap: 2px; } .l2-cvh span { padding-bottom: 0; } .l2-conv .l2-m { display: none; } .l2-week .l2-m { display: none; } .l2-wkh h2 { font-size: 15px; } }
+.l2.l2-fix .l2-week.l2-grow { flex: 1 1 0; min-height: 0; }
+@media (max-height: 700px) and (min-width: 1200px) { .l2-w { padding-top: 6px; padding-bottom: 6px; gap: 4px; } .l2-fix .l2-ct { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; } .l2-fix .l2-b { padding: 1px 8px; } .l2-fix .l2-ci + .l2-ci { padding-top: 2px; } .l2-fix .l2-ch { line-height: 1.2; } .l2-tdy { display: none; } .l2-c { padding: 4px 10px; gap: 2px; } .l2-cvg { row-gap: 2px; } .l2-cvh span { padding-bottom: 0; } .l2-week .l2-m { display: none; } .l2-wkh h2 { font-size: 15px; } }
 @media (max-height: 760px) and (min-width: 1200px) { .l2 .l2-why { display: none; } .l2-w { padding: 8px 12px; } .l2 { gap: 8px; } .l2-top, .l2-col { gap: 8px; } }
 .l2.l2-fix .l2-wi { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .l2.l2-fix .l2-wd { overflow: hidden; }
@@ -4462,7 +4462,7 @@ span.l2-wi { cursor: default; }
 @media (max-width: 760px) {
   .l2-hd h1 { font-size: 20px; } .l2-eur { margin-left: 0; }
   .l2-top, .l2-col { display: contents; }
-  .l2-hd { order: 0; } .l2-urg { order: 1; } .l2-brd { order: 2; } .l2-srch { order: 3; } .l2-debt { order: 4; } .l2-conv { order: 5; } .l2-week { order: 6; } .l2-note { order: 7; }
+  .l2-hd { order: 0; } .l2-urg { order: 1; } .l2-brd { order: 2; } .l2-srch { order: 3; } .l2-debt { order: 4; } .l2-conv { order: 5; } .l2-week { order: 6; }
   .l2-cards { grid-template-columns: minmax(0, 1fr); }
   .l2-ci { flex-direction: column; align-items: stretch; }
   .l2-ca { justify-content: flex-start; }
@@ -4476,7 +4476,6 @@ span.l2-wi { cursor: default; }
   .l2-sl { white-space: normal; }
   .l2-sa { flex-wrap: wrap; }
   .l2-dr { flex-wrap: wrap; } .l2-dn { max-width: 100%; }
-  .l2-bt thead th:nth-child(3), .l2-bt td:nth-child(3) { display: none; }
   .l2-cvp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; }
   .l2-cvp > b { width: 100%; }
   .l2-cv span { font-weight: 400; color: var(--ink-2); }
@@ -4485,5 +4484,6 @@ span.l2-wi { cursor: default; }
   .l2-cvg.ph .l2-cvc { justify-content: flex-start; }
   .l2-cvg.ph .l2-cvf { grid-column: auto; grid-row: auto !important; }
   .l2-wk { grid-template-columns: minmax(0, 1fr); }
+  .l2 .l2-hl, .l2 .l2-cx { min-height: 44px; display: inline-flex; align-items: center; }
   .l2 .l2-tk, .l2 .l2-mk, .l2 .l2-cv, .l2 .l2-fr, .l2 .l2-wi, .l2 .l2-dn, .l2 .l2-ed, .l2 .l2-more { min-height: 44px; }
 }
