@@ -345,12 +345,12 @@
     if (isOffice() && navHashPending) { const id = navHashPending; navHashPending = ''; clearHash(); navGo(id); window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 30); }
   }
 
-  /* ── 07.12 НОВА ГОЛОВНА ЛОГІСТА — за перемикачем (стара лишається за замовчуванням).
-     Вмикається пунктом «Спробувати нову головну» в меню користувача або ?home=v2 (вибір зберігається на пристрої; ?home=v1 — повернути стару).
+  /* ── 07.12 НОВА ГОЛОВНА ЛОГІСТА — 08.12 стала головною за замовчуванням (рішення власниці: у програмі ще ніхто не працює, стара не потрібна).
+     ?home=v1 — лише аварійний вхід у стару на цей один перегляд (нічого не зберігається); перемикача в меню більше немає.
      Дані — одна дія home.v2: сервер рахує все (Термінове, Шукати вантаж, Кордон, Борги, Конвеєр, Тиждень), сайт нічого не перераховує. ── */
   const L2K = 'homeV2';
   function l2Want() { let q = ''; try { q = new URLSearchParams(location.search).get('home') || ''; } catch (e) {}
-    if (q === 'v2') store.set(L2K, '1'); else if (q === 'v1') store.del(L2K); return store.get(L2K) === '1'; }
+    store.del(L2K); return q !== 'v1'; }
   const l2On = () => !!me && me.role === 'логіст' && l2Want();
   let l2 = null, l2At = 0, l2Err = '', l2Open = {};
   const l2Phone = () => window.innerWidth <= 760;
@@ -2199,7 +2199,7 @@
     $('umenu').hidden = false; $('uName').textContent = me.name; $('uAva').textContent = String(me.name || '?').trim().charAt(0).toUpperCase(); $('uPopName').textContent = me.name; $('uPopRole').textContent = me.role;
     $('umPush').hidden = KA.concat(['логіст']).indexOf(me.role) < 0 || !!me.viewAs;
     $('umViewAs').hidden = me.role !== 'адмін' || !!me.viewAs;
-    $('umHome2').hidden = me.role !== 'логіст'; $('umHome2').textContent = l2Want() ? 'Повернути звичну головну' : 'Спробувати нову головну';
+    $('umHome2').hidden = true;
     $('umViewSw').hidden = $('umViewBack').hidden = !me.viewAs; $('umLogout').hidden = $('umLogoutAll').hidden = !!me.viewAs;
     if (me.role === 'адмін' && !me.viewAs && store.get('vaReopen')) { store.del('vaReopen'); setTimeout(viewAsOpen, 300); }
     $('gs').hidden = false; $('gsBtn').hidden = false;
