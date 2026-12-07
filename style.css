@@ -4550,7 +4550,7 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
 .k3.k3-tight .l2-w { padding-top: 5px; padding-bottom: 5px; gap: 3px; }
 .k3.k3-tight .k3-pm { display: none; }
 .k3-pv { white-space: nowrap; }
-.k3.k3-tight .k3-pf { position: absolute; right: 12px; top: 9px; margin: 0; } .k3-price { position: relative; }
+.k3.k3-tight .k3-pf { display: none; }
 .k3.k3-tight .k3-ph { font-size: 10.5px; }
 .k3.k3-tight .k3-pp { padding-top: 3px; line-height: 1.35; }
 .k3-mon { flex: 1 1 auto; } .k3-fr { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -4579,5 +4579,7 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
 .k3.k3-tight .k3-pg { line-height: 1.28; }
 .k3.k3-tight .l2-cvg { row-gap: 1px; }
 .k3.k3-tight .l2-hd h1 { font-size: 20px; }
+.l2-cvg { grid-template-columns: 84px repeat(7, minmax(0, 1fr)) minmax(150px, 1.3fr); }
 .l2-cvf > .l2-fr { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .k3 .l2-wkh .l2-m { white-space: normal; overflow: visible; }
+.k3.l2-fix .k3-top.k3-al { align-items: start; }   /* верхній ряд — за вмістом кожного блоку, нижчий не тягнеться до вищого */

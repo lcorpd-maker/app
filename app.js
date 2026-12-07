@@ -628,15 +628,15 @@
     const F = P.facts || {}, ftip = (P.rates && P.rates.now ? 'Курс — поточний НБУ (на дату рейсу в базі немає). ' : '') + 'Україна — без ПДВ. Калькулятор рейсу на кожен кругорейс за 30 днів (з простоєм після нього). Факт: паливо (GPS) — ' + (F.fuel || 0) + ' з ' + (F.trips || 0) + ' рейсів, зарплата — ' + (F.salary || 0) + ' з ' + (F.trips || 0) + '; дороги — оцінка калькулятора.';
     // прибуток — рядками тієї ж сітки: група · сума за 30 дн · на кругорейс · скільки кругорейсів
     const prof = pc.length ? '<span class="k3-ph" title="' + esc(ftip) + '">Прибуток ≈ за ' + P.days + ' дн · на кругорейс · кругорейсів</span>' + pc.map(c => '<span class="k3-pt0" title="' + esc(ftip) + '">' + (c === 'EUR' ? 'Міжнародні' : 'Україна') + '</span>' +
-      '<b class="tnum k3-pa' + (PF[c].sum < 0 ? ' l2-red' : '') + '">≈ ' + esc(k3M(PF[c].sum, c)) + '</b><span class="tnum l2-s">' + (PF[c].avg != null ? esc(k3M(PF[c].avg, c)) : '—') + '</span><span class="tnum l2-s" title="' + esc(PF[c].circles + ' ' + plural(PF[c].circles, 'кругорейс', 'кругорейси', 'кругорейсів') + (PF[c].partial ? ', з них неповних (частина рейсів поза 30 днями): ' + PF[c].partial : '')) + '">' + PF[c].circles + (PF[c].partial ? '*' : '') + '</span>').join('') : '';
-    return l2H('k3PriceT', 'Ціна за км', (P.empty != null ? 'порожній пробіг ' + P.empty + ' % · ' : '') + '≈ — є оцінка') + (body || prof ? '<div class="k3-pg">' + body + prof + '</div>' : '<p class="l2-s">За 30 днів немає рейсів понад ' + P.minKm + ' км з км і фрахтом.</p>') +
+      '<b class="tnum k3-pa' + (PF[c].sum < 0 ? ' l2-red' : '') + '">≈ ' + esc(k3M(PF[c].sum, c)) + '</b><span class="tnum l2-s">' + (PF[c].avg != null ? esc(k3M(PF[c].avg, c)) : '—') + '</span><span class="tnum l2-s" title="' + esc(PF[c].circles + ' ' + plural(PF[c].circles, 'кругорейс', 'кругорейси', 'кругорейсів') + (PF[c].partial ? ', з них неповних: ' + PF[c].partial + ' (частина рейсів поза 30 днями або випала з розрахунку — без км, фрахту чи з невідомою валютою)' : '')) + '">' + PF[c].circles + (PF[c].partial ? '*' : '') + '</span>').join('') : '';
+    return l2H('k3PriceT', 'Ціна за км', (P.empty != null ? 'порожній пробіг ' + P.empty + ' % · ' : '') + '≈ — є оцінка', '<button type="button" class="l2-hl" data-k3res="" title="' + esc(P.days + ' днів · кругорейс на всі км, разом із порожніми · без рейсів до ' + P.minKm + ' км') + '">Результат ›</button>') + (body || prof ? '<div class="k3-pg">' + body + prof + '</div>' : '<p class="l2-s">За 30 днів немає рейсів понад ' + P.minKm + ' км з км і фрахтом.</p>') +
       // коли є місце (k3Fit) — подробиці розрахунку, щоб картка не мала порожнього низу
       [['Порожній пробіг: міжнародні ' + (P.intl.empty != null ? P.intl.empty + ' %' : '—') + ', Україна ' + (P.ua.empty != null ? P.ua.empty + ' %' : '—')],
         ['У розрахунку ' + P.n + ' ' + plural(P.n, 'рейс', 'рейси', 'рейсів') + (P.short ? ' · до ' + P.minKm + ' км — ' + P.short : '') + (P.noKm ? ' · без км — ' + P.noKm : '') + (P.badCur ? ' · невідома валюта — ' + P.badCur : ''), (P.badCurIds || []).join(', ')],
         ['Факт: паливо (GPS) — ' + (F.fuel || 0) + ' з ' + (F.trips || 0) + ', зарплата — ' + (F.salary || 0) + ' з ' + (F.trips || 0) + '; дороги — оцінка'],
         [P.rates && P.rates.now ? 'Курс — поточний НБУ (на дату рейсу немає)' : 'Курс НБУ — на дату рейсу']].map(x => '<p class="k3-px l2-s" title="' + esc(x[1] || x[0]) + '">' + esc(x[0]) + '</p>').join('') +
       (P.badCur ? '<p class="k3-pl l2-s"><span class="l2-amb" title="' + esc((P.badCurIds || []).join(', ')) + '">невідома валюта в ' + P.badCur + ' ' + plural(P.badCur, 'рейсі', 'рейсах', 'рейсах') + ' — не враховано</span></p>' : '') +
-      '<p class="k3-pf l2-s"><span class="k3-pm">' + P.days + ' днів · кругорейс на всі км, разом із порожніми · без рейсів до ' + P.minKm + ' км · </span><button type="button" class="l2-hl" data-k3res="" title="' + esc(P.days + ' днів · кругорейс на всі км, разом із порожніми · без рейсів до ' + P.minKm + ' км') + '">Результат ›</button></p>';
+      '<p class="k3-pf l2-s"><span class="k3-pm">' + P.days + ' днів · кругорейс на всі км, разом із порожніми · без рейсів до ' + P.minKm + ' км</span></p>';
   }
   /* один екран від 1200 × 600: «Потребує мене» — скільки влізе, решта «ще N ›»; залишок висоти — «Тижню» (без пустот) */
   function k3Fit() {
@@ -644,7 +644,7 @@
     const ph = l2Phone(), big = !ph && window.innerWidth >= 1200 && window.innerHeight >= 560 && !box.classList.contains('l2-open');
     box.style.height = big ? Math.max(520, window.innerHeight - box.getBoundingClientRect().top - window.scrollY - 12) + 'px' : '';
     box.classList.toggle('l2-fix', big); box.classList.remove('k3-tight');
-    const top = box.querySelector('.k3-top'); if (top) top.style.flex = ''; if ($('k3Week')) $('k3Week').classList.remove('l2-grow');
+    const top = box.querySelector('.k3-top'); if (top) { top.style.flex = ''; top.classList.remove('k3-al'); } if ($('k3Week')) $('k3Week').classList.remove('l2-grow');
     const list = box.querySelector('[data-fit="need"]'), m = box.querySelector('[data-fitm="need"]'), items = list ? [...list.querySelectorAll('[data-fit-i]')] : [];
     const pr = $('k3Price'), pxs = pr ? [...pr.querySelectorAll('.k3-px')] : [];
     items.forEach(e => e.hidden = false); pxs.forEach(e => e.hidden = !!big); if (m) m.innerHTML = l2Open.need ? l2More('need', 1, '') : '';
@@ -658,7 +658,7 @@
     // верх — за вмістом вищого з двох блоків; у «Ціні» залишок висоти — подробиці розрахунку
     const nat = el => { const ch = [...el.children].filter(e => !e.hidden); return ch.reduce((a, e) => a + e.offsetHeight, 0) + 6 * Math.max(0, ch.length - 1) + 22; };
     const need = Math.max(nat(sec), nat(pr));
-    if (need < top.clientHeight - 4) top.style.flex = '0 0 ' + need + 'px';
+    if (need < top.clientHeight - 4) { top.style.flex = '0 0 ' + need + 'px'; top.classList.add('k3-al'); }   // верхній ряд — за вмістом; нижчий блок не тягнеться до вищого
     for (const e of pxs) { e.hidden = false; if (prOver()) { e.hidden = true; break; } }
     // «Тиждень» — стільки подій на день, скільки є і скільки влазить; без високих порожніх клітинок
     const used = () => [...box.children].reduce((a, e) => a + e.offsetHeight, 0) + 8 * (box.children.length - 1);
