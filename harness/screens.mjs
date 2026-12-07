@@ -1,0 +1,161 @@
+#!/usr/bin/env node
+// Перевірка екранів сайту: кожна роль × кожен розділ меню × ширина × тема.
+// Падає (код 1), якщо: сторінка гортається вбік; елемент виходить за межі своєї картки; контраст тексту < 3.
+// Попереджає: контраст < 4,5; головна (від 1200 × 600) гортається вниз.
+// Знімки й звіт — у harness/out/ (не комітиться: там можуть бути справжні дані).
+//
+// Запуск (див. harness/README.md):
+//   LCORP_CODES='логіст=1234567890,керівник=...' node harness/screens.mjs
+// Необов'язково: SITE=http://localhost:8080 (за замовчуванням сайт піднімається з цієї папки),
+//   STAGE=test|off (за замовчуванням test), ONLY=home,board (лише ці розділи), WIDTHS=390,1440, THEMES=dark
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { join, dirname, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const out = join(root, 'harness', 'out');
+const SIZES = { 390: 844, 1280: 600, 1440: 790, 1536: 730, 1920: 950 };
+const widths = (process.env.WIDTHS || Object.keys(SIZES).join(',')).split(',').map(Number);
+const themes = (process.env.THEMES || 'light,dark').split(',');
+const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
+const stage = process.env.STAGE || 'test';
+const REDACT = !!process.env.REDACT;   // у GitHub: без тексту з екрана і без знімків (репозиторій публічний)
+const codes = (process.env.LCORP_CODES || '').split(',').map(s => s.trim()).filter(Boolean).map(s => s.split('='));
+
+// --- маленький статичний сервер, щоб перевіряти саме цю версію коду, а не викладену
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+function serve() {
+  return new Promise(res => {
+    const s = createServer(async (q, r) => {
+      const p = decodeURIComponent(q.url.split('?')[0]);
+      try { const b = await readFile(join(root, p === '/' ? 'index.html' : p.slice(1))); r.writeHead(200, { 'content-type': TYPES[extname(p)] || 'text/html' }); r.end(b); }
+      catch { r.writeHead(404); r.end(); }
+    }).listen(0, '127.0.0.1', () => res({ url: 'http://127.0.0.1:' + s.address().port, close: () => s.close() }));
+  });
+}
+
+// --- перевірки, що виконуються в сторінці
+function audit(redact) {
+  const res = { hScroll: 0, vScroll: false, overflow: [], contrast: [] };
+  const de = document.documentElement;
+  res.hScroll = Math.max(0, de.scrollWidth - de.clientWidth);
+  res.vScroll = de.scrollHeight > de.clientHeight + 2;
+  const vis = el => { const s = getComputedStyle(el); return s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.05 && el.getClientRects().length; };
+  const name = el => (el.id ? '#' + el.id : el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '')) + (redact ? '' : ' «' + (el.textContent || '').trim().slice(0, 40) + '»');
+  // елементи за межами картки (картка = .card, .w, section.card; беремо найближчий предок-картку)
+  const cards = [...document.querySelectorAll('.card, [class*="card"], .w')].filter(vis);
+  for (const c of cards) {
+    const cs = getComputedStyle(c);
+    if (/(auto|scroll)/.test(cs.overflowX)) continue;   // картка сама гортається — не вада
+    const cr = c.getBoundingClientRect();
+    for (const el of c.querySelectorAll('*')) {
+      if (!vis(el) || el.closest('[hidden]')) continue;
+      if (el.closest('.card, [class*="card"], .w') !== c) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      const over = Math.round(Math.max(r.right - cr.right, cr.left - r.left));
+      if (over > 2) { res.overflow.push({ el: name(el), card: name(c), px: over }); break; }
+    }
+  }
+  // контраст тексту
+  const rgb = s => { const m = s.match(/[\d.]+/g); return m ? m.map(Number) : [0, 0, 0, 0]; };
+  const lum = ([r, g, b]) => { const f = v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const bgOf = el => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if ((c[3] ?? 1) > 0.5) return c; if (getComputedStyle(e).backgroundImage !== 'none') return null; } return [255, 255, 255, 1]; };
+  const seen = new Set();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const t = walker.currentNode; const el = t.parentElement;
+    if (!t.textContent.trim() || !el || seen.has(el) || !vis(el) || el.closest('[hidden],[aria-hidden="true"],svg')) continue;
+    seen.add(el);
+    const s = getComputedStyle(el); const fg = rgb(s.color); const bg = bgOf(el);
+    if (!bg || (fg[3] ?? 1) < 0.3) continue;
+    const a = fg[3] ?? 1; const mix = fg.slice(0, 3).map((v, i) => v * a + bg[i] * (1 - a));
+    const L1 = lum(mix), L2 = lum(bg); const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+    if (ratio < 4.5) res.contrast.push({ el: name(el), ratio: Math.round(ratio * 100) / 100 });
+  }
+  return res;
+}
+
+async function login(page, base, code) {
+  await page.goto(base + '/?stage=' + stage, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#code', { state: 'visible', timeout: 20000 });
+  await page.fill('#code', code);
+  await page.press('#code', 'Enter');
+  await page.waitForSelector('#nav [data-nav], #navRail [data-nav], #home:not([hidden])', { timeout: 60000 });
+}
+
+async function settle(page) {
+  await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(800);
+}
+
+const main = async () => {
+  await mkdir(out, { recursive: true });
+  const srv = process.env.SITE ? { url: process.env.SITE, close() {} } : await serve();
+  const browser = await chromium.launch();
+  const rows = []; let fails = 0;
+  const roles = codes.length ? codes : [['без входу', '']];
+  for (const [role, code] of roles) {
+    for (const theme of themes) {
+      for (const w of widths) {
+        const ctx = await browser.newContext({ viewport: { width: w, height: SIZES[w] || 800 }, serviceWorkers: 'block' });
+        await ctx.addInitScript(t => { try { localStorage.setItem('theme', t); } catch (e) {} }, theme);
+        const page = await ctx.newPage();
+        const errors = []; page.on('pageerror', e => errors.push(e.message));
+        try {
+          let sections = ['login'];
+          if (code) {
+            await login(page, srv.url, code);
+            sections = await page.$$eval('#nav [data-nav], #navRail [data-nav]', as => [...new Set(as.map(a => a.dataset.nav))]);
+            if (!sections.includes('home')) sections.unshift('home');
+          } else {
+            await page.goto(srv.url + '/?stage=' + stage, { waitUntil: 'domcontentloaded' });
+          }
+          if (only) sections = sections.filter(s => only.includes(s));
+          for (const sec of sections) {
+            if (code) { await page.evaluate(id => { location.hash = '#' + id; }, sec); }
+            await settle(page);
+            const a = await page.evaluate(audit, REDACT);
+            const file = [role, sec, w, theme].join('_').replace(/[^\p{L}\d_-]/gu, '') + '.png';
+            if (!REDACT) await page.screenshot({ path: join(out, file), fullPage: true });
+            const low = a.contrast.filter(c => c.ratio < 3);
+            const fail = a.hScroll > 0 || a.overflow.length > 0 || low.length > 0 || errors.length > 0;
+            if (fail) fails++;
+            rows.push({ role, sec, w, theme, file, ...a, low, errors: [...errors], fail,
+              homeScroll: sec === 'home' && w >= 1200 && a.vScroll });
+            errors.length = 0;
+          }
+        } catch (e) {
+          fails++; rows.push({ role, sec: '—', w, theme, fail: true, errors: ['Не вдалося відкрити: ' + e.message.split('\n')[0]], overflow: [], contrast: [], low: [] });
+        }
+        await ctx.close();
+      }
+    }
+  }
+  await browser.close(); srv.close();
+
+  // звіт
+  const L = ['# Перевірка екранів · ' + new Date().toISOString().slice(0, 16).replace('T', ' '), '',
+    'Сервер: ' + (stage === 'test' ? 'тестовий' : 'робочий') + ' · ролі: ' + roles.map(r => r[0]).join(', ') + ' · ширини: ' + widths.join(', ') + ' · теми: ' + themes.join(', '), '',
+    '**Підсумок:** ' + (fails ? '❌ з вадами: ' + fails + ' з ' + rows.length : '✅ вад не знайдено (перевірено: ' + rows.length + ')'), '',
+    '| Роль | Розділ | Ширина | Тема | Стан | Що не так |', '|---|---|---|---|---|---|'];
+  for (const r of rows) {
+    const what = [];
+    if (r.hScroll) what.push('гортається вбік на ' + r.hScroll + ' px');
+    if (r.overflow?.length) what.push('за межами картки: ' + r.overflow.slice(0, 3).map(o => o.el + ' (+' + o.px + ' px)').join('; ') + (r.overflow.length > 3 ? ' і ще ' + (r.overflow.length - 3) : ''));
+    if (r.low?.length) what.push('контраст < 3: ' + r.low.slice(0, 3).map(c => c.el + ' ' + c.ratio).join('; ') + (r.low.length > 3 ? ' і ще ' + (r.low.length - 3) : ''));
+    const warn = (r.contrast?.length || 0) - (r.low?.length || 0);
+    if (warn > 0) what.push('⚠ контраст 3–4,5: ' + warn + ' місць');
+    if (r.homeScroll) what.push('⚠ головна гортається вниз');
+    if (r.errors?.length) what.push('помилки JS: ' + r.errors.slice(0, 2).join('; '));
+    L.push('| ' + [r.role, r.sec, r.w, r.theme, r.fail ? '❌' : (what.length ? '⚠' : '✅'), what.join(' · ').replace(/\|/g, '/') || '—'].join(' | ') + ' |');
+  }
+  await writeFile(join(out, 'report.md'), L.join('\n') + '\n');
+  await writeFile(join(out, 'report.json'), JSON.stringify(rows, null, 1));
+  console.log(L.slice(0, 5).join('\n'));
+  console.log('Звіт: harness/out/report.md · знімки: harness/out/*.png');
+  process.exit(fails ? 1 : 0);
+};
+main().catch(e => { console.error(e); process.exit(2); });
