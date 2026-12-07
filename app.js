@@ -5961,12 +5961,13 @@
       if (/перевірити|частково/.test(t.state)) return '<span class="tag warn">' + esc(t.state) + '</span>';
       return '<span class="tag">' + esc(t.state) + '</span>';
     };
-    const sumLine = t => /іншій валюті|немає суми/.test(t.state) ? (t.fx ? 'клієнт заплатив ' + esc(t.fx) + ' — бухгалтер звіряє' : '')
+    const sumLine = t => t.old ? 'рахунок ' + esc(t.dueText) + ' ' + esc(t.cur || '')   // рахунок раніший за вікно оплат: «0 з …» — не факт
+      : /іншій валюті|немає суми/.test(t.state) ? (t.fx ? 'клієнт заплатив ' + esc(t.fx) + ' — бухгалтер звіряє' : '')
       : esc(t.paidText) + ' з ' + esc(t.dueText) + ' ' + esc(t.cur || '') + (t.fx ? ' · ще ' + esc(t.fx) : '');
     const docsNum = n => n + ' ' + plural(n, 'документ', 'документи', 'документів'), paysNum = n => n + ' ' + plural(n, 'оплата', 'оплати', 'оплат');
     let h = '<section class="card"><p class="small"><b>' + docsNum(k.docs || 0) + '</b>: з рейсом ' + (k.docsMatched || 0) + ', без рейсу ' + ((k.docs || 0) - (k.docsMatched || 0)) +
       ' · <b>' + paysNum(k.pays || 0) + '</b>: за угодою ' + (k.paysByDeal || 0) + ', за номером рахунку ' + (k.paysByPurpose || 0) + ', за сумою ' + (k.paysBySum || 0) + ', без рейсу ' + (k.paysNoTrip || 0) + '</p>' +
-      '<details class="small muted"><summary>Як читати</summary><p>«Схоже, оплачено — уточнити»: в оплаті немає ні «Угоди», ні номера рахунку в призначенні, її прив’язано за клієнтом і сумою — це припущення. «Розходиться з рейсом» — у BAS стан інший, ніж позначка «Оплачено» в рейсі. Взаємозаліки, коригування боргу й повернення поки не враховуються. Тут лише перегляд: позначку «Оплачено» в рейсах це не змінює.</p></details></section>';
+      '<details class="small muted"><summary>Як читати</summary><p>«Схоже, оплачено — уточнити»: в оплаті немає ні «Угоди», ні номера рахунку в призначенні, її прив’язано за клієнтом і сумою — це припущення. «Розходиться з рейсом» — у BAS стан інший, ніж позначка «Оплачено» в рейсі. «Оплата не завантажена» — рахунок старіший за початок вікна, з якого BAS передає оплати; такі рейси звіряйте з банком, а «у рейсі не позначено оплату» — найперші кандидати на борг. Взаємозаліки, коригування боргу й повернення поки не враховуються. Тут лише перегляд: позначку «Оплачено» в рейсах це не змінює.</p></details></section>';
     const un = (b.unmatched || []).filter(d => hit(d.client + ' ' + d.num + ' ' + d.text));
     if (un.length) h += '<section class="card dgroup"><div class="dbhead"><div><h2>Без рейсу · ' + un.length + '</h2><p class="muted small">Рахунки й акти з BAS, для яких рейс не знайдено однозначно</p></div></div>' +
       un.map(d => '<div class="drow"><div class="dmain"><b>' + esc(d.kind) + ' №' + esc(d.num) + '</b> <span class="muted small">' + esc(ddmm(d.date)) + ' · ' + esc(d.client) + '</span>' +
@@ -5980,7 +5981,7 @@
     if (tr.length) h += '<section class="card dgroup"><div class="dbhead"><div><h2>Рейси з документами BAS · ' + tr.length + '</h2><p class="muted small">Спершу ті, що треба перевірити</p></div></div>' +
       tr.map(t => '<div class="drow"><div class="dmain"><a href="#" data-btrip="' + esc(t.trip) + '"><b>' + esc(t.trip) + '</b></a> <span class="muted small">' + esc(t.info || '') + '</span>' +
         '<div class="small">' + esc(t.docs) + '</div>' + (t.pays ? '<div class="small muted">Оплати: ' + esc(t.pays) + '</div>' : '') + '</div>' +
-        '<div class="dwhen">' + stateTag(t) + (t.differs ? '<span class="tag warn">розходиться з рейсом</span>' : '') + '<span class="muted small">' + sumLine(t) + '</span></div></div>').join('') + '</section>';
+        '<div class="dwhen">' + stateTag(t) + (t.differs ? '<span class="tag warn">' + (t.old ? 'у рейсі не позначено оплату — звірити' : 'розходиться з рейсом') + '</span>' : '') + '<span class="muted small">' + sumLine(t) + '</span></div></div>').join('') + '</section>';
     if (q && !un.length && !pu.length && !tr.length) h += '<p class="muted">Нічого не знайдено.</p>';
     $('invList').innerHTML = h;
   }
