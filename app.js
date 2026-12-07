@@ -6008,6 +6008,19 @@
     let h = '<section class="card"><p class="small"><b>' + docsNum(k.docs || 0) + '</b>: з рейсом ' + (k.docsMatched || 0) + ', без рейсу ' + ((k.docs || 0) - (k.docsMatched || 0)) +
       ' · <b>' + paysNum(k.pays || 0) + '</b>: за угодою ' + (k.paysByDeal || 0) + ', за номером рахунку ' + (k.paysByPurpose || 0) + ', за сумою ' + (k.paysBySum || 0) + ', без рейсу ' + (k.paysNoTrip || 0) + '</p>' +
       '<details class="small muted"><summary>Як читати</summary><p>«Схоже, оплачено — уточнити»: в оплаті немає ні «Угоди», ні номера рахунку в призначенні, її прив’язано за клієнтом і сумою — це припущення. «Розходиться з рейсом» — у BAS стан інший, ніж позначка «Оплачено» в рейсі. «Оплата не завантажена» — рахунок старіший за початок вікна, з якого BAS передає оплати; такі рейси звіряйте з банком, а «у рейсі не позначено оплату» — найперші кандидати на борг. Взаємозаліки, коригування боргу й повернення поки не враховуються. Тут лише перегляд: позначку «Оплачено» в рейсах це не змінює.</p></details></section>';
+    // звірка клієнтів з BAS (сервер BasClients.gs): однозначне вже записано, тут — лише те, що чекає рішення
+    const cl = b.clients || null, cr = cl ? (cl.review || []).filter(x => hit(x.name + ' ' + x.bname + ' ' + x.bcode + ' ' + x.id)) : [];
+    const clWhy = x => /^об'єднати/.test(x.action) ? 'Схоже, той самий клієнт, що «' + esc(x.otherName || x.other) + '»: у BAS один код. Об’єднати рейси в одного клієнта?'
+      : /інший код/.test(x.action) ? 'У програмі код ' + esc(x.code0) + ', у BAS — ' + esc(x.bcode) + '. Якщо треба, виправте код у картці клієнта.'
+      : /основний/.test(x.action) ? 'Основний клієнт для об’єднання — записати код і офіційну назву з BAS?'
+      : 'Лише ' + docsNum(x.docs) + ' — записати код і офіційну назву з BAS?';
+    const clBtns = x => '<div class="dwhen">' + (/інший код/.test(x.action) ? '<button class="btn" data-bcl="0" data-cid="' + esc(x.id) + '" data-code="' + esc(x.bcode) + '">Зрозуміло</button>'
+      : '<button class="primary" data-bcl="1" data-cid="' + esc(x.id) + '" data-code="' + esc(x.bcode) + '">' + (/^об'єднати/.test(x.action) ? 'Об’єднати' : 'Записати') + '</button>' +
+        '<button class="btn" data-bcl="0" data-cid="' + esc(x.id) + '" data-code="' + esc(x.bcode) + '">' + (/^об'єднати/.test(x.action) ? 'Ні, різні' : 'Ні') + '</button>') + '</div>';
+    if (cl && (cr.length || !q)) h += '<section class="card dgroup"><div class="dbhead"><div><h2>Клієнти: звірка з BAS' + (cr.length ? ' · ' + cr.length : '') + '</h2><p class="muted small">Код і офіційна назва з BAS уже є в ' +
+      (cl.withCode || 0) + ' з ' + (cl.total || 0) + ' клієнтів' + (cr.length ? '. Нижче — те, що треба вирішити' : '. Рішень не чекає нічого') + '</p></div></div>' +
+      cr.map(x => '<div class="drow"><div class="dmain"><b>' + esc(x.name || x.id) + '</b> <span class="muted small">' + esc(x.id) + '</span>' +
+        '<div class="small">У BAS: ' + esc(x.bname) + ' · код ' + esc(x.bcode) + ' · ' + docsNum(x.docs) + '</div><div class="small invchk">' + clWhy(x) + '</div></div>' + clBtns(x) + '</div>').join('') + '</section>';
     const un = (b.unmatched || []).filter(d => hit(d.client + ' ' + d.num + ' ' + d.text));
     if (un.length) h += '<section class="card dgroup"><div class="dbhead"><div><h2>Без рейсу · ' + un.length + '</h2><p class="muted small">Рахунки й акти з BAS, для яких рейс не знайдено однозначно</p></div></div>' +
       un.map(d => '<div class="drow"><div class="dmain"><b>' + esc(d.kind) + ' №' + esc(d.num) + '</b> <span class="muted small">' + esc(ddmm(d.date)) + ' · ' + esc(d.client) + '</span>' +
@@ -6035,6 +6048,10 @@
   $('invList').onclick = async e => {
     const a = e.target.closest('[data-itrip]'); if (a) { e.preventDefault(); openTrip(a.dataset.itrip, 'inv'); return; }
     const bt = e.target.closest('[data-btrip]'); if (bt) { e.preventDefault(); openTrip(bt.dataset.btrip, 'inv'); return; }
+    const bc = e.target.closest('[data-bcl]'); if (bc) {   // звірка клієнтів з BAS: застосувати / ні
+      busy(true); try { const r = await api('bas.clientsDecide', { id: bc.dataset.cid, bcode: bc.dataset.code, ok: bc.dataset.bcl === '1' });
+        if (basSt) basSt.clients = r.clients; toast(bc.dataset.bcl === '1' ? 'Застосовано.' : 'Позначено: не застосовувати.'); renderBas(); }
+      catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); } return; }
     const m = e.target.closest('[data-imark]'); if (m) return invMark(m.dataset.imark);
     const u = e.target.closest('[data-iundo]'); if (u) return invMark(u.dataset.iundo, true);
     const c = e.target.closest('[data-icopy]'); if (c) { const t = inv.todo.concat(inv.done).find(x => x.id === c.dataset.icopy); try { await navigator.clipboard.writeText(t.text); toast('Текст послуги скопійовано.'); } catch (er) { toast('Не вдалося скопіювати — виділіть текст вручну.', 'err'); } }
