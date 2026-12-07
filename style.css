@@ -2431,8 +2431,8 @@ body.nav-on #bChips .chip, body.nav-on .bs, body.nav-on #board .btn { border-rad
 
 /* ── v52 · головна логіста (рішення 27.11): одна сторінка замість головної й дошки ── */
 .m51 .m51-meta { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
-.m51 .m51-ref { border: 0; background: none; padding: 2px 6px; min-height: 28px; border-radius: 6px; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
-.m51 .m51-ref:hover { background: var(--surface-2); color: var(--ink); }
+.m51 .m51-ref, .lh-sub .m51-ref { border: 0; background: none; padding: 2px 6px; min-height: 28px; border-radius: 6px; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
+.m51 .m51-ref:hover, .lh-sub .m51-ref:hover { background: var(--surface-2); color: var(--ink); }
 .m51.side-off .m51-work { grid-template-columns: minmax(0, 1fr); }
 .m51.side-off .m51-side { display: none; }
 @media (min-width: 1200px) { .m51 .m51-side { position: sticky; top: 76px; align-self: start; } }
@@ -4297,3 +4297,26 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .b2rn .soonr b { color: #FFB49E; } }
 #mechBox + .hquick { margin-top: 16px; }
 .hw.mech .b2rb { font-size: 14px; padding: 6px 0; } .hw.mech .mech-more { margin: 6px 0 0; }
+/* «Документи»: 4 групи (07.12 додано «Причепи») — на вузькому екрані вкладки переносяться, сторінка не гортається вбік */
+@media (max-width: 560px) { #d2Seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; height: auto; max-width: 100%; } #d2Seg button { min-height: 36px; } }
+/* Водій (07.12, погоджено власницею): кнопка кроку — завжди під пальцем. Порядок блоків той самий (рейс → адреса → документи → кнопка),
+   але коли кнопка нижче екрана, вона «прилипає» над нижньою стрічкою; догорнули до неї — стоїть на своєму місці. */
+body[data-role="водій"] .next-action:has(.stgo) { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 30;
+  background: var(--bg); padding: 8px 0 6px; margin-left: -2px; margin-right: -2px; box-shadow: 0 -10px 14px -10px rgba(12,19,51,.25); }
+body[data-role="водій"].kbd .next-action { position: static; box-shadow: none; }
+body[data-role="водій"] .next-action.stuck > p { display: none; }
+
+/* ── 07.12 · контраст, знайдений перевіркою екранів на штучних даних (правило 2) ──
+   У темній темі --bad-fg — світло-рожевий (для тексту на темному). Коли він же — тло плашки, текст має бути темним, а не білим. */
+:root[data-theme="dark"] .sg-b, :root[data-theme="dark"] .d2-n, :root[data-theme="dark"] .d2x.x, :root[data-theme="dark"] .d2c.x { color: #2A0710; }
+:root[data-theme="dark"] .d2-mx .d2x.x::before { color: rgba(42,7,16,.8); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sg-b, :root:not([data-theme="light"]) .d2-n, :root:not([data-theme="light"]) .d2x.x, :root:not([data-theme="light"]) .d2c.x { color: #2A0710; }
+  :root:not([data-theme="light"]) .d2-mx .d2x.x::before { color: rgba(42,7,16,.8); }
+}
+/* «Нагальне» керівника — темна картка в обох темах: спокійний стан пишемо світлим */
+#pnlCalm .pn-q { color: rgba(255,255,255,.78); } #pnlCalm .pn-l { color: #fff; } #pnlCalm .pn-l .link { color: #FFB4BE; }
+/* кнопка «↻» і позначка «–» (відпустка/ремонт) у календарі — у темній темі */
+:root[data-theme="dark"] .m51-ref { background: none; color: var(--ink-2, #C9D2DC); }
+:root[data-theme="dark"] .ck-e.off i { color: #0C1333; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .m51-ref { background: none; color: var(--ink-2, #C9D2DC); } :root:not([data-theme="light"]) .ck-e.off i { color: #0C1333; } }
