@@ -72,7 +72,9 @@
     catch (e) {
       lastErr = e;
       if (ONCE && e.name !== 'AbortError') { try { await new Promise(r => setTimeout(r, 1500)); res = await send(); } catch (e2) { res = null; lastErr = e2; } }   // повтор — той самий opId
-      if (!res) { $('offline').hidden = false; const er = new Error(lastErr && lastErr.name === 'AbortError' ? 'Немає зв\'язку з сервером (не відповідає)' : 'Немає зв\'язку з сервером'); er.net = true; er.timeout = !!(lastErr && lastErr.name === 'AbortError'); throw er; }
+      // З-025 (07.12): довга відповідь сервера — це не «немає зв'язку»: плашку офлайну показуємо лише коли мережі справді немає
+      const slow = !!(lastErr && lastErr.name === 'AbortError') && navigator.onLine !== false;
+      if (!res) { if (!slow) $('offline').hidden = false; const er = new Error(slow ? 'Сервер довго не відповідає (понад ' + Math.round((WAIT[action] || 20000) / 1000) + ' с). Спробуйте ще раз за хвилину.' : 'Немає зв\'язку з сервером'); er.net = true; er.timeout = !!(lastErr && lastErr.name === 'AbortError'); throw er; }
     }
     $('offline').hidden = true;
     let out;
@@ -397,12 +399,46 @@
     if (me.role === 'бухгалтер') { w.onclick = null; bzLoad(); return; }   // v59: «Зробити» бухгалтера
     if (me.role === 'механік') {
       const items = navItems(), pins = navPins().map(id => items.find(n => n.id === id)).filter(Boolean);
-      w.innerHTML = (me.role === 'бухгалтер' ? '<div id="buhBox"></div><div id="packBox"></div>' : '') + '<section class="hw hquick" aria-labelledby="hqT"><div class="hw-h"><h2 id="hqT">Закріплене</h2><span class="hw-meta">змінюється зірочкою в меню</span></div><div class="hq">' +
+      w.innerHTML = '<div id="mechBox"><section class="card"><p class="muted">Збираю строки документів…</p></section></div>' + '<section class="hw hquick" aria-labelledby="hqT"><div class="hw-h"><h2 id="hqT">Закріплене</h2><span class="hw-meta">змінюється зірочкою в меню</span></div><div class="hq">' +
         pins.map(n => '<a class="hq-a" href="' + navHref(n.id) + '" data-nav="' + esc(n.id) + '">' + ico(n.ico) + '<span>' + esc(n.t) + '</span>' + navBadgeHtml(n.id) + '</a>').join('') + '</div></section>';
-      w.onclick = e => { const a = e.target.closest('a[data-nav]'); if (a && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); navGo(a.dataset.nav); } };
-      if (me.role === 'бухгалтер') { buhLoad(); packBoxLoad(); }
+      w.onclick = e => { const a = e.target.closest('a[data-nav]'); if (a && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); navGo(a.dataset.nav); return; }
+        const b = e.target.closest('[data-hgo]'); if (b) { e.preventDefault(); navGo(b.dataset.hgo); } };
+      mechLoad();
     }
   }
+  /** З-025 (07.12): головна механіка — строки документів тягачів, причепів і водіїв з «Парку» (ті самі дані й правила, що в «Парку» і «Документах»).
+   *  Механіку важливий 30-денний коридор: частина продовжень потребує, щоб машина була на місці (рішення власниці 30.11). */
+  async function mechLoad() {
+    const nav = navSeq, box = () => $('mechBox');
+    let pk = null; try { pk = JSON.parse(store.get('mech_' + me.login) || 'null'); } catch (e) {}
+    if (pk) mechDraw(pk);
+    try { pk = await api('park'); try { store.set('mech_' + me.login, JSON.stringify({ trucks: pk.trucks, trailers: pk.trailers, drivers: pk.drivers })); } catch (e) {} if (nav === navSeq && box()) mechDraw(pk); }
+    catch (e) { if (nav === navSeq && box() && !pk) box().innerHTML = '<section class="card"><p class="msg">' + esc(e.message) + '</p></section>'; }
+  }
+  function mechDraw(pk) {
+    const L = [].concat(
+      (pk.trucks || []).filter(t => t.active).flatMap(t => (t.docs || []).map(d => Object.assign({}, d, { who: t.id, kind: 'truck', go: 'docs' }))),
+      (pk.trailers || []).filter(t => t.active).flatMap(t => (t.docs || []).map(d => Object.assign({}, d, { who: t.plate || t.id, kind: 'trailer', go: 'park' }))),   // причепів у «Документах» немає — ведемо в «Парк»
+      (pk.drivers || []).flatMap(w => (w.docs || []).map(d => Object.assign({}, d, { who: w.name, kind: 'driver', go: 'docs' }))));
+    docNorm(L);
+    const live = L.filter(d => !d.missing && !d.abroad && d.left != null);
+    // правило 1: стан — від сервера (docState_); «16–30 днів» — лише ширший коридор механіка поверх стану «ok» (шкала власниці 30.11)
+    const st = d => { const s0 = d.state || (d.odd ? 'odd' : d.left < 0 ? 'over' : d.left <= 15 ? 'soon' : 'ok'); return s0 === 'ok' && d.left <= 30 ? 'near' : s0; };
+    const cnt = k => live.filter(d => st(d) === k).length, miss = L.filter(d => d.missing).length;
+    const RK = { over: 0, soon: 1, near: 2, odd: 3 }, list = live.filter(d => st(d) !== 'ok').sort((a, b) => RK[st(a)] - RK[st(b)] || a.left - b.left);
+    const MAX = innerHeight < 700 ? 4 : 9, top = list.slice(0, MAX), KIND = { truck: 'тягач', trailer: 'причіп', driver: 'водій' };
+    const PK = { over: 'pk-x', soon: 'pk-r', near: 'pk-a', odd: 'pk-a' };
+    const when = d => st(d) === 'odd' ? 'перевірте дату' : d.left < 0 ? 'прострочено ' + (-d.left) + ' дн' : d.left === 0 ? 'сьогодні' : d.left + ' ' + plural(d.left, 'день', 'дні', 'днів');
+    const chip = (n, t, cls, go) => '<button type="button" class="b2r ' + (n ? cls : 'zero') + '" data-hgo="' + (go || 'docs') + '"><b class="tnum">' + n + '</b> ' + t + '</button>';
+    const head = '<p class="b2rn">' + chip(cnt('over'), 'прострочено', 'bad') + chip(cnt('soon'), '≤15 днів', 'soonr') + chip(cnt('near'), '16–30 днів', 'warn') +
+      (cnt('odd') ? chip(cnt('odd'), 'перевірте дату', '') : '') + (miss ? chip(miss, 'без дати', '', 'park') : '') + '</p>';
+    const rows = top.length ? '<ul class="b2rl">' + top.map(d => '<li><button type="button" class="b2rb" data-hgo="' + d.go + '" title="' + esc(d.who + ' (' + KIND[d.kind] + ') · ' + d.type) + '"><span><b>' + esc(d.who) + '</b> <span class="muted">' + KIND[d.kind] + '</span> · ' + esc(d.type) + '</span><span class="pk-c ' + PK[st(d)] + '">' + esc(when(d)) + '</span></button></li>').join('') + '</ul>'
+      : '<p class="hcalm">' + svgI(ST_ICO.ok) + ' Документи — нічого не спливає за 30 днів</p>';
+    const more = list.length > MAX ? '<p class="mech-more"><button type="button" class="link" data-hgo="docs">ще ' + (list.length - MAX) + ' — у «Документах» ›</button></p>' : '';
+    $('mechBox').innerHTML = '<section class="hw bw mech' + (cnt('over') ? ' bw-alert' : '') + '" aria-labelledby="mechT"><div class="hw-h"><h2 id="mechT"><span class="hw-ttl">' + svgI(PROB.doc) + 'Документи · 30 днів</span></h2>' +
+      '<span class="hw-meta" title="тягачі, причепи, водії">тягачі, причепи, водії</span></div><div class="hw-b">' + head + rows + more + '</div></section>';
+  }
+
   /** Вихід / водій: прибрати меню, пошук, ім'я ▾. */
   function navOff() {
     document.body.classList.remove('nav-on', 'nav-mini', 'nav-open', 'gs-open'); navOpenNow = false;
