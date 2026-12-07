@@ -4320,3 +4320,7 @@ body[data-role="водій"] .next-action.stuck > p { display: none; }
 :root[data-theme="dark"] .m51-ref { background: none; color: var(--ink-2, #C9D2DC); }
 :root[data-theme="dark"] .ck-e.off i { color: #0C1333; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .m51-ref { background: none; color: var(--ink-2, #C9D2DC); } :root:not([data-theme="light"]) .ck-e.off i { color: #0C1333; } }
+
+/* «З BAS» (читання BAS): довгі стани оплати переносяться, а не вилазять за картку на телефоні */
+#inv .dwhen .tag { white-space: normal; text-align: right; max-width: 100%; }
+@media (max-width: 560px) { #inv .drow { flex-direction: column; align-items: stretch; } #inv .drow .dwhen { justify-items: start; text-align: left; } #inv .dwhen .tag { text-align: left; } }
