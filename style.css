@@ -4293,3 +4293,7 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 .tv-pg { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line); } .tv-pg small { display: block; color: var(--ink-2); } .tv-pg .btn { flex: none; width: auto; }
 .tv-pend h3 { flex-wrap: wrap; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--ink); } .tv-pend .tv-pn { margin: 0 0 4px; }
 .tv-pend { max-height: 45vh; overflow: auto; }
+
+/* «З BAS» (читання BAS): довгі стани оплати переносяться, а не вилазять за картку на телефоні */
+#inv .dwhen .tag { white-space: normal; text-align: right; max-width: 100%; }
+@media (max-width: 560px) { #inv .drow { flex-direction: column; align-items: stretch; } #inv .drow .dwhen { justify-items: start; text-align: left; } #inv .dwhen .tag { text-align: left; } }
