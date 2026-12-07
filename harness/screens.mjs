@@ -21,8 +21,27 @@ const widths = (process.env.WIDTHS || Object.keys(SIZES).join(',')).split(',').m
 const themes = (process.env.THEMES || 'light,dark').split(',');
 const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
 const stage = process.env.STAGE || 'test';
-const REDACT = !!process.env.REDACT;   // у GitHub: без тексту з екрана і без знімків (репозиторій публічний)
+const REDACT = !!process.env.REDACT && !(!(process.env.LCORP_CODES || '').trim() && process.env.MOCK !== '0');   // на штучних даних приховувати нічого   // у GitHub: без тексту з екрана і без знімків (репозиторій публічний)
 const codes = (process.env.LCORP_CODES || '').split(',').map(s => s.trim()).filter(Boolean).map(s => s.split('='));
+// Без кодів — штучний сервер: відповіді з harness/fixtures.json (їх рахує справжній код сервера на вигаданих даних,
+// lcorp-server/tools/fake-server.js). Справжніх даних немає — тому знімки можна робити й у GitHub.
+const MOCK = !codes.length && process.env.MOCK !== '0';
+let FX = null;
+if (MOCK) { try { FX = JSON.parse(await readFile(join(root, 'harness', 'fixtures.json'), 'utf8')); } catch (e) { console.error('Немає harness/fixtures.json — перевіряю лише екран входу'); } }
+const ONLY_ROLES = process.env.ROLES ? process.env.ROLES.split(',') : null;
+async function mockRoute(ctx, role) {
+  const R = FX.roles[role], miss = new Set();
+  const answer = d => {
+    if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me);
+    if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(c => answer(c)) };
+    const key = d.action === 'list' ? 'list:' + d.sheet : d.action;
+    if (R[key]) return R[key];
+    miss.add(key); return d.action === 'list' ? { ok: true, rows: [] } : { ok: true };
+  };
+  await ctx.route(/script\.google\.com/, route => { let d = {}; try { d = JSON.parse(route.request().postData() || '{}'); } catch (e) {}
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer(d)) }); });
+  return miss;
+}
 
 // --- маленький статичний сервер, щоб перевіряти саме цю версію коду, а не викладену
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -79,16 +98,16 @@ function audit(redact) {
 }
 
 async function login(page, base, code) {
-  await page.goto(base + '/?stage=' + stage, { waitUntil: 'domcontentloaded' });
+  await page.goto(base + (MOCK ? '/' : '/?stage=' + stage), { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#code', { state: 'visible', timeout: 20000 });
   await page.fill('#code', code);
   await page.press('#code', 'Enter');
-  await page.waitForSelector('#nav [data-nav], #navRail [data-nav], #home:not([hidden])', { timeout: 60000 });
+  await page.waitForFunction(() => !!document.body.dataset.role, null, { timeout: 60000 });   // вхід завершено (на телефоні меню сховане — не чекаємо його)
 }
 
 async function settle(page) {
-  await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {});
-  await page.waitForTimeout(800);
+  await page.waitForLoadState('networkidle', { timeout: MOCK ? 3000 : 30000 }).catch(() => {});   // сайт сам періодично оновлює дані — повної тиші може не бути
+  await page.waitForTimeout(MOCK ? 1200 : 800);
 }
 
 const main = async () => {
@@ -96,12 +115,16 @@ const main = async () => {
   const srv = process.env.SITE ? { url: process.env.SITE, close() {} } : await serve();
   const browser = await chromium.launch();
   const rows = []; let fails = 0;
-  const roles = codes.length ? codes : [['без входу', '']];
+  const roles = codes.length ? codes : FX ? Object.keys(FX.roles).filter(r => !ONLY_ROLES || ONLY_ROLES.includes(r)).map(r => [r, r === 'водій' ? '123456' : '1234567890']) : [['без входу', '']];
   for (const [role, code] of roles) {
     for (const theme of themes) {
       for (const w of widths) {
         const ctx = await browser.newContext({ viewport: { width: w, height: SIZES[w] || 800 }, serviceWorkers: 'block' });
         await ctx.addInitScript(t => { try { localStorage.setItem('theme', t); } catch (e) {} }, theme);
+        const miss = FX && !codes.length && code ? await mockRoute(ctx, role) : null;
+        // разові підказки («Розділи в меню», вступні картки, «Що нового») не закривають екран на знімках
+        await ctx.addInitScript(r => { try { localStorage.setItem('navhint_v47', '1'); ['tour1_', 'tour2_'].forEach(p => localStorage.setItem(p + r, '1'));
+          const orig = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^news/i.test(k) ? '1' : orig.call(this, k); }; } catch (e) {} }, role);
         const page = await ctx.newPage();
         const errors = []; page.on('pageerror', e => errors.push(e.message));
         try {
@@ -123,8 +146,8 @@ const main = async () => {
             const low = a.contrast.filter(c => c.ratio < 3);
             const fail = a.hScroll > 0 || a.overflow.length > 0 || low.length > 0 || errors.length > 0;
             if (fail) fails++;
-            rows.push({ role, sec, w, theme, file, ...a, low, errors: [...errors], fail,
-              homeScroll: sec === 'home' && w >= 1200 && a.vScroll });
+            rows.push({ role, sec, w, theme, file, ...a, low, errors: [...errors], fail, miss: miss ? [...miss] : [],
+              homeScroll: sec === 'home' && w >= 1200 && a.vScroll && role !== 'водій' });   // водій працює з телефона — правило «один екран» для офісних головних
             errors.length = 0;
           }
         } catch (e) {
@@ -138,7 +161,7 @@ const main = async () => {
 
   // звіт
   const L = ['# Перевірка екранів · ' + new Date().toISOString().slice(0, 16).replace('T', ' '), '',
-    'Сервер: ' + (stage === 'test' ? 'тестовий' : 'робочий') + ' · ролі: ' + roles.map(r => r[0]).join(', ') + ' · ширини: ' + widths.join(', ') + ' · теми: ' + themes.join(', '), '',
+    'Сервер: ' + (MOCK && FX ? 'штучний (вигадані дані, ' + FX.today + ')' : stage === 'test' ? 'тестовий' : 'робочий') + ' · ролі: ' + roles.map(r => r[0]).join(', ') + ' · ширини: ' + widths.join(', ') + ' · теми: ' + themes.join(', '), '',
     '**Підсумок:** ' + (fails ? '❌ з вадами: ' + fails + ' з ' + rows.length : '✅ вад не знайдено (перевірено: ' + rows.length + ')'), '',
     '| Роль | Розділ | Ширина | Тема | Стан | Що не так |', '|---|---|---|---|---|---|'];
   for (const r of rows) {
@@ -150,6 +173,7 @@ const main = async () => {
     if (warn > 0) what.push('⚠ контраст 3–4,5: ' + warn + ' місць');
     if (r.homeScroll) what.push('⚠ головна гортається вниз');
     if (r.errors?.length) what.push('помилки JS: ' + r.errors.slice(0, 2).join('; '));
+    if (r.miss?.length) what.push('ℹ немає штучної відповіді: ' + r.miss.join(', '));
     L.push('| ' + [r.role, r.sec, r.w, r.theme, r.fail ? '❌' : (what.length ? '⚠' : '✅'), what.join(' · ').replace(/\|/g, '/') || '—'].join(' | ') + ' |');
   }
   await writeFile(join(out, 'report.md'), L.join('\n') + '\n');
