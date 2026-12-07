@@ -41,10 +41,10 @@
   /* ── Сервер ── */
   const perfQ = [];
   // скільки чекати відповіді (ADR-019, Водій.md §9): довше — вважаємо, що зв'язку немає, і запис лишається в черзі на телефоні
-  const WAIT = { 'home.v2': 45000, 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000 };
+  const WAIT = { 'home.v2': 45000, 'home.boss3': 45000, 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000 };
   /* «Подивитися як…» (v48): лише читання; ті самі дії, що в білому списку сервера (VIEW.READ) */
   const VIEW_RO = ['trv.list', 'trv.cfg', 'np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
-    'tripdoc', 'tripdoc.photo', 'rmpd.file', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra'];
+    'tripdoc', 'tripdoc.photo', 'rmpd.file', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra'];
   function viewErr() { const e = new Error('Режим перегляду — зміни вимкнено. Щоб змінювати, поверніться до свого входу.'); e.code = 'viewonly'; return e; }
   /* 02.12 (швидкість): однакові запити на читання, надіслані одночасно, йдуть на сервер один раз.
      Головна керівника при відкритті питала «дошку», «панель» і «головну» по 2–3 рази — кожен зайвий запит це 2–8 с сервера. */
@@ -316,7 +316,7 @@
     { const t = $('toast'); if (t && !t.hidden && !t.classList.contains('err')) t.hidden = true; }   // тост не лишається над новим екраном (UX Н4)
     try { if (id !== 'login' && id !== 'home') { if (!histOn) { history.pushState({ s: id }, ''); histOn = true; } }
       else { if (histOn && history.state && history.state.s) { ignorePop++; history.back(); } histOn = false; } } catch (e) {}   // «‹ Назад» у програмі прибирає свій запис історії   // «Назад» Android — на головну, а не вихід (QA-12)
-    ['login', 'home', 'view', 'codes', 'board', 'trip', 'docs', 'docs2', 'clients2', 'calc', 'truck', 'tacho', 'exp', 'health', 'tdoc', 'rpt', 'debts', 'bank', 'mypay', 'probs', 'inv', 'park', 'trv'].forEach(s => $(s) && ($(s).hidden = s !== id)); window.scrollTo(0, 0);
+    ['login', 'home', 'view', 'codes', 'board', 'trip', 'docs', 'docs2', 'clients2', 'calc', 'truck', 'tacho', 'exp', 'health', 'tdoc', 'rpt', 'debts', 'bank', 'mypay', 'probs', 'inv', 'park', 'trv', 'result'].forEach(s => $(s) && ($(s).hidden = s !== id)); window.scrollTo(0, 0);
     document.body.classList.toggle('drvbar-on', id === 'home' && !!me && me.role === 'водій');   // місце під нижню стрічку водія (етап 1 дизайну)
     document.body.dataset.scr = id;   // ширина сторінки за екраном (дошка — на всю ширину, етап 2)
     if ($('bPanel') && !$('bPanel').hidden && (id !== 'board' || $('bPanel').closest('#home'))) { $('bPanel').hidden = true; $('bPanel').innerHTML = ''; document.body.classList.remove('bpanel-on', 'bpanel-full'); navAuto(); }
@@ -435,7 +435,7 @@
       L.map((g, i) => '<div class="l2-dr" data-fit-i><button type="button" class="l2-dn" data-l2cl="' + esc(g.clientId || g.client) + '" title="' + esc(g.client + ' — рейси: ' + g.trips.map(t => t.trip).join(', ')) + '">' + esc(g.client) + '</button><span class="l2-ds" title="' + esc(l2Sum(g.cur) + ' · прострочено ' + g.maxLate + ' дн · рейси: ' + g.trips.map(t => t.trip + ' ' + t.route).join(', ')) + '"><b class="l2-red tnum">' + esc(l2Sum(g.cur)) + '</b> · прострочено ' + g.maxLate + ' дн' + (g.bucket === 'old' ? ' · <span class="l2-amb" title="понад 60 днів — звірте з банком, можливо, вже оплачено">давній</span>' : '') + '</span>' +
         (me.viewAs ? '' : g.rem ? '<button type="button" class="l2-b" data-l2rem="' + i + '" title="' + esc('Нагадано ' + g.rem.dd + (g.rem.by ? ', ' + g.rem.by : '')) + '">Нагадано ' + esc(g.rem.dd) + ' · ще раз</button>' : '<button type="button" class="l2-b pri" data-l2rem="' + i + '">Нагадати</button>') + '</div>').join('') + '</div>' + (D.totalCur && Object.keys(D.totalCur).length ? '<p class="l2-dt">усього прострочено: <b class="tnum">' + esc(Object.keys(D.totalCur).map(c => money(D.totalCur[c]) + ' ' + (L2CUR[c] || c)).join(' · ')) + '</b></p>' : '');
   }
-  function l2ConvHtml(h, ph) {
+  function l2ConvHtml(h, ph, title) {
     const C = h.conv, cols = C.cols;
     const cls = lane => lane === 'imp' ? 'imp' : lane === 'dom' ? 'dom' : 'exp';
     const lab = (c, lane) => (c.est ? '≈ ' : '') + (lane === 'imp' ? '◀ ' : lane === 'dom' ? '↔ ' : '') + esc(c.truck) + (lane === 'exp' ? ' ▶' : '') + (c.done ? ' ✓' : '');
@@ -445,7 +445,7 @@
       ((C.soon || []).length ? '<span class="l2-soon"><span class="l2-s">звільн. за 72 год:</span> ' + C.soon.map(x => '<button type="button" class="l2-fr" data-l2truck="' + esc(x.truck) + '" title="' + esc(x.truck + ' звільняється ' + x.when + ', наступного рейсу немає') + '"><b>' + esc(x.truck) + '</b> ' + esc(String(x.when).split(' ')[0]) + '</button>').join(', ') + '</span>' : '');
     const freeAll = freeH || '<span class="l2-s">усі в рейсі</span>';
     const leg = '<span class="l2-exp">▶ експорт</span> · <span class="l2-imp">◀ імпорт</span> · ↔ по Україні · ≈ оцінка, GPS мовчить · ✓ розвантажено';
-    const top = l2H('l2ConvT', 'Конвеєр', leg, '<button type="button" class="l2-hl" data-l2go="board">Дошка машин ›</button>');
+    const top = l2H('l2ConvT', title || 'Конвеєр', leg, '<button type="button" class="l2-hl" data-l2go="board">Дошка машин ›</button>');
     if (ph) return top + C.rows.map(r => '<div class="l2-cvp"><b class="l2-cvl ' + r.lane + '">' + esc(r.label) + '</b>' + cols.filter(c => (r.cells[c.k] || []).length).map(c => r.cells[c.k].map(x => chip(x, r.lane, c.l)).join('')).join('') + '</div>').join('') +
       '<div class="l2-cvp"><b>Не в рейсі</b>' + freeAll + '</div>';
     // малий екран (менше 760 px заввишки): у клітинці до 2 фішок, решта — «+N» з підказкою (розгортає конвеєр)
@@ -553,6 +553,158 @@
       if (d.l2a === 'truck' || d.l2truck) return boardTruck(d.truck || d.l2truck);
     };
   }
+  /* ── 08.12 НОВА ГОЛОВНА КЕРІВНИКА Й АДМІНА — головна за замовчуванням (рішення власниці: у програмі ще ніхто не працює; макет design4 Main/Phone).
+     ?home=v1 — лише аварійний вхід у стару на цей один перегляд (нічого не зберігається). Дані — одна дія home.boss3 (BossV3.gs): сервер рахує все,
+     сайт нічого не перераховує. Конвеєр і Тиждень — ті самі компоненти, що в логіста (l2ConvHtml, l2WeekHtml), стан розгортання — l2Open. ── */
+  const k3On = () => !!me && KA.indexOf(me.role) >= 0 && l2Want();
+  let k3 = null, k3At = 0, k3Err = '';
+  const K3CUR = { EUR: '€', UAH: '₴', USD: '$', PLN: 'zł' };
+  const k3M = (v, c) => (v < 0 ? '−' : '') + money0(Math.abs(v)) + ' ' + (K3CUR[c] || c);
+  const k3Km = (v, c) => (c === 'EUR' ? Number(v).toFixed(2).replace('.', ',') : money0(v)) + ' ' + (K3CUR[c] || c);
+  function k3Skel() {
+    return '<div id="k3" class="l2 k3"><header class="l2-hd"><h1 id="k3H">Головна</h1><p class="l2-sum" id="k3Sum"></p></header>' +
+      '<div class="k3-top"><section class="l2-w k3-need" id="k3Need" aria-labelledby="k3NeedT"></section><section class="l2-w k3-price" id="k3Price" aria-labelledby="k3PriceT"></section></div>' +
+      '<section class="l2-w l2-conv" id="k3Conv" aria-labelledby="l2ConvT"></section><section class="l2-w l2-week" id="k3Week" aria-labelledby="l2WeekT"></section>' +
+      '<div class="k3-bot" id="k3Bot"></div></div>';
+  }
+  async function k3Load(force) {
+    const nav = navSeq, login = me.login;
+    if (!k3) { try { const c = JSON.parse(store.get('k3_' + login) || 'null'); if (c && c.v === 3) k3 = c; } catch (e) {} }
+    k3Draw();
+    try { const r = await api('home.boss3', force ? { force: true } : {}); if (nav !== navSeq || !me || me.login !== login) return; k3 = r; k3At = Date.now(); k3Err = '';
+      try { store.set('k3_' + login, JSON.stringify(r)); } catch (e) {} }
+    catch (e) { k3Err = e.message; }
+    if (nav === navSeq && $('k3')) k3Draw();
+  }
+  setInterval(() => { if (me && $('k3') && !$('home').hidden && !document.hidden && Date.now() - k3At >= 5 * 60000) k3Load(); }, 30000);
+  function k3Draw() {
+    const box = $('k3'); if (!box) return;
+    const h = k3, ph = l2Phone();
+    box.classList.toggle('l2-open', Object.keys(l2Open).some(k => l2Open[k]));
+    if (!h) { ['k3Need', 'k3Price', 'k3Conv', 'k3Week'].forEach(id => { $(id).innerHTML = k3Err ? '<p class="msg">' + esc(k3Err) + '</p>' : hSk(2); }); $('k3Sum').textContent = k3Err ? '' : 'Збираю дані…'; $('k3Bot').innerHTML = ''; return; }
+    const H = h.head, lnk = (k, n, t, cls) => '<a href="#board" class="' + (cls || '') + '" data-k3b="' + k + '" title="' + esc('Дошка машин: ' + t) + '">' + n + ' ' + t + '</a>';
+    const needL = H.need ? '<a href="#k3NeedT" class="l2-red" data-k3go="need">' + H.need + ' ' + plural(H.need, 'потребує', 'потребують', 'потребують') + ' вас</a>' : 'нагального немає';
+    $('k3Sum').innerHTML = ph ? lnk('all', H.trucks, plural(H.trucks, 'машина', 'машини', 'машин'), 'k3-hl0') + ' · ' + needL
+      : lnk('all', H.trucks, plural(H.trucks, 'машина', 'машини', 'машин'), 'k3-hl0') + ': ' + lnk('trip', H.trip, 'у рейсі') + ', ' + lnk('dom', H.dom, 'по Україні') + ', ' + lnk('free', H.free, 'не в рейсі') + ' · ' + needL + (k3Err ? ' · <span class="l2-red">' + esc(k3Err) + '</span>' : '');
+    $('k3Need').innerHTML = k3NeedHtml(h, ph);
+    const row = (k, t, v, cls, go) => '<button type="button" class="l2-link"' + (go ? ' data-k3go="' + go + '"' : ' data-l2more="' + k + '" aria-expanded="' + !!l2Open[k] + '"') + '><b>' + t + '</b><span class="' + (cls || '') + '">' + v + ' ›</span></button>';
+    const CN = (h.conv && h.conv.n) || {}, nW = (h.week || []).reduce((a, d) => a + d.items.length, 0), PR = h.price || {}, nT = ((PR.intl || {}).rows || []).length + ((PR.ua || {}).rows || []).length, M = h.money;
+    $('k3Price').innerHTML = ph && !l2Open.price ? row('price', 'Ціна за км', nT ? nT + ' ' + plural(nT, 'тип', 'типи', 'типів') : 'немає рейсів') : k3PriceHtml(h, ph);
+    $('k3Conv').innerHTML = ph && !l2Open.conv ? row('conv', 'Конвеєр парку', '▶ ' + (CN.exp || 0) + ' · ◀ ' + (CN.imp || 0) + (CN.dom ? ' · ↔ ' + CN.dom : '') + ' · ' + (CN.free || 0) + ' не в рейсі') : l2ConvHtml(Object.assign({}, h, { conv: Object.assign({}, h.conv, { soon: [] }) }), ph, 'Конвеєр парку');   // «звільняються за 72 год» — справа логіста, у макеті керівника їх немає
+    l2WkCap = 0;
+    $('k3Week').innerHTML = ph && !l2Open.week ? row('week', 'Тиждень', nW + ' ' + plural(nW, 'подія', 'події', 'подій')) : l2WeekHtml(h, ph);
+    ['k3Price', 'k3Conv', 'k3Week'].forEach(id => $(id).classList.toggle('l2-row', ph && !l2Open[{ k3Price: 'price', k3Conv: 'conv', k3Week: 'week' }[id]]));
+    // нижній рядок: гроші одним рядком і свіжість даних
+    const F = h.fresh || { ok: true, list: [] };
+    const ov = M && M.overdue ? Object.keys(M.overdue).filter(c => M.overdue[c]).sort((a, b) => (a === 'EUR' ? -1 : b === 'EUR' ? 1 : 0)) : [];
+    const ovH = ov.length ? ov.map(c => '<b class="l2-red tnum">' + esc(k3M(M.overdue[c], c)) + '</b>').join(' і ') : '<b>немає</b>';
+    const fr = F.ok ? 'Дані свіжі' : 'Дані свіжі, крім <span class="l2-amb">' + esc(F.list.map(x => x.t).join(' · ')) + '</span>';
+    if (ph) { $('k3Bot').innerHTML = row('', 'Гроші', ov.length ? ov.map(c => k3M(M.overdue[c], c)).join(' · ') : 'немає прострочених', ov.length ? 'l2-red' : '', 'money') +
+      '<button type="button" class="k3-fr' + (F.ok ? '' : ' l2-amb') + '" data-k3go="health" title="' + esc(F.rules || '') + '">' + (F.ok ? 'Дані свіжі' : esc(F.list.map(x => x.t).join(' · '))) + ' ›</button>'; }
+    else $('k3Bot').innerHTML = '<span class="k3-mon" title="' + esc(M ? 'Гроші: прострочено ' + (ov.length ? ov.map(c => k3M(M.overdue[c], c)).join(' і ') : 'немає') + ' · понад 60 дн — ' + (M.old.clients || 'немає') + ' · не виставлено ' + (M.inv.trips || 0) : '') + '">' + (M ? '<a href="#debts" data-k3go="money" title="' + esc((M.labels && M.labels.overdue) || 'прострочено') + ' — «Боржники»">Гроші: прострочено ' + ovH + '</a> · <a href="#debts" data-k3go="money" title="' + esc((M.labels && M.labels.old) || '') + '">понад 60 дн — ' + (M.old.clients ? M.old.clients + ' ' + plural(M.old.clients, 'клієнт', 'клієнти', 'клієнтів') : 'немає') + '</a> · ' +
+        '<a href="#inv" data-k3go="inv">не виставлено ' + (M.inv.trips ? M.inv.trips + ' ' + plural(M.inv.trips, 'рейс', 'рейси', 'рейсів') : '— усе') + ' ›</a>' : 'Гроші: немає даних') + '</span>' +
+      '<a href="#health" class="k3-fr" data-k3go="health" title="' + esc((F.ok ? 'Дані свіжі' : F.list.map(x => x.t).join(' · ')) + ' — ' + (F.rules || '')) + '">' + fr + ' ›</a>';
+    k3Fit();
+  }
+  function k3NeedHtml(h, ph) {
+    const N = h.need || [];
+    if (!N.length) return l2H('k3NeedT', 'Потребує мене', 'нічого — логісти, бухгалтер і механік справляються самі');
+    const r = (n, i) => { const tip = n.t + (n.s ? ' · ' + n.s : '') + (n.assigned ? ' · доручено ' + n.assigned.dd + (n.assigned.text ? ': ' + n.assigned.text : '') : '');
+      const as = n.assigned ? '<span class="k3-as" title="' + esc('Доручено ' + n.assigned.dd + (n.assigned.by ? ' (' + n.assigned.by + ')' : '') + ': ' + n.assigned.text) + '">доручено ' + esc(n.assigned.dd) + '</span> ' : '';
+      return '<div class="k3-r ' + (n.lvl === 'bad' ? 'k3-bad' : 'k3-warn') + '" data-fit-i>' +
+        (ph ? '<button type="button" class="k3-rt" data-k3act="' + i + '" title="' + esc(tip) + '"><b>' + esc(n.t) + '</b><span class="l2-s">' + as + esc(n.s || '') + '</span></button>'
+          : '<span class="k3-rt" title="' + esc(tip) + '"><b>' + esc(n.t) + '</b> <span class="l2-s">· ' + as + esc(n.s || '') + '</span></span>' + '<button type="button" class="l2-b pri" data-k3act="' + i + '">' + esc((n.act && n.act.l) || 'Відкрити') + '</button>') +
+        (me.viewAs ? '' : '<button type="button" class="l2-b k3-asb" data-k3as="' + i + '" title="Доручити справу логісту з коментарем">Доручити</button>') + '</div>'; };
+    return l2H('k3NeedT', 'Потребує мене', 'що інші не вирішать самі · найтерміновіше вгорі', ph ? '' : '<span class="l2-mf" data-fitm="need"></span>') + '<div class="k3-rs" data-fit="need">' + N.map(r).join('') + '</div>';
+  }
+  function k3PriceHtml(h, ph) {
+    const P = h.price;
+    if (!P || P.error) return l2H('k3PriceT', 'Ціна за км', P && P.error ? esc(P.error) : 'немає даних');
+    const grp = (G, title, k) => !G || !G.rows.length ? '' : '<span class="k3-ph">' + esc(title) + '</span>' + G.rows.map(r => '<button type="button" class="k3-pt" data-k3res="' + k + '|' + esc(r.type) + '" title="' + esc(r.type + ': ' + r.n + ' ' + plural(r.n, 'рейс', 'рейси', 'рейсів') + ', ' + money0(r.km) + ' км' + (r.est ? ' · ≈ частина км — оцінка (немає GPS чи «Км» рейсу)' : '') + (r.conv ? ' · ' + r.conv + ' — фрахт в іншій валюті, за курсом НБУ' : '') + ' — у «Результат»') + '">' + esc(r.type) + '</button>' +
+      '<b class="tnum k3-pa">' + (r.est ? '≈ ' : '') + esc(k3Km(r.avg, G.cur)) + '</b><span class="tnum l2-s">' + esc(k3Km(r.lo, G.cur).replace(/ [^ ]+$/, '') + '–' + k3Km(r.hi, G.cur).replace(/ [^ ]+$/, '')) + '</span><span class="tnum l2-s" title="рейсів">' + r.n + '</span>').join('');
+    const body = grp(P.intl, 'Міжнародні, € за км', 'intl') + grp(P.ua, 'Україна, ₴ за км', 'ua');
+    const PF = P.profit || {}, pc = Object.keys(PF).sort((a, b) => (a === 'EUR' ? -1 : 1));
+    const pv = (v, c) => '<b class="tnum' + (v < 0 ? ' l2-red' : '') + '">≈ ' + esc(k3M(v, c)) + '</b>';
+    const F = P.facts || {}, ftip = 'Калькулятор рейсу на кожен кругорейс за 30 днів (з простоєм після нього). Факт: паливо (GPS) — ' + (F.fuel || 0) + ' з ' + (F.trips || 0) + ' рейсів, зарплата — ' + (F.salary || 0) + ' з ' + (F.trips || 0) + '; дороги — оцінка калькулятора.';
+    const prof = pc.length ? '<div class="k3-pp" title="' + esc(ftip) + '"><span class="k3-ph0">Прибуток за ' + P.days + ' дн</span>' + pc.map(c => '<span class="k3-pv">' + pv(PF[c].sum, c) + (PF[c].avg != null ? ' <span class="l2-s">(≈ ' + esc(k3M(PF[c].avg, c)) + ' на кругорейс)</span>' : '') + '</span>').join(' <span class="l2-s">·</span> ') + '</div>' : '';
+    return l2H('k3PriceT', 'Ціна за км', P.empty != null ? 'порожній пробіг ' + P.empty + ' %' : '') + (body ? '<div class="k3-pg">' + body + '</div>' : '<p class="l2-s">За 30 днів немає рейсів понад ' + P.minKm + ' км з км і фрахтом.</p>') + prof +
+      '<p class="k3-pf l2-s"><span class="k3-pm">' + P.days + ' днів · кругорейс на всі км, разом із порожніми · без рейсів до ' + P.minKm + ' км · </span><button type="button" class="l2-hl" data-k3res="" title="' + esc(P.days + ' днів · кругорейс на всі км, разом із порожніми · без рейсів до ' + P.minKm + ' км') + '">Результат ›</button></p>';
+  }
+  /* один екран від 1200 × 600: «Потребує мене» — скільки влізе, решта «ще N ›»; залишок висоти — «Тижню» (без пустот) */
+  function k3Fit() {
+    const box = $('k3'); if (!box) return;
+    const ph = l2Phone(), big = !ph && window.innerWidth >= 1200 && window.innerHeight >= 560 && !box.classList.contains('l2-open');
+    box.style.height = big ? Math.max(520, window.innerHeight - box.getBoundingClientRect().top - window.scrollY - 12) + 'px' : '';
+    box.classList.toggle('l2-fix', big); const top = box.querySelector('.k3-top'); if (top) top.style.flex = ''; const wk0 = $('k3Week'); if (wk0) wk0.classList.remove('l2-grow');
+    const list = box.querySelector('[data-fit="need"]'), m = box.querySelector('[data-fitm="need"]'), items = list ? [...list.querySelectorAll('[data-fit-i]')] : [];
+    items.forEach(e => e.hidden = false); if (m) m.innerHTML = l2Open.need ? l2More('need', 1, '') : '';
+    box.classList.remove('k3-tight');
+    if (!big || !top) return;
+    const pr = $('k3Price'), prOver = () => pr.scrollHeight > pr.clientHeight + 1;
+    if (prOver()) box.classList.add('k3-tight');   // мало висоти: щільніше (без підписів методики), але всі числа видно
+    const sec = $('k3Need'), over = () => sec.scrollHeight > sec.clientHeight + 1 || top.scrollHeight > top.clientHeight + 1;
+    if (!l2Open.need && items.length) { items.forEach(e => e.hidden = true); let n = 0;
+      const mark = () => { if (m) m.innerHTML = l2More('need', items.length - n, plural(items.length - n, 'справа', 'справи', 'справ')); };
+      while (n < items.length) { items[n].hidden = false; n++; mark(); if (n > 1 && over()) { items[--n].hidden = true; mark(); break; } } }
+    // верх — за вмістом вищого з двох блоків; залишок — «Тижню» (більше подій на день)
+    const nat = el => [...el.children].reduce((a, e) => a + (e.hidden ? 0 : e.offsetHeight), 0) + 6 * Math.max(0, el.children.length - 1) + 22;
+    const need = Math.max(nat($('k3Need')), nat($('k3Price')));
+    if (need < top.clientHeight - 4 && k3) { top.style.flex = '0 0 ' + need + 'px'; const wk = $('k3Week'), wd = wk && wk.querySelector('.l2-wd');
+      if (wk && wd) { const free = box.clientHeight - [...box.children].reduce((a, e) => a + e.offsetHeight, 0) - 8 * (box.children.length - 1); const cap = Math.max(1, Math.floor((wd.clientHeight + free - 26) / 17));
+        if (cap > 1) { l2WkCap = cap; wk.innerHTML = l2WeekHtml(k3, false); wk.classList.add('l2-grow'); } } }
+    if (box.scrollHeight > box.clientHeight + 2 || prOver()) { box.classList.remove('l2-fix', 'k3-tight'); box.style.height = ''; items.forEach(e => e.hidden = false); if (m) m.innerHTML = ''; }   // і так не влазить — не обрізаємо, гортаємо сторінку
+  }
+  window.addEventListener('resize', () => { if ($('k3') && !$('home').hidden) { clearTimeout(k3Fit.t); k3Fit.t = setTimeout(k3Draw, 150); } });
+  /** Число в шапці → Дошка машин саме з цими машинами (ID від сервера — ті самі, що в Конвеєрі). */
+  function k3Board(k) {
+    const H = k3 && k3.head; if (!H) return navGo('board');
+    if (k === 'all') { bFilter = 'all'; store.set('bFilter', 'all'); return navGo('board'); }
+    const L = { trip: 'у рейсі', dom: 'по Україні', free: 'не в рейсі' }; bIds = new Set((H.ids && H.ids[k]) || []); BF.ids[0] = L[k] || 'вибрані'; bFilter = 'ids'; $('bSearch').value = ''; openBoard();
+  }
+  async function k3Assign(i) {
+    const n = k3 && k3.need[i]; if (!n) return;
+    const v = await askForm('Доручити логісту', [{ id: 't', label: 'Що зробити (логіст побачить у «Журналі змін»)', value: '', req: true }], 'Доручити', n.t + (n.s ? ' · ' + n.s : ''));
+    if (!v || !v.t) return;
+    busy(true); try { const r = await api('boss.assign', { key: n.key, text: v.t, opId: newId() }); n.assigned = { dd: r.dd, by: r.by, text: v.t }; try { store.set('k3_' + me.login, JSON.stringify(k3)); } catch (e) {} k3Draw(); toast('✔ Доручено — записано в «Журнал змін»'); }
+    catch (e) { toast(esc(e.message), 'err'); } finally { busy(false); }
+  }
+  function k3Act(i) {
+    const n = k3 && k3.need[i], a = n && n.act; if (!a) return;
+    if (a.a === 'trip' && a.trip) return openTrip(a.trip, 'home');
+    if (a.a === 'truck' && a.truck) return boardTruck(a.truck);
+    if (a.a === 'driver') return openPark('drivers');
+    if (a.a === 'probs') return openProbs();
+    if (a.a === 'report') return openSheetQ('Кругорейси', a.circle || '');
+    if (a.a === 'debtor') { const c = a.name || a.client; dbOld = true; return openDebts().then(() => { if ($('dbSearch')) { $('dbSearch').value = c; if (debts) renderDebts(); } }); }
+  }
+  function k3Bind() {
+    const box = $('k3'); if (!box) return;
+    box.onclick = e => {
+      const t = e.target.closest('[data-k3act],[data-k3as],[data-k3b],[data-k3go],[data-k3res],[data-l2more],[data-l2truck],[data-l2go]'); if (!t) return;
+      const d = t.dataset; e.preventDefault();
+      if (d.l2more) { l2Open[d.l2more] = !l2Open[d.l2more]; k3Draw(); const s = $({ need: 'k3Need', price: 'k3Price', conv: 'k3Conv', week: 'k3Week' }[d.l2more]); if (s && l2Open[d.l2more]) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
+      if (d.k3act != null) return k3Act(+d.k3act);
+      if (d.k3as != null) return k3Assign(+d.k3as);
+      if (d.k3b) return k3Board(d.k3b);
+      if (d.k3res != null) return openResult(d.k3res);
+      if (d.k3go === 'need') { const u = $('k3Need'); if (u) u.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
+      if (d.k3go === 'money') return navGo('debts');
+      if (d.k3go) return navGo(d.k3go);
+      if (d.l2go) return navGo(d.l2go);
+      if (d.l2truck) return boardTruck(d.l2truck);
+    };
+  }
+  /** «Результат» з фільтром типу (з «Ціни за км»). Деталізацію за рейсами буде зроблено окремо — поки ті самі числа, що на головній. */
+  function openResult(f) {
+    show('result'); const P = k3 && k3.price, [g, type] = String(f || '').split('|');
+    $('resTitle').textContent = 'Результат' + (type ? ' · ' + type + (g === 'ua' ? ', Україна' : ', міжнародні') : '');
+    if (!P) { $('resBody').innerHTML = '<p class="muted">Немає даних — відкрийте головну.</p>'; return; }
+    const G = [['intl', 'Міжнародні, € за км'], ['ua', 'Україна, ₴ за км']].filter(([k]) => !g || k === g);
+    $('resBody').innerHTML = '<p class="muted small">' + P.days + ' днів (' + dd(P.from) + '–' + dd(P.today) + ') · кругорейс на всі км, разом із порожніми · без рейсів до ' + P.minKm + ' км. Деталізація за рейсами — наступним кроком.</p>' +
+      G.map(([k, t]) => { const R = (P[k] || { rows: [] }).rows.filter(r => !type || r.type === type), cur = (P[k] || {}).cur;
+        return '<section class="card"><h2>' + esc(t) + '</h2>' + (R.length ? '<table class="res-t"><thead><tr><th scope="col">Тип</th><th scope="col">Середня</th><th scope="col">Від–до</th><th scope="col">Рейсів</th><th scope="col">Км</th></tr></thead><tbody>' +
+          R.map(r => '<tr><th scope="row">' + esc(r.type) + '</th><td class="tnum">' + (r.est ? '≈ ' : '') + esc(k3Km(r.avg, cur)) + '</td><td class="tnum">' + esc(k3Km(r.lo, cur) + ' – ' + k3Km(r.hi, cur)) + '</td><td class="tnum">' + r.n + '</td><td class="tnum">' + money0(r.km) + '</td></tr>').join('') + '</tbody></table>' : '<p class="muted">Рейсів немає.</p>') + '</section>'; }).join('');
+  }
   function renderHome() {
     bpRescue();   // v51: панель рейсу могла бути в правій колонці головної — повернути на дошку до перемальовування
     const office = isOffice(), m51 = !!me && me.role === 'логіст';
@@ -591,9 +743,10 @@
     }
     show('home'); setTimeout(tour, 700);
     const v2 = m51 && l2On();   // 07.12: нова головна логіста — за перемикачем
-    if (office) { $('homeWork').innerHTML = v2 ? l2Skel() : m51 ? lhSkel() : (KA.indexOf(me.role) >= 0 ? '<div id="pnlBox"></div>' : '') + (hRole() ? '<div id="hwBox"></div>' : ''); if (v2) l2Bind(); else if (m51) { mDropId = ''; lhBind(); navAuto(); } homeExtras(); }
-    if (me.role === 'керівник' || me.role === 'адмін') { panelLoad(); bossLoad(); }
-    if (v2) l2Load(); else if (hRole()) logLoad();   // логіст; керівник і адмін — ті самі віджети під «Панеллю дня» (v48)
+    const v3 = k3On();          // 08.12: нова головна керівника й адміна — за замовчуванням (?home=v1 — стара)
+    if (office) { $('homeWork').innerHTML = v3 ? k3Skel() : v2 ? l2Skel() : m51 ? lhSkel() : (KA.indexOf(me.role) >= 0 ? '<div id="pnlBox"></div>' : '') + (hRole() ? '<div id="hwBox"></div>' : ''); if (v3) k3Bind(); else if (v2) l2Bind(); else if (m51) { mDropId = ''; lhBind(); navAuto(); } homeExtras(); }
+    if (v3) k3Load(); else if (me.role === 'керівник' || me.role === 'адмін') { panelLoad(); bossLoad(); }
+    if (v2) l2Load(); else if (!v3 && hRole()) logLoad();   // логіст; керівник і адмін — ті самі віджети під «Панеллю дня» (v48)
   }
   function hGreet() { const h = new Date().getHours(); return h < 5 ? 'Добрий вечір' : h < 12 ? 'Доброго ранку' : h < 18 ? 'Добрий день' : 'Добрий вечір'; }
   function hDateLine() { const d = new Date(); return me.name + ' · ' + d.toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · тиждень ' + isoWeek(d).w; }
@@ -1592,7 +1745,7 @@
   }
 
   /* ── Дошка машин (етап 2, Board.gs) ── */
-  let board = null, bFilter = store.get('bFilter') || 'all', bSortCan = !!store.get('bSortCan');
+  let board = null, bFilter = store.get('bFilter') || 'all', bSortCan = !!store.get('bSortCan'), bIds = new Set();   // bIds — машини з числа в шапці головної керівника (k3Board)
   const dd = s => s ? s.slice(8, 10) + '.' + s.slice(5, 7) : '';
   const daysFrom = s => s ? Math.round((new Date(new Date().toDateString()) - new Date(s + 'T00:00:00')) / 864e5) : 0;
   // Проблеми й стани на дошці — лінійна іконка + слово (дизайн-система §5, правила доступності §5). Текст проблеми — з сервера, повністю.
@@ -1687,7 +1840,8 @@
     nostep: ['Водій не відмічає кроки', x => x.status === 'trip' && !!x.trip && !x.trip.order && !(x.trip.st && x.trip.st.event)],   // v57.1: у «Спільному»
     can: ['Можуть їхати зараз', x => !!(x.drive && x.drive.canNow && !x.drive.moving)],
     soon: ['Скоро перерва', x => !!(x.drive && (x.drive.tone === 'soon' || x.drive.tone === 'red'))],
-    rest: ['Перерва / відпочинок', x => !!(x.drive && x.drive.tone === 'rest' && !x.drive.canNow)] };
+    rest: ['Перерва / відпочинок', x => !!(x.drive && x.drive.tone === 'rest' && !x.drive.canNow)],
+    ids: ['вибрані', x => bIds.has(x.id)] };   // 08.12: з шапки головної керівника — ті самі машини, що в Конвеєрі
   const BF_TOP = ['urg', 'att', 'trip', 'free', 'all'];
   const bRank = x => x.rank != null ? x.rank : bDrv(x) && bUrg(x) ? 0 : bUrg(x) ? 1 : x.status === 'trip' ? 2 : bIdle(x) ? 3 : x.status === 'free' ? 4 : 5;
   const bStripe = x => bUrg(x) ? 'urg' : bDrv(x) ? 'work' : x.status === 'trip' ? 'trip' : bIdle(x) ? 'idle' : 'free';
@@ -1734,12 +1888,13 @@
     { const lk = document.createElement('a'); lk.href = '#'; lk.className = 'link bsub-rf'; lk.textContent = 'оновити'; lk.onclick = e => { e.preventDefault(); $('bRefresh').click(); }; $('bSub').append(' · ', lk); }   // фінальна перевірка 01.12: «оновити» одним способом — посиланням у підрядку, як у Парку й Водіях
     $('bSub').title = b.gpsError ? 'Технічно: ' + b.gpsError : '';
     if (bFilter === 'prob') bFilter = 'urg';                                          // старий фільтр «З проблемами»
-    if (!BF[bFilter]) bFilter = 'all';
+    if (!BF[bFilter] || (bFilter === 'ids' && !bIds.size)) bFilter = 'all';
     const setF = k => { bFilter = bFilter === k && k !== 'all' ? 'all' : k; store.set('bFilter', bFilter); renderBoard(); };
     $('bSum').innerHTML = BF_TOP.map(k => { const n = b.trucks.filter(BF[k][1]).length;
       return '<button type="button" class="bs' + (BF[k][2] && n ? ' bs-' + BF[k][2] : '') + (n ? '' : ' bs-zero') + '" data-bf="' + k + '" aria-pressed="' + (bFilter === k) + '"><b>' + n + '</b> ' + esc(BF[k][0]) + '</button>'; }).join('');
     $('bSum').querySelectorAll('[data-bf]').forEach(c => c.onclick = () => setF(c.dataset.bf));
     $('bChips').innerHTML = '';
+    if (bFilter === 'ids') { const c = document.createElement('button'); c.type = 'button'; c.className = 'chip bchip'; c.setAttribute('aria-pressed', 'true'); c.innerHTML = 'З головної: ' + esc(BF.ids[0]) + ' <small>' + b.trucks.filter(BF.ids[1]).length + '</small> ✕'; c.title = 'Показати всі машини'; c.onclick = () => setF('all'); $('bChips').appendChild(c); }
     const nOf = k => b.trucks.filter(BF[k][1]).length;
     // v57.1: «Спільне» — те, що стосується багатьох машин, одним рядком (у рядках не повторюємо); клік — показати ці машини
     const cm = ['nounl', 'addr'].filter(k => nOf(k) || bFilter === k);
@@ -6800,7 +6955,7 @@
       try { await api('logout', { endpoint: ep }); } catch (e) {} }   // вимкнути сповіщення лише цього телефона, не напарника (безпека-10)
     // черга НЕ стирається: записи прив'язані до входу й надішлються, коли ця людина увійде знову (критик У3, QA-8)
     const lg = me && me.login;
-    store.del('token'); store.del('me'); store.del('homeDrv'); store.del('boardCache'); if (lg) { store.del('homeL_' + lg); store.del('boss2_' + lg); } board = null; homeL = null; panel = null; boss2 = null; boss2Err = ''; boss2At = 0;   // v51: борги клієнтів (home.boss2) не лишаються на пристрої
+    store.del('token'); store.del('me'); store.del('homeDrv'); store.del('boardCache'); if (lg) { store.del('homeL_' + lg); store.del('boss2_' + lg); store.del('k3_' + lg); store.del('l2_' + lg); } k3 = null; board = null; homeL = null; panel = null; boss2 = null; boss2Err = ''; boss2At = 0;   // v51: борги клієнтів (home.boss2) не лишаються на пристрої
     navBadge = {};
     if (lg) { store.del('tacho_' + lg); kvDel('scr_' + lg); kvDel('draft_exp_' + lg); kvDel('draft_tdoc_' + lg); kvDel('draft_rpt_' + lg); } kvDel('rmpd'); RMPD_MEM = null; store.del('rmpdFile');   // приватне — не лишаємо на телефоні (безпека-11)
     Object.keys(localStorage).filter(k => /^rmpdSeen_|^hint_/.test(k)).forEach(k => store.del(k));

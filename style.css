@@ -4489,3 +4489,78 @@ span.l2-wi { cursor: default; }
   .l2 .l2-hl, .l2 .l2-cx { min-height: 44px; display: inline-flex; align-items: center; }
   .l2 .l2-tk, .l2 .l2-mk, .l2 .l2-cv, .l2 .l2-fr, .l2 .l2-wi, .l2 .l2-dn, .l2 .l2-ed, .l2 .l2-more { min-height: 44px; }
 }
+
+/* ── 08.12 НОВА ГОЛОВНА КЕРІВНИКА Й АДМІНА (#k3, клас l2 — ті самі блоки, що в логіста). Макет design4 Main.dc.html (1280 × 600) і Phone.dc.html (390). Кольори — лише токени ── */
+body:has(#home:not([hidden]) #k3) main { max-width: none; }
+@media (min-width: 1200px) { body:has(#home:not([hidden]) #k3) main { padding-left: 16px; padding-right: 16px; padding-top: 10px; padding-bottom: 0; } }
+#home:has(#k3) #homeTitle, #home:has(#k3) #homeHint { display: none; }
+#homeWork:has(#k3) { max-width: none; display: block; }
+.k3 { gap: 8px; }
+.k3 .l2-sum a { color: var(--accent-text); text-decoration: none; } .k3 .l2-sum a:hover { text-decoration: underline; }
+.k3 .l2-sum a.k3-hl0 { color: var(--ink-2); } .k3 .l2-sum a.l2-red { color: var(--bad-fg); }
+.k3-top { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 10px; min-height: 0; align-items: stretch; }
+.k3-need, .k3-price { min-height: 0; }
+.k3-rs { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.k3-r { display: flex; gap: 8px; align-items: center; border: 1px solid var(--bad-bd); background: var(--bad-bg); border-radius: 9px; padding: 4px 10px; min-width: 0; }
+.k3-r[hidden] { display: none; }
+.k3-r.k3-warn { border-color: var(--warn-bd); background: var(--warn-bg); }
+.k3-rt { flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+.k3-bad .k3-rt > b { color: var(--bad-fg); } .k3-warn .k3-rt > b { color: var(--warn-fg); }
+.k3-rt .l2-s { color: var(--ink-2); }
+.k3-as { font-weight: 700; color: var(--accent-text); }
+.k3-r .l2-b.pri { min-width: 64px; text-align: center; }
+.k3-pg { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 4px 12px; font-size: 13px; align-items: baseline; }
+.k3-ph { grid-column: 1 / -1; font-size: 11px; font-weight: 700; color: var(--ink-2); }
+.k3-ph ~ .k3-ph { border-top: 1px solid var(--line); padding-top: 4px; }
+.k3-pt { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; }
+.k3-pt:hover { text-decoration: underline; }
+.k3-pa { text-align: right; } .k3-pg .l2-s { text-align: right; }
+.k3-pp { font-size: 13px; border-top: 1px solid var(--line); padding-top: 5px; line-height: 1.45; }
+.k3-ph0 { font-weight: 700; margin-right: 8px; }
+.k3-pf { margin: auto 0 0; }
+.k3-pf .l2-hl { margin-left: 0; font-size: 12px; }
+.k3-bot { display: flex; gap: 16px; align-items: center; flex: none; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 5px 12px; min-width: 0; }
+.k3-mon { flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k3-mon a { color: var(--ink); text-decoration: none; } .k3-mon a:hover { text-decoration: underline; }
+.k3-fr { flex: none; font-size: 12px; color: var(--ink-2); text-decoration: none; background: none; border: 0; font-family: inherit; cursor: pointer; }
+.k3-fr:hover { text-decoration: underline; }
+.k3-fr .l2-amb { font-weight: 600; }
+.k3.l2-fix .k3-top { flex: 1 1 0; grid-template-rows: minmax(0, 1fr); overflow: hidden; }
+.k3.l2-fix .k3-need, .k3.l2-fix .k3-price { overflow: hidden; }
+.k3.l2-fix .l2-conv, .k3.l2-fix .l2-week, .k3.l2-fix .k3-bot { flex: none; }
+.k3.l2-fix .l2-week.l2-grow { flex: 1 1 0; min-height: 0; }
+.res-t { border-collapse: collapse; width: 100%; font-size: 14px; }
+.res-t th, .res-t td { text-align: left; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--line); }
+.res-t td { text-align: right; } .res-t thead th { font-size: 12px; color: var(--muted); font-weight: 500; }
+@media (max-width: 1199px) { .k3-top { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .k3-top { display: flex; flex-direction: column; gap: 8px; }
+  .k3-need { order: 0; } .k3-price { order: 1; }
+  .k3-r { flex-direction: column; align-items: stretch; padding: 6px 10px; }
+  .k3-rt { white-space: normal; background: none; border: 0; padding: 4px 0; font: inherit; text-align: left; cursor: pointer; min-height: 44px; display: flex; flex-direction: column; gap: 2px; }
+  .k3-rt > b { font-size: 14px; } .k3-rt .l2-s { font-size: 13px; }
+  .k3 .k3-asb { align-self: flex-start; }
+  .k3-bot { flex-direction: column; align-items: stretch; gap: 6px; padding: 0; background: none; border: 0; }
+  .k3-bot .l2-link { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .k3-fr { min-height: 44px; text-align: left; font-size: 13px; padding: 0 4px; }
+  .k3-pg { font-size: 14px; } .k3-pt { min-height: 44px; font-size: 14px; }
+}
+.k3 .l2-cvg { grid-template-columns: 76px repeat(7, minmax(0, 1fr)) minmax(150px, 1.25fr); }
+.k3 .k3-pg { row-gap: 2px; }
+.k3.k3-tight .l2-w { padding-top: 5px; padding-bottom: 5px; gap: 3px; }
+.k3.k3-tight .k3-pm { display: none; }
+.k3-pv { white-space: nowrap; }
+.k3.k3-tight .k3-pf { position: absolute; right: 12px; top: 9px; margin: 0; } .k3-price { position: relative; }
+.k3.k3-tight .k3-ph { font-size: 10.5px; }
+.k3.k3-tight .k3-pp { padding-top: 3px; line-height: 1.35; }
+.k3-mon { flex: 1 1 auto; } .k3-fr { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* великі екрани: зайва висота в «Ціні за км» — рядки рівномірно, без порожнього низу */
+.k3.l2-fix .k3-pg { flex: 1 1 auto; align-content: space-evenly; max-height: 360px; }
+@media (max-width: 760px) {
+  .k3 .k3-top, .k3 .k3-bot { display: contents; }
+  .k3-need { order: 1; } .k3 .l2-conv { order: 2; } .k3-price { order: 3; } .k3-bot > .l2-link { order: 4; } .k3 .l2-week { order: 5; } .k3-bot > .k3-fr { order: 6; }
+  .k3 .k3-asb { display: none; }   /* макет телефона: рядок відкриває справу; «Доручити» — на ноутбуці */
+  .k3 .l2-link b { white-space: nowrap; } .k3 .l2-link span { text-align: right; }
+  .k3-fr { white-space: normal; overflow: visible; }
+  .k3-bot > .l2-link { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+}
