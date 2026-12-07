@@ -4555,7 +4555,6 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
 .k3.k3-tight .k3-pp { padding-top: 3px; line-height: 1.35; }
 .k3-mon { flex: 1 1 auto; } .k3-fr { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* великі екрани: зайва висота в «Ціні за км» — рядки рівномірно, без порожнього низу */
-.k3.l2-fix .k3-pg { flex: 1 1 auto; align-content: space-evenly; max-height: 360px; }
 @media (max-width: 760px) {
   .k3 .k3-top, .k3 .k3-bot { display: contents; }
   .k3-need { order: 1; } .k3 .l2-conv { order: 2; } .k3-price { order: 3; } .k3-bot > .l2-link { order: 4; } .k3 .l2-week { order: 5; } .k3-bot > .k3-fr { order: 6; }
@@ -4564,3 +4563,21 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
   .k3-fr { white-space: normal; overflow: visible; }
   .k3-bot > .l2-link { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
 }
+/* 08.12 після перевірки командою */
+.k3-px[hidden] { display: none; }
+.k3-px, .k3-pl { margin: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k3-top { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+.k3 .l2-tdy { display: inline; }
+.k3 .l2-week .l2-m { display: block; }
+@media (max-width: 760px) {
+  .k3 .l2-sum a { display: inline-flex; align-items: center; min-height: 44px; }
+  .k3 .l2-link span { white-space: nowrap; }
+}
+.k3-pt0 { font-size: 13px; color: var(--ink); }
+.k3.k3-tight .k3-pg { row-gap: 0; }
+.k3.k3-tight { gap: 6px; }
+.k3.k3-tight .k3-pg { line-height: 1.28; }
+.k3.k3-tight .l2-cvg { row-gap: 1px; }
+.k3.k3-tight .l2-hd h1 { font-size: 20px; }
+.l2-cvf > .l2-fr { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.k3 .l2-wkh .l2-m { white-space: normal; overflow: visible; }
