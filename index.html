@@ -9,7 +9,7 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="style.css?v=58.5">
+  <link rel="stylesheet" href="style.css?v=58.18">
   <script src="config.js"></script>
   <script>/* тема ще до малювання сторінки — без «блимання» */try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
   <script>try{var z=localStorage.getItem("fontScale");if(z&&z!=="1")document.documentElement.style.setProperty("--zoom",z),document.documentElement.dataset.zoom=z}catch(e){}</script>
@@ -172,6 +172,10 @@
       <div id="prList"></div>
       <p class="muted small">Черга, документи, склад та інше — вирішує логіст (може передати керівнику). Поломка, ДТП і передані — керівник. Натисніть рядок — відкриється рейс з кнопками відповіді.</p>
     </section>
+    <section id="trv" hidden>
+      <div class="bhead"><div><h1>Виїзди</h1><p class="muted small">Маршрутні листи й накази на відрядження — з рейсів, GPS і дат кордону. Правте, якщо треба, і друкуйте.</p></div><div class="row"><button class="btn" id="trvRefresh">↻ Оновити</button></div></div>
+      <div id="trvBody"></div>
+    </section>
     <section id="inv" hidden>
       <button class="link back" data-back>← Назад</button>
       <div class="bhead"><div><h1>До виставлення</h1><p class="muted small" id="invSub"></p></div><div class="row"><button class="primary" id="invCsv" hidden>Файл для BAS</button><button class="btn" id="invRefresh">↻ Оновити</button></div></div>
@@ -294,7 +298,7 @@
   </main>
 
   <div id="busy" class="busy" hidden><div class="spinner"></div></div>
-  <script src="drive.js?v=58.5"></script>
-  <script src="app.js?v=58.5"></script>
+  <script src="drive.js?v=58.18"></script>
+  <script src="app.js?v=58.18"></script>
 </body>
 </html>

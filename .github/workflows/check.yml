@@ -1,0 +1,30 @@
+name: Перевірка сайту
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Лише ці розділи (через кому, напр. home,board). Порожньо — усі.'
+        required: false
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Синтаксис і однакова версія у файлах
+        run: npm run check
+      - name: Встановити Playwright
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Перевірка екранів (тестовий сервер)
+        env:
+          LCORP_CODES: ${{ secrets.LCORP_CODES }}
+          ONLY: ${{ github.event.inputs.only }}
+          REDACT: '1'   # репозиторій публічний: у звіті лише назви елементів, без тексту з екрана; знімки не робимо
+        run: npm run screens
+      - name: Звіт у підсумок запуску
+        if: always()
+        run: test -f harness/out/report.md && cat harness/out/report.md >> "$GITHUB_STEP_SUMMARY" || true
