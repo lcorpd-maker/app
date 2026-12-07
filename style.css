@@ -4297,3 +4297,7 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .b2rn .soonr b { color: #FFB49E; } }
 #mechBox + .hquick { margin-top: 16px; }
 .hw.mech .b2rb { font-size: 14px; padding: 6px 0; } .hw.mech .mech-more { margin: 6px 0 0; }
+
+/* «З BAS» (читання BAS): довгі стани оплати переносяться, а не вилазять за картку на телефоні */
+#inv .dwhen .tag { white-space: normal; text-align: right; max-width: 100%; }
+@media (max-width: 560px) { #inv .drow { flex-direction: column; align-items: stretch; } #inv .drow .dwhen { justify-items: start; text-align: left; } #inv .dwhen .tag { text-align: left; } }
