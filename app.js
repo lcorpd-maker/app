@@ -408,7 +408,7 @@
     // нарада 08.12: у картці — 1–2 найгостріші проблеми + завжди документ водія (зупиняє рейс) і дія «сьогодні»; решта «ще N проблем ›» (телефон);
     // «Дзвонити водію» — одна на картку, у заголовку
     const telOf = u => u.items.flatMap(i => i.act || []).find(a => a.a === 'tel');
-    const keep = (u, i, k) => k < 1 || i.k === 'drvdoc';   // телефон: одна найгостріша дія + код 95
+    const keep = (u, i, k) => k < 1 || i.k === 'drvdoc' || i.today;   // телефон: найгостріша + код 95 + дія «сьогодні»
     const cardItems = u => ph && !l2Open['u:' + u.truck] ? u.items.filter((i, k) => keep(u, i, k)) : u.items;
     const cardMore = u => ph && !l2Open['u:' + u.truck] ? u.items.length - cardItems(u).length : 0;
     const card = u => '<article class="l2-c ' + (u.items.some(i => i.lvl === 'super') ? 'l2-super' : u.lvl === 'bad' ? 'l2-bad' : 'l2-warn') + '" data-fit-i>' +
@@ -426,7 +426,7 @@
     const lvlC = u => u.items.some(i => i.lvl === 'super') ? 'l2-super' : u.lvl === 'bad' ? 'l2-bad' : 'l2-warn';
     const line = u => { const i = u.items[0], a = (i.act || [])[0], dd = u.items.find((x, k) => k && x.k === 'drvdoc'), td = u.items.find((x, k) => k && x.today), more = u.items.length - 1 - (dd ? 1 : 0);
       return '<div class="l2-ur ' + lvlC(u) + '" data-fit-i><button type="button" class="l2-tk" data-l2truck="' + esc(u.truck) + '" title="' + esc('Машина ' + u.truck + ' — ' + u.ctx) + '">' + esc(u.truck) + '</button>' +
-        '<span class="l2-ct" title="' + esc(u.items.map(x => x.t + (x.s ? ' · ' + x.s : '')).join('\n')) + '"><b class="l2-t1 ' + (i.lvl === 'warn' ? 'l2-amb' : 'l2-red') + '">' + esc(i.t) + '</b>' + (dd ? '<span class="l2-t2 l2-red l2-dd" title="' + esc(dd.t + (dd.s ? ' · ' + dd.s : '')) + '">' + esc(dd.t.replace(/^Водій [^—]+— /, 'водій: ')) + '</span>' : '') + '<span class="l2-s l2-t2">' + esc((i.s || '') + (more ? ' · ще ' + more + ' ' + plural(more, 'проблема', 'проблеми', 'проблем') : '')) + '</span></span>' +
+        '<span class="l2-ct" title="' + esc(u.items.map(x => x.t + (x.s ? ' · ' + x.s : '')).join('\n')) + '"><b class="l2-t1 ' + (i.lvl === 'warn' ? 'l2-amb' : 'l2-red') + '">' + esc(i.short || i.t) + '</b>' + (dd ? '<span class="l2-t2 l2-red l2-dd" title="' + esc(dd.t + (dd.s ? ' · ' + dd.s : '')) + '">' + esc('· ' + (dd.short || dd.t.replace(/^Водій [^—]+— /, 'водій: '))) + '</span>' : '') + '<span class="l2-s l2-t2">' + esc((i.s || '') + (more ? ' · ще ' + more + ' ' + plural(more, 'проблема', 'проблеми', 'проблем') : '')) + '</span></span>' +
         '<span class="l2-ca">' + (a ? l2Btn(a, 0) : '') + (td && td.act && td.act[0] ? l2Btn(td.act[0], 1) : '') + '</span></div>'; };   // друга коротка кнопка — дія з терміном «сьогодні»
     return l2H('l2UrgT', 'Термінове', U.length + ' ' + plural(U.length, 'машина', 'машини', 'машин') + ' · за терміновістю', ph ? (U.length > 3 ? l2More('urg', U.length - 3, plural(U.length - 3, 'машина', 'машини', 'машин')) : '') : '<span class="l2-mf" data-fitm="urg"></span>') + '<div class="l2-cards' + '" data-fit="urg">' + (ph && !l2Open.urg ? U.slice(0, 3) : U).map((u, k) => k < (ph ? 1 : window.innerWidth < 1200 ? 2 : window.innerHeight < 800 ? 0 : 2) ? card(u) : line(u)).join('')   /* ноутбук (до 800 px заввишки): усі машини короткими рядками (номер · проблема · кнопка) — щоб «Шукати вантаж» влізло повністю і видно було «Закрити рейс»; повні картки — від 800 px */ + '</div>';
   }
@@ -581,14 +581,19 @@
         const fill = () => ['urg', 'srch'].forEach(k => { const g = G[k]; if (!g || l2Open[k]) return; while (g.n < g.items.length) { g.items[g.n].hidden = false; g.n++; if (ov()) { g.items[--g.n].hidden = true; break; } }
           const hid = g.items.length - g.n; if (g.m) g.m.innerHTML = l2More(k, hid, word(k, hid)); });
         fill(); } }
-    // нарада 08.12: машини Термінового важливіші за подробиці Тижня — якщо не всі влізли, події Тижня в один рядок, місце — Терміновому
-    if (!bad && G.urg && !l2Open.urg && G.urg.n < G.urg.items.length && !box.classList.contains('l2-wk1')) {
+    // нарада 08.12: машини Термінового й «Шукати вантаж» важливіші за подробиці Тижня — якщо не всі влізли, події Тижня в один рядок, місце — їм
+    const hidU = g => g && g.n < g.items.length;
+    if (!bad && ((G.urg && !l2Open.urg && hidU(G.urg)) || (G.srch && !l2Open.srch && hidU(G.srch))) && !box.classList.contains('l2-wk1')) {
       const tp = box.querySelector('.l2-top'), wk = $('l2Week'), h0w = wk.offsetHeight; box.classList.add('l2-wk1'); const gain = h0w - wk.offsetHeight;
-      const n0 = G.urg.n, f0 = tp ? tp.style.flex : '';
+      const n0 = G.urg.n + (G.srch ? G.srch.n : 0), f0 = tp ? tp.style.flex : '';
       if (tp && gain > 0) { tp.style.flex = '0 0 ' + (tp.offsetHeight + gain) + 'px'; const colL = box.querySelector('.l2-colL'), g = G.urg;
-        while (g.n < g.items.length) { g.items[g.n].hidden = false; g.n++; if (colL.scrollHeight > colL.clientHeight + 1) { g.items[--g.n].hidden = true; break; } }
-        if (g.m) g.m.innerHTML = l2More('urg', g.items.length - g.n, word('urg', g.items.length - g.n)); }
-      if (G.urg.n === n0) { box.classList.remove('l2-wk1'); if (tp) tp.style.flex = f0; } }   // не допомогло — Тиждень як був
+        [G.urg, G.srch].forEach((g, j) => { if (!g || l2Open[j ? 'srch' : 'urg']) return; const k = j ? 'srch' : 'urg';
+          while (g.n < g.items.length) { g.items[g.n].hidden = false; g.n++; if (colL.scrollHeight > colL.clientHeight + 1) { g.items[--g.n].hidden = true; break; } }
+          if (g.m) g.m.innerHTML = l2More(k, g.items.length - g.n, word(k, g.items.length - g.n)); }); }
+      // запобіжник: верх не більший, ніж дозволяє висота (без прихованого переповнення) — інакше прибираємо останні додані рядки
+      if (tp && box.scrollHeight > box.clientHeight + 1) { tp.style.flex = '0 0 ' + (tp.offsetHeight - (box.scrollHeight - box.clientHeight) - 1) + 'px'; const colL = box.querySelector('.l2-colL');
+        [G.srch, G.urg].forEach((g, j) => { if (!g) return; const k = j ? 'urg' : 'srch'; while (g.n > 1 && colL.scrollHeight > colL.clientHeight + 1) { g.items[--g.n].hidden = true; } if (g.m) g.m.innerHTML = l2More(k, g.items.length - g.n, word(k, g.items.length - g.n)); }); }
+      if (G.urg.n + (G.srch ? G.srch.n : 0) === n0) { box.classList.remove('l2-wk1'); if (tp) tp.style.flex = f0; } }   // не допомогло — Тиждень як був
     // полірування 08.12: «Борги» — за висотою вмісту (підсумок одразу під рядками); залишок правої колонки — «Кордону» (рядки таблиці рівномірно)
     if (!bad) { const brd = $('l2Brd'); if (brd) brd.classList.add('l2-grow'); }
     // і так не влазить (дуже багато на малому екрані) — не обрізаємо, а дозволяємо гортати сторінку
