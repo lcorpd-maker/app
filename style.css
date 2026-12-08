@@ -4868,3 +4868,25 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
 }
 .l2-ur .l2-dd { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .l2-ur .l2-t1 { flex: 0 1 auto; min-width: 60px; overflow: hidden; text-overflow: ellipsis; }
 .l2-ur .l2-ct { flex-wrap: wrap; row-gap: 0; } .l2-ur .l2-t1 { flex: 0 0 auto; max-width: 100%; } .l2-ur .l2-dd { flex: 0 0 auto; }
+
+/* ── 08.12 раунд 5 ── */
+@media (max-height: 700px) and (min-width: 1200px) {
+  .l2.l2-fix .l2-ur .l2-ct { flex-wrap: nowrap; }
+  .l2.l2-fix .l2-ur .l2-t1 { flex: 0 1 auto; min-width: 80px; overflow: hidden; text-overflow: ellipsis; }
+  .l2.l2-fix .l2-ur .l2-dd { flex: 0 1 auto; }
+  .l2.l2-fix .l2-ur .l2-t2:not(.l2-dd) { flex: 1 1 0; min-width: 0; }
+  .l2.l2-fix .l2-ur { padding-top: 1px; padding-bottom: 1px; }
+  .l2.l2-fix .l2-cards { gap: 4px; }
+}
+.l2-cft { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.l2-cft .l2-tel { margin-left: auto; }
+@media (max-width: 760px) {
+  .l2 .l2-qt { width: auto; min-width: 44px; padding: 0 6px; font-size: 13px; font-weight: 600; color: var(--accent-text); border-radius: 8px; }
+  .l2-sa { grid-column: 3; flex-wrap: nowrap; }
+  .l2-srs { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .l2-sl[data-l2new] { cursor: pointer; min-height: 44px; justify-content: center; }
+  .l2 .l2-cft .l2-tel, .l2 .l2-cft .l2-more { min-height: 44px; }
+  #l2Conv .l2-wh { flex-wrap: nowrap; align-items: center; }
+}
+.l2.l2-fix.l2-wk1 .l2-week .l2-wd:not(.emp) .l2-wi { -webkit-line-clamp: 1; white-space: nowrap; display: block; overflow: hidden; text-overflow: ellipsis; }
+@media (max-height: 700px) and (min-width: 1200px) { .l2.l2-fix .l2-ur { line-height: 1.2; } .l2.l2-fix .l2-ur .l2-b { padding: 0 7px; line-height: 18px; } .l2.l2-fix .l2-ur .l2-tk { font-size: 14px; line-height: 1.2; } .l2.l2-fix .l2-urg .l2-wh { line-height: 1.2; } }
