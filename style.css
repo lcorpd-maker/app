@@ -4912,3 +4912,7 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
 /* Кадровий план з BAS (v58.29): довгі помилки й розбивки нарахувань переносяться, без горизонтальної прокрутки на 390 */
 .dbhead > div { min-width: 0; flex: 1; }
 .dgroup .rwarn, .dgroup .dmain .small { overflow-wrap: anywhere; }
+
+/* 08.12 огляд вкладок: зрозуміла помилка з кнопкою повтору (errBox у app.js) */
+.err-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.err-box .btn { width: auto; }
