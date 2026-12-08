@@ -4489,3 +4489,6 @@ span.l2-wi { cursor: default; }
   .l2 .l2-hl, .l2 .l2-cx { min-height: 44px; display: inline-flex; align-items: center; }
   .l2 .l2-tk, .l2 .l2-mk, .l2 .l2-cv, .l2 .l2-fr, .l2 .l2-wi, .l2 .l2-dn, .l2 .l2-ed, .l2 .l2-more { min-height: 44px; }
 }
+/* Кадровий план з BAS (v58.29): довгі помилки й розбивки нарахувань переносяться, без горизонтальної прокрутки на 390 */
+.dbhead > div { min-width: 0; flex: 1; }
+.dgroup .rwarn, .dgroup .dmain .small { overflow-wrap: anywhere; }
