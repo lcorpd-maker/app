@@ -496,12 +496,21 @@
     if (hotOn && has(c => c.soon)) L.push(nar ? 'вільна ср — без рейсу' : 'вільна ср — звільниться без рейсу'); if (has(c => c.stay)) L.push(nar ? '2 дні — понад норму' : '2 дні — стоїть на етапі понад норму');
     return L.join(' · ');
   }
+  /* «Україна» (власниця 08.12: «1505 невідомо куди їде») — власна шкала етапів на всю ширину: Завантаження → [Розмитнення — лише коли в рядку є контейнеровоз]
+     → Дорога → Розвантаження; фішка — у колонці свого етапу (етап рахує сервер: tripStage_ → sub), маршрут — на фішці («Київ → Одеса» / «→ Одеса»). */
+  const L2UA = [['завантаження', 'Завантаження', 'Завант.'], ['розмитнення', 'Розмитнення', 'Розмитн.'], ['дорога', 'Дорога', 'Дорога'], ['розвантаження', 'Розвантаження', 'Розвант.']];
+  function l2UaStages(r) {
+    const all = Object.keys(r.cells).flatMap(k => r.cells[k].map(c => Object.assign({ _c: k }, c)));
+    const subOf = c => c.sub || (c.done ? 'розвантаження' : c._c === 'cUA' ? 'розмитнення' : c._c === 'rUA' ? 'дорога' : 'завантаження');
+    const cont = all.some(c => c.body === 'контейнер' || subOf(c) === 'розмитнення');
+    return L2UA.filter(st => st[0] !== 'розмитнення' || cont).map(st => ({ k: st[0], l: st[1], sh: st[2], L: all.filter(c => subOf(c) === st[0]) }));
+  }
   function l2ConvHtml(h, ph, title, hotOn) {
     hotOn = hotOn !== false;
     const C = h.conv, cols = C.cols, nar = window.innerWidth < 1400;
     const cls = lane => lane === 'imp' ? 'imp' : lane === 'dom' ? 'dom' : 'exp';
     const DSH = { 'завантаження': 'завант.', 'розмитнення': 'розмитн.', 'дорога': 'дор.', 'розвантаження': 'розвант.' };   // вузький екран: коротко, повна назва — у title
-    const chip = (c, lane, col, multi) => l2Chip(c, lane, col, { hot: hotOn, ico: !multi, soonOff: lane === 'dom' && !ph, txt: lane === 'dom' && c.sub ? (nar && !ph && DSH[c.sub] ? DSH[c.sub] : c.sub) : ph && col ? col : '' });
+    const chip = (c, lane, col, multi) => l2Chip(c, lane, col, { hot: hotOn, ico: !multi, soonOff: lane === 'dom' && !ph, txt: lane === 'dom' && c.sub ? (nar && !ph && DSH[c.sub] ? DSH[c.sub] : c.sub) + (c.to ? ' → ' + c.to : '') : ph && col ? col : '' });
     const freeH = (C.free || []).map(f => '<button type="button" class="l2-fr" data-l2truck="' + esc(f.truck) + '" title="' + esc(f.truck + ' — ' + f.why + (f.body ? ' · ' + f.body : '')) + '">' + (hotOn && f.hot ? '<span class="l2-dot"></span>' : '') + '<b>' + esc(f.truck) + '</b> <span class="l2-s">' + esc(f.why) + '</span></button>').join('');
     const freeAll = freeH || '<span class="l2-s">усі в рейсі</span>';
     const top = l2H('l2ConvT', title || 'Конвеєр', l2Legend(C, hotOn), '<button type="button" class="l2-hl" data-l2go="board">Дошка машин ›</button>');
@@ -509,11 +518,18 @@
       '<div class="l2-cvp"><b>Не в рейсі</b>' + freeAll + '</div>';
     const cap = l2Open.conv || window.innerHeight >= 760 ? 99 : nar ? 1 : 2;
     const cell = (L, lane, col) => L.slice(0, cap).map(x => chip(x, lane, col, L.length > 1)).join('')   /* кілька фішок у клітинці — без значка кузова (він у підказці), щоб не обрізати номер */ + (L.length > cap ? '<button type="button" class="l2-cv ' + cls(lane) + ' l2-cvm" data-l2more="conv" title="' + esc('ще ' + L.slice(cap).map(x => x.truck).join(', ') + ' · ' + col) + '">+' + (L.length - cap) + '</button>' : '');
-    const full = cols.map(c => C.rows.some(r => (r.cells[c.k] || []).length));
+    const full = cols.map(c => C.rows.some(r => r.lane !== 'dom' && (r.cells[c.k] || []).length));   // «Україна» має свою шкалу — на ширину міжнародних колонок не впливає
     const gtc = '84px ' + cols.map((c, i) => 'minmax(0, ' + (full[i] || c.k === 'brd' ? 1 : .45) + 'fr)').join(' ') + ' minmax(150px, .9fr)';
     const SHORT = { cUA: 'Митн. UA', cEU: 'Митн. ЄС' };
     const head = '<div class="l2-cvh"><span></span>' + cols.map(c => '<span class="' + (c.k === 'brd' ? 'brd' : '') + '" title="' + esc(c.l) + '">' + esc(nar && SHORT[c.k] ? SHORT[c.k] : c.l) + '</span>').join('') + '<span>Не в рейсі</span></div>';
-    const rows = C.rows.map((r, i) => '<div class="l2-cvr"><span class="l2-cvl ' + r.lane + '">' + esc(r.label) + '</span>' + cols.map(c => '<span class="l2-cvc' + (c.k === 'brd' ? ' brd' : '') + '">' + cell(r.cells[c.k] || [], r.lane, c.l) + '</span>').join('') +
+    const wide = window.innerWidth >= 1400, capU = l2Open.conv ? 99 : wide ? 3 : 2;
+    const uaChip = (c, st) => l2Chip(Object.assign({}, c, { sub: st.l.toLowerCase() }), 'dom', 'Україна · ' + st.l + (c.from || c.to ? ' · ' + [c.from, c.to].filter(Boolean).join(' → ') : ''), { hot: hotOn, soonOff: true, ico: true,
+      txt: c.to ? (wide && c.from ? c.from + ' → ' + c.to : '→ ' + c.to) : '' }).replace('<span class="l2-cvx"> · ', '<span class="l2-cvx l2-rt"> ');
+    const uaRow = r => { const S = l2UaStages(r);
+      return '<span class="l2-ua" style="grid-column: 2 / span ' + cols.length + '; grid-template-columns: ' + S.map(st => st.L.length ? 'minmax(0, ' + (1 + Math.min(st.L.length, capU) * .6) + 'fr)' : 'minmax(76px, .45fr)').join(' ') + '">' +
+        S.map((st, j) => '<span class="l2-uas' + (st.L.length ? '' : ' emp') + '"><small title="' + esc(st.l + (st.k === 'розмитнення' ? ' (лише контейнеровози)' : '')) + '">' + (j ? '<i aria-hidden="true">→</i> ' : '') + esc(wide ? st.l : st.sh) + '</small><span class="l2-uac">' +
+          st.L.slice(0, capU).map(c => uaChip(c, st)).join('') + (st.L.length > capU ? '<button type="button" class="l2-cv dom l2-cvm" data-l2more="conv" title="' + esc('ще ' + st.L.slice(capU).map(c => c.truck + (c.to ? ' → ' + c.to : '')).join(', ')) + '">+' + (st.L.length - capU) + '</button>' : '') + '</span></span>').join('') + '</span>'; };
+    const rows = C.rows.map((r, i) => '<div class="l2-cvr"><span class="l2-cvl ' + r.lane + '">' + esc(r.label) + '</span>' + (r.lane === 'dom' ? uaRow(r) : cols.map(c => '<span class="l2-cvc' + (c.k === 'brd' ? ' brd' : '') + '">' + cell(r.cells[c.k] || [], r.lane, c.l) + '</span>').join('')) +
       (i === 0 ? '<span class="l2-cvf" style="grid-row: 2 / span ' + C.rows.length + '">' + freeAll + '</span>' : '') + '</div>').join('');
     return top + '<div class="l2-cvg" style="grid-template-columns: ' + gtc + '">' + head + rows + '</div>';
   }
@@ -522,7 +538,7 @@
     const C = h.conv, cols = C.cols, bi = cols.findIndex(c => c.k === 'brd');
     const side = (r, a, b) => cols.slice(a, b).map(c => (r.cells[c.k] || []).map(x => l2Chip(x, r.lane, c.l, { bare: true, hot: true })).join('')).join('');
     const rows = C.rows.map(r => '<span class="l2-cvl ' + r.lane + '" aria-label="' + esc(r.label) + '">' + esc(r.label.split(' ').pop()) + '</span>' + (r.lane === 'dom'
-      ? '<span class="l2-mn-d">' + cols.map(c => (r.cells[c.k] || []).map(x => l2Chip(x, 'dom', 'Україна', { bare: true, hot: true, soonOff: true, txt: x.sub || '' })).join('')).join('') + '</span>'
+      ? '<span class="l2-mn-d">' + l2UaStages(r).map(st => '<span class="l2-mns' + (st.L.length ? '' : ' emp') + '"><small>' + esc(st.sh) + '</small>' + st.L.map(x => l2Chip(x, 'dom', 'Україна · ' + st.l, { bare: true, hot: true, soonOff: true, txt: x.to ? '→ ' + x.to : '' }).replace('<span class="l2-cvx"> · ', '<span class="l2-cvx"> ')).join('') + '</span>').join('') + '</span>'
       : '<span class="l2-mn-a">' + side(r, 0, bi) + '</span><span class="l2-mn-b">' + side(r, bi, bi + 1) + '</span><span class="l2-mn-c">' + side(r, bi + 1, cols.length) + '</span>')).join('');
     const park = (C.free || []).length ? '<div class="l2-mn-p"><span class="l2-s">не в рейсі</span>' + C.free.map(f => '<button type="button" class="l2-cv free" data-l2truck="' + esc(f.truck) + '" title="' + esc(f.truck + ' — ' + f.why) + '">' + (f.hot ? '<span class="l2-dot"></span>' : '') + '<b>' + esc(f.truck) + '</b></button>').join('') + '</div>' : '';
     return '<div class="l2-wh"><h2 id="l2ConvT">' + esc(title || 'Конвеєр') + '</h2><button type="button" class="l2-q l2-qt" popovertarget="l2Leg" title="Що означають позначки">? Позначки</button><div id="l2Leg" class="l2-legp" popover>' + l2Legend(C, true).split(' · ').map(x => '<div>' + x + '</div>').join('') + '</div><button type="button" class="l2-hl" data-l2more="conv" aria-expanded="false">усі етапи ›</button></div>' +
