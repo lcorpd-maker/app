@@ -4374,7 +4374,7 @@ a.l2-red { text-decoration: none; } a.l2-red:hover { text-decoration: underline;
 .l2-ch { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .l2-n { font-size: 12px; font-weight: 700; color: var(--muted); }
 .l2-cx { background: none; border: 0; padding: 0; font: inherit; font-size: 12px; color: var(--ink-2); cursor: pointer; text-align: left; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.l2-ci { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.l2-ci { display: flex; gap: 4px 8px; align-items: center; min-width: 0; flex-wrap: wrap; }
 .l2-ci + .l2-ci { border-top: 1px solid var(--bad-bd); padding-top: 4px; }
 .l2-warn .l2-ci + .l2-ci { border-top-color: var(--warn-bd); }
 .l2-ct { flex: 1; min-width: 0; font-size: 13px; }
@@ -4489,6 +4489,426 @@ span.l2-wi { cursor: default; }
   .l2 .l2-hl, .l2 .l2-cx { min-height: 44px; display: inline-flex; align-items: center; }
   .l2 .l2-tk, .l2 .l2-mk, .l2 .l2-cv, .l2 .l2-fr, .l2 .l2-wi, .l2 .l2-dn, .l2 .l2-ed, .l2 .l2-more { min-height: 44px; }
 }
+
+/* ── 08.12 НОВА ГОЛОВНА КЕРІВНИКА Й АДМІНА (#k3, клас l2 — ті самі блоки, що в логіста). Макет design4 Main.dc.html (1280 × 600) і Phone.dc.html (390). Кольори — лише токени ── */
+body:has(#home:not([hidden]) #k3) main { max-width: none; }
+@media (min-width: 1200px) { body:has(#home:not([hidden]) #k3) main { padding-left: 16px; padding-right: 16px; padding-top: 10px; padding-bottom: 0; } }
+#home:has(#k3) #homeTitle, #home:has(#k3) #homeHint { display: none; }
+#homeWork:has(#k3) { max-width: none; display: block; }
+.k3 { gap: 8px; }
+.k3 .l2-sum a { color: var(--accent-text); text-decoration: none; } .k3 .l2-sum a:hover { text-decoration: underline; }
+.k3 .l2-sum a.k3-hl0 { color: var(--ink-2); } .k3 .l2-sum a.l2-red { color: var(--bad-fg); }
+.k3-top { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 10px; min-height: 0; align-items: stretch; }
+.k3-need, .k3-price { min-height: 0; }
+.k3-rs { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.k3-r { display: flex; gap: 8px; align-items: center; border: 1px solid var(--bad-bd); background: var(--bad-bg); border-radius: 9px; padding: 4px 10px; min-width: 0; }
+.k3-r[hidden] { display: none; }
+.k3-r.k3-warn { border-color: var(--warn-bd); background: var(--warn-bg); }
+.k3-rt { flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+.k3-bad .k3-rt > b { color: var(--bad-fg); } .k3-warn .k3-rt > b { color: var(--warn-fg); }
+.k3-rt .l2-s { color: var(--ink-2); }
+.k3-as { font-weight: 700; color: var(--accent-text); }
+.k3-r .l2-b.pri { min-width: 64px; text-align: center; }
+.k3-pg { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 4px 12px; font-size: 13px; align-items: baseline; }
+.k3-ph { grid-column: 1 / -1; font-size: 11px; font-weight: 700; color: var(--ink-2); }
+.k3-ph ~ .k3-ph { border-top: 1px solid var(--line); padding-top: 4px; }
+.k3-pt { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; }
+.k3-pt:hover { text-decoration: underline; }
+.k3-pa { text-align: right; } .k3-pg .l2-s { text-align: right; }
+.k3-pp { font-size: 13px; border-top: 1px solid var(--line); padding-top: 5px; line-height: 1.45; }
+.k3-ph0 { font-weight: 700; margin-right: 8px; }
+.k3-pf { margin: auto 0 0; }
+.k3-pf .l2-hl { margin-left: 0; font-size: 12px; }
+.k3-bot { display: flex; gap: 16px; align-items: center; flex: none; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 5px 12px; min-width: 0; }
+.k3-mon { flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k3-mon a { color: var(--ink); text-decoration: none; } .k3-mon a:hover { text-decoration: underline; }
+.k3-fr { flex: none; font-size: 12px; color: var(--ink-2); text-decoration: none; background: none; border: 0; font-family: inherit; cursor: pointer; }
+.k3-fr:hover { text-decoration: underline; }
+.k3-fr .l2-amb { font-weight: 600; }
+.k3.l2-fix .k3-top { flex: 1 1 0; grid-template-rows: minmax(0, 1fr); overflow: hidden; }
+.k3.l2-fix .k3-need, .k3.l2-fix .k3-price { overflow: hidden; }
+.k3.l2-fix .l2-conv, .k3.l2-fix .l2-week, .k3.l2-fix .k3-bot { flex: none; }
+.k3.l2-fix .l2-week.l2-grow { flex: 1 1 0; min-height: 0; }
+.res-t { border-collapse: collapse; width: 100%; font-size: 14px; }
+.res-t th, .res-t td { text-align: left; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--line); }
+.res-t td { text-align: right; } .res-t thead th { font-size: 12px; color: var(--muted); font-weight: 500; }
+@media (max-width: 1199px) { .k3-top { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .k3-top { display: flex; flex-direction: column; gap: 8px; }
+  .k3-need { order: 0; } .k3-price { order: 1; }
+  .k3-r { flex-direction: column; align-items: stretch; padding: 6px 10px; }
+  .k3-rt { white-space: normal; background: none; border: 0; padding: 4px 0; font: inherit; text-align: left; cursor: pointer; min-height: 44px; display: flex; flex-direction: column; gap: 2px; }
+  .k3-rt > b { font-size: 14px; } .k3-rt .l2-s { font-size: 13px; }
+  .k3 .k3-asb { align-self: flex-start; }
+  .k3-bot { flex-direction: column; align-items: stretch; gap: 6px; padding: 0; background: none; border: 0; }
+  .k3-bot .l2-link { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .k3-fr { min-height: 44px; text-align: left; font-size: 13px; padding: 0 4px; }
+  .k3-pg { font-size: 14px; } .k3-pt { min-height: 44px; font-size: 14px; }
+}
+.k3 .l2-cvg { grid-template-columns: 76px repeat(7, minmax(0, 1fr)) minmax(150px, 1.25fr); }
+.k3 .k3-pg { row-gap: 2px; }
+.k3.k3-tight .l2-w { padding-top: 5px; padding-bottom: 5px; gap: 3px; }
+.k3.k3-tight .k3-pm { display: none; }
+.k3-pv { white-space: nowrap; }
+.k3.k3-tight .k3-pf { display: none; }
+.k3.k3-tight .k3-ph { font-size: 10.5px; }
+.k3.k3-tight .k3-pp { padding-top: 3px; line-height: 1.35; }
+.k3-mon { flex: 1 1 auto; } .k3-fr { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* великі екрани: зайва висота в «Ціні за км» — рядки рівномірно, без порожнього низу */
+@media (max-width: 760px) {
+  .k3 .k3-top, .k3 .k3-bot { display: contents; }
+  .k3-need { order: 1; } .k3 .l2-conv { order: 2; } .k3-price { order: 3; } .k3-bot > .l2-link { order: 4; } .k3 .l2-week { order: 5; } .k3-bot > .k3-fr { order: 6; }
+  .k3 .k3-asb { display: none; }   /* макет телефона: рядок відкриває справу; «Доручити» — на ноутбуці */
+  .k3 .l2-link b { white-space: nowrap; } .k3 .l2-link span { text-align: right; }
+  .k3-fr { white-space: normal; overflow: visible; }
+  .k3-bot > .l2-link { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+}
+/* 08.12 після перевірки командою */
+.k3-px[hidden] { display: none; }
+.k3-px, .k3-pl { margin: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k3-top { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+.k3 .l2-tdy { display: inline; }
+.k3 .l2-week .l2-m { display: block; }
+@media (max-width: 760px) {
+  .k3 .l2-sum a { display: inline-flex; align-items: center; min-height: 44px; }
+  .k3 .l2-link span { white-space: nowrap; }
+}
+.k3-pt0 { font-size: 13px; color: var(--ink); }
+.k3.k3-tight .k3-pg { row-gap: 0; }
+.k3.k3-tight { gap: 6px; }
+.k3.k3-tight .k3-pg { line-height: 1.28; }
+.k3.k3-tight .l2-cvg { row-gap: 1px; }
+.k3.k3-tight .l2-hd h1 { font-size: 20px; }
+.l2-cvg { grid-template-columns: 84px repeat(7, minmax(0, 1fr)) minmax(150px, 1.3fr); }
+.l2-cvf > .l2-fr { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.k3 .l2-wkh .l2-m { white-space: normal; overflow: visible; }
+.k3.l2-fix .k3-top.k3-al { align-items: start; }   /* верхній ряд — за вмістом кожного блоку, нижчий не тягнеться до вищого */
+
+/* ── 08.12 ПОЛІРУВАННЯ ГОЛОВНИХ (логіст l2*, керівник k3*) за висновками панелі дизайнерів. Стиль фішок конвеєра — основа для всіх позначок.
+   Стан: фон нейтральний; смуга 4 px зліва й колір заголовка. Червоне — лише прострочене / те, що зупиняє машину чи гроші; «скоро» — бурштин. Кольори — лише токени. ── */
+:root { --bar-bad: #C42C42; --bar-warn: #D98E1F; --bar-super: #8E1426; --band-bg: #EEF1F6; --band-bd: #9AA3AD; --park-bg: #F6F7F9; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bar-bad: #FF7A8A; --bar-warn: #F0B055; --bar-super: #FFB3BD; --band-bg: #1B2448; --band-bd: #56618A; --park-bg: #171F42; } }
+:root[data-theme="dark"] { --bar-bad: #FF7A8A; --bar-warn: #F0B055; --bar-super: #FFB3BD; --band-bg: #1B2448; --band-bd: #56618A; --park-bg: #171F42; }
+
+/* Термінове логіста: нейтральна картка, смуга зліва за силою проблеми */
+.l2-c, .l2-c.l2-warn { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--bar-bad); padding: 6px 10px 6px 10px; }
+.l2-c.l2-warn { border-left-color: var(--bar-warn); }
+.l2-c.l2-super { border: 1px solid var(--bad-bd); border-left: 4px solid var(--bar-super); box-shadow: inset 3px 0 0 var(--bar-bad); }
+.l2-ci + .l2-ci, .l2-warn .l2-ci + .l2-ci { border-top-color: var(--line); }
+.l2-ct { display: flex; flex-direction: column; gap: 0; line-height: 1.3; }
+.l2-t1 { display: block; font-size: 13px; overflow-wrap: anywhere; }
+.l2-t2 { display: block; font-size: 12px; color: var(--ink-2); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.l2-ca { flex: none; }
+.l2-ca .l2-b { padding: 3px 9px; }
+.l2-ca .l2-b:not(.pri) { border-color: var(--line-strong); }
+/* Шукати вантаж і Борги: два яруси */
+.l2-sl { display: flex; flex-direction: column; line-height: 1.3; }
+.l2-sl .l2-t1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.l2-ds { display: flex; flex-direction: column; line-height: 1.3; }
+.l2-ds > b { font-size: 13px; }
+.l2.l2-fix .l2-debt.l2-grow { flex: none; }
+.l2-dt { margin: 0; padding-top: 4px; }
+.l2-debt { flex: none; }
+/* Кордон — справжня таблиця; фішки як у конвеєрі; «росте» займає залишок колонки — рядки рівномірно */
+.l2-bt { table-layout: auto; }
+.l2-bt th, .l2-bt td { padding: 2px 8px 2px 0; vertical-align: middle; white-space: nowrap; }
+.l2-bt thead th { font-size: 11px; font-weight: 500; color: var(--muted); padding-bottom: 2px; border-bottom: 1px solid var(--line); }
+.l2-bt tbody tr + tr th, .l2-bt tbody tr + tr td { border-top: 1px solid var(--line); }
+.l2-bt .tr { text-align: right; }
+.l2-bt td.l2-ar { width: 14px; padding-right: 10px; text-align: center; }
+.l2-bt td.l2-bm { width: 100%; padding-right: 0; }
+.l2-bm { display: flex; gap: 3px; flex-wrap: nowrap; align-items: center; }
+.l2-bt td.l2-bm { display: table-cell; }
+.l2-bt td.l2-bm > .l2-cv { margin-right: 3px; }
+.l2.l2-fix .l2-brd.l2-grow { flex: 1 1 0; min-height: 0; }
+.l2.l2-fix .l2-brd.l2-grow .l2-bt { flex: 1 1 auto; max-height: 220px; }
+/* Фішка (КОНВЕЄР — стиль власниці) */
+/* сітка конвеєра: кордон — смуга на всю висоту; «+N» у рядку */
+.l2-cvh span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.l2-cvc { flex-wrap: nowrap; }
+/* Тиждень: 2 рядки на подію; порожні дні вужчі; «сьогодні» — рамка --accent лише коли є події */
+.l2-wk { display: flex; gap: 8px; align-items: stretch; }
+.l2-wkh { flex: 0 0 104px; min-width: 0; }
+.l2-wd { flex: 1 1 0; }
+.l2-wd.emp { flex: .45 1 0; }
+.l2.l2-fix .l2-wi { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; }
+.l2-wd > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* «Потребує мене»: нейтральний рядок, смуга, тихий тег, два яруси, одна дія */
+.k3-r, .k3-r.k3-warn { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--bar-bad); padding: 3px 6px 3px 8px; gap: 6px; }
+.k3-r.k3-warn { border-left-color: var(--bar-warn); }
+.k3-r:hover { background: var(--surface-2); }
+.k3 .k3-rt { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; white-space: normal; min-height: 0; flex: 1; min-width: 0; overflow: visible; }
+.k3-tx { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.3; }
+.k3-tx .l2-t1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+.k3-bad .k3-tx .l2-t1 { color: var(--bad-fg); } .k3-warn .k3-tx .l2-t1 { color: var(--warn-fg); }
+.k3-tag { flex: none; display: inline-flex; align-items: center; gap: 4px; width: 92px; box-sizing: border-box; border: 1px solid var(--line-strong); border-radius: 7px; padding: 0 6px; font-size: 12px; font-weight: 600; line-height: 20px; color: var(--ink-2); background: var(--card); }
+.k3-tag svg { width: 14px; height: 14px; flex: none; }
+.k3-go { flex: none; color: var(--ink-2); font-size: 16px; }
+.k3-asb { flex: none; background: none; border: 1px solid var(--line); border-radius: 7px; padding: 1px 7px; font: inherit; font-size: 11px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+.k3-asb:hover { border-color: var(--line-strong); color: var(--ink); }
+/* Ціна за км: цифри моноширинні, праворуч; підписи не обрізаються */
+.k3-pg .tnum, .k3-pa { font-variant-numeric: tabular-nums; text-align: right; }
+.k3-price .l2-wh { flex-wrap: wrap; row-gap: 0; }
+.k3-px, .k3-pl { white-space: normal; overflow: visible; line-height: 1.3; }
+@media (max-height: 700px) and (min-width: 1200px) { .k3.l2-fix .k3-tx .l2-t2 { font-size: 11.5px; } .l2-fix .l2-cvf .l2-soon .l2-cvx { display: none; }
+  .l2-fix .l2-cv { line-height: 16px; } .l2-fix .l2-cvf { padding: 2px 4px; } .l2-fix .l2-sl .l2-t2, .l2-fix .l2-ds .l2-t2 { display: none; } }
+/* телефон */
+@media (max-width: 760px) {
+  .l2-hd h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* H1 «Головна» вже в шапці телефона */
+  .l2-urg { order: 1; } .l2-srch { order: 2; } .l2-brd { order: 3; } .l2-debt { order: 4; } .l2-conv { order: 5; } .l2-week { order: 6; }
+  .l2-ci { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+  .l2-ct { flex: 1 1 160px; }
+  .l2-t2 { white-space: normal; }
+  .l2-ca { justify-content: flex-end; flex: 0 0 auto; }
+  .l2 .l2-b { min-height: 44px; padding: 4px 12px; font-size: 13px; }
+  .l2-c { padding: 6px 10px; gap: 2px; }
+  .l2-srs { grid-template-columns: 44px minmax(0, 1fr); }
+  .l2-sa { grid-column: 1 / -1; justify-content: flex-end; }
+  .l2-sl .l2-t1 { white-space: normal; }
+  .l2-bp { display: flex; flex-direction: column; }
+  .l2-bpr + .l2-bpr { border-top: 1px solid var(--line); }
+  .l2-bpb { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; width: 100%; min-height: 44px; background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: var(--ink); text-align: left; cursor: pointer; }
+  .l2-bpb:disabled { cursor: default; opacity: 1; }
+  .l2-bpb .l2-s { font-size: 13px; text-align: right; min-width: 72px; }
+  .l2-bpm { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 8px; }
+  .l2 .l2-cv { min-height: 36px; padding: 0 8px; line-height: 1.2; }
+  .l2 .l2-cv.hot-bad, .l2 .l2-cv.hot-warn { padding-left: 15px; }
+  .l2-mini { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto minmax(0, 1fr); gap: 4px 6px; align-items: center; font-size: 13px; }
+  .l2-mn-h { font-size: 11px; color: var(--muted); text-align: center; }
+  .l2-mn-h.brd { font-weight: 700; color: var(--ink); background: var(--band-bg); border-radius: 4px 4px 0 0; padding: 0 6px; }
+  .l2-mn-a, .l2-mn-c { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .l2-mn-a { justify-content: flex-end; }
+  .l2-mn-b { display: flex; flex-direction: column; gap: 4px; align-items: center; align-self: stretch; justify-content: center; background: var(--band-bg); border-left: 2px dashed var(--band-bd); border-right: 2px dashed var(--band-bd); padding: 2px 4px; min-width: 44px; }
+  .l2-mini .l2-cvl { font-size: 15px; text-align: center; }
+  .l2-mn-p { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; margin-top: 4px; padding: 4px 6px; background: var(--park-bg); border: 1px dashed var(--line-strong); border-radius: 8px; }
+  .l2-park { background: var(--park-bg); border: 1px dashed var(--line-strong); border-radius: 8px; padding: 4px 6px; }
+  .l2-wk { flex-direction: column; }
+  .l2-wkh { flex: none; }
+  .k3 .k3-rt { min-height: 44px; }
+  .k3-tag { width: auto; padding: 0 5px; }
+  .k3-tx .l2-t1 { white-space: normal; font-size: 14px; }
+  .k3-tx .l2-t2 { white-space: normal; font-size: 12.5px; }
+  .k3-r, .k3-r.k3-warn { flex-direction: row; align-items: center; padding: 4px 8px; }
+}
+@media (max-width: 760px) {
+  .l2-mini .l2-ico, .l2-mini .l2-mega, .l2-mn-p .l2-ico, .l2-mn-p .l2-mega { display: none; }
+  .l2-mini .l2-cv { font-size: 12px; padding: 0 5px; min-height: 36px; }
+  .l2-mini .l2-cv.hot-bad, .l2-mini .l2-cv.hot-warn { padding-left: 12px; }
+  .l2-mini .l2-cv.hot-bad::before, .l2-mini .l2-cv.hot-warn::before { left: 3px; }
+  .l2-mini { grid-template-columns: 18px minmax(0, 1fr) auto minmax(0, 1fr); gap: 4px; }
+  .l2-mn-a, .l2-mn-c { gap: 3px; }
+  .l2-mn-b { min-width: 36px; padding: 2px; }
+}
+@media (max-width: 760px) {
+  .k3 .k3-rt { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 2px 0; }
+  .k3 .k3-rt .k3-tag { justify-self: start; grid-column: 1; grid-row: 1; line-height: 18px; font-size: 11.5px; }
+  .k3 .k3-rt .k3-tx { grid-column: 1; grid-row: 2; }
+  .k3 .k3-rt .k3-go { grid-column: 2; grid-row: 1 / span 2; }
+  .k3-need .l2-wh .l2-m { flex-basis: 100%; order: 3; }
+}
+@media (max-width: 760px) { .l2-mini { row-gap: 0; } .l2-mini > span { padding: 3px 0; } .l2-mini > .l2-mn-h { padding: 0 4px; } }
+@media (max-width: 760px) { .l2 .l2-ed { min-height: 32px; min-width: 32px; padding: 0 6px; vertical-align: middle; } }
+
+.l2-ct { flex: 1 1 150px; }
+.l2-ca { margin-left: auto; }
+.k3-price { gap: 3px; } .k3-price .k3-pg { margin-top: 2px; }
+
+/* 08.12 дизайнер транспортних програм: «Україна» — свої етапи; легенда за «?»; стоянка за вмістом із причиною; значки 14 px */
+.l2.l2-fix .l2-wi { -webkit-line-clamp: 2; }
+@media (max-width: 760px) {
+  .l2-mn-d { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 3px 0; border-top: 1px dashed var(--line); }
+}
+.l2-wh .l2-q { margin-left: 6px; }
+.l2-wh .l2-q + .l2-hl { margin-left: auto; }
+@media (max-height: 700px) and (min-width: 1200px) { .l2-fix .l2-cvf .l2-soon > .l2-s { display: none; } .l2-fix .l2-cvf { row-gap: 2px; } }
+.l2-ct { flex-basis: 120px; }
+@media (max-height: 700px) and (min-width: 1200px) { .l2-fix .l2-cvd { border-top: 0; padding-top: 0; } .l2-fix .l2-week { padding-top: 6px; padding-bottom: 6px; } }
+
+/* ── 08.12 нарада команди: КОНВЕЄР — вигляд «до полірування», нове тихо ── */
+.l2-cv { display: inline-flex; align-items: center; justify-content: center; gap: 0; height: 20px; line-height: 18px; min-width: 64px; box-sizing: border-box; padding: 0 6px; }
+.l2-cv b { font-weight: 700; }
+.l2-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--bad-fg); margin-right: 4px; flex: none; vertical-align: middle; }
+.l2-ico { width: 12px; height: 9px; flex: none; color: var(--ink-2); margin-left: 4px; }
+.l2-mega { font-size: 10px; font-weight: 700; color: var(--ink-2); margin-left: 2px; }
+.l2-stay { font-weight: 700; } .l2-stay.warn { color: var(--warn-fg); } .l2-stay.bad { color: var(--bad-fg); }
+.l2-cvx { font-weight: 400; color: var(--ink-2); white-space: nowrap; }
+.l2-cvm { min-width: 0; color: var(--ink-2); }
+.l2-cvc { flex-wrap: nowrap; }
+.l2-cvh span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.l2-cvf { grid-column: -2; display: flex; flex-direction: column; gap: 2px; align-self: start; padding-left: 8px; min-width: 0; }
+.l2-cvf > .l2-fr { display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.l2-fr .l2-dot { margin-right: 0; }
+.l2-wh .l2-m .l2-dot { margin: 0 2px 1px 0; }
+/* Тиждень: «сьогодні» — рамка --accent 1,5 px завжди */
+.l2-wd.now, .l2-wd.now.emp { border: 1.5px solid var(--accent); }
+.l2-wd.now .l2-tdy, .l2-wd .l2-tdy.l2-s { color: var(--accent-text); display: inline; }
+/* Термінове: компактні рядки після двох карток */
+.l2-ur { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--bar-bad); border-radius: 10px; padding: 3px 8px 3px 10px; min-width: 0; }
+.l2-ur.l2-warn { border-left-color: var(--bar-warn); }
+.l2-ur[hidden] { display: none; }
+.l2-ur .l2-tk { font-size: 15px; flex: none; }
+.l2-ur .l2-ct { flex: 1 1 auto; flex-direction: row; align-items: baseline; gap: 8px; min-width: 0; }
+.l2-ur .l2-t1 { flex: none; white-space: nowrap; }
+.l2-ur .l2-t2 { flex: 1 1 auto; min-width: 0; }
+.l2-lk { background: none; border: 0; padding: 2px 4px; font: inherit; font-size: 12px; font-weight: 600; color: var(--accent-text); cursor: pointer; white-space: nowrap; }
+.l2-lk:hover { text-decoration: underline; }
+.l2-best { font-size: 11px; font-weight: 500; color: var(--ok-fg); margin-left: 4px; white-space: nowrap; }
+/* 1280 × 600: дата дрібно справа замість прибирання */
+@media (max-height: 700px) and (min-width: 1200px) {
+  .l2.l2-fix .l2-c .l2-ct { flex-direction: row; align-items: baseline; gap: 6px; }
+  .l2.l2-fix .l2-c .l2-ct .l2-t1 { flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .l2.l2-fix .l2-c .l2-ct .l2-t2 { display: block; flex: 0 1 auto; margin-left: auto; font-size: 11px; min-width: 40px; }
+  .l2.l2-fix .l2-ur .l2-t2 { display: block; }
+}
+/* Керівник: тег вужчий (значок + слово), рядок — одна дія; телефон — «Доручити» видно */
+.k3-tag { width: auto; min-width: 0; padding: 0 5px; gap: 3px; font-size: 11.5px; }
+.k3 .k3-rt { gap: 8px; }
+.k3-ch { font-size: 10.5px; font-weight: 600; color: var(--muted); text-align: right; white-space: nowrap; }
+.k3-ph { grid-column: auto; }
+.k3-pg > .k3-ph ~ .k3-ph, .k3-pg > .k3-ph ~ .k3-ph ~ .k3-ch, .k3-pg > .k3-ph ~ .k3-ph + .k3-ch { border-top: 1px solid var(--line); padding-top: 4px; }
+.k3-fn { margin: 0; font-size: 11.5px; }
+@media (max-width: 760px) {
+  .k3 .k3-asb { display: inline-flex; align-self: center; min-height: 44px; align-items: center; padding: 0 10px; font-size: 12px; }
+  .l2-ur { flex-wrap: wrap; gap: 4px 8px; }
+  .l2-ur .l2-ct { flex: 1 1 150px; flex-direction: column; gap: 0; }
+  .l2-ur .l2-t1, .l2-ur .l2-t2 { white-space: normal; }
+  .l2 .l2-cv { height: auto; min-height: 36px; }
+  .l2-mnl { margin: 0; font-size: 12px; white-space: normal !important; }
+  .l2-mn-p { background: none; border: 0; padding: 4px 0 0; }
+  .l2 .l2-lk { min-height: 44px; }
+}
+@media (max-width: 760px) { .k3 #k3Conv .l2-link span { white-space: normal; text-align: right; } .k3 #k3Conv .l2-link b { flex: none; } }
+.l2-cv { display: inline-block; text-align: center; vertical-align: middle; white-space: nowrap; }
+.l2-cv .l2-ico { vertical-align: -1px; }
+.l2-cv .l2-dot { vertical-align: 1px; }
+.l2-wkh { flex-basis: 128px; }
+.l2 .l2-wkh .l2-m, .l2.l2-fix .l2-wkh .l2-m { white-space: normal; overflow: visible; font-size: 11.5px; line-height: 1.3; }
+.l2-cvc .l2-cv { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.k3-ph.k3-pw { grid-column: 1 / -1; } .k3-ph { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k3-ch, .k3-ph { line-height: 1.2; } .k3-fn { font-size: 11px; line-height: 1.2; } .k3.k3-tight .k3-ph ~ .k3-ph, .k3.k3-tight .k3-pg > .k3-ph ~ .k3-ph ~ .k3-ch { padding-top: 2px; }
+.l2-wd.emp { min-width: 62px; } @media (max-width: 1399px) { .l2-cv.dom .l2-ico { display: none; } }
+.l2-bt td.l2-bm { white-space: nowrap; } @media (max-width: 1399px) { .l2-cv .l2-ico { display: none; } }
+@media (max-height: 700px) and (min-width: 1200px) { .l2.l2-fix .l2-hd h1 { font-size: 20px; line-height: 1.2; } .l2.l2-fix .l2-wkh .l2-m { font-size: 11px; line-height: 1.25; } .l2.l2-fix .l2-wkh { flex-basis: 140px; } }
+@media (max-height: 700px) and (min-width: 1200px) {
+  .l2.l2-fix .l2-c .l2-ct .l2-t1 { flex: 1 1 auto; white-space: normal; overflow: visible; }
+  .l2.l2-fix .l2-c .l2-ct .l2-t2 { display: none; }
+  .l2.l2-fix .l2-c .l2-ct .l2-t2.l2-t2s { display: block; flex: none; white-space: nowrap; min-width: 0; }
+}
+@media (max-width: 1399px) { .l2-bt .l2-best { display: block; margin: 0; font-size: 10.5px; line-height: 1.1; } }
+.l2-wd.emp { min-width: 72px; }
+.l2-cv { min-width: 56px; padding: 0 5px; } .l2-ico { margin-left: 3px; } .l2-cv.l2-cvm { min-width: 0; padding: 0 4px; flex: none; }
+@media (max-width: 760px) {
+  .l2-srs { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .l2-sa { grid-column: auto; flex-direction: column; gap: 4px; align-items: stretch; }
+  .l2-sa .l2-b { justify-content: center; }
+}
+
+/* ── 08.12 раунд 3 ── */
+.l2-cv.plan { border-style: dashed; background: var(--card); }
+.l2-bt thead .l2-s { font-size: 10.5px; color: var(--muted); font-weight: 400; }
+.l2-t3 { display: block; font-size: 11.5px; color: var(--ink-2); }
+.k3-loss { color: var(--warn-fg); }
+.k3-pg { column-gap: 16px; row-gap: 3px; }
+.k3-pf { margin: 2px 0 0; }
+.l2-wd.emp { flex: .35 1 0; min-width: 66px; }
+.l2.l2-fix .l2-week .l2-wd:not(.emp) .l2-wi { -webkit-line-clamp: 2; }
+@media (max-height: 700px) and (min-width: 1200px) {
+  /* 1280 × 600: одна повна картка ліворуч, рядки решти машин праворуч від неї */
+  .l2.l2-fix .l2-cards.l2-side { grid-auto-flow: row dense; align-items: start; }
+  .l2.l2-fix .l2-cards.l2-side > .l2-c:not(.l2-wide) { grid-column: 1; grid-row: 1 / span 4; }
+  .l2.l2-fix .l2-cards.l2-side > .l2-ur { grid-column: 2; padding: 2px 6px 2px 8px; gap: 6px; }
+  .l2.l2-fix .l2-cards.l2-side > .l2-ur .l2-t2 { display: none; }
+  .l2.l2-fix .l2-cards.l2-side > .l2-ur .l2-t1 { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .l2.l2-fix .l2-cards.l2-side > .l2-ur .l2-b { padding: 1px 7px; }
+  /* «Шукати вантаж» коротким рядком: номер · напрям · Калькулятор */
+  .l2.l2-fix .l2-srs [data-l2new] { display: none; }
+  .l2.l2-fix .l2-srs .l2-b { padding: 1px 8px; }
+  .k3.l2-fix .k3-pg { row-gap: 2px; column-gap: 14px; }
+}
+@media (max-width: 760px) {
+  .l2-sa { grid-column: 2; flex-direction: row; gap: 6px; flex-wrap: wrap; }
+  .l2-srs { grid-template-columns: 44px minmax(0, 1fr); }
+  #l2Brd .l2-wh { flex-wrap: nowrap; } #l2Brd .l2-wh .l2-m { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; } #l2Brd .l2-wh .l2-hl { flex: none; margin-left: auto; }
+  .l2-mini .l2-cv { min-width: 0; padding: 0 5px; font-size: 12px; }
+  .l2-mn-a, .l2-mn-c { gap: 3px; }
+  .l2-mn-p { display: flex; flex-wrap: nowrap; gap: 4px; align-items: center; overflow: hidden; }
+  .l2-mn-p .l2-cv { min-width: 0; }
+}
+@media (max-height: 700px) and (min-width: 1200px) { .l2.l2-fix .l2-ur { padding: 2px 6px 2px 8px; } .l2.l2-fix .l2-ur .l2-t2 { display: block; } .l2.l2-fix .l2-ur .l2-b { padding: 1px 8px; } }
+.l2-wd.emp { min-width: 78px; }
+.l2-cv.free { border-color: var(--line-strong); background: var(--card); }
+.k3-pg { grid-template-columns: minmax(84px, 1fr) auto auto auto; }
+.k3-ch { white-space: normal; line-height: 1.1; max-width: 72px; justify-self: end; }
+@media (max-height: 700px) and (min-width: 1200px) { .k3.l2-fix .k3-pg { column-gap: 12px; } }
+.k3-pa { white-space: nowrap; } .k3-pt0 .k3-loss { font-size: 11.5px; font-weight: 600; }
+.k3-pg { grid-template-columns: minmax(104px, 1fr) auto auto auto; } .k3-ch { white-space: nowrap; max-width: none; } .k3-pt0 { white-space: nowrap; }
+.l2-wd.now.emp { flex: .45 1 0; min-width: 84px; }
+
+/* ── 08.12 раунд 4 ── */
+.l2-wk .l2-wd.emp { flex: 0 0 44px; min-width: 44px; max-width: 44px; padding: 4px 2px; align-items: center; text-align: center; color: var(--muted); gap: 0; }
+.l2-wk .l2-wd.emp > b { font-size: 11.5px; color: var(--ink-2); }
+.l2-wk .l2-wd.emp > span { font-size: 11px; color: var(--muted); }
+.l2-wk .l2-wd.emp.now { border: 1.5px solid var(--accent); }
+.l2-wk .l2-wd.emp.now > b { color: var(--accent-text); }
+.l2-tel { margin-left: auto; flex: none; }
+.l2-ch .l2-cx { flex: 0 1 auto; }
+.l2-cmore { align-self: flex-start; font-size: 12px; }
+.l2-ur .l2-dd { flex: none; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.l2-ur .l2-ca { gap: 4px; }
+.l2-q { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink-2); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; padding: 0; }
+.l2-legp { border: 1px solid var(--line-strong); border-radius: 12px; background: var(--card); color: var(--ink); padding: 12px 16px; box-shadow: var(--sh); font-size: 13px; max-width: 320px; line-height: 1.6; }
+@media (max-width: 760px) {
+  .l2 .l2-q { min-width: 44px; min-height: 44px; border: 0; background: none; font-size: 15px; }
+  .l2 .l2-q::before { content: ""; }
+  .l2-ch { flex-wrap: wrap; } .l2 .l2-tel { min-height: 44px; }
+  .l2-ur .l2-dd { white-space: normal; }
+  #l2Brd .l2-wh, #l2Urg .l2-wh { flex-wrap: nowrap; align-items: center; }
+  #l2Brd .l2-wh .l2-m, #l2Urg .l2-wh .l2-m { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #l2Urg .l2-wh .l2-more { flex: none; margin-left: auto; min-height: 44px; }
+}
+.l2-ur .l2-dd { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .l2-ur .l2-t1 { flex: 0 1 auto; min-width: 60px; overflow: hidden; text-overflow: ellipsis; }
+.l2-ur .l2-ct { flex-wrap: wrap; row-gap: 0; } .l2-ur .l2-t1 { flex: 0 0 auto; max-width: 100%; } .l2-ur .l2-dd { flex: 0 0 auto; }
+
+/* ── 08.12 раунд 5 ── */
+@media (max-height: 700px) and (min-width: 1200px) {
+  .l2.l2-fix .l2-ur .l2-ct { flex-wrap: nowrap; }
+  .l2.l2-fix .l2-ur .l2-t1 { flex: 0 1 auto; min-width: 80px; overflow: hidden; text-overflow: ellipsis; }
+  .l2.l2-fix .l2-ur .l2-dd { flex: 0 1 auto; }
+  .l2.l2-fix .l2-ur .l2-t2:not(.l2-dd) { flex: 1 1 0; min-width: 0; }
+  .l2.l2-fix .l2-ur { padding-top: 1px; padding-bottom: 1px; }
+  .l2.l2-fix .l2-cards { gap: 4px; }
+}
+.l2-cft { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.l2-cft .l2-tel { margin-left: auto; }
+@media (max-width: 760px) {
+  .l2 .l2-qt { width: auto; min-width: 44px; padding: 0 6px; font-size: 13px; font-weight: 600; color: var(--accent-text); border-radius: 8px; }
+  .l2-sa { grid-column: 3; flex-wrap: nowrap; }
+  .l2-srs { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .l2-sl[data-l2new] { cursor: pointer; min-height: 44px; justify-content: center; }
+  .l2 .l2-cft .l2-tel, .l2 .l2-cft .l2-more { min-height: 44px; }
+  #l2Conv .l2-wh { flex-wrap: nowrap; align-items: center; }
+}
+.l2.l2-fix.l2-wk1 .l2-week .l2-wd:not(.emp) .l2-wi { -webkit-line-clamp: 1; white-space: nowrap; display: block; overflow: hidden; text-overflow: ellipsis; }
+@media (max-height: 700px) and (min-width: 1200px) { .l2.l2-fix .l2-ur { line-height: 1.2; } .l2.l2-fix .l2-ur .l2-b { padding: 0 7px; line-height: 18px; } .l2.l2-fix .l2-ur .l2-tk { font-size: 14px; line-height: 1.2; } .l2.l2-fix .l2-urg .l2-wh { line-height: 1.2; } }
+
+/* ── 08.12 «Україна» — власна шкала етапів ── */
+.l2-ua { position: relative; z-index: 1; display: grid; column-gap: 6px; align-items: end; border-top: 1px dashed var(--line); padding-top: 1px; min-width: 0; }
+.l2-uas { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
+.l2-uas > small { font-size: 10.5px; line-height: 1.2; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; border-bottom: 2px solid var(--line); padding: 0 4px 1px; align-self: stretch; text-align: center; }
+.l2-uas:not(.emp) > small { color: var(--ink-2); font-weight: 600; border-bottom-color: var(--line-strong); }
+.l2-uas > small i { font-style: normal; color: var(--muted); }
+.l2-uac { display: flex; gap: 3px; flex-wrap: nowrap; justify-content: center; min-height: 20px; align-items: center; max-width: 100%; }
+.l2-uac .l2-cv { max-width: 100%; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.l2-rt { font-weight: 500; color: var(--ink-2); margin-left: 4px; }
+@media (max-width: 760px) {
+  .l2-mn-d { grid-column: 2 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; align-items: start; padding: 3px 0; border-top: 1px dashed var(--line); }
+  .l2-mns { display: flex; flex-direction: column; gap: 3px; align-items: stretch; min-width: 0; }
+  .l2-mns > small { font-size: 10.5px; color: var(--muted); text-align: center; border-bottom: 2px solid var(--line); }
+  .l2-mns:not(.emp) > small { color: var(--ink-2); font-weight: 600; border-bottom-color: var(--line-strong); }
+  .l2-mns .l2-cv { min-width: 0; white-space: normal; text-align: center; line-height: 1.15; padding: 2px 4px; }
+  .l2-mns .l2-cvx { display: block; font-size: 11px; }
+}
+@media (max-width: 760px) { .l2-mn-ul { grid-column: 1 / -1; font-size: 11px; font-weight: 700; color: var(--ink-2); padding-top: 4px; border-top: 1px dashed var(--line); } .l2-mn-d { grid-column: 1 / -1; border-top: 0; padding-top: 0; } }
 /* Кадровий план з BAS (v58.29): довгі помилки й розбивки нарахувань переносяться, без горизонтальної прокрутки на 390 */
 .dbhead > div { min-width: 0; flex: 1; }
 .dgroup .rwarn, .dgroup .dmain .small { overflow-wrap: anywhere; }
