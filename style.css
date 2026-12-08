@@ -5054,3 +5054,74 @@ body.bpanel-on .bcompact td.c-trip .bdist-alt { display: block; }
 .invchks .invnote { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 12.5px; line-height: 1.5; background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); }
 abbr[title] { text-decoration: none; cursor: help; }
 .tv-tabs { flex-wrap: wrap; } .tv-tabs .chip { flex: 0 1 auto; padding: 0 9px; } .tv-tabs .chip small { font-weight: 700; margin-left: 2px; }
+
+/* ── 08.12 · ДРУГЕ КОЛО ВКЛАДОК ── */
+/* Дошка: смуга лише за найгіршим станом */
+.bcompact tr.s-urg td.c-car { box-shadow: inset 5px 0 0 var(--bar-bad); }
+.bcompact tr.s-work td.c-car { box-shadow: inset 5px 0 0 var(--bar-warn); }
+.bcompact tr.s-none td.c-car { box-shadow: none; }
+.bcard .bc1 { flex-wrap: wrap; } .bcard .bc1 .bwho { white-space: normal; overflow: visible; text-overflow: clip; flex: 1 1 120px; overflow-wrap: anywhere; }
+.bnz b { font-weight: 500; }
+.bhow { margin-top: 14px; } .bhow p { margin: 6px 0 0; }
+/* Один стиль сегментів-перемикачів: світлий, як у Парку й Документах */
+:is(#prChips, #invChips, #dbChips, #dChips, #pyTabs), #trvBody .tv-tabs, #expBody .exflt { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-2); max-width: 100%; box-sizing: border-box; }
+:is(#prChips, #invChips, #dbChips, #dChips, #pyTabs) .chip, #trvBody .tv-tabs .chip, #expBody .exflt .chip { min-height: 32px; height: auto; border: 0; border-radius: 8px; background: none; color: var(--ink-2); font-weight: 600; font-size: 14px; padding: 0 12px; box-shadow: none; }
+:is(#prChips, #invChips, #dbChips, #dChips, #pyTabs) .chip[aria-pressed="true"], #trvBody .tv-tabs .chip[aria-pressed="true"], #expBody .exflt .chip[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(12,19,51,.12), inset 0 0 0 1px var(--line); }
+:is(#prChips, #invChips, #dbChips, #dChips, #pyTabs) .chip small, #trvBody .tv-tabs .chip small, #expBody .exflt .chip small { color: var(--muted); opacity: 1; }
+.toolbar :is(#prChips, #invChips, #dbChips, #dChips) { height: var(--ctl); flex-wrap: nowrap; align-items: stretch; }
+#trvBody .tv-tabs { display: flex; flex-wrap: nowrap; } #trvBody .tv-tabs .chip { flex: 1 1 auto; padding: 0 6px; font-size: 13px; white-space: nowrap; }
+@media (max-width: 760px) {
+  .toolbar :is(#prChips, #invChips, #dbChips, #dChips) { height: auto; flex-wrap: wrap; }
+  .toolbar :is(#prChips, #invChips, #dbChips, #dChips) .chip { min-height: 36px; flex: 1 1 auto; }
+  #d2Seg { display: flex; flex-wrap: wrap; } #d2Seg button { flex: 1 1 auto; }
+}
+@media (max-width: 560px) { #d2Seg { display: flex !important; flex-wrap: wrap; height: auto; } #d2Seg button { flex: 1 1 40%; } }
+/* Одна голова таблиці — спокійна: тло surface-2, 12 px, звичайні літери */
+#board .bcompact th, .d2-r.d2-h, .d2-t.d2-h, .c2-r.th, .tt th, .hl-tab th, .b2tab th { background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+/* Документи: «до 15 дн» — значком, не заливкою клітинки; лічильник круглий */
+.d2x.r { background: none; color: var(--ink); }
+.d2x.r em { align-self: flex-start; margin-top: 2px; padding: 0 6px; border-radius: 6px; background: var(--due-r-bg); color: var(--due-r-fg); border: 1px solid var(--due-r-bd); font-size: 11px; line-height: 16px; }
+.d2-n { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; line-height: 1; box-sizing: border-box; }
+@media (max-width: 760px) { .d2-mx .d2x.r { background: var(--surface-2); } }
+/* Клієнти: без контакту — не окремим рядком на телефоні */
+@media (max-width: 760px) { .c2-r > .c2-noct { display: none; } }
+/* Боржники: «ще N рейсів» — кнопка, що розгортає; на 390 кнопка під назвою */
+.db-later { padding: 0; overflow: hidden; } .db-later .drow { padding-left: 18px; padding-right: 18px; }
+.db-lb { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 12px 18px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent-text); text-align: left; cursor: pointer; }
+.db-lb:hover { background: var(--surface-2); }
+@media (max-width: 600px) { #dbList .dbhead { flex-direction: column; align-items: flex-start; gap: 8px; } #dbList .dbhead .btn { width: auto; } }
+/* Проблеми водіїв */
+.prwait.bad { color: var(--bad-fg); }
+#probs .toolbar > input, #probs .toolbar > select { height: var(--ctl); min-height: var(--ctl); box-sizing: border-box; }
+/* Витрати водіїв: основна дія — «Підтвердити», решта — посилання */
+.ex-off .exact { align-items: center; gap: 6px 14px; } .ex-off .exact .linkbtn { font-size: 14px; min-height: 32px; }
+.ex-off .exact .primary.small { width: auto; margin: 0; min-height: 36px; padding: 0 14px; font-size: 14px; }
+#expBody .exq { margin: 0 0 10px; } #expBody .exq input { max-width: 320px; }
+@media (max-width: 899px) { .ex-off .exact { flex-wrap: wrap; } }
+/* Здоров'я: картки однакової висоти; рядок-посилання вгору */
+.hl-grid { align-items: stretch; }
+a.hl-up { text-decoration: none; color: inherit; } a.hl-up b { color: var(--bad-fg); }
+/* Виїзди */
+.tv-iss.neu { background: var(--surface-2); border-color: var(--line); color: var(--ink-2); }
+.tv-nokm { color: #8A4A00; font-style: italic; }
+.tv-grp { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; cursor: pointer; }
+.tv-grp > span { color: var(--ink-2); } .tv-grp .tv-gc { margin-left: auto; color: var(--muted); } .tv-gl { display: flex; flex-direction: column; gap: 6px; padding-left: 10px; border-left: 2px solid var(--line); }
+.tv-a4 { background: linear-gradient(to right, #fff 30%, rgba(255,255,255,0)) left center / 40px 100% no-repeat local, linear-gradient(to left, #fff 30%, rgba(255,255,255,0)) right center / 40px 100% no-repeat local, radial-gradient(farthest-side at 0 50%, rgba(0,0,0,.22), rgba(0,0,0,0)) left center / 14px 100% no-repeat scroll, radial-gradient(farthest-side at 100% 50%, rgba(0,0,0,.22), rgba(0,0,0,0)) right center / 14px 100% no-repeat scroll; background-color: #fff; }
+@media (max-width: 760px) { .tv-a4 { padding: 14px 12px; } .tv-hd table { min-width: 300px; } }
+/* Головна бухгалтера: рамка фішки строку — лише за близькістю; картки не обрізаються */
+.bz-ev.tx, .bz-ev.pay { border-color: var(--line); }
+.bz-ev.d3 { border-left: 4px solid var(--bar-bad); } .bz-ev.d3 b { color: var(--bad-fg); }
+.bz-ev.d7 { border-left: 4px solid var(--bar-warn); } .bz-ev.d7 b { color: var(--warn-fg); }
+.bz-cal .bz-ev b, .bz-cal .bz-ev span { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.bz-rc .hw-h a { white-space: nowrap; }
+.bz-bas .btn, .bz-bas label.btn { white-space: normal; text-align: center; height: auto; min-height: 40px; }
+#bzDone:disabled { opacity: 1; background: var(--surface-2); border-color: var(--line-strong); color: var(--muted); }
+@media (max-width: 760px) { .bz-bas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .bz-bas label.btn { grid-column: 1 / -1; } }
+/* Калькулятор */
+.cs-src { color: var(--muted); font-size: 12px; } #cAdd { white-space: nowrap; flex: none; }
+@media (min-width: 1200px) { .hl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hl-grid > .card:last-child:nth-child(3n+1) { grid-column: span 3; } .hl-grid > .card:last-child:nth-child(3n+2) { grid-column: span 2; } .hl-keys > .card:last-child:nth-child(3n+2) { grid-column: auto; } }
+@media (min-width: 761px) and (max-width: 1199px) { .hl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hl-grid > .card:last-child:nth-child(odd) { grid-column: span 2; } .hl-keys > .card:last-child:nth-child(odd) { grid-column: auto; } }
+@media (min-width: 1200px) { .hl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hl-grid > .card:last-child:nth-child(3n+1) { grid-column: span 3; } .hl-grid > .card:last-child:nth-child(3n+2) { grid-column: span 2; } .hl-keys > .card:last-child:nth-child(3n+2) { grid-column: auto; } }
+@media (min-width: 761px) and (max-width: 1199px) { .hl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hl-grid > .card:last-child:nth-child(odd) { grid-column: span 2; } .hl-keys > .card:last-child:nth-child(odd) { grid-column: auto; } }
+.ex-off .exact .primary { order: -1; }
+#expBody .exact .linkbtn { color: var(--ink); }
