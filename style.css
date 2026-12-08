@@ -4680,7 +4680,7 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
 .k3-pg .tnum, .k3-pa { font-variant-numeric: tabular-nums; text-align: right; }
 .k3-price .l2-wh { flex-wrap: wrap; row-gap: 0; }
 .k3-px, .k3-pl { white-space: normal; overflow: visible; line-height: 1.3; }
-@media (max-height: 700px) and (min-width: 1200px) { .k3.l2-fix .k3-tx .l2-t2 { font-size: 11.5px; } .l2-fix .l2-cvf .l2-cvx, .l2-fix .l2-cvf .l2-soon .l2-cvx { display: none; } .l2.l2-fix .l2-wi { -webkit-line-clamp: 1; }
+@media (max-height: 700px) and (min-width: 1200px) { .k3.l2-fix .k3-tx .l2-t2 { font-size: 11.5px; } .l2-fix .l2-cvf .l2-soon .l2-cvx { display: none; }
   .l2-fix .l2-cv { line-height: 16px; } .l2-fix .l2-cvf { padding: 2px 4px; } .l2-fix .l2-sl .l2-t2, .l2-fix .l2-ds .l2-t2 { display: none; } }
 /* телефон */
 @media (max-width: 760px) {
@@ -4743,3 +4743,36 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
 .l2-ca { margin-left: auto; }
 .l2-wd .l2-tdy.l2-s { display: inline; }
 .k3-price { gap: 3px; } .k3-price .k3-pg { margin-top: 2px; }
+
+/* 08.12 дизайнер транспортних програм: «Україна» — свої етапи; легенда за «?»; стоянка за вмістом із причиною; значки 14 px */
+.l2-ico { width: 14px; height: 10.5px; }
+.l2-cvd { position: relative; z-index: 2; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; align-items: start; border-top: 1px dashed var(--line); padding-top: 2px; }
+.l2-cvds { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
+.l2-cvds > small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.l2-cvds + .l2-cvds > small::before { content: "→ "; color: var(--muted); }
+.l2-cvds.emp > small { color: var(--muted); }
+.l2-cvdc { display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; min-height: 18px; }
+.l2-q { flex: none; margin-left: auto; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink-2); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; padding: 0; line-height: 20px; }
+.l2-q:hover { color: var(--ink); border-color: var(--ink-2); }
+.l2-q + .l2-hl { margin-left: 10px; }
+.l2-legp { border: 1px solid var(--line-strong); border-radius: 12px; background: var(--card); color: var(--ink); padding: 12px 16px; box-shadow: var(--sh); font-size: 13px; max-width: 340px; }
+.l2-legp::backdrop { background: transparent; }
+.l2-legp ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.l2-legp li { display: flex; align-items: center; gap: 6px; }
+.l2-legp .l2-ico { color: var(--ink-2); }
+.l2-legp .l2-dot { position: static; display: inline-block; margin: 0; }
+.l2-cvf { align-self: start; }
+.l2-cvf > .l2-cv.free { white-space: nowrap; }
+.l2.l2-fix .l2-wi { -webkit-line-clamp: 2; }
+@media (max-width: 760px) {
+  .l2-mn-d { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 3px 0; border-top: 1px dashed var(--line); }
+}
+.l2-cvds { flex-direction: row; justify-content: center; gap: 4px; align-items: center; }
+.l2-cvd { padding-top: 1px; align-items: center; }
+.l2-cvdc { flex-wrap: nowrap; min-height: 0; }
+.l2-wh .l2-q { margin-left: 6px; }
+.l2-wh .l2-q + .l2-hl { margin-left: auto; }
+@media (max-height: 700px) and (min-width: 1200px) { .l2-fix .l2-cvf .l2-soon > .l2-s { display: none; } .l2-fix .l2-cvf { row-gap: 2px; } }
+.l2-ct { flex-basis: 120px; }
+.l2-q { width: 18px; height: 18px; line-height: 16px; font-size: 11px; }
+@media (max-height: 700px) and (min-width: 1200px) { .l2-fix .l2-cvd { border-top: 0; padding-top: 0; } .l2-fix .l2-week { padding-top: 6px; padding-bottom: 6px; } }

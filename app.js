@@ -447,9 +447,12 @@
   /* КОНВЕЄР (полірування 08.12 — стиль фішок власниця просила зберегти й поширити): кордон — вертикальна смуга на всю висоту; порожні етапи вужчі;
      фішка: значок кузова (тент / контейнер / реф), «M» — мега, крапка червона/бурштинова — машина в «Терміновому» (сервер: hot), «▶ 2 д» — скільки стоїть (сервер: stay);
      «Не в рейсі» — окрема зона «стоянки» з такими самими фішками. Номер і знак не розриваються (&nbsp;). Усі ознаки рахує сервер. */
-  const L2BODY = { 'тент': '<path d="M2 10.5V5Q10 .5 18 5v5.5z"/>', 'контейнер': '<rect x="2" y="2.5" width="16" height="8" rx=".5"/><path d="M6 2.5v8M10 2.5v8M14 2.5v8"/>',
-    'реф': '<rect x="2" y="2.5" width="16" height="8" rx=".5"/><path d="M10 4v5M7.8 5.2l4.4 2.6M12.2 5.2 7.8 7.8"/>' };
-  const l2Body = c => !c.body ? '' : '<svg class="l2-ico" viewBox="0 0 20 13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">' + (L2BODY[c.body] || '<rect x="2" y="2.5" width="16" height="8" rx=".5"/>') + '</svg>';
+  // значки кузова 14 × 10,5 px, чітко різні силуети (дизайнер 08.12): тент — заокруглений дах, контейнер — гофровані стінки, реф — холодильна установка спереду й сніжинка
+  const L2W = '<circle cx="5" cy="10.3" r="1.1"/><circle cx="12" cy="10.3" r="1.1"/>';
+  const L2BODY = { 'тент': '<path d="M1.5 8.6V5Q1.5 1.6 5 1.6h6.5Q15 1.6 15 5v3.6z"/>' + L2W,
+    'контейнер': '<path d="M1.5 1.8h13.5v6.8H1.5z"/><path d="M4.6 3.2v4M7.3 3.2v4M10 3.2v4M12.7 3.2v4" stroke-width="1"/>' + L2W,
+    'реф': '<path d="M4.2 1.8H15v6.8H4.2z"/><path d="M1 3h2.2v4.4H1z" fill="currentColor"/><path d="M9.6 3v4.4M7.7 4.1l3.8 2.2M11.5 4.1 7.7 6.3" stroke-width="1"/>' + L2W };
+  const l2Body = c => !c.body ? '' : '<svg class="l2-ico" viewBox="0 0 16 12" role="img" aria-label="' + esc(c.body) + '" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"><title>' + esc(c.body) + '</title>' + (L2BODY[c.body] || '<path d="M1.5 1.8h13.5v6.8H1.5z"/>' + L2W) + '</svg>';
   const L2HOT = { bad: 'у «Терміновому» — терміново', warn: 'у «Терміновому» — увага' };
   function l2Chip(c, lane, col, o) {
     o = o || {}; const cls = lane === 'imp' ? 'imp' : lane === 'dom' ? 'dom' : lane === 'free' ? 'free' : 'exp';
@@ -464,13 +467,16 @@
   function l2ConvHtml(h, ph, title) {
     const C = h.conv, cols = C.cols;
     const cls = lane => lane === 'imp' ? 'imp' : lane === 'dom' ? 'dom' : 'exp';
-    const chip = (c, lane, col) => l2Chip(c, lane, col, { txt: (ph && col ? col : '') || (lane === 'dom' && c.sub && /^w/.test(colK(col)) ? c.sub : '') });
-    const colK = l => (cols.find(c => c.l === l) || {}).k || '';
+    const chip = (c, lane, col) => l2Chip(c, lane, col, { txt: ph ? (lane === 'dom' && c.sub ? c.sub : col || '') : '' });
     const freeChip = f => l2Chip(f, 'free', '', { txt: f.why });
     const soonH = (C.soon || []).length ? '<span class="l2-soon"><span class="l2-s">звільн. за 72 год</span>' + C.soon.map(x => '<button type="button" class="l2-cv free soon" data-l2truck="' + esc(x.truck) + '" title="' + esc(x.truck + ' звільняється ' + x.when + ', наступного рейсу немає') + '"><b>' + esc(x.truck) + '</b><span class="l2-cvx">' + esc(String(x.when).replace(/^≈\s*/, '≈ ').split(' ')[0]) + '</span></button>').join('') + '</span>' : '';
     const freeAll = (C.free.length ? C.free.map(freeChip).join('') : '<span class="l2-s">усі в рейсі</span>') + soonH;
-    const leg = '<span class="l2-exp">▶ експорт</span> · <span class="l2-imp">◀ імпорт</span> · ↔ по Україні · ' + l2Body({ body: 'тент' }) + ' тент ' + l2Body({ body: 'контейнер' }) + ' контейнер ' + l2Body({ body: 'реф' }) + ' реф · M мега · <span class="l2-dot bad"></span> у «Терміновому» · ≈ оцінка · ✓ розвантажено';
-    const top = l2H('l2ConvT', title || 'Конвеєр', leg, '<button type="button" class="l2-hl" data-l2go="board">Дошка машин ›</button>');
+    // легенда (дизайнер 08.12): у рядку — лише напрямки; значки кузова, «M», крапка, ≈ і ✓ — за кнопкою «?» (поповер)
+    const leg = '<span class="l2-exp">▶ експорт</span> · <span class="l2-imp">◀ імпорт</span> · ↔ по Україні';
+    const legP = '<button type="button" class="l2-q" popovertarget="l2Leg" title="Що означають позначки" aria-label="Що означають позначки">?</button><div id="l2Leg" class="l2-legp" popover><b>Позначки на фішках</b><ul>' +
+      ['тент', 'контейнер', 'реф'].map(b => '<li>' + l2Body({ body: b }) + ' ' + b + '</li>').join('') + '<li><span class="l2-mega">M</span> мега-причіп</li><li><span class="l2-dot"></span> машина в «Терміновому» (червона — терміново, бурштинова — увага)</li>' +
+      '<li><b>▶ 2 д</b> — стоїть на етапі 2 дні</li><li>≈ — оцінка: GPS мовчить, водій не відмічав</li><li>✓ — розвантажено</li><li>пунктир смуги — кордон</li></ul></div>';
+    const top = l2H('l2ConvT', title || 'Конвеєр', leg, (ph ? '' : legP) + '<button type="button" class="l2-hl" data-l2go="board">Дошка машин ›</button>');
     if (ph) return top + C.rows.map(r => '<div class="l2-cvp"><b class="l2-cvl ' + r.lane + '">' + esc(r.label) + '</b>' + cols.filter(c => (r.cells[c.k] || []).length).map(c => r.cells[c.k].map(x => chip(x, r.lane, c.l)).join('')).join('') + '</div>').join('') +
       '<div class="l2-cvp l2-park"><b>Не в рейсі · стоянка</b>' + freeAll + '</div>';
     // малий екран (менше 760 px заввишки): у клітинці до 1–2 фішок, решта — «+N» у тому ж рядку (розгортає конвеєр)
@@ -480,16 +486,26 @@
     const full = cols.map(c => C.rows.some(r => (r.cells[c.k] || []).length));
     const gtc = '76px ' + cols.map((c, i) => c.k === 'brd' ? 'minmax(' + (full[i] ? 104 : 64) + 'px, ' + (full[i] ? 1 : .8) + 'fr)' : 'minmax(0, ' + (full[i] ? 1 : .5) + 'fr)').join(' ') + ' minmax(170px, 1.6fr)';
     const bi = cols.findIndex(c => c.k === 'brd') + 2;
-    const head = '<div class="l2-cvh"><span></span>' + cols.map((c, i) => '<span class="' + (c.k === 'brd' ? 'brd' : '') + (full[i] ? '' : ' emp') + '" title="' + esc(c.l) + '">' + esc(c.l) + '</span>').join('') + '<span class="l2-parkh">Не в рейсі · стоянка</span></div>';
-    const rows = C.rows.map((r, i) => '<div class="l2-cvr"><span class="l2-cvl ' + r.lane + '">' + esc(r.label) + '</span>' + cols.map(c => '<span class="l2-cvc' + (c.k === 'brd' ? ' brd' : '') + '">' + cell(r.cells[c.k] || [], r.lane, c.l) + '</span>').join('') +
+    const SHORT = { cUA: 'Митн. UA', cEU: 'Митн. ЄС' }, short = window.innerWidth < 1400;
+    const head = '<div class="l2-cvh"><span></span>' + cols.map((c, i) => '<span class="' + (c.k === 'brd' ? 'brd' : '') + (full[i] ? '' : ' emp') + '" title="' + esc(c.l) + '">' + esc((!full[i] || short) && SHORT[c.k] ? SHORT[c.k] : c.l) + '</span>').join('') + '<span class="l2-parkh">Не в рейсі · стоянка</span></div>';
+    // «Україна» (дизайнер 08.12): свої етапи замість міжнародних колонок — завантаження → [розмитнення, лише контейнеровоз] → дорога → розвантаження; фішка — під своїм етапом (етап — сервер, sub)
+    const domRow = r => { const all = cols.flatMap(c => (r.cells[c.k] || []).map(x => Object.assign({ _c: c.k }, x)));
+      const subOf = x => x.sub || (x.done ? 'розвант.' : x._c === 'cUA' ? 'розмитн.' : x._c === 'rUA' ? 'дорога' : 'завант.');
+      const ST = [['завант.', window.innerWidth < 1400 ? 'завант.' : 'завантаження'], ['розмитн.', window.innerWidth < 1400 ? 'розмитн.' : 'розмитнення'], ['дорога', 'дорога'], ['розвант.', window.innerWidth < 1400 ? 'розвант.' : 'розвантаження']].filter(st => st[0] !== 'розмитн.' || all.some(x => subOf(x) === 'розмитн.' || x.body === 'контейнер'));
+      return '<span class="l2-cvd" style="grid-column: 2 / span ' + cols.length + '">' + ST.map(st => { const L = all.filter(x => subOf(x) === st[0]);
+        return '<span class="l2-cvds' + (L.length ? '' : ' emp') + '"><small' + (st[0] === 'розмитн.' ? ' title="лише контейнеровози"' : '') + '>' + esc(st[1]) + '</small><span class="l2-cvdc">' + L.map(x => chip(x, 'dom', 'Україна · ' + st[1])).join('') + '</span></span>'; }).join('') + '</span>'; };
+    const nInt = C.rows.filter(r => r.lane !== 'dom').length;
+    const rows = C.rows.map((r, i) => '<div class="l2-cvr"><span class="l2-cvl ' + r.lane + '">' + esc(r.label) + '</span>' + (r.lane === 'dom' ? domRow(r) : cols.map(c => '<span class="l2-cvc' + (c.k === 'brd' ? ' brd' : '') + '">' + cell(r.cells[c.k] || [], r.lane, c.l) + '</span>').join('')) +
       (i === 0 ? '<span class="l2-cvf" style="grid-row: 2 / span ' + C.rows.length + '">' + freeAll + '</span>' : '') + '</div>').join('');
-    return top + '<div class="l2-cvg" style="grid-template-columns: ' + gtc + '"><span class="l2-band" aria-hidden="true" style="grid-column: ' + bi + ' / ' + (bi + 1) + '; grid-row: 1 / span ' + (C.rows.length + 1) + '"></span>' + head + rows + '</div>';
+    return top + '<div class="l2-cvg" style="grid-template-columns: ' + gtc + '"><span class="l2-band" aria-hidden="true" style="grid-column: ' + bi + ' / ' + (bi + 1) + '; grid-row: 1 / span ' + (nInt + 1) + '"></span>' + head + rows + '</div>';
   }
   /* телефон: міні-конвеєр замість рядка тексту — по рядку на течію: до кордону | кордон (смуга) | після; нижче — стоянка. Торкання — повний конвеєр. */
   function l2ConvMini(h, title) {
     const C = h.conv, cols = C.cols, bi = cols.findIndex(c => c.k === 'brd');
     const side = (r, a, b) => cols.slice(a, b).map(c => (r.cells[c.k] || []).map(x => l2Chip(x, r.lane, c.l, { bare: true })).join('')).join('');
-    const rows = C.rows.map(r => '<span class="l2-cvl ' + r.lane + '" aria-label="' + esc(r.label) + '">' + esc(r.label.split(' ').pop()) + '</span><span class="l2-mn-a">' + side(r, 0, bi) + '</span><span class="l2-mn-b">' + side(r, bi, bi + 1) + '</span><span class="l2-mn-c">' + side(r, bi + 1, cols.length) + '</span>').join('');
+    const rows = C.rows.map(r => '<span class="l2-cvl ' + r.lane + '" aria-label="' + esc(r.label) + '">' + esc(r.label.split(' ').pop()) + '</span>' + (r.lane === 'dom'
+      ? '<span class="l2-mn-d">' + cols.map(c => (r.cells[c.k] || []).map(x => l2Chip(x, 'dom', 'Україна', { bare: true, txt: x.sub || '' })).join('')).join('') + '</span>'   // по Україні кордону немає — фішки з етапом
+      : '<span class="l2-mn-a">' + side(r, 0, bi) + '</span><span class="l2-mn-b">' + side(r, bi, bi + 1) + '</span><span class="l2-mn-c">' + side(r, bi + 1, cols.length) + '</span>')).join('');
     const park = C.free.length ? '<div class="l2-mn-p"><span class="l2-s">стоянка</span>' + C.free.map(f => l2Chip(f, 'free', '', { txt: f.why })).join('') + '</div>' : '';
     return '<div class="l2-wh"><h2 id="l2ConvT">' + esc(title || 'Конвеєр') + '</h2><button type="button" class="l2-hl" data-l2more="conv" aria-expanded="false">усі етапи ›</button></div>' +
       '<div class="l2-mini"><span></span><span class="l2-mn-h">до кордону</span><span class="l2-mn-h brd">кордон</span><span class="l2-mn-h">після</span>' + rows + '</div>' + park;
