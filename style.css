@@ -3359,7 +3359,7 @@ body.bpanel-full { overflow: hidden; }
 .d2-none, #trip .tlay + p.muted.small { margin-top: var(--s4); }
 @media (min-width: 761px) { .c2-r { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 170px minmax(220px, auto); } }
 @media (min-width: 1200px) { body.nav-on:has(#home:not([hidden]) #lh) main { padding-left: var(--page-x); padding-right: var(--page-x); } }
-#bRefresh { display: none; }
+#bRefresh { display: inline-flex; align-items: center; }
 #trip .tside .btn { font-size: 14px; min-height: var(--ctl); padding: 6px 12px; }
 /* 01.12: розділ «Час водія» в панелі */
 #bpDrvSec .bp-drv1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: var(--s1) 0 var(--s2); } #bpDrvSec .bp-drv1 b { font-size: 15px; } #bpDrvSec .bp-drv1 small { color: var(--muted); font-size: 13px; flex-basis: 100%; }
@@ -5052,3 +5052,5 @@ body.bpanel-on .bcompact td.c-trip .bdist-alt { display: block; }
 .tv-tabs { display: flex; flex-wrap: nowrap; gap: 4px; } .tv-tabs .chip { flex: 1 1 auto; min-width: 0; padding: 0 8px; font-size: 13px; white-space: nowrap; }
 .tv-pend { margin: 4px 0 8px; padding: 8px 0; border-top: 0; border-bottom: 1px solid var(--line); }
 .invchks .invnote { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 12.5px; line-height: 1.5; background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); }
+abbr[title] { text-decoration: none; cursor: help; }
+.tv-tabs { flex-wrap: wrap; } .tv-tabs .chip { flex: 0 1 auto; padding: 0 9px; } .tv-tabs .chip small { font-weight: 700; margin-left: 2px; }

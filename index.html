@@ -100,8 +100,7 @@
       <button class="link back" data-back>← Назад</button>
       <div class="bhead">
         <div><h1>Дошка машин</h1><p class="muted small" id="bSub"></p></div>
-        <button class="btn primary" id="bNewTrip" hidden>+ Новий рейс</button>
-        <button class="btn" id="bRefresh" title="Оновити">↻ Оновити</button>
+        <div class="row"><button class="btn" id="bRefresh" title="Оновити дошку">↻ Оновити</button><button class="btn primary" id="bNewTrip" hidden>+ Новий рейс</button></div>
       </div>
       <div class="bwork"><div class="bmain">
       <div class="bfilters"><div class="bsum" id="bSum" role="group" aria-label="Зведення — натисніть, щоб відфільтрувати"></div>
@@ -179,14 +178,14 @@
     </section>
     <section id="inv" hidden>
       <button class="link back" data-back>← Назад</button>
-      <div class="bhead"><div><h1>До виставлення</h1><p class="muted small" id="invSub"></p></div><div class="row"><button class="primary" id="invCsv" hidden>Файл для BAS</button><button class="btn" id="invRefresh">↻ Оновити</button></div></div>
+      <div class="bhead"><div><h1>До виставлення</h1><p class="muted small" id="invSub"></p></div><div class="row"><button class="primary" id="invCsv" hidden>Завантажити файл для BAS</button><button class="btn" id="invRefresh">↻ Оновити</button></div></div>
       <div class="toolbar"><input id="invSearch" type="search" placeholder="Клієнт, ЄДРПОУ, рейс, машина"><div class="chips" id="invChips"></div></div>
       <div id="invList"></div>
-      <details class="muted small cfoot" id="invNote"><summary>Як це працює</summary>Безготівкові розвантажені рейси без рахунку, з 1 числа минулого місяця. Сума — на рахунок клієнту («Сума для рахунку», якщо порожня — фрахт; «безгот + готівка» — без готівкової частини). ПДВ 20% — для рейсів по Україні; міжнародні — 0%, уточнюйте. Рахунок створюється в BAS, тут — лише позначка з № і датою. «Файл для BAS» — CSV усіх ще не виставлених.</details>
+      <details class="muted small cfoot" id="invNote"><summary>Як це працює</summary>Безготівкові розвантажені рейси без рахунку, з 1 числа минулого місяця. Сума — на рахунок клієнту («Сума для рахунку», якщо порожня — фрахт; для змішаної оплати — лише безготівкова частина). ПДВ 20% — для рейсів по Україні; міжнародні — 0%, уточнюйте. Рахунок створюється в BAS, тут — лише позначка з № і датою. «Файл для BAS» — CSV усіх ще не виставлених.</details>
     </section>
     <section id="debts" hidden>
       <button class="link back" data-back>← Назад</button>
-      <div class="bhead"><div><h1>Боржники</h1><p class="muted small" id="dbSub"></p></div><div class="row"><button class="btn" id="dbBank" hidden>Виписка банку</button><button class="btn" id="dbRefresh">↻ Оновити</button></div></div>
+      <div class="bhead"><div><h1>Боржники</h1><p class="muted small" id="dbSub"></p></div><div class="row"><button class="btn" id="dbBank" hidden>Завантажити виписку</button><button class="btn" id="dbRefresh">↻ Оновити</button></div></div>
       <div class="db-tiles" id="dbTiles" hidden></div>
       <div class="toolbar"><input id="dbSearch" type="search" placeholder="Клієнт, рейс, машина"><div class="chips" id="dbChips"></div></div>
       <div id="dbList"></div>
@@ -231,7 +230,7 @@
         </div></details>
       </div>
       <div id="cTrips"></div>
-      <div class="cactions"><button class="btn" id="cAdd">+ рейс</button><button class="primary cgo" id="cGo">Порахувати</button></div>
+      <div class="cactions"><button class="btn" id="cAdd">+ Додати рейс</button><button class="primary cgo" id="cGo">Порахувати</button></div>
       <datalist id="cCities"></datalist><datalist id="cCross"></datalist>
       <details class="muted small cfoot"><summary>Як рахує калькулятор</summary>Км — з фактичних рейсів (Freetrack), якщо маршрут уже їздили; інакше Google Maps × поправка на реальний пробіг. Км минулих рейсів уже містять звичайний переїзд до завантаження; для нового маршруту переїзд порожнем від попереднього розвантаження рахується сам. Подачу до першого завантаження впишіть у «Більше». Чергу на кордоні, якщо знаєте її, теж впишіть у «Більше» — інакше береться типова для маршруту. Залиште фрахт порожнім — калькулятор порахує ціну для клієнта. Розрахунок той самий, що у файлі прибутковості (Базові витрати v51), з уточненнями аналітика.</details>
       </div><aside class="cright"><div id="cOut" aria-live="polite"></div>
@@ -290,7 +289,7 @@
       <p class="muted">Оберіть водія (або впишіть пошту офісного працівника з «Користувачів») — програма покаже одноразовий код. Передайте його людині.</p>
       <div class="card codes-card">
         <div class="codes-who"><label for="worker">Кому</label>
-        <input id="worker" list="workers" placeholder="Прізвище, D01 або пошта">
+        <input id="worker" list="workers" placeholder="Прізвище, код водія (D01) або пошта">
         <datalist id="workers"></datalist></div>
         <div class="codes-cols">
           <div class="codes-col"><h2>Разовий код</h2>
@@ -304,7 +303,7 @@
               <button type="button" class="btn" id="issuePerm">Видати постійний код</button><button type="button" class="btn" id="revokePerm">Відкликати постійний код</button>
             </div>
             <h2>Закрити вхід</h2>
-            <p class="muted small">Загубили телефон або людина звільнилась — закрийте її вхід на всіх пристроях (і сповіщення туди).</p>
+            <p class="muted small">Загубили телефон або людина звільнилась — закрийте її вхід на всіх пристроях і вимкніть сповіщення.</p>
             <button class="btn" id="closeSes">Закрити вхід цієї людини</button>
           </div>
         </div>
