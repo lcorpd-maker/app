@@ -6231,6 +6231,20 @@
       (cl.withCode || 0) + ' з ' + (cl.total || 0) + ' ' + plural(cl.total || 0, 'клієнта', 'клієнтів', 'клієнтів') + (cr.length ? '. Нижче — те, що треба вирішити; рішення застосовується одразу, повернути можна лише вручну в картці клієнта чи рейсі' : '. Рішень не чекає нічого') + '</p></div></div>' +
       cr.map(x => '<div class="drow"><div class="dmain"><b>' + esc(x.name || x.id) + '</b> <span class="muted small">' + esc(x.id) + '</span>' +
         '<div class="small">У BAS: ' + esc(x.bname) + ' · код ' + esc(x.bcode) + ' · ' + docsNum(x.docs) + '</div><div class="small invchk">' + clWhy(x) + '</div></div>' + clBtns(x) + '</div>').join('') + '</section>';
+    // кадровий план з BAS (сервер BasBridge.gs): по посадах, без імен; запит виконує міст під час найближчої передачі
+    const sf = b.staff || null;
+    if (sf && !q) {
+      const vnum = v => { const m = String(v || '').match(/v(\d+)\.(\d+)/); return m ? +m[1] * 1000 + +m[2] : 0; };
+      const latest = sf.latest || 'v1.9', have = sf.bridge && sf.bridge.have, mt = sf.last && sf.last.month ? sf.last.month.split('-').reverse().join('.') : '';
+      const bridgeLine = !have ? '' : vnum(have) >= vnum('v1.9') ? 'Міст на ноутбуці: ' + esc((have.match(/v\d+\.\d+/) || [''])[0]) + (vnum(have) < vnum(latest) ? ' — оновиться сам до ' + esc(latest) : ', оновлюється сам')
+        : 'Міст на ноутбуці: ' + esc((have.match(/v\d+\.\d+/) || [''])[0]) + ' — щоб він оновлювався сам і виконував запити, один раз поставте версію ' + esc(latest) + ' (файл на Диску)';
+      h += '<section class="card dgroup"><div class="dbhead"><div><h2>Кадровий план з BAS' + (sf.total ? ' · ' + sf.total + ' ' + plural(sf.total, 'працівник', 'працівники', 'працівників') : '') + '</h2><p class="muted small">' +
+        (sf.last ? 'На ' + esc(ddmm(sf.last.date)) + ' · нараховано до оподаткування за ' + esc(mt) + ' · без імен' : 'Ще не запитували') +
+        (sf.pending && sf.pending.length ? '. Запит на ' + esc(ddmm(sf.pending[0].date)) + ' виконається під час найближчого оновлення з BAS (з 17:00, коли BAS закрито)' : '') + '</p>' +
+        (bridgeLine ? '<p class="muted small">' + bridgeLine + '</p>' : '') + '</div><button class="btn" data-bstaff="1">Запросити на дату</button></div>' +
+        (sf.rows || []).map(r => '<div class="drow"><div class="dmain"><b>' + esc(r.p) + '</b> <span class="muted small">' + esc([r.z, r.t].filter(Boolean).join(' · ')) + '</span></div>' +
+          '<div class="dwhen"><b>' + r.n + ' ' + plural(r.n, 'особа', 'особи', 'осіб') + '</b><span class="muted small">' + (r.okl ? 'оклад ' + esc(money(r.okl)) + ' грн · ' : '') + 'нараховано ' + esc(money(r.acc)) + ' грн</span></div></div>').join('') + '</section>';
+    }
     const un = (b.unmatched || []).filter(d => hit(d.client + ' ' + d.num + ' ' + d.text));
     if (un.length) h += '<section class="card dgroup"><div class="dbhead"><div><h2>Без рейсу · ' + un.length + '</h2><p class="muted small">Рахунки й акти з BAS, для яких рейс не знайдено однозначно</p></div></div>' +
       un.map(d => '<div class="drow"><div class="dmain"><b>' + esc(d.kind) + ' №' + esc(d.num) + '</b> <span class="muted small">' + esc(ddmm(d.date)) + ' · ' + esc(d.client) + '</span>' +
@@ -6258,6 +6272,12 @@
   $('invList').onclick = async e => {
     const a = e.target.closest('[data-itrip]'); if (a) { e.preventDefault(); openTrip(a.dataset.itrip, 'inv'); return; }
     const bt = e.target.closest('[data-btrip]'); if (bt) { e.preventDefault(); openTrip(bt.dataset.btrip, 'inv'); return; }
+    const bs = e.target.closest('[data-bstaff]'); if (bs) {   // кадровий план з BAS: дата → у чергу мосту
+      const v = await askForm('Кадровий план з BAS', [{ id: 'date', label: 'На дату', type: 'date', value: new Date().toISOString().slice(0, 10), req: true }], 'Запросити',
+        'Міст на ноутбуці бухгалтера виконає запит під час найближчого оновлення (з 17:00, коли BAS закрито). Імен не буде — лише посади, кількість, оклад і нараховане.');
+      if (!v) return;
+      busy(true); try { const r = await api('bas.staffRequest', { date: v.date }); if (basSt) basSt.staff = r.staff; toast('Запит прийнято. Результат з’явиться тут після найближчого оновлення з BAS.'); renderBas(); }
+      catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); } return; }
     const bc = e.target.closest('[data-bcl]'); if (bc) {   // звірка клієнтів з BAS: застосувати / ні
       busy(true); try { const r = await api('bas.clientsDecide', { id: bc.dataset.cid, bcode: bc.dataset.code, ok: bc.dataset.bcl === '1' });
         if (basSt) basSt.clients = r.clients; toast(bc.dataset.what === 'm' ? 'Об’єднано: рейси перенесено до основного клієнта.' : bc.dataset.what === 'w' ? 'Код і назву з BAS записано.' : 'Цей рядок більше не пропонуватиметься.'); renderBas(); }
