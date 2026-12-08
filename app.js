@@ -3154,7 +3154,8 @@
       add(h > 24 ? 'bad' : 'warn', 'Без кроку водія ' + (h >= 48 ? Math.floor(h / 24) + ' дн' : h >= 24 ? '1 дн ' + Math.round(h - 24) + ' год' : Math.round(h) + ' год'), 'Відкрити'); }
     x.problems.filter(p => p.k === 'addr').forEach(p => add(p.urgent ? 'bad' : 'warn', p.urgent ? 'Немає адрес' + (t && t.load ? ' · завантаження ' + dd(t.load) : ' · завантаження скоро') : 'Бракує адрес водію', 'Вписати'));
     x.problems.filter(p => p.k === 'doc' || p.k === 'tir').forEach(p => { add(p.urgent ? 'bad' : 'warn', String(p.t).replace(' — прострочено з ', ' прострочено з ').replace(' — до ', ' до ').replace(/(\d\d\.\d\d)\.\d{4}/, '$1'), 'Відкрити', 'doc');
-      miss[miss.length - 1].due = /прострочено/.test(p.t || '') ? 'x' : p.urgent ? 'r' : 'a'; });   // крок 2 вкладок (08.12): один набір кольорів строку — прострочено червоне, ≤15 бурштин, 16–30 тихий текст
+      const hasL = typeof p.left === 'number' && !p.odd, mi = miss[miss.length - 1]; if (hasL) mi.left = p.left;   // сервер дає left (дні); стара версія — за текстом
+      mi.due = (hasL ? p.left < 0 : /прострочено/.test(p.t || '')) ? 'x' : p.urgent ? 'r' : 'a'; });   // крок 2 вкладок (08.12): один набір кольорів строку — прострочено червоне, ≤15 бурштин, 16–30 тихий текст
     if (t && !x.next && t.unload) { const d = daysFrom(t.unload); if (d >= -2) add(d >= -1 ? 'bad' : 'warn', 'Немає наступного рейсу · ' + (d > 0 || ev === 'розвантажено' ? 'вільна з ' + dd(t.unload) : 'звільняється ' + (d === 0 ? 'сьогодні' : d === -1 ? 'завтра' : dd(t.unload))), 'Відкрити', 'next'); }
     const nou = x.problems.some(p => p.k === 'trip');
     if (nou) add('warn', 'Рейс понад 14 дн без дати розвантаження — закрити?', 'Поставити');
@@ -3181,7 +3182,7 @@
     if (x.heldBy) { const hc = !!(x.heldBy.ech && /готуйт|виклик/.test(x.heldBy.ech.state || '')); add(hc ? 'bad' : 'warn', 'Замінити тягач в єЧерзі: ' + x.heldBy.by + ' → ' + x.id, 'Відкрити', 'hold'); }
     const LV = { bad: 0, warn: 1, info: 2 };
     const PRI = { rmpd: 0, q: 0, hold: 0 };   // v56.6: в межах рівня — кордон (RMPD, черга, заміна тягача) першим
-    miss.sort((a, b) => LV[a.lv] - LV[b.lv] || (b.due === 'x') - (a.due === 'x') || (a.key in PRI ? 0 : 1) - (b.key in PRI ? 0 : 1));   // 08.12: прострочене — першим (найгостріше), далі кордон
+    miss.sort((a, b) => LV[a.lv] - LV[b.lv] || (b.due === 'x') - (a.due === 'x') || (a.key in PRI ? 0 : 1) - (b.key in PRI ? 0 : 1) || (a.left != null && b.left != null ? a.left - b.left : 0));   // документи — за left: прострочені, далі ближчий строк   // 08.12: прострочене — першим (найгостріше), далі кордон
     const lvl = miss.some(m => m.lv === 'bad') ? 'bad' : miss.some(m => m.lv === 'warn') ? 'warn' : '';
     // де зараз
     const mv = bMove(x), at = mv ? mv.place || 'на карті' : x.gps ? '—' : '—';
