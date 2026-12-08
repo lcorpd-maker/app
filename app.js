@@ -6633,11 +6633,7 @@
       : (/основний/.test(x.action) ? 'До цього клієнта пропонується приєднати дублікати (рядки «Об’єднати»). ' : 'Знайдено лише за ' + (x.docs === 1 ? '1 документом' : x.docs + ' документами') + ' BAS. ') + '«Записати» — у програмі клієнт називатиметься «' + esc(x.bname) + '», з’явиться код ' + esc(x.bcode) + '.';
     const clB = (x, ok, label) => '<button class="' + (ok ? 'primary' : 'btn') + '" data-bcl="' + (ok ? 1 : 0) + '" data-cid="' + esc(x.id) + '" data-code="' + esc(x.bcode) + '" data-what="' + esc(ok ? (isM(x) ? 'm' : 'w') : 'n') + '">' + label + '</button>';
     const clBtns = x => '<div class="dwhen">' + (isC(x) ? clB(x, false, 'Код виправлю сам') : clB(x, true, isM(x) ? 'Об’єднати' : 'Записати') + clB(x, false, 'Не пропонувати знову')) + '</div>';
-    if (cl && (cr.length || !q)) h += '<section class="card dgroup"><div class="dbhead"><div><h2>Клієнти: звірка з BAS' + (cr.length ? ' · ' + cr.length : '') + '</h2><p class="muted small">Код і офіційна назва з BAS уже є в ' +
-      (cl.withCode || 0) + ' з ' + (cl.total || 0) + ' ' + plural(cl.total || 0, 'клієнта', 'клієнтів', 'клієнтів') + (cr.length ? '. Нижче — те, що треба вирішити; рішення застосовується одразу, повернути можна лише вручну в картці клієнта чи рейсі' : '. Рішень не чекає нічого') + '</p></div></div>' +
-      cr.map(x => '<div class="drow"><div class="dmain"><b>' + esc(x.name || x.id) + '</b> <span class="muted small">' + esc(x.id) + '</span>' +
-        '<div class="small">У BAS: ' + esc(x.bname) + ' · код ' + esc(x.bcode) + ' · ' + docsNum(x.docs) + '</div><div class="small invchk">' + clWhy(x) + '</div></div>' + clBtns(x) + '</div>').join('') + '</section>';
-    // кадровий план з BAS (сервер BasBridge.gs): по посадах, без імен; запит виконує міст під час найближчої передачі
+    // кадровий план з BAS — угорі, над звіркою клієнтів (власниця 08.12 не знайшла під 30 рядками) (сервер BasBridge.gs): по посадах, без імен; запит виконує міст під час найближчої передачі
     const sf = b.staff || null;
     if (sf && !q) {
       const vnum = v => { const m = String(v || '').match(/v(\d+)\.(\d+)/); return m ? +m[1] * 1000 + +m[2] : 0; };
@@ -6664,6 +6660,10 @@
             '<div class="dwhen"><b>' + (x.month ? 'зарплата ' + esc(money(x.month)) + ' грн/міс' : 'зарплата —') + '</b><span class="muted small">нараховано ' + esc(money(x.accSum)) + ' грн</span></div></div>').join('') + '</div>' : '') +
         '</section>';
     }
+    if (cl && (cr.length || !q)) h += '<section class="card dgroup"><div class="dbhead"><div><h2>Клієнти: звірка з BAS' + (cr.length ? ' · ' + cr.length : '') + '</h2><p class="muted small">Код і офіційна назва з BAS уже є в ' +
+      (cl.withCode || 0) + ' з ' + (cl.total || 0) + ' ' + plural(cl.total || 0, 'клієнта', 'клієнтів', 'клієнтів') + (cr.length ? '. Нижче — те, що треба вирішити; рішення застосовується одразу, повернути можна лише вручну в картці клієнта чи рейсі' : '. Рішень не чекає нічого') + '</p></div></div>' +
+      cr.map(x => '<div class="drow"><div class="dmain"><b>' + esc(x.name || x.id) + '</b> <span class="muted small">' + esc(x.id) + '</span>' +
+        '<div class="small">У BAS: ' + esc(x.bname) + ' · код ' + esc(x.bcode) + ' · ' + docsNum(x.docs) + '</div><div class="small invchk">' + clWhy(x) + '</div></div>' + clBtns(x) + '</div>').join('') + '</section>';
     const un = (b.unmatched || []).filter(d => hit(d.client + ' ' + d.num + ' ' + d.text));
     if (un.length) h += '<section class="card dgroup"><div class="dbhead"><div><h2>Без рейсу · ' + un.length + '</h2><p class="muted small">Рахунки й акти з BAS, для яких рейс не знайдено однозначно</p></div></div>' +
       un.map(d => '<div class="drow"><div class="dmain"><b>' + esc(d.kind) + ' №' + esc(d.num) + '</b> <span class="muted small">' + esc(ddmm(d.date)) + ' · ' + esc(d.client) + '</span>' +
