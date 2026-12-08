@@ -6235,15 +6235,28 @@
     const sf = b.staff || null;
     if (sf && !q) {
       const vnum = v => { const m = String(v || '').match(/v(\d+)\.(\d+)/); return m ? +m[1] * 1000 + +m[2] : 0; };
-      const latest = sf.latest || 'v1.9', have = sf.bridge && sf.bridge.have, mt = sf.last && sf.last.month ? sf.last.month.split('-').reverse().join('.') : '';
-      const bridgeLine = !have ? '' : vnum(have) >= vnum('v1.9') ? 'Міст на ноутбуці: ' + esc((have.match(/v\d+\.\d+/) || [''])[0]) + (vnum(have) < vnum(latest) ? ' — оновиться сам до ' + esc(latest) : ', оновлюється сам')
-        : 'Міст на ноутбуці: ' + esc((have.match(/v\d+\.\d+/) || [''])[0]) + ' — щоб він оновлювався сам і виконував запити, один раз поставте версію ' + esc(latest) + ' (файл на Диску)';
+      const latest = sf.latest || 'v2.0', br = sf.bridge || {}, have = br.have, mt = sf.last && sf.last.month ? sf.last.month.split('-').reverse().join('.') : '';
+      const hv = have ? (have.match(/v\d+\.\d+/) || [''])[0] : '', p2 = n => String(n).padStart(2, '0'), hhmm = s => { const d = new Date(s); return isNaN(d) ? '' : p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+      // v2.0: міст на зв'язку кожні 15 хв — видно, коли востаннє, і його остання помилка
+      const bridgeLine = !have ? '' : vnum(have) < vnum('v1.9') ? 'Міст на ноутбуці: ' + esc(hv) + ' — щоб він оновлювався сам і виконував запити, один раз поставте версію ' + esc(latest) + ' (файл на Диску)'
+        : 'Міст на ноутбуці: ' + esc(hv) + (vnum(have) < vnum(latest) ? ' — оновиться сам до ' + esc(latest) : ', оновлюється сам') + (br.at ? ' · на зв\'язку ' + esc(hhmm(br.at)) : '') + (br.lastSync ? ' · передача з BAS ' + esc(hhmm(br.lastSync)) : '');
+      const v2 = vnum(have) >= vnum('v2.0');
       h += '<section class="card dgroup"><div class="dbhead"><div><h2>Кадровий план з BAS' + (sf.total ? ' · ' + sf.total + ' ' + plural(sf.total, 'працівник', 'працівники', 'працівників') : '') + '</h2><p class="muted small">' +
-        (sf.last ? 'На ' + esc(ddmm(sf.last.date)) + ' · нараховано до оподаткування за ' + esc(mt) + ' · без імен' : 'Ще не запитували') +
-        (sf.pending && sf.pending.length ? '. Запит на ' + esc(ddmm(sf.pending[0].date)) + ' виконається під час найближчого оновлення з BAS (з 17:00, коли BAS закрито)' : '') + '</p>' +
-        (bridgeLine ? '<p class="muted small">' + bridgeLine + '</p>' : '') + '</div><button class="btn" data-bstaff="1">Запросити на дату</button></div>' +
+        (sf.last ? 'На ' + esc(ddmm(sf.last.date)) + ' · зарплата — усі постійні місячні нарахування · нараховано до оподаткування за ' + esc(mt) + ' · без імен' : 'Ще не запитували') +
+        (sf.pending && sf.pending.length ? '. Запит на ' + esc(ddmm(sf.pending[0].date)) + (v2 ? ' виконається протягом 15 хв, коли ноутбук бухгалтера увімкнений' : ' виконається під час найближчого оновлення з BAS (з 17:00, коли BAS закрито)') : '') + '</p>' +
+        (bridgeLine ? '<p class="muted small">' + bridgeLine + '</p>' : '') +
+        (br.err ? '<p class="small rwarn">Остання помилка моста' + (br.errAt ? ' (' + esc(hhmm(br.errAt)) + ')' : '') + ': ' + esc(br.err) + '</p>' : '') +
+        (sf.reqErr && sf.reqErr.kind === 'staff' && !(sf.last && sf.last.at > sf.reqErr.at) ? '<p class="small rwarn">Кадровий план не отримано: ' + esc(sf.reqErr.error) + '</p>' : '') +
+        '</div><button class="btn" data-bstaff="1">Запросити на дату</button></div>' +
         (sf.rows || []).map(r => '<div class="drow"><div class="dmain"><b>' + esc(r.p) + '</b> <span class="muted small">' + esc([r.z, r.t].filter(Boolean).join(' · ')) + '</span></div>' +
-          '<div class="dwhen"><b>' + r.n + ' ' + plural(r.n, 'особа', 'особи', 'осіб') + '</b><span class="muted small">' + (r.okl ? 'оклад ' + esc(money(r.okl)) + ' грн · ' : '') + 'нараховано ' + esc(money(r.acc)) + ' грн</span></div></div>').join('') + '</section>';
+          '<div class="dwhen"><b>' + r.n + ' ' + plural(r.n, 'особа', 'особи', 'осіб') + '</b><span class="muted small">' + (r.okl ? 'зарплата в середньому ' + esc(money(r.okl)) + ' грн · ' : '') + 'нараховано ' + esc(money(r.acc)) + ' грн</span></div></div>').join('') +
+        // кожен працівник окремо (08.12: «треба кожному окремо») — розгортається кнопкою
+        ((sf.persons || []).length ? '<div class="drow"><button class="btn" data-bpeople="1" aria-expanded="false">Кожен працівник окремо · ' + sf.persons.length + ' ›</button></div><div hidden data-bpeople-list="1">' +
+          sf.persons.map(x => '<div class="drow"><div class="dmain"><b>' + x.i + '. ' + esc(x.p) + '</b> <span class="muted small">' + esc([x.z, x.t, x.sched].filter(Boolean).join(' · ')) + '</span>' +
+            (x.plan ? '<div class="small muted">постійні: ' + esc(x.plan) + '</div>' : '') + (x.acc && /\+/.test(x.acc) ? '<div class="small muted">нараховано: ' + esc(x.acc) + '</div>' : '') +
+            (x.flags ? '<div class="small rwarn">' + esc(x.flags) + '</div>' : '') + '</div>' +
+            '<div class="dwhen"><b>' + (x.month ? 'зарплата ' + esc(money(x.month)) + ' грн/міс' : 'зарплата —') + '</b><span class="muted small">нараховано ' + esc(money(x.accSum)) + ' грн</span></div></div>').join('') + '</div>' : '') +
+        '</section>';
     }
     const un = (b.unmatched || []).filter(d => hit(d.client + ' ' + d.num + ' ' + d.text));
     if (un.length) h += '<section class="card dgroup"><div class="dbhead"><div><h2>Без рейсу · ' + un.length + '</h2><p class="muted small">Рахунки й акти з BAS, для яких рейс не знайдено однозначно</p></div></div>' +
@@ -6272,11 +6285,16 @@
   $('invList').onclick = async e => {
     const a = e.target.closest('[data-itrip]'); if (a) { e.preventDefault(); openTrip(a.dataset.itrip, 'inv'); return; }
     const bt = e.target.closest('[data-btrip]'); if (bt) { e.preventDefault(); openTrip(bt.dataset.btrip, 'inv'); return; }
+    const bp = e.target.closest('[data-bpeople]'); if (bp) {   // кадровий план: показати / сховати кожного працівника
+      const l = bp.closest('section').querySelector('[data-bpeople-list]'); if (l) { l.hidden = !l.hidden; bp.setAttribute('aria-expanded', String(!l.hidden)); bp.textContent = l.hidden ? 'Кожен працівник окремо · ' + l.children.length + ' ›' : 'Згорнути ‹'; }
+      return;
+    }
     const bs = e.target.closest('[data-bstaff]'); if (bs) {   // кадровий план з BAS: дата → у чергу мосту
       const v = await askForm('Кадровий план з BAS', [{ id: 'date', label: 'На дату', type: 'date', value: new Date().toISOString().slice(0, 10), req: true }], 'Запросити',
-        'Міст на ноутбуці бухгалтера виконає запит під час найближчого оновлення (з 17:00, коли BAS закрито). Імен не буде — лише посади, кількість, оклад і нараховане.');
+        (basSt && basSt.staff && basSt.staff.bridge && /v([2-9]|\d{2,})\./.test(basSt.staff.bridge.have || '') ? 'Міст на ноутбуці бухгалтера виконає запит протягом 15 хв, коли ноутбук увімкнений.' : 'Міст на ноутбуці бухгалтера виконає запит під час найближчого оновлення (з 17:00, коли BAS закрито).') +
+        ' Імен не буде — посади, кожен працівник окремо, зарплата (усі постійні нарахування) і нараховане.');
       if (!v) return;
-      busy(true); try { const r = await api('bas.staffRequest', { date: v.date }); if (basSt) basSt.staff = r.staff; toast('Запит прийнято. Результат з’явиться тут після найближчого оновлення з BAS.'); renderBas(); }
+      busy(true); try { const r = await api('bas.staffRequest', { date: v.date }); if (basSt) basSt.staff = r.staff; toast('Запит прийнято. Результат з’явиться тут, щойно міст його виконає.'); renderBas(); }
       catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); } return; }
     const bc = e.target.closest('[data-bcl]'); if (bc) {   // звірка клієнтів з BAS: застосувати / ні
       busy(true); try { const r = await api('bas.clientsDecide', { id: bc.dataset.cid, bcode: bc.dataset.code, ok: bc.dataset.bcl === '1' });
