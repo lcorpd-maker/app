@@ -2538,13 +2538,11 @@ body.nav-on #bChips .chip, body.nav-on .bs, body.nav-on #board .btn { border-rad
 .bp-circf input { width: 9em; padding: 4px 6px; }
 /* v53.1: «Парк» і «Водії», версія 2 — рядок = один сигнал, групи, панель праворуч. Терміни: ≤45 ледь жовтий · ≤30 бурштиновий · ≤15 майже червоний · прострочено */
 .pk-c { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; line-height: 1.5; white-space: nowrap; }
-.pk-c.pk-y { background: #FDF5DF; color: #7A4F00; }
-.pk-c.pk-a { background: #FAC775; color: #5E3600; }
-.pk-c.pk-r { background: #F6B8A3; color: #6E1F0C; }
-.pk-c.pk-x { background: #D9303A; color: #fff; }
+.pk-c.pk-y { background: none; color: var(--due-a-fg); padding-left: 0; padding-right: 0; }
+.pk-c.pk-a { background: none; color: var(--due-a-fg); font-weight: 600; padding-left: 0; padding-right: 0; }
+.pk-c.pk-r { background: var(--due-r-bg); color: var(--due-r-fg); box-shadow: inset 0 0 0 1px var(--due-r-bd); font-weight: 600; }
+.pk-c.pk-x { background: var(--due-x-bg); color: var(--due-x-fg); font-weight: 600; }
 .pk-c.pk-m { background: transparent; border: 1px dashed var(--line-strong); color: var(--muted, #5b646b); }
-:root[data-theme="dark"] .pk-c.pk-y { background: #3A2E10; color: #F5D58A; } :root[data-theme="dark"] .pk-c.pk-a { background: #6A4719; color: #FFE0B0; } :root[data-theme="dark"] .pk-c.pk-r { background: #7A2E1E; color: #FFD3C6; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pk-c.pk-y { background: #3A2E10; color: #F5D58A; } :root:not([data-theme="light"]) .pk-c.pk-a { background: #6A4719; color: #FFE0B0; } :root:not([data-theme="light"]) .pk-c.pk-r { background: #7A2E1E; color: #FFD3C6; } }
 .pk-sm { color: var(--muted, #5b646b); font-size: 12px; font-weight: 400; }
 .pk-calm { color: var(--muted, #5b646b); font-size: 13px; }
 #park .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -2975,9 +2973,9 @@ h2.bp-rt { margin: 12px 0 2px; font-size: 20px; font-weight: 800; letter-spacing
 .d2x { display: flex; flex-direction: column; justify-content: center; border-radius: 6px; padding: 3px 7px; font-size: 13px; font-weight: 700; line-height: 1.15; background: var(--surface-2); min-height: 38px; }
 .d2x small { font-weight: 500; opacity: .7; } .d2x em { font-style: normal; font-size: 11px; font-weight: 600; }
 .d2x.ok { background: none; font-weight: 500; color: var(--ink-2); } .d2x.na { background: none; } .d2x.m { color: var(--muted); font-weight: 500; background: repeating-linear-gradient(135deg, var(--surface-2) 0 6px, var(--card) 6px 10px); }
-.d2x.y, .d2c.y { background: #FFF8DB; color: #7A5A00; } .d2x.a, .d2c.a { background: var(--warn-bg); color: var(--warn-fg); } .d2x.r, .d2c.r { background: #FBD5DB; color: var(--bad-fg); } .d2x.x, .d2c.x { background: var(--bad-fg); color: #fff; }
+/* строк — один набір токенів (--due-*, див. «08.12 крок 2 вкладок» унизу): прострочено — червоне, ≤15 — бурштин, 16–30 — тихий текст */
+.d2x.y, .d2c.y { background: none; color: var(--due-a-fg); font-weight: 500; } .d2x.a, .d2c.a { background: none; color: var(--due-a-fg); } .d2x.r, .d2c.r { background: var(--due-r-bg); color: var(--due-r-fg); } .d2x.x, .d2c.x { background: var(--due-x-bg); color: var(--due-x-fg); }
 .d2c.ok { color: var(--ok-fg); } .d2c.m { color: var(--muted); }
-:root[data-theme="dark"] .d2x.y, :root[data-theme="dark"] .d2c.y { background: #3A3210; color: #FFE08A; } :root[data-theme="dark"] .d2x.r, :root[data-theme="dark"] .d2c.r { background: #4A1824; color: #FFB3BE; }
 .d2-tir { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .d2-t { display: grid; grid-template-columns: 170px 120px 1fr 140px 110px; gap: 10px; align-items: center; padding: 7px 12px; border-top: 1px solid var(--line); font-size: 14px; } .d2-t.d2-h { border-top: 0; background: var(--surface-2); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .d2-foot { margin-top: 10px; }
@@ -3996,9 +3994,6 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 :root[data-theme="dark"] .ava { background: var(--sky); color: var(--ink); }
 :root[data-theme="dark"] .m51 .pb.trip { background: var(--sky); color: var(--sky-ink); }
 :root[data-theme="dark"] .m51 .pb.trip.ord { color: var(--sky-ink); }
-:root[data-theme="dark"] .pk-c.pk-y { background: var(--warn-bg); color: var(--warn-fg); }
-:root[data-theme="dark"] .pk-c.pk-a { background: var(--warn-bg); color: var(--warn-fg); }
-:root[data-theme="dark"] .pk-c.pk-r { color: var(--bad-fg); }
 :root[data-theme="dark"] .pk-num:hover { color: var(--sky-ink); }
 :root[data-theme="dark"] .pk-num:hover .pk-ico { color: var(--sky-ink); }
 :root[data-theme="dark"] .pk-more { color: var(--sky-ink); }
@@ -4014,10 +4009,6 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 :root[data-theme="dark"] .sgx { background: var(--card); }
 :root[data-theme="dark"] .lh .pb.trip { background: var(--sky); color: var(--sky-ink); }
 :root[data-theme="dark"] .lh .pb.trip.ord { color: var(--sky-ink); }
-:root[data-theme="dark"] .d2x.y { background: var(--warn-bg); color: var(--warn-fg); }
-:root[data-theme="dark"] .d2c.y { background: var(--warn-bg); color: var(--warn-fg); }
-:root[data-theme="dark"] .d2x.r { background: var(--bad-bg); }
-:root[data-theme="dark"] .d2c.r { background: var(--bad-bg); }
 :root[data-theme="dark"] #trip .ttodo { background: var(--warn-bg); }
 :root[data-theme="dark"] #trip .ttodo.bad { background: var(--surface-2); }
 :root[data-theme="dark"] #trip .ttodo b { color: var(--ink); }
@@ -4135,9 +4126,6 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 :root:not([data-theme="light"]) .ava { background: var(--sky); color: var(--ink); }
 :root:not([data-theme="light"]) .m51 .pb.trip { background: var(--sky); color: var(--sky-ink); }
 :root:not([data-theme="light"]) .m51 .pb.trip.ord { color: var(--sky-ink); }
-:root:not([data-theme="light"]) .pk-c.pk-y { background: var(--warn-bg); color: var(--warn-fg); }
-:root:not([data-theme="light"]) .pk-c.pk-a { background: var(--warn-bg); color: var(--warn-fg); }
-:root:not([data-theme="light"]) .pk-c.pk-r { color: var(--bad-fg); }
 :root:not([data-theme="light"]) .pk-num:hover { color: var(--sky-ink); }
 :root:not([data-theme="light"]) .pk-num:hover .pk-ico { color: var(--sky-ink); }
 :root:not([data-theme="light"]) .pk-more { color: var(--sky-ink); }
@@ -4153,10 +4141,6 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 :root:not([data-theme="light"]) .sgx { background: var(--card); }
 :root:not([data-theme="light"]) .lh .pb.trip { background: var(--sky); color: var(--sky-ink); }
 :root:not([data-theme="light"]) .lh .pb.trip.ord { color: var(--sky-ink); }
-:root:not([data-theme="light"]) .d2x.y { background: var(--warn-bg); color: var(--warn-fg); }
-:root:not([data-theme="light"]) .d2c.y { background: var(--warn-bg); color: var(--warn-fg); }
-:root:not([data-theme="light"]) .d2x.r { background: var(--bad-bg); }
-:root:not([data-theme="light"]) .d2c.r { background: var(--bad-bg); }
 :root:not([data-theme="light"]) #trip .ttodo { background: var(--warn-bg); }
 :root:not([data-theme="light"]) #trip .ttodo.bad { background: var(--surface-2); }
 :root:not([data-theme="light"]) #trip .ttodo b { color: var(--ink); }
@@ -4292,9 +4276,8 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 /* головна механіка (З-025, 07.12): лічильники — кнопки, що ведуть у «Документи» */
 .b2rn button.b2r { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
 .b2rn button.b2r:hover, .b2rn button.b2r:focus-visible { text-decoration: underline; }
-.b2rn .soonr b { color: #9A2B12; }   /* ≤15 днів — між «прострочено» (червоний) і «16–30» (бурштин), як плашка pk-r */
-:root[data-theme="dark"] .b2rn .soonr b { color: #FFB49E; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .b2rn .soonr b { color: #FFB49E; } }
+.b2rn .soonr b { color: var(--due-r-fg); }   /* ≤15 днів — бурштин; 16–30 — тихо (.near), прострочено — червоне */
+.b2rn .near b { color: var(--due-a-fg); }
 #mechBox + .hquick { margin-top: 16px; }
 .hw.mech .b2rb { font-size: 14px; padding: 6px 0; } .hw.mech .mech-more { margin: 6px 0 0; }
 /* «Документи»: 4 групи (07.12 додано «Причепи») — на вузькому екрані вкладки переносяться, сторінка не гортається вбік */
@@ -4916,3 +4899,64 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
 /* 08.12 огляд вкладок: зрозуміла помилка з кнопкою повтору (errBox у app.js) */
 .err-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .err-box .btn { width: auto; }
+
+/* ── 08.12 · КРОК 2 ВКЛАДОК: візуальна мова головних на решті вкладок ──
+   1) Строк — один набір токенів скрізь (Дошка, Документи, Парк, Водії, механік, бухгалтер): прострочено — червона плашка (найсильніше),
+      ≤ 15 днів — бурштин, 16–30 — тихий текст без заливки. 2) Стан рядка/картки — смуга 4 px зліва, не рамка чи заливка всієї картки. ── */
+:root { --due-x-bg: var(--bad-fg); --due-x-fg: #FFFFFF; --due-r-bg: var(--warn-bg); --due-r-fg: var(--warn-fg); --due-r-bd: var(--warn-bd); --due-a-fg: var(--ink-2); --nav-fade: rgba(12,19,51,.2); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --due-x-fg: #2A0710; --nav-fade: rgba(0,0,0,.6); } }
+:root[data-theme="dark"] { --due-x-fg: #2A0710; --nav-fade: rgba(0,0,0,.6); }
+
+/* Дошка: «Чого бракує» */
+.sg-b { background: var(--due-x-bg); border-color: var(--due-x-bg); color: var(--due-x-fg); }
+.sg-s { background: var(--due-r-bg); border-color: var(--due-r-bd); color: var(--due-r-fg); font-weight: 600; padding-left: 9px; }
+.sg-q { background: transparent; border-color: transparent; color: var(--due-a-fg); padding-left: 0; padding-right: 4px; }
+.sg-w { background: var(--due-r-bg); border-color: var(--due-r-bd); color: var(--due-r-fg); }
+.sg-n { background: none; color: var(--ink-2); padding: 2px 2px; text-decoration: underline dotted; text-underline-offset: 3px; }
+/* панель машини: прапорці документів тим самим набором */
+.flag.s { color: var(--due-r-fg); background: var(--due-r-bg); border-color: var(--due-r-bd); }
+.flag.q { color: var(--due-a-fg); background: transparent; border-color: var(--line); }
+/* Дошка: «немає даних» — один тихий значок з підказкою */
+.bnz { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; vertical-align: baseline; color: var(--muted); font-size: 11px; cursor: help; white-space: nowrap; }
+.bnz i { display: inline-grid; place-items: center; width: 14px; height: 14px; border: 1px solid currentColor; border-radius: 50%; font: italic 600 10px/1 Georgia, serif; }
+.bnz b { font-weight: 600; }
+.bnz:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; border-radius: 4px; }
+/* «Де зараз» уже є окремою колонкою — у колонці рейсу його не дублюємо (видно, лише коли колонку сховано) */
+.bcompact td.c-trip .bdist-alt { display: none; }
+body.bpanel-on .bcompact td.c-trip .bdist-alt { display: block; }
+@media (max-width: 1100px) { .bcompact td.c-trip .bdist-alt { display: block; } }
+.bcompact td.c-trip .bpos-alt { overflow: visible; }
+
+/* смуга стану зліва */
+.dgroup.bad, .dgroup.warn { border-color: var(--line); border-left: 4px solid var(--bar-bad); }
+.dgroup.warn { border-left-color: var(--bar-warn); }
+.pk-i.lv-x { box-shadow: inset 4px 0 0 var(--bar-bad); }
+.pk-i.lv-r { box-shadow: inset 4px 0 0 var(--bar-warn); }
+.hw.mech.bw-alert { border-color: var(--line); border-left: 4px solid var(--bar-bad); box-shadow: none; }
+
+/* порожнє — одним рядком, що розгортається */
+.d2-emp, .pk-emp { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; padding: 9px 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent-text); cursor: pointer; }
+.pk-emp { border: 0; border-top: 1px solid var(--line); border-radius: 0; margin: 0; }
+.d2-emp small, .pk-emp small { font-size: 12px; font-weight: 400; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.d2-emp:hover, .pk-emp:hover { background: var(--surface-2); }
+
+/* фішка машини — менша, для підрядків і списків */
+.plate.ua.pl-s { font-size: 12px; line-height: 18px; vertical-align: middle; border-width: 1px; }
+.plate.ua.pl-s::before { font-size: 8.5px; margin-right: 4px; padding: 0 3px; }
+.tv-x b .plate, .tv-pg b .plate { margin-right: 2px; }
+.b2rb .plate { margin-right: 2px; }
+
+/* меню: тінь-підказка «гортається далі»; біла смуга меню на всю висоту довгої сторінки */
+.nav-sc { background: linear-gradient(var(--nav-bg), var(--nav-bg)) center bottom / 100% 32px no-repeat local, linear-gradient(to top, var(--nav-fade), transparent) center bottom / 100% 18px no-repeat scroll; background-color: var(--nav-bg); }
+@media (min-width: 1280px) {
+  body.nav-on:not(.nav-mini) { background: linear-gradient(to right, var(--nav-bg) 0, var(--nav-bg) 255px, var(--line) 255px, var(--line) 256px, var(--bg) 256px) no-repeat; }
+}
+
+/* Дошка на телефоні: фільтри й «Спільне» переносяться на другий рядок, а не обрізаються */
+@media (max-width: 760px) {
+  .bsum, .bfilters .bsum { flex-wrap: wrap; overflow: visible; }
+  .toolbar.bsig { flex-wrap: wrap; overflow: visible; }
+  .bsig .bcm { white-space: normal; }
+}
+/* картка в Парку/Водіях: довга плашка строку переноситься, кнопка «Оновити» не вилазить за край */
+@media (min-width: 768px) { .pk-d { grid-template-columns: 112px minmax(80px, 1fr) minmax(0, max-content) auto; } .pk-d .pk-c { white-space: normal; text-align: right; } }
