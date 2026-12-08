@@ -4909,3 +4909,6 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
   .l2-mns .l2-cvx { display: block; font-size: 11px; }
 }
 @media (max-width: 760px) { .l2-mn-ul { grid-column: 1 / -1; font-size: 11px; font-weight: 700; color: var(--ink-2); padding-top: 4px; border-top: 1px dashed var(--line); } .l2-mn-d { grid-column: 1 / -1; border-top: 0; padding-top: 0; } }
+/* Кадровий план з BAS (v58.29): довгі помилки й розбивки нарахувань переносяться, без горизонтальної прокрутки на 390 */
+.dbhead > div { min-width: 0; flex: 1; }
+.dgroup .rwarn, .dgroup .dmain .small { overflow-wrap: anywhere; }
