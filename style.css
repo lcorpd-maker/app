@@ -4802,3 +4802,44 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
   .l2-sa { grid-column: auto; flex-direction: column; gap: 4px; align-items: stretch; }
   .l2-sa .l2-b { justify-content: center; }
 }
+
+/* ── 08.12 раунд 3 ── */
+.l2-cv.plan { border-style: dashed; background: var(--card); }
+.l2-bt thead .l2-s { font-size: 10.5px; color: var(--muted); font-weight: 400; }
+.l2-t3 { display: block; font-size: 11.5px; color: var(--ink-2); }
+.k3-loss { color: var(--warn-fg); }
+.k3-pg { column-gap: 16px; row-gap: 3px; }
+.k3-pf { margin: 2px 0 0; }
+.l2-wd.emp { flex: .35 1 0; min-width: 66px; }
+.l2.l2-fix .l2-week .l2-wd:not(.emp) .l2-wi { -webkit-line-clamp: 2; }
+@media (max-height: 700px) and (min-width: 1200px) {
+  /* 1280 × 600: одна повна картка ліворуч, рядки решти машин праворуч від неї */
+  .l2.l2-fix .l2-cards.l2-side { grid-auto-flow: row dense; align-items: start; }
+  .l2.l2-fix .l2-cards.l2-side > .l2-c:not(.l2-wide) { grid-column: 1; grid-row: 1 / span 4; }
+  .l2.l2-fix .l2-cards.l2-side > .l2-ur { grid-column: 2; padding: 2px 6px 2px 8px; gap: 6px; }
+  .l2.l2-fix .l2-cards.l2-side > .l2-ur .l2-t2 { display: none; }
+  .l2.l2-fix .l2-cards.l2-side > .l2-ur .l2-t1 { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .l2.l2-fix .l2-cards.l2-side > .l2-ur .l2-b { padding: 1px 7px; }
+  /* «Шукати вантаж» коротким рядком: номер · напрям · Калькулятор */
+  .l2.l2-fix .l2-srs [data-l2new] { display: none; }
+  .l2.l2-fix .l2-srs .l2-b { padding: 1px 8px; }
+  .k3.l2-fix .k3-pg { row-gap: 2px; column-gap: 14px; }
+}
+@media (max-width: 760px) {
+  .l2-sa { grid-column: 2; flex-direction: row; gap: 6px; flex-wrap: wrap; }
+  .l2-srs { grid-template-columns: 44px minmax(0, 1fr); }
+  #l2Brd .l2-wh { flex-wrap: nowrap; } #l2Brd .l2-wh .l2-m { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; } #l2Brd .l2-wh .l2-hl { flex: none; margin-left: auto; }
+  .l2-mini .l2-cv { min-width: 0; padding: 0 5px; font-size: 12px; }
+  .l2-mn-a, .l2-mn-c { gap: 3px; }
+  .l2-mn-p { display: flex; flex-wrap: nowrap; gap: 4px; align-items: center; overflow: hidden; }
+  .l2-mn-p .l2-cv { min-width: 0; }
+}
+@media (max-height: 700px) and (min-width: 1200px) { .l2.l2-fix .l2-ur { padding: 2px 6px 2px 8px; } .l2.l2-fix .l2-ur .l2-t2 { display: block; } .l2.l2-fix .l2-ur .l2-b { padding: 1px 8px; } }
+.l2-wd.emp { min-width: 78px; }
+.l2-cv.free { border-color: var(--line-strong); background: var(--card); }
+.k3-pg { grid-template-columns: minmax(84px, 1fr) auto auto auto; }
+.k3-ch { white-space: normal; line-height: 1.1; max-width: 72px; justify-self: end; }
+@media (max-height: 700px) and (min-width: 1200px) { .k3.l2-fix .k3-pg { column-gap: 12px; } }
+.k3-pa { white-space: nowrap; } .k3-pt0 .k3-loss { font-size: 11.5px; font-weight: 600; }
+.k3-pg { grid-template-columns: minmax(104px, 1fr) auto auto auto; } .k3-ch { white-space: nowrap; max-width: none; } .k3-pt0 { white-space: nowrap; }
+.l2-wd.now.emp { flex: .45 1 0; min-width: 84px; }
