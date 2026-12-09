@@ -350,7 +350,9 @@
      Дані — одна дія home.v2: сервер рахує все (Термінове, Шукати вантаж, Кордон, Борги, Конвеєр, Тиждень), сайт нічого не перераховує. ── */
   const L2K = 'homeV2';
   const K3WK = 'підтверджене · план логіста';   // підпис «Тижня» однаковий у логіста й керівника (нарада 08.12)
-  function l2Want() { let q = ''; try { q = new URLSearchParams(location.search).get('home') || ''; } catch (e) {}
+  let homeOldForced = false;   // 09.12: робочий сервер ще не знає home.boss3 / home.v2 (нові головні) — тоді сама показується попередня головна, а не «Невідома дія»
+  const homeNoAction = e => /Невідома дія|Unknown action/i.test(String(e && e.message || e || ''));
+  function l2Want() { if (homeOldForced) return false; let q = ''; try { q = new URLSearchParams(location.search).get('home') || ''; } catch (e) {}
     store.del(L2K); return q !== 'v1'; }
   const l2On = () => !!me && me.role === 'логіст' && l2Want();
   let l2 = null, l2At = 0, l2Err = '', l2Open = {};
@@ -369,7 +371,7 @@
     l2Draw();
     try { const r = await api('home.v2', force ? { force: true } : {}); if (nav !== navSeq || !me || me.login !== login) return; l2 = r; l2At = Date.now(); l2Err = '';
       try { store.set('l2_' + login, JSON.stringify(r)); } catch (e) {} }
-    catch (e) { l2Err = e.message; }
+    catch (e) { if (homeNoAction(e)) { homeOldForced = true; l2 = null; try { store.del('l2_' + login); } catch (x) {} if (nav === navSeq) renderHome(); return; } l2Err = e.message; }
     if (nav === navSeq && $('l2')) l2Draw();
   }
   setInterval(() => { if (me && $('l2') && !$('home').hidden && !document.hidden && Date.now() - l2At >= 5 * 60000) l2Load(); }, 30000);
@@ -689,7 +691,7 @@
     k3Draw();
     try { const r = await api('home.boss3', force ? { force: true } : {}); if (nav !== navSeq || !me || me.login !== login) return; k3 = r; k3At = Date.now(); k3Err = '';
       try { store.set('k3_' + login, JSON.stringify(r)); } catch (e) {} }
-    catch (e) { k3Err = e.message; }
+    catch (e) { if (homeNoAction(e)) { homeOldForced = true; k3 = null; try { store.del('k3_' + login); } catch (x) {} if (nav === navSeq) renderHome(); return; } k3Err = e.message; }
     if (nav === navSeq && $('k3')) k3Draw();
   }
   setInterval(() => { if (me && $('k3') && !$('home').hidden && !document.hidden && Date.now() - k3At >= 5 * 60000) k3Load(); }, 30000);
