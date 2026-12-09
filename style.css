@@ -5125,3 +5125,63 @@ a.hl-up { text-decoration: none; color: inherit; } a.hl-up b { color: var(--bad-
 @media (min-width: 761px) and (max-width: 1199px) { .hl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hl-grid > .card:last-child:nth-child(odd) { grid-column: span 2; } .hl-keys > .card:last-child:nth-child(odd) { grid-column: auto; } }
 .ex-off .exact .primary { order: -1; }
 #expBody .exact .linkbtn { color: var(--ink); }
+
+/* ── 08.12 · ТРЕТЄ КОЛО ВКЛАДОК ── */
+/* Боржники: «Оплачено» в рядку */
+.dbr-w { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); }
+.dbr-w > .drow { flex: 1 1 auto; min-width: 0; border-top: 0; }
+.dbr-w > .dbpaid { flex: none; width: auto; min-height: 36px; }
+@media (max-width: 600px) { .dbr-w { flex-wrap: wrap; gap: 0 10px; padding-bottom: 8px; } .dbr-w > .drow { flex-basis: 100%; } .dbr-w > .dbpaid { margin-left: auto; } }
+/* До виставлення: скільки днів тому розвантажено */
+.inv-age { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; } .inv-age.bad { color: var(--bad-fg); font-weight: 700; }
+/* Проблеми водіїв: картка = кнопка «відкрити рейс» + дії */
+#prList .prrow { padding: 0; align-items: stretch; flex-wrap: wrap; }
+.prmain-b { flex: 1 1 320px; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; border-radius: inherit; }
+.prmain-b:hover { background: var(--surface-2); }
+.practs { display: flex; align-items: center; gap: 8px; padding: 8px 14px; flex-wrap: wrap; }
+.practs .btn { width: auto; min-height: 36px; }
+@media (max-width: 600px) { .practs { flex-basis: 100%; padding-top: 0; } }
+/* Витрати: «Підтвердити всі» */
+#expBody .exq { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } #expBody .exq .btn { width: auto; margin-left: auto; }
+/* Коди входу: «Хто має доступ» праворуч (на телефоні — нижче) */
+.codes-wrap { display: grid; grid-template-columns: minmax(0, 880px) minmax(300px, 1fr); gap: 16px; align-items: start; }
+.codes-wrap > .codes-card { max-width: none; margin: 0; }
+.codes-people { margin: 0; padding: 16px 18px; } .codes-people h2 { font-size: 17px; margin: 0 0 6px; }
+.cp-h { font-size: 13px; font-weight: 700; color: var(--ink-2); margin: 12px 0 4px; }
+.cp-l0 { display: flex; flex-direction: column; }
+.cp-r { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 4px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.cp-r:hover { background: var(--surface-2); }
+.cp-n { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; } .cp-n b { font-size: 14px; font-weight: 600; } .cp-n small { font-size: 12px; color: var(--muted); }
+.cp-tag { flex: none; font-size: 11.5px; padding: 0 6px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-2); }
+.cp-l { flex: none; font-size: 12px; color: var(--muted); }
+.cp-log { list-style: none; margin: 0; padding: 0; } .cp-log li { display: flex; flex-direction: column; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13px; } .cp-log small { color: var(--muted); font-size: 12px; }
+@media (max-width: 1100px) { .codes-wrap { grid-template-columns: minmax(0, 1fr); } }
+/* Калькулятор: останні розрахунки */
+.chist { padding: 14px 16px; } .chist h2 { font-size: 16px; margin: 0 0 6px; } .chist ul { list-style: none; margin: 0; padding: 0; }
+.chist-r { display: flex; flex-direction: column; gap: 1px; width: 100%; padding: 7px 4px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.chist-r:hover { background: var(--surface-2); } .chist-r b { font-size: 14px; } .chist-r small { font-size: 12.5px; color: var(--ink-2); }
+/* Здоров'я: як виправити */
+.hl-fix { display: block; margin-top: 2px; color: var(--ink-2) !important; font-size: 12.5px; }
+/* Головна бухгалтера: календар строків під лівою карткою на широкому екрані */
+.bz-lcol { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.bz-side { display: none; margin: 0; padding: 12px 14px; } .bz-side h3 { margin: 0 0 6px; font-size: 13px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.bz-cal.side { flex-direction: column; gap: 4px; overflow: visible; margin: 0; }
+.bz-cal.side .bz-ev { flex: none; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; padding: 5px 10px; }
+.bz-cal.side .bz-ev b { font-size: 13px; } .bz-cal.side .bz-ev span { font-size: 12px; white-space: nowrap; }
+@media (min-width: 1100px) { .bz-top { display: none; } .bz-side { display: block; } }
+/* Документи: прострочене — суцільна червона плашка-значок, клітинка без заливки */
+:root .d2x.x { background: none; color: var(--ink); }
+:root[data-theme="dark"] .d2x.x { color: var(--ink); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .d2x.x { color: var(--ink); } }
+.d2x.x em { align-self: flex-start; margin-top: 2px; padding: 0 6px; border-radius: 6px; background: var(--due-x-bg); color: var(--due-x-fg); font-size: 11px; line-height: 16px; font-weight: 700; }
+@media (max-width: 760px) { .d2-mx .d2x.x { background: var(--surface-2); } .d2-mx .d2x.x::before, :root[data-theme="dark"] .d2-mx .d2x.x::before { color: var(--ink-2); } }
+@media (max-width: 760px) and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .d2-mx .d2x.x::before { color: var(--ink-2); } }
+/* Клієнти: без колонки «Контакт» */
+@media (min-width: 761px) { .c2-l.noct .c2-r { grid-template-columns: minmax(0, 1.6fr) 170px minmax(200px, auto) 16px; } }
+/* Парк і Водії: «де зараз» / «на дошці ›» */
+.pk-onb { font-size: 13px; color: var(--ink-2); white-space: nowrap; margin-right: auto; }
+/* Телефон: h1 не повторює назву у верхній смузі (вона там уже є) */
+@media (max-width: 767px) { body.nav-on main > section:not(#home):not(#trip):not(#login) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; } }
+/* «Назад» на телефоні з меню — ніде на розділах верхнього рівня (меню й так угорі); вкладені екрани свою кнопку лишають */
+body.nav-on main > section:not(#bank):not(#result) > [data-back] { display: none; }
+body[data-role="механік"] #homeWork:has(#mechBox) { max-width: none; }   /* 3-тє коло: без «Закріпленого» документи — на всю ширину */

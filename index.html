@@ -128,7 +128,7 @@
 
     <!-- Картка рейсу (етап 2, перегляд) -->
     <section id="trip" hidden>
-      <button class="link back" id="tripBack"><span aria-hidden="true">‹</span> <span id="tripBackT">Дошка</span></button>
+      <button class="link back" id="tripBack"><span aria-hidden="true">←</span> <span id="tripBackT">Дошка</span></button>
       <div id="tripBody"></div>
     </section>
 
@@ -247,38 +247,38 @@
 
     <!-- Мій час і ручний тахограф (ADR-058) -->
     <section id="tacho" hidden>
-      <button class="link back" id="tachoBack">‹ Мій рейс</button>
+      <button class="link back" id="tachoBack">← Мій рейс</button>
       <h1 id="tachoTitle">Мій час і тахограф</h1>
       <div id="tcBody" class="narrow"></div>
     </section>
 
     <!-- Витрата за 10 секунд / Витрати водіїв (ADR-060) -->
     <section id="rpt" hidden>
-      <button class="link back" data-back>‹ Назад</button>
+      <button class="link back" data-back>← Назад</button>
       <h1>Звіт кругорейсу</h1>
       <div id="rpBody" class="narrow"></div>
     </section>
     <section id="tdoc" hidden>
-      <button class="link back" data-back>‹ Назад</button>
+      <button class="link back" data-back>← Назад</button>
       <h1>Документи рейсу</h1>
       <div id="tdBody" class="narrow"></div>
     </section>
     <section id="exp" hidden>
-      <button class="link back" data-back>‹ Назад</button>
+      <button class="link back" data-back>← Назад</button>
       <h1 id="expTitle">Витрата</h1>
       <div id="expBody" class="narrow"></div>
     </section>
 
     <!-- 08.12: «Результат» з фільтром типу (з «Ціни за км» на головній керівника); деталізація за рейсами — наступним кроком -->
     <section id="result" hidden>
-      <button class="link back" data-back>‹ Назад</button>
+      <button class="link back" data-back>← Назад</button>
       <h1 id="resTitle">Результат</h1>
       <div id="resBody" class="narrow"></div>
     </section>
 
     <!-- Здоров'я програми (ADR-061) -->
     <section id="health" hidden>
-      <button class="link back" data-back>‹ Назад</button>
+      <button class="link back" data-back>← Назад</button>
       <h1>Здоров'я програми</h1>
       <div id="hlBody" class="narrow"></div>
     </section>
@@ -287,6 +287,7 @@
       <button class="link back" data-back>← Назад</button>
       <h1>Видати код входу</h1>
       <p class="muted">Оберіть водія (або впишіть пошту офісного працівника з «Користувачів») — програма покаже одноразовий код. Передайте його людині.</p>
+      <div class="codes-wrap">
       <div class="card codes-card">
         <div class="codes-who"><label for="worker">Кому</label>
         <input id="worker" list="workers" placeholder="Прізвище, код водія (D01) або пошта">
@@ -307,6 +308,8 @@
             <button class="btn" id="closeSes">Закрити вхід цієї людини</button>
           </div>
         </div>
+      </div>
+      <aside class="card codes-people" id="codesPeople" hidden aria-label="Хто має доступ"></aside>
       </div>
     </section>
 
