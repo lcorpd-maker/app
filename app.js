@@ -762,7 +762,7 @@
     // нотатка з минулою датою вже видна в блоці — посилання в підрядку зайве (лише 1280 × 600 тримає його завжди)
     { const g = G.note, lt = l2.notes && l2.notes.count ? l2.notes.count.late : 0;   // жоден рядок нотаток не вліз, а є з минулою датою — кажемо це в заголовку блоку
       if (g && g.m && !l2Open.note && g.n === 0 && lt) g.m.innerHTML = '<button type="button" class="l2-more" data-l2more="note" aria-expanded="false"><span class="l2-nlate">' + lt + ' ' + plural(lt, 'минула', 'минулі', 'минулих') + '</span> · усього ' + g.items.length + ' ›</button>'; }
-    { const nh = $('l2Sum') && $('l2Sum').querySelector('.l2-nhd'); if (nh && !bad && G.note && G.note.n > 0 && G.note.items.some(e => !e.hidden && e.classList.contains('late'))) { const pv = nh.previousSibling; if (pv && pv.nodeType === 3) pv.textContent = pv.textContent.replace(/ · $/, ''); nh.remove(); } }
+    { const nh = $('l2Sum') && $('l2Sum').querySelector('.l2-nhd'); if (nh && !bad && G.note && ((G.note.n > 0 && G.note.items.some(e => !e.hidden && e.classList.contains('late'))) || (G.note.n === 0 && !l2Open.note && G.note.m && G.note.m.querySelector('.l2-nlate')))) { const pv = nh.previousSibling; if (pv && pv.nodeType === 3) pv.textContent = pv.textContent.replace(/ · $/, ''); nh.remove(); } }
     if (bad) { box.classList.remove('l2-fix'); box.style.height = ''; Object.keys(G).forEach(k => { const g = G[k]; g.items.forEach(e => { e.hidden = false; e.classList.remove('l2-wide'); }); if (g.m) g.m.innerHTML = ''; }); }
   }
   window.addEventListener('resize', () => { if ($('l2') && !$('home').hidden) { clearTimeout(l2Fit.t); l2Fit.t = setTimeout(l2Draw, 150); } });
