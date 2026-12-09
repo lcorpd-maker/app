@@ -44,7 +44,7 @@
   const WAIT = { 'home.v2': 45000, 'home.boss3': 45000, 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000 };
   /* «Подивитися як…» (v48): лише читання; ті самі дії, що в білому списку сервера (VIEW.READ) */
   const VIEW_RO = ['trv.list', 'trv.cfg', 'np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
-    'tripdoc', 'tripdoc.photo', 'rmpd.file', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra'];
+    'tripdoc', 'tripdoc.photo', 'rmpd.file', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra', 'notes'];
   function viewErr() { const e = new Error('Режим перегляду — зміни вимкнено. Щоб змінювати, поверніться до свого входу.'); e.code = 'viewonly'; return e; }
   /* 02.12 (швидкість): однакові запити на читання, надіслані одночасно, йдуть на сервер один раз.
      Головна керівника при відкритті питала «дошку», «панель» і «головну» по 2–3 рази — кожен зайвий запит це 2–8 с сервера. */
@@ -368,7 +368,7 @@
   function l2Skel() {
     return '<div id="l2" class="l2"><header class="l2-hd"><h1 id="l2H">Головна</h1><p class="l2-sum" id="l2Sum"></p><span class="l2-eur" id="l2Eur"></span></header>' +
       '<div class="l2-top"><div class="l2-col l2-colL"><section class="l2-w l2-urg" id="l2Urg" aria-labelledby="l2UrgT"></section><section class="l2-w l2-srch" id="l2Srch" aria-labelledby="l2SrchT"></section></div>' +
-      '<div class="l2-col l2-colR"><section class="l2-w l2-brd" id="l2Brd" aria-labelledby="l2BrdT"></section><section class="l2-w l2-debt" id="l2Debt" aria-labelledby="l2DebtT"></section></div></div>' +
+      '<div class="l2-col l2-colR"><section class="l2-w l2-brd" id="l2Brd" aria-labelledby="l2BrdT"></section><section class="l2-w l2-debt" id="l2Debt" aria-labelledby="l2DebtT"></section><section class="l2-w l2-note" id="l2Note" aria-labelledby="l2NoteT"></section></div></div>' +
       '<section class="l2-w l2-conv" id="l2Conv" aria-labelledby="l2ConvT"></section><section class="l2-w l2-week" id="l2Week" aria-labelledby="l2WeekT"></section></div>';
   }
   async function l2Load(force) {
@@ -392,7 +392,7 @@
     const box = $('l2'); if (!box) return;
     const h = l2, ph = l2Phone();
     box.classList.toggle('l2-open', Object.keys(l2Open).some(k => l2Open[k]));
-    if (!h) { ['l2Urg', 'l2Srch', 'l2Brd', 'l2Debt', 'l2Conv', 'l2Week'].forEach(id => { $(id).innerHTML = l2Err ? '<p class="msg">' + esc(l2Err) + '</p>' : hSk(2); }); $('l2Sum').textContent = l2Err ? '' : 'Завантажую дані…'; return; }
+    if (!h) { if ($('l2Note')) $('l2Note').hidden = true; ['l2Urg', 'l2Srch', 'l2Brd', 'l2Debt', 'l2Conv', 'l2Week'].forEach(id => { $(id).innerHTML = l2Err ? '<p class="msg">' + esc(l2Err) + '</p>' : hSk(2); }); $('l2Sum').textContent = l2Err ? '' : 'Завантажую дані…'; return; }
     const H = h.head;
     $('l2Sum').innerHTML = 'Мої ' + H.trucks + ' ' + plural(H.trucks, 'машина', 'машини', 'машин') + ' · ' + (H.urgent ? '<a href="#l2UrgT" class="l2-red" data-l2go="urg">' + H.urgent + ' ' + plural(H.urgent, 'потребує', 'потребують', 'потребують') + ' вас зараз</a>' : 'нагального немає') +
       ' · ' + H.search + ' ' + plural(H.search, 'шукає', 'шукають', 'шукають') + ' вантаж' + (l2Err ? ' · <span class="l2-red">' + esc(l2Err) + '</span>' : '');
@@ -407,7 +407,12 @@
     $('l2Conv').innerHTML = ph && !l2Open.conv ? l2ConvMini(h) : l2ConvHtml(h, ph);   // телефон: міні-конвеєр з фішками замість рядка тексту
     l2WkCap = 0;
     $('l2Week').innerHTML = ph && !l2Open.week ? row('week', 'Тиждень', nW + ' ' + plural(nW, 'подія', 'події', 'подій')) : l2WeekHtml(h, ph);
-    ['l2Debt', 'l2Week'].forEach(id => $(id).classList.toggle('l2-row', ph && !l2Open[{ l2Debt: 'debt', l2Week: 'week' }[id]]));
+    const NC = h.notes && h.notes.ok !== false ? h.notes.count || {} : null;
+    const ntTight = !ph && window.innerHeight < 700 && !l2Open.note;   // 1280 × 600: нотатки — посиланням у підрядку заголовка, головна лишається на один екран
+    $('l2Note').hidden = !NC || ntTight;
+    if (NC && !ph && (ntTight || NC.late)) $('l2Sum').insertAdjacentHTML('beforeend', ' · <button type="button" class="l2-nhd" data-l2more="note" aria-expanded="' + !!l2Open.note + '" title="Відкрити нотатки">Нотатки ' + (NC.personal || 0) + (NC.late ? ' · <b class="l2-nlate">' + (NC.late === 1 ? 'одна' : NC.late) + ' з минулою датою</b>' : '') + ' ›</button>');
+    if (NC && !ntTight) $('l2Note').innerHTML = ph && !l2Open.note ? row('note', 'Нотатки', (NC.personal || 0) + (NC.late ? ' · ' + (NC.late === 1 ? 'одна' : NC.late) + ' з минулою датою' : ''), NC.late ? 'l2-amb' : '') : l2NoteHtml(h, ph);
+    ['l2Debt', 'l2Week', 'l2Note'].forEach(id => $(id).classList.toggle('l2-row', ph && !l2Open[{ l2Debt: 'debt', l2Week: 'week', l2Note: 'note' }[id]]));
     l2Fit();
   }
   function l2UrgHtml(h, ph) {
@@ -443,7 +448,7 @@
     const S = h.search;
     const rows = S.map(s => '<div class="l2-sr" data-fit-i><button type="button" class="l2-tk" data-l2truck="' + esc(s.truck) + '">' + esc(s.truck) + '</button>' +
       '<span class="l2-sl"' + (ph && canTrip() && !me.viewAs ? ' role="button" tabindex="0" data-l2new="' + esc(s.truck) + '"' : '') + ' title="' + esc((ph && canTrip() ? 'Торкніться — новий рейс. ' : '') + 'Потрібен ' + s.need + ' · ' + s.when + ' · ' + s.where + (s.cc ? ', ' + l2Cc(s.cc) : '') + (s.trailer ? ' · ' + s.trailer : '')) + '"><span class="l2-t1">потрібен <b>' + esc(s.need) + '</b> · ' + (s.lvl === 'bad' ? '<b class="l2-red">' + esc(s.when) + '</b>' : esc(s.when)) + '</span><span class="l2-s l2-t2">' + esc(s.where || '?') + (s.cc ? ', ' + esc(l2Cc(s.cc)) : '') + (s.trailer ? ' · ' + esc(s.trailer) : '') + (s.ab ? ' · ' + esc(s.ab) : '') + '</span></span>' +
-      '<span class="l2-sa"><button type="button" class="l2-b pri" data-l2calc="' + esc(s.truck) + '">Калькулятор</button>' + (canTrip() && !me.viewAs && !ph ? '<button type="button" class="l2-b" data-l2new="' + esc(s.truck) + '">Новий рейс</button>' : '') + '</span></div>').join('');
+      '<span class="l2-sa"><button type="button" class="l2-b pri" data-l2calc="' + esc(s.truck) + '">Калькулятор</button>' + (canTrip() && !me.viewAs && !ph ? '<button type="button" class="l2-b" data-l2new="' + esc(s.truck) + '">Новий рейс</button>' : '') + (!ph && l2NoteOf(s.truck) ? '<button type="button" class="nt-chip" data-l2nopen="' + esc(l2NoteOf(s.truck).id) + '" title="' + esc(l2NTip(l2NoteOf(s.truck))) + '">можливо' + (l2NoteOf(s.truck).toPlace ? ' · ' + esc(String(l2NoteOf(s.truck).toPlace).replace(/,\s*[A-Z]{2}$/, '')) : '') + '</button>' : !me.viewAs && !ph && h.notes && !h.notes.personalOff ? '<button type="button" class="l2-b" data-l2note="' + esc(s.truck) + '">+ Нотатка</button>' : '') + '</span></div>').join('');
     return l2H('l2SrchT', 'Шукати вантаж', S.length ? (window.innerWidth < 1400 ? 'без рейсу до 3 діб' : 'без рейсу зараз або на найближчі 3 доби · довше без рейсу — вище') : 'усі машини мають рейс на найближчі 3 доби', ph ? '' : '<span class="l2-mf" data-fitm="srch"></span>') + (S.length ? '<div class="l2-srs" data-fit="srch">' + rows + '</div>' : '');
   }
   /* КОРДОН (полірування 08.12) — справжня таблиця: пункт · черга · ↑↓ · мої машини фішками, як у конвеєрі, без переносу посеред рядка.
@@ -471,6 +476,97 @@
     return l2H('l2DebtT', 'Борги моїх клієнтів', 'прострочені' + (D.allMode ? ' · усі рейси' : ''), (ph ? '' : '<span class="l2-mf" data-fitm="debt"></span>') + '<button type="button" class="l2-hl" data-l2go="clients">Клієнти ›</button>') + '<div class="l2-dl" data-fit="debt">' +
       L.map((g, i) => '<div class="l2-dr" data-fit-i><button type="button" class="l2-dn" data-l2cl="' + esc(g.clientId || g.client) + '" title="' + esc(g.client + ' — рейси: ' + g.trips.map(t => t.trip).join(', ')) + '">' + esc(g.client) + '</button><span class="l2-ds" title="' + esc(l2Sum(g.cur) + ' · прострочено ' + g.maxLate + ' дн · рейси: ' + g.trips.map(t => t.trip + ' ' + t.route).join(', ')) + '"><b class="l2-red tnum">' + esc(l2Sum(g.cur)) + '</b><span class="l2-s l2-t2">прострочено ' + g.maxLate + ' ' + plural(g.maxLate, 'день', 'дні', 'днів') + (g.bucket === 'old' ? ' · <span class="l2-amb" title="понад 60 днів — звірте з банком, можливо, вже оплачено">давній</span>' : '') + '</span>' + (g.rem ? '<span class="l2-s l2-t3">нагадано ' + esc(g.rem.dd) + '</span>' : '') + '</span>' +
         (me.viewAs ? '' : g.rem ? '<button type="button" class="l2-b" data-l2rem="' + i + '" title="' + esc('Нагадано ' + g.rem.dd + (g.rem.by ? ', ' + g.rem.by : '')) + '">Нагадати ще раз</button>' : '<button type="button" class="l2-b pri" data-l2rem="' + i + '">Нагадати</button>') + '</div>').join('') + '</div>' + (D.totalCur && Object.keys(D.totalCur).length ? '<p class="l2-dt">усього прострочено: <b class="tnum">' + esc(Object.keys(D.totalCur).map(c => money(D.totalCur[c]) + ' ' + (L2CUR[c] || c)).join(' · ')) + '</b></p>' : '');
+  }
+  /* ── 09.12 НОТАТКИ ЛОГІСТА (З-016) — намір чи домовленість, ще не рейс. Дані — h.notes з home.v2 (сервер: Notes.gs, поза кешем головної);
+     хто що бачить, «дата минула», лічильники — усе рахує сервер, сайт лише показує. Вкладки «Мої й поділені» / «Загальна»; згортання запам'ятовується. ── */
+  let l2NTab = 'p';
+  const l2NColK = 'l2NoteC';
+  const l2NCol = () => store.get(l2NColK) === '1';
+  const l2NDays = n => n.from ? dd(n.from) + (n.to && n.to !== n.from ? '–' + dd(n.to) : '') : '';
+  const l2NRoute = n => [n.fromPlace, n.toPlace].filter(Boolean).join(' → ');
+  const l2NHead = n => [n.truck ? '<b>' + esc(n.truck) + '</b>' : '<b>без машини</b>', esc(l2NDays(n)), esc(l2NRoute(n))].filter(Boolean).join(' · ');
+  const l2NTip = n => [n.truck || 'без машини', l2NDays(n), l2NRoute(n)].filter(Boolean).join(' · ') + ' — ' + n.text + (n.mine ? (n.seenBy ? ' · бачать: ' + n.seenBy : '') : ' · автор: ' + n.author) + (n.editedBy ? ' · змінено: ' + n.editedBy : '');
+  const l2NCount = N => { const c = N.count || {}; return (c.personal || 0) + (c.late ? ' · <b class="l2-nlate">' + (c.late === 1 ? 'одна' : c.late) + ' з минулою датою</b>' : ''); };
+  function l2NoteHtml(h, ph) {
+    const N = h.notes; if (!N || N.ok === false) return '';
+    const tight = false, nar = !ph && window.innerWidth < 1600, col = !ph && (l2NCol() || tight) && !l2Open.note, c = N.count || {};
+    const tabs = '<div class="l2-ntabs" role="tablist" aria-label="Які нотатки"><button type="button" role="tab" aria-selected="' + (l2NTab === 'p') + '" aria-controls="l2NoteL" data-l2nt="p">' + (nar ? 'Мої' : 'Мої й поділені') + ' · ' + (c.personal || 0) + '</button><button type="button" role="tab" aria-selected="' + (l2NTab === 'g') + '" aria-controls="l2NoteL" data-l2nt="g">Загальна · ' + (c.general || 0) + '</button></div>';
+    const add = me.viewAs ? '' : '<button type="button" class="l2-nadd" data-l2nadd="' + (l2NTab === 'g' ? 'g' : '') + '">+ Нотатка</button>';
+    const tog = ph ? '' : '<button type="button" class="l2-ncol" data-l2nc="1" aria-expanded="' + !col + '" aria-controls="l2NoteL" aria-label="' + (col ? 'Розгорнути' : 'Згорнути') + ' нотатки">' + (col ? '▾' : '▴') + '</button>';
+    if (col) return '<div class="l2-wh"><h2 id="l2NoteT">Нотатки</h2><button type="button" class="l2-nsum" ' + (tight ? 'data-l2more="note"' : 'data-l2nc="1"') + ' aria-expanded="false" title="Розгорнути нотатки">' + (c.personal || 0) + ' мої й поділені' + (c.late ? ' · <b class="l2-nlate">' + (c.late === 1 ? 'одна' : c.late) + ' з минулою датою</b>' : '') + ' · ' + (c.general || 0) + ' ' + plural(c.general || 0, 'запис', 'записи', 'записів') + ' у загальній ›</button>' + add + (tight ? '' : tog) + '</div>';
+    const off = l2NTab === 'p' && N.personalOff ? '<p class="l2-nby">' + esc(N.personalOff) + '</p>' : '';
+    let rows = '';
+    if (l2NTab === 'p') rows = N.personal.map(n => n.late
+      ? '<div class="l2-nr late" data-fit-i><button type="button" class="l2-nt" data-l2nopen="' + esc(n.id) + '" title="' + esc(l2NTip(n)) + '">' + l2NHead(n).replace('</b>', '</b> · <span class="l2-nlate">' + (nar ? 'минула ' : 'дата минула ') + esc(dd(n.to || n.from)) + '</span>', 1) + '</button>' +
+        (me.viewAs ? '' : '<button type="button" class="l2-b" data-l2nopen="' + esc(n.id) + '">Перенести дати</button>' + (n.truck && canTrip() && !nar ? '<button type="button" class="l2-b" data-l2ntrip="' + esc(n.id) + '">Зробити рейсом</button>' : '') + (n.canDelete ? '<button type="button" class="l2-ndel" data-l2ndel="' + esc(n.id) + '">Видалити</button>' : '')) + '</div>'
+      : '<div class="l2-nr" data-fit-i><span class="nt-chip">можливо</span><button type="button" class="l2-nt" data-l2nopen="' + esc(n.id) + '" title="' + esc(l2NTip(n)) + '">' + l2NHead(n) + ' · ' + esc(n.text) + ' <span class="l2-nby">· ' + esc(n.mine ? n.seenBy : 'автор: ' + n.author) + '</span></button></div>').join('');
+    else rows = N.general.map(n => '<div class="l2-nr" data-fit-i><button type="button" class="l2-nt l2-ngen" data-l2nopen="' + esc(n.id) + '" title="' + esc(n.text + ' · ' + n.author) + '"' + (n.canEdit ? '' : ' disabled') + '>' + esc(n.text) + ' <span class="l2-nby">· ' + esc(n.author + (n.mine ? ' (ви)' : '')) + ' · ' + esc(dd(String(n.at).slice(0, 10))) + '</span></button>' + (n.canDelete && !me.viewAs ? '<button type="button" class="l2-ndel" data-l2ndel="' + esc(n.id) + '">Видалити</button>' : '') + '</div>').join('');
+    const empty = !rows && !off ? '<p class="l2-nby">' + (l2NTab === 'p' ? 'Нотаток ще немає. Запишіть намір чи домовленість, щоб не забути.' : 'У загальній нотатці поки порожньо.') + '</p>' : '';
+    return '<div class="l2-wh"><h2 id="l2NoteT">Нотатки</h2>' + tabs + (ph ? '' : '<span class="l2-mf" data-fitm="note"></span>') + add + tog + '</div>' + off + '<div class="l2-nl" id="l2NoteL" role="tabpanel" aria-labelledby="l2NoteT" data-fit="note">' + rows + '</div>' + empty;
+  }
+  const l2NoteOf = t => { const N = l2 && l2.notes; return N ? N.personal.find(n => n.truck === t && !n.late) : null; };
+  const l2NFind = id => { const N = l2 && l2.notes; return N ? N.personal.concat(N.general, N.archive || []).find(n => n.id === id) : null; };
+  /** Форма нотатки. n — наявна (змінити) або нічого (нова); pre — { truck, general }. */
+  function noteForm(n, pre) {
+    pre = pre || {}; const N = (l2 && l2.notes) || {}, gen = n ? n.kind === 'загальна' : !!pre.general;
+    const isNew = !n, mine = isNew || n.mine, canShare = !gen && (isNew || n.canShare) && !N.personalOff;
+    const sh = (n && n.share) || { all: false, to: [], boss: false }, L = N.logists || [];
+    const trucks = (board && board.trucks ? board.trucks.map(t => t.id) : []).concat(l2 ? l2.search.map(s => s.truck) : []).concat([pre.truck, n && n.truck].filter(Boolean));
+    const tOpts = [...new Set(trucks)].sort().map(t => '<option value="' + esc(t) + '"' + (t === ((n && n.truck) || pre.truck || '') ? ' selected' : '') + '>' + esc(t) + '</option>').join('');
+    const w = document.createElement('div'); w.className = 'ask-wrap';
+    w.innerHTML = '<form class="ask l2-nform" role="dialog" aria-modal="true" aria-labelledby="nfT" novalidate><h2 id="nfT">' + (gen ? (isNew ? 'Запис у загальну нотатку' : 'Запис загальної нотатки') : (isNew ? 'Нова нотатка' : 'Нотатка' + (n.truck ? ' до ' + esc(n.truck) : ''))) + (gen ? '' : ' <span class="nt-chip">можливо</span>') + '</h2>' +
+      (gen ? '' : '<label>Машина<select id="nfTr"><option value="">— без машини —</option>' + tOpts + '</select></label><p class="nf-hint">Без машини нотатка буде лише в блоці «Нотатки» на головній.</p>') +
+      '<label>Текст<textarea id="nfTx" rows="3" maxlength="1000" placeholder="' + (gen ? 'Що варто знати всім…' : 'Про що домовилися, з ким, чого чекаємо') + '">' + esc(n ? n.text : '') + '</textarea></label>' +
+      (gen ? '<p class="nf-hint">Бачать і доповнюють усі логісти й керівник; біля запису — хто й коли записав.</p>' :
+        '<fieldset><legend>Коли й куди · необов\'язково; після дати програма нагадає про нотатку</legend><div class="nf-g">' +
+        '<label>з<input id="nfF" type="date" value="' + esc((n && n.from) || '') + '"></label><label>по<input id="nfTo" type="date" value="' + esc((n && n.to) || '') + '"></label>' +
+        '<label>звідки<input id="nfA" maxlength="80" placeholder="напр. Київ, UA" value="' + esc(n ? n.fromPlace : '') + '"></label><label>куди<input id="nfB" maxlength="80" placeholder="напр. Люблін, PL" value="' + esc(n ? n.toPlace : '') + '"></label></div>' +
+        '<p class="nf-hint">Місто — з кодом країни. Якщо вказати одну дату, це один день. Дата «по» — не раніше за «з».</p></fieldset>') +
+      (canShare ? '<fieldset><legend>Хто бачить</legend><label class="nf-ck"><input type="checkbox" id="nfL"' + (sh.all || sh.to.length ? ' checked' : '') + '> Поділитися з логістами</label>' +
+        '<div class="nf-who" id="nfWho"' + (sh.all || sh.to.length ? '' : ' hidden') + '><label><input type="radio" name="nfW" value="all"' + (sh.all || !sh.to.length ? ' checked' : '') + '> з усіма</label><label><input type="radio" name="nfW" value="some"' + (!sh.all && sh.to.length ? ' checked' : '') + '> з вибраними</label></div>' +
+        '<div class="nf-who" id="nfSome"' + (!sh.all && sh.to.length ? '' : ' hidden') + '>' + (L.length ? L.map(p => '<label><input type="checkbox" value="' + esc(p.login) + '"' + (sh.to.indexOf(p.login) >= 0 ? ' checked' : '') + '> ' + esc(p.name) + '</label>').join('') : '<span class="nf-hint">Інших логістів з окремим входом поки немає.</span>') + '</div>' +
+        
+        '<p class="nf-hint">Ті, з ким поділено, читають і змінюють нотатку. Змінювати, хто бачить нотатку, може лише автор. Якщо зняти галочку, доступ закриється одразу. Нову нотатку спершу бачите лише ви.</p></fieldset>'
+        : !gen && n && !n.mine ? '<p class="nf-hint">Автор: ' + esc(n.author) + '. Ви можете змінити зміст; хто бачить, вирішує автор.</p>' : '') +
+      (n ? '<p class="nf-hint">' + esc('Створено: ' + (n.mine ? 'ви' : n.author) + ', ' + dd(String(n.at).slice(0, 10)) + (n.editedBy ? ' · змінено: ' + n.editedBy + ', ' + dd(String(n.editedAt).slice(0, 10)) : '')) + (gen ? '' : (n.to || n.from ? ' · Після ' + esc(dd(n.to || n.from)) + ' програма нагадає авторові видалити; інші побачать «дата минула». Сама нотатка не зникне.' : '')) + '</p>' : '') +
+      '<p class="msg" id="nfMsg" hidden></p><div class="ask-btns"><button type="button" class="btn" data-a="0">Скасувати</button>' +
+      (!gen && n && n.truck && canTrip() ? '<button type="button" class="btn" data-nf="trip">Зробити рейсом</button>' : '') +
+      (n && n.canDelete ? '<button type="button" class="btn danger" data-nf="del">Видалити</button>' : '') + '<button type="submit" class="primary">Зберегти</button></div></form>';
+    const q = s => w.querySelector(s), msg = t => { const m = q('#nfMsg'); m.hidden = !t; m.textContent = t || ''; };
+    const syncWho = () => { if (!q('#nfL')) return; const on = q('#nfL').checked, some = on && q('input[name="nfW"][value="some"]').checked; q('#nfWho').hidden = !on; q('#nfSome').hidden = !some; };
+    w.addEventListener('change', syncWho);
+    w.onclick = e => { if (e.target === w) return w.remove(); const b = e.target.closest('[data-a="0"],[data-nf]'); if (!b) return; e.preventDefault();
+      if (b.dataset.a === '0') return w.remove();
+      if (b.dataset.nf === 'del') { w.remove(); return noteDel(n.id); }
+      if (b.dataset.nf === 'trip') { w.remove(); return noteTrip(n.id); } };
+    w.querySelector('form').onsubmit = async e => { e.preventDefault(); msg('');
+      const text = q('#nfTx').value.trim(); if (!text) return msg('Напишіть текст нотатки.');
+      const req = { text, opId: newId() }; if (n) { req.id = n.id; req.ifAt = n.editedAt || n.at; }
+      if (gen) req.kind = 'загальна';
+      else { const f = q('#nfF').value, t = q('#nfTo').value;
+        if (f && t && t < f) return msg('Дата «по» — не раніше за «з».');
+        Object.assign(req, { truck: q('#nfTr').value, from: f || t, to: f && t ? t : '', fromPlace: q('#nfA').value.trim(), toPlace: q('#nfB').value.trim() });
+        if (canShare && mine) { const on = q('#nfL').checked, some = on && q('input[name="nfW"][value="some"]').checked;
+          req.share = { all: on && !some, to: some ? [...w.querySelectorAll('#nfSome input:checked')].map(x => x.value) : [], boss: !!sh.boss };
+          if (some && !req.share.to.length) return msg('Позначте, з якими логістами поділитися, або оберіть «з усіма».'); } }
+      busy(true); try { await api('note.save', req); w.remove(); toast(isNew ? '✔ Нотатку збережено' : '✔ Зміни збережено'); await l2Load(true); }
+      catch (er) { msg(errT(er)); } finally { busy(false); } };
+    dlgOpener = document.activeElement; document.body.appendChild(w); syncWho(); setTimeout(() => { const t = q('#nfTx'); if (t) t.focus(); }, 30);
+  }
+  async function noteDel(id) {
+    const n = l2NFind(id); if (!n) return;
+    busy(true); try { await api('note.del', { id, opId: newId() }); await l2Load(true);
+      toast('Нотатку ' + (n.truck ? 'до ' + esc(n.truck) + ' ' : '') + 'видалено', '', { label: 'Повернути', run: async () => { busy(true); try { await api('note.restore', { id, opId: newId() }); toast('✔ Нотатку повернуто'); await l2Load(true); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } } }); }
+    catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
+  }
+  /** «Зробити рейсом» — звичайна форма нового рейсу з машиною, маршрутом і датою з нотатки; після збереження рейсу нотатка йде в архів «стала рейсом …». */
+  function noteTrip(id) {
+    const n = l2NFind(id); if (!n || !n.truck) return;
+    const today = l2 && l2.today, start = n.from && (!today || n.from >= today) ? n.from : '';   // дата вже минула — нову дату обирає логіст
+    const city = s => String(s || '').replace(/,\s*[A-Z]{2}$/, '');
+    tripForm(null, { truck: n.truck, preset: Object.assign({ 'Звідки': city(n.fromPlace), 'Куди': city(n.toPlace) }, start ? { 'Дата завантаження': start } : {}),
+      onSaved: async tripId => { try { await api('note.done', { id, trip: tripId, opId: newId() }); toast('✔ Нотатка стала рейсом ' + esc(tripId)); } catch (e) { toast('Рейс створено, але нотатку не перенесено в архів: ' + esc(errT(e)), 'err'); } } });
+    if (!start && n.from) setTimeout(() => toast('Дата з нотатки вже минула — оберіть нову дату завантаження.'), 400);
   }
   /* КОНВЕЄР — вигляд «до полірування» (рішення власниці 08.12), нове — тихо: фішка ~18 px, бліда заливка й тонка рамка лише за напрямком;
      одна ознака стану — крапка 6 px перед номером (машина в «Терміновому», лише в логіста); значок кузова 12 px приглушений (title — тип), «M» — мега (title);
@@ -575,11 +671,11 @@
     const G = {}; box.querySelectorAll('[data-fit]').forEach(list => { const k = list.dataset.fit, items = [...list.querySelectorAll('[data-fit-i]')], m = box.querySelector('[data-fitm="' + k + '"]');
       items.forEach(e => { e.hidden = false; e.classList.remove('l2-wide'); }); if (m) m.innerHTML = l2Open[k] ? l2More(k, 1, '') : ''; G[k] = { items, m, n: items.length }; });
     if (!big) return;
-    const word = (k, n) => k === 'debt' ? plural(n, 'клієнт', 'клієнти', 'клієнтів') : k === 'brd' ? plural(n, 'пункт', 'пункти', 'пунктів') : plural(n, 'машина', 'машини', 'машин');
+    const word = (k, n) => k === 'note' ? plural(n, 'нотатка', 'нотатки', 'нотаток') : k === 'debt' ? plural(n, 'клієнт', 'клієнти', 'клієнтів') : k === 'brd' ? plural(n, 'пункт', 'пункти', 'пунктів') : plural(n, 'машина', 'машини', 'машин');
     const wide = () => { if (G.urg) G.urg.items.forEach((e, i) => e.classList.toggle('l2-wide', G.urg.n === 1 && i === 0)); };   // одна картка — на всю ширину, без пустоти поруч
     // заповнюємо блоки по черзі: [блок, скільки показати, обов'язково]. Обов'язкове — 1 картка Термінового, 1 рядок «Шукати вантаж», 1 пункт кордону, 1 борг;
     // далі — другий рядок пошуку, усе Термінове, решта пошуку; що не влізло — «ще N ›». Невдалий крок не зупиняє наступні.
-    const PLAN = [['.l2-colL', window.innerWidth >= 1400 ? [['urg', 1, 1], ['srch', 99, 1], ['urg', 99, 0]] : [['urg', 1, 1], ['srch', 1, 1], ['urg', 99, 0], ['srch', 99, 0]]], ['.l2-colR', [['brd', 1, 1], ['debt', 1, 1], ['debt', 99, 0], ['brd', 99, 0]]]];
+    const PLAN = [['.l2-colL', window.innerWidth >= 1400 ? [['urg', 1, 1], ['srch', 99, 1], ['urg', 99, 0]] : [['urg', 1, 1], ['srch', 1, 1], ['urg', 99, 0], ['srch', 99, 0]]], ['.l2-colR', [['brd', 1, 1], ['debt', 1, 1], ['note', 1, 1], ['brd', 2, 0], ['debt', 99, 0], ['note', 99, 0], ['brd', 99, 0]]]];
     let bad = false;
     PLAN.forEach(([sel, steps]) => { const col = box.querySelector(sel); if (!col) return; const over = () => col.scrollHeight > col.clientHeight + 1;
       const ks = [...new Set(steps.map(x => x[0]))].filter(k => G[k] && !l2Open[k]); ks.forEach(k => { G[k].items.forEach(e => e.hidden = true); G[k].n = 0; }); wide();
@@ -658,14 +754,20 @@
   function l2Bind() {
     const box = $('l2'); if (!box) return;
     box.onclick = e => {
-      const t = e.target.closest('[data-l2a],[data-l2truck],[data-l2trip],[data-l2plan],[data-l2calc],[data-l2new],[data-l2rem],[data-l2more],[data-l2go],[data-l2cl]'); if (!t) return;
+      const t = e.target.closest('[data-l2a],[data-l2truck],[data-l2trip],[data-l2plan],[data-l2calc],[data-l2new],[data-l2rem],[data-l2more],[data-l2go],[data-l2cl],[data-l2nt],[data-l2nc],[data-l2nadd],[data-l2nopen],[data-l2ndel],[data-l2ntrip],[data-l2note]'); if (!t) return;
       const d = t.dataset; if (t.tagName === 'A' && !d.l2go) return;
+      if (d.l2nt) { e.preventDefault(); l2NTab = d.l2nt; return l2Draw(); }
+      if (d.l2nc) { e.preventDefault(); store.set(l2NColK, l2NCol() ? '0' : '1'); return l2Draw(); }
+      if (d.l2nadd != null) { e.preventDefault(); return noteForm(null, { general: d.l2nadd === 'g' }); }
+      if (d.l2note) { e.preventDefault(); return noteForm(null, { truck: d.l2note }); }
+      if (d.l2nopen) { e.preventDefault(); const n = l2NFind(d.l2nopen); return n && (n.canEdit || n.kind !== 'загальна') ? noteForm(n) : null; }
+      if (d.l2ndel) { e.preventDefault(); return noteDel(d.l2ndel); }
+      if (d.l2ntrip) { e.preventDefault(); return noteTrip(d.l2ntrip); }
       e.preventDefault();
-      if (d.l2more) { l2Open[d.l2more] = !l2Open[d.l2more]; l2Draw(); const s = $({ urg: 'l2Urg', srch: 'l2Srch', debt: 'l2Debt', conv: 'l2Conv', week: 'l2Week' }[d.l2more]); if (s && l2Open[d.l2more]) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
+      if (d.l2more) { l2Open[d.l2more] = !l2Open[d.l2more]; l2Draw(); const s = $({ urg: 'l2Urg', srch: 'l2Srch', debt: 'l2Debt', conv: 'l2Conv', week: 'l2Week', note: 'l2Note' }[d.l2more]); if (s && l2Open[d.l2more]) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
       if (d.l2plan) return l2Plan(d.l2plan, d.iso);
       if (d.l2calc) return l2Calc(d.l2calc);
       if (d.l2new) return tripForm(null, { truck: d.l2new });
-      // «Можливий рейс» з'явиться разом із нотатками (З-016)
       if (d.l2rem != null) return l2Remind(+d.l2rem);
       if (d.l2cl) { c2F = 'debt'; store.set('c2F', 'debt'); c2Open = d.l2cl; if ($('c2Search')) $('c2Search').value = ''; return navGo('clients'); }   // відкривається саме цей клієнт
       if (d.l2go === 'urg') { const u = $('l2Urg'); if (u) u.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
