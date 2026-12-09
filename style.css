@@ -5185,3 +5185,45 @@ a.hl-up { text-decoration: none; color: inherit; } a.hl-up b { color: var(--bad-
 /* «Назад» на телефоні з меню — ніде на розділах верхнього рівня (меню й так угорі); вкладені екрани свою кнопку лишають */
 body.nav-on main > section:not(#bank):not(#result) > [data-back] { display: none; }
 body[data-role="механік"] #homeWork:has(#mechBox) { max-width: none; }   /* 3-тє коло: без «Закріпленого» документи — на всю ширину */
+
+/* ── 08.12 · ЧЕТВЕРТЕ КОЛО ВКЛАДОК ── */
+/* Головна механіка: документи ліворуч, поломки й ТО праворуч — у один екран */
+@media (min-width: 1100px) { .mech-g { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; } }
+.mech-r { display: flex; flex-direction: column; gap: 16px; min-width: 0; } .mech-l > .hw, .mech-r > .hw { margin: 0; }
+@media (max-width: 1099px) { .mech-g { display: flex; flex-direction: column; gap: 12px; } .mech-r { gap: 12px; } }
+.hw.mech .b2rb { padding: 5px 0; }
+.ms-r { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-top: 1px solid var(--line); font-size: 14px; } .ms-r:first-child { border-top: 0; }
+.ms-t { flex: 1 1 auto; min-width: 0; font-weight: 600; } .ms-t.bad { color: var(--bad-fg); } .ms-t.warn { color: var(--warn-fg); }
+.ms-r .btn { flex: none; width: auto; min-height: 32px; }
+.mech-brk.bw-alert { border-color: var(--line); border-left: 4px solid var(--bar-bad); box-shadow: none; }
+.mech-more { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; align-items: baseline; }
+.mech-more .b2q { background: none; border: 0; padding: 0; font: inherit; font-size: 12.5px; color: var(--muted); text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
+/* Парк: ТО */
+.pk-svc { font-size: 12px; font-weight: 600; color: var(--ink-2); white-space: nowrap; } .pk-svc.over { color: var(--bad-fg); } .pk-svc.soon { color: var(--warn-fg); }
+.pk-l1 .pk-svc { margin-left: 4px; padding: 0 6px; border-radius: 6px; border: 1px solid currentColor; }
+.pk-svcr { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+.pk-svcr > span { min-width: 0; } .pk-svcr small { display: block; margin-top: 2px; } .pk-svcr .btn { flex: none; width: auto; }
+/* Парк: шапка картки — заголовок на всю ширину, дії рядком нижче, кнопка не переноситься */
+.pk-ph { flex-wrap: wrap; row-gap: 6px; } .pk-ph h2 { flex: 1 1 100%; } .pk-ph .btn { white-space: nowrap; width: auto; } .pk-ph .bp-x { position: absolute; top: 10px; right: 10px; }
+.pk-panel { position: sticky; } .pk-panel .pk-ph { position: relative; padding-right: 44px; }
+/* Калькулятор: «Ми брали цим маршрутом» */
+.cmkt { padding: 12px 16px; margin-top: 12px; } .cmkt h2 { font-size: 15px; margin: 0 0 4px; }
+.cmkt-g { margin: 2px 0; font-size: 14px; color: var(--ink-2); } .cmkt-g b { color: var(--ink); }
+.cmkt-low { margin: 4px 0; padding: 4px 8px; border-radius: 8px; background: var(--due-r-bg); color: var(--due-r-fg); border: 1px solid var(--due-r-bd); font-size: 13px; font-weight: 600; }
+/* Дошка: «Підібрати вантаж», тихіший повзунок етапу */
+.bpick { display: inline-block; margin-top: 4px; padding: 0; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.bprog { height: 3px; width: 96px; opacity: .75; } .bprog i { height: 3px; } .bprog b { width: 11px; height: 11px; margin-left: -5px; top: -4px; border-width: 2px; } .bprog::after { width: 7px; height: 7px; top: -2px; right: -3px; }
+/* Клієнти: картка збоку на широкому */
+.c2-st { color: var(--ink-2) !important; }
+.c2-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; align-items: start; }
+.c2-wrap .c2-r { grid-template-columns: minmax(0, 1.6fr) 150px minmax(150px, auto) 16px !important; }
+.c2-wrap .c2-l:not(.noct) .c2-r { grid-template-columns: minmax(0, 1.4fr) minmax(0, 160px) 150px minmax(150px, auto) 16px !important; }
+.c2-x.sel > .c2-r { background: var(--sky); box-shadow: inset 3px 0 0 var(--accent); }
+.c2-side { margin: 0; padding: 16px 18px; position: sticky; top: 72px; max-height: calc(100vh - 90px); overflow: auto; }
+.c2-dh { font-size: 18px; margin: 0 0 8px; }
+.c2-kv { display: grid; grid-template-columns: 90px 1fr; gap: 4px 10px; margin: 0 0 10px; font-size: 14px; } .c2-kv dt { color: var(--muted); } .c2-kv dd { margin: 0; }
+.mech-g, .mech-l, .mech-r { min-width: 0; max-width: 100%; }
+.ms-b { flex-wrap: wrap; } .ms-b > span:first-child { white-space: normal; overflow-wrap: anywhere; } .ms-b > span:last-child { flex: none; }
+.ms-r .plate { flex: none; }
+.pk-panel .pk-ph { padding-right: 0; } .pk-ph .bp-x { position: static; order: 1; flex: none; }
+.pk-ph h2 { order: 0; flex: 1 1 calc(100% - 60px); min-width: 0; } .pk-ph .pk-onb, .pk-ph .btn { order: 2; }
