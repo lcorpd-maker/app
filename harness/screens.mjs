@@ -15,6 +15,15 @@ import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+// 09.12 (фінансист): при виході фінансові дані стираються з пристрою. Коментар посеред рядка в logout() якось уже «з'їв» половину очищення —
+// тож перевіряємо сам текст: кожне стирання стоїть у коді, а не після «//».
+{
+  const src = await readFile(join(root, 'app.js'), 'utf8');
+  const code = src.split('\n').map(l => { const i = l.indexOf('//'); return i < 0 ? l : l.slice(0, i); }).join('\n');
+  const miss = ["store.del('boss2_' + lg)", "store.del('k3_' + lg)", "store.del('l2_' + lg)", "store.del('homeL_' + lg)", "store.del('calcHist')", "boss2 = null", "board = null", "store.del('panel_' + lg)", "store.del('buh_' + lg)", "debts = null", "inv = null", "c2 = null", "pay = null", "bz = null", "trv = null", "ex = null", "bk = null", "cMktR = null", "calcInit = null"].filter(x => !code.includes(x));
+  if (miss.length) { console.error('❌ logout(): не виконується стирання — ' + miss.join(', ')); process.exit(1); }
+}
 const out = join(root, 'harness', 'out');
 const SIZES = { 390: 844, 1280: 600, 1440: 790, 1536: 730, 1920: 950 };
 const widths = (process.env.WIDTHS || Object.keys(SIZES).join(',')).split(',').map(Number);
@@ -142,11 +151,19 @@ const main = async () => {
           for (const sec of sections) {
             if (code) { await page.evaluate(id => { location.hash = '#' + id; }, sec); }
             await settle(page);
+            // 08.12: вкладка не має висіти на «Завантаження…» і не має показувати людині сиру помилку програміста
+            const visTxt = () => page.evaluate(() => { const v = document.querySelector('main') || document.body; return [...v.querySelectorAll('*')].filter(e => e.children.length === 0 && e.offsetParent !== null).map(e => e.textContent.trim()).filter(Boolean).join('\n'); });
+            let txt = await visTxt(), t0 = Date.now();
+            const LOAD = /^(Завантаж|Збираю|Завантажую)[^\n]{0,40}…$/m;
+            while (LOAD.test(txt) && Date.now() - t0 < 5000) { await page.waitForTimeout(500); txt = await visTxt(); }
+            const stuck = LOAD.test(txt) ? (txt.match(LOAD) || [''])[0] : '';
+            const raw = (txt.match(/[^\n]*(Cannot read|is not a function|is not defined|undefined \(reading|TypeError|Invalid time value|NaN)[^\n]*/) || [''])[0].slice(0, 90);
             const a = await page.evaluate(audit, REDACT);
+            a.stuck = stuck; a.raw = raw;
             const file = [role, sec, w, theme].join('_').replace(/[^\p{L}\d_-]/gu, '') + QTAG + '.png';
             if (!REDACT) await page.screenshot({ path: join(out, file), fullPage: true });
             const low = a.contrast.filter(c => c.ratio < 3);
-            const fail = a.hScroll > 0 || a.overflow.length > 0 || low.length > 0 || errors.length > 0;
+            const fail = a.hScroll > 0 || a.overflow.length > 0 || low.length > 0 || errors.length > 0 || !!a.stuck || !!a.raw;
             if (fail) fails++;
             rows.push({ role, sec, w, theme, file, ...a, low, errors: [...errors], fail, miss: miss ? [...miss] : [],
               homeScroll: sec === 'home' && w >= 1200 && a.vScroll && role !== 'водій' });   // водій працює з телефона — правило «один екран» для офісних головних
@@ -174,6 +191,8 @@ const main = async () => {
     const warn = (r.contrast?.length || 0) - (r.low?.length || 0);
     if (warn > 0) what.push('⚠ контраст 3–4,5: ' + warn + ' місць');
     if (r.homeScroll) what.push('⚠ головна гортається вниз');
+    if (r.stuck) what.push('висить «' + r.stuck + '» довше 5 с');
+    if (r.raw) what.push('сира помилка на екрані: «' + r.raw + '»');
     if (r.errors?.length) what.push('помилки JS: ' + r.errors.slice(0, 2).join('; '));
     if (r.miss?.length) what.push('ℹ немає штучної відповіді: ' + r.miss.join(', '));
     L.push('| ' + [r.role, r.sec, r.w, r.theme, r.fail ? '❌' : (what.length ? '⚠' : '✅'), what.join(' · ').replace(/\|/g, '/') || '—'].join(' | ') + ' |');
