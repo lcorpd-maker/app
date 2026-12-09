@@ -5352,3 +5352,4 @@ body[data-role="механік"] #homeWork:has(#mechBox) { max-width: none; }   
 .l2-nform .nf-wd { font-size: 12px; font-weight: 600; color: var(--ink-2); min-height: 16px; }
 .nt-pa .btn { width: auto; flex: none; }
 .nt-pa .btn { min-height: 36px; padding: 6px 12px; font-size: 14px; margin: 0; line-height: 1.2; } .nt-pa .nt-del { margin-left: auto; }
+.nt-pa { flex-wrap: nowrap; align-items: center; } @media (max-width: 760px) { .nt-pa { flex-wrap: wrap; } }

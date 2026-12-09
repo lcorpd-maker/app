@@ -505,7 +505,7 @@
     return '<div class="l2-wh"><h2 id="l2NoteT">Нотатки</h2>' + tabs + (ph ? '' : '<span class="l2-mf" data-fitm="note"></span>') + add + tog + '</div>' + off + '<div class="l2-nl" id="l2NoteL" role="tabpanel" aria-labelledby="l2NoteT" data-fit="note">' + rows + '</div>' + empty;
   }
   // дані нотаток: з головної (home.v2) або окремим запитом 'notes' для Дошки й панелі машини
-  let ntCache = { d: null, at: 0, p: null };
+  var ntCache = { d: null, at: 0, p: null };
   const ntData = () => (l2 && l2.notes && l2.notes.ok !== false ? l2.notes : null) || ntCache.d;
   const ntOn = () => !!me && ['логіст', 'керівник', 'адмін'].indexOf(me.role) >= 0;
   function ntFetch(force) {
@@ -531,7 +531,7 @@
     if (bPanelX && !$('bPanel').hidden) bPanelOpen(bPanelX, bPanelFrom);
   }
   const ntTruck = t => { const N = ntData(); return N ? N.personal.filter(n => n.truck === t) : []; };
-  const ntChip = n => n.late ? '<button type="button" class="nt-chip nt-late" data-bnote="' + esc(n.id) + '" title="' + esc(l2NTip(n)) + '">нотатка: минула ' + esc(dd(n.to || n.from)) + '</button>'
+  const ntChip = n => n.late ? '<button type="button" class="nt-chip nt-late" data-bnote="' + esc(n.id) + '" title="' + esc(l2NTip(n)) + '">нотатка: минула ' + esc(dd(n.to || n.from)) + (n.toPlace ? ' · ' + esc(String(n.toPlace).replace(/,\s*[A-Z]{2}$/, '')) : '') + '</button>'
     : '<button type="button" class="nt-chip" data-bnote="' + esc(n.id) + '" title="' + esc(l2NTip(n)) + '">можливо' + (n.toPlace ? ' · ' + esc(String(n.toPlace).replace(/,\s*[A-Z]{2}$/, '')) : '') + '</button>';
   function ntPanelSec(x) {
     if (!ntOn()) return '';
@@ -607,7 +607,7 @@
     const today = (ntData() || {}).today || (l2 && l2.today), start = n.from && (!today || n.from >= today) ? n.from : '';   // дата вже минула — нову дату обирає логіст
     const city = s => String(s || '').replace(/,\s*[A-Z]{2}$/, '');
     tripForm(null, { truck: n.truck, preset: Object.assign({ 'Звідки': city(n.fromPlace), 'Куди': city(n.toPlace) }, start ? { 'Дата завантаження': start } : {}),
-      onSaved: async tripId => { try { await api('note.done', { id, trip: tripId, opId: newId() }); toast('✔ Нотатка стала рейсом ' + esc(tripId)); ntFetch(true); } catch (e) { toast('Рейс створено, але нотатку не перенесено в архів: ' + esc(errT(e)), 'err'); } } });
+      onSaved: async tripId => { try { await api('note.done', { id, trip: tripId, opId: newId() }); toast('✔ Нотатка стала рейсом ' + esc(tripId)); ntAfter(); } catch (e) { toast('Рейс створено, але нотатку не перенесено в архів: ' + esc(errT(e)), 'err'); } } });
     if (!start && n.from) setTimeout(() => toast('Дата з нотатки вже минула — оберіть нову дату завантаження.'), 400);
   }
   /* КОНВЕЄР — вигляд «до полірування» (рішення власниці 08.12), нове — тихо: фішка ~18 px, бліда заливка й тонка рамка лише за напрямком;
@@ -760,6 +760,8 @@
     if (!bad) { const brd = $('l2Brd'); if (brd) brd.classList.add('l2-grow'); }
     // і так не влазить (дуже багато на малому екрані) — не обрізаємо, а дозволяємо гортати сторінку
     // нотатка з минулою датою вже видна в блоці — посилання в підрядку зайве (лише 1280 × 600 тримає його завжди)
+    { const g = G.note, lt = l2.notes && l2.notes.count ? l2.notes.count.late : 0;   // жоден рядок нотаток не вліз, а є з минулою датою — кажемо це в заголовку блоку
+      if (g && g.m && !l2Open.note && g.n === 0 && lt) g.m.innerHTML = '<button type="button" class="l2-more" data-l2more="note" aria-expanded="false"><span class="l2-nlate">' + lt + ' ' + plural(lt, 'минула', 'минули', 'минули') + '</span> · ще ' + g.items.length + ' ›</button>'; }
     { const nh = $('l2Sum') && $('l2Sum').querySelector('.l2-nhd'); if (nh && !bad && G.note && G.note.n > 0 && G.note.items.some(e => !e.hidden && e.classList.contains('late'))) { const pv = nh.previousSibling; if (pv && pv.nodeType === 3) pv.textContent = pv.textContent.replace(/ · $/, ''); nh.remove(); } }
     if (bad) { box.classList.remove('l2-fix'); box.style.height = ''; Object.keys(G).forEach(k => { const g = G[k]; g.items.forEach(e => { e.hidden = false; e.classList.remove('l2-wide'); }); if (g.m) g.m.innerHTML = ''; }); }
   }
@@ -2149,8 +2151,9 @@
     if (!board) { try { const c = JSON.parse(store.get('boardCache') || 'null'); if (c && c.login === me.login) board = c.b; } catch (e) {} }
     if (board) renderBoard(); else $('bRows').innerHTML = '<tr><td colspan="7" class="muted">Завантажую дошку…</td></tr>';
     $('bRefresh').disabled = true; $('bRefresh').textContent = '↻ Оновлюю…';
-    ntFetch(force).then(r => { if (r && nav === navSeq && board) renderBoard(); });
-    try { const b = await api('board', force ? { force: true } : {}); board = b; rmpdNorm(b); try { store.set('boardCache', JSON.stringify({ login: me.login, b })); } catch (e) {} if (nav === navSeq) renderBoard(); }
+    try { const b = await api('board', force ? { force: true } : {}); board = b;
+      if (b.notes) ntCache = { d: b.notes, at: Date.now(), p: null }; else if (ntOn()) ntFetch(force).then(r => { if (r && nav === navSeq && board) renderBoard(); });   // нотатки — у відповіді Дошки; старий сервер — окремим запитом
+      rmpdNorm(b); try { store.set('boardCache', JSON.stringify({ login: me.login, b })); } catch (e) {} if (nav === navSeq) renderBoard(); }
     catch (e) { if (!board) $('bRows').innerHTML = '<tr><td colspan="7">' + errBox(e) + '</td></tr>'; else toast(esc(errT(e)), 'err', { label: 'Спробувати ще раз', run: () => openBoard(true) }); }
     finally { $('bRefresh').disabled = false; $('bRefresh').textContent = '↻ Оновити'; }
   }
@@ -7586,6 +7589,7 @@
       try { await api('logout', { endpoint: ep }); } catch (e) {} }   // вимкнути сповіщення лише цього телефона, не напарника (безпека-10)
     // черга НЕ стирається: записи прив'язані до входу й надішлються, коли ця людина увійде знову (критик У3, QA-8)
     const lg = me && me.login;
+    ntCache = { d: null, at: 0, p: null };   // нотатки приватні — не лишаємо після виходу
     // 3-тє коло: останні розрахунки — фінансові, не лишаємо після виходу
     store.del('token'); store.del('me'); store.del('homeDrv'); store.del('boardCache'); store.del('calcHist'); store.del('calcDraft'); if (lg) { store.del('homeL_' + lg); store.del('boss2_' + lg); store.del('k3_' + lg); store.del('l2_' + lg); } k3 = null; board = null; homeL = null; panel = null; boss2 = null; boss2Err = ''; boss2At = 0;   // v51: борги клієнтів (home.boss2) не лишаються на пристрої
     debts = null; inv = null; basSt = null; c2 = null; pay = null; bz = null; trv = null; trvCur = null; ex = null; bk = null; probs = null; cMktR = null; cMktKey = ''; l2 = null; calcInit = null; cTrips = [];
