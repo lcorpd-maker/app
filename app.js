@@ -531,7 +531,7 @@
     if (bPanelX && !$('bPanel').hidden) bPanelOpen(bPanelX, bPanelFrom);
   }
   const ntTruck = t => { const N = ntData(); return N ? N.personal.filter(n => n.truck === t) : []; };
-  const ntChip = n => n.late ? '<button type="button" class="nt-chip nt-late" data-bnote="' + esc(n.id) + '" title="' + esc(l2NTip(n)) + '">нотатка: минула ' + esc(dd(n.to || n.from)) + (n.toPlace ? ' · ' + esc(String(n.toPlace).replace(/,\s*[A-Z]{2}$/, '')) : '') + '</button>'
+  const ntChip = n => n.late ? '<button type="button" class="nt-chip nt-late" data-bnote="' + esc(n.id) + '" title="' + esc(l2NTip(n)) + '">минула ' + esc(dd(n.to || n.from)) + (n.toPlace ? ' · ' + esc(String(n.toPlace).replace(/,\s*[A-Z]{2}$/, '')) : '') + '</button>'
     : '<button type="button" class="nt-chip" data-bnote="' + esc(n.id) + '" title="' + esc(l2NTip(n)) + '">можливо' + (n.toPlace ? ' · ' + esc(String(n.toPlace).replace(/,\s*[A-Z]{2}$/, '')) : '') + '</button>';
   function ntPanelSec(x) {
     if (!ntOn()) return '';
@@ -761,7 +761,7 @@
     // і так не влазить (дуже багато на малому екрані) — не обрізаємо, а дозволяємо гортати сторінку
     // нотатка з минулою датою вже видна в блоці — посилання в підрядку зайве (лише 1280 × 600 тримає його завжди)
     { const g = G.note, lt = l2.notes && l2.notes.count ? l2.notes.count.late : 0;   // жоден рядок нотаток не вліз, а є з минулою датою — кажемо це в заголовку блоку
-      if (g && g.m && !l2Open.note && g.n === 0 && lt) g.m.innerHTML = '<button type="button" class="l2-more" data-l2more="note" aria-expanded="false"><span class="l2-nlate">' + lt + ' ' + plural(lt, 'минула', 'минули', 'минули') + '</span> · ще ' + g.items.length + ' ›</button>'; }
+      if (g && g.m && !l2Open.note && g.n === 0 && lt) g.m.innerHTML = '<button type="button" class="l2-more" data-l2more="note" aria-expanded="false"><span class="l2-nlate">' + lt + ' ' + plural(lt, 'минула', 'минулі', 'минулих') + '</span> · усього ' + g.items.length + ' ›</button>'; }
     { const nh = $('l2Sum') && $('l2Sum').querySelector('.l2-nhd'); if (nh && !bad && G.note && G.note.n > 0 && G.note.items.some(e => !e.hidden && e.classList.contains('late'))) { const pv = nh.previousSibling; if (pv && pv.nodeType === 3) pv.textContent = pv.textContent.replace(/ · $/, ''); nh.remove(); } }
     if (bad) { box.classList.remove('l2-fix'); box.style.height = ''; Object.keys(G).forEach(k => { const g = G[k]; g.items.forEach(e => { e.hidden = false; e.classList.remove('l2-wide'); }); if (g.m) g.m.innerHTML = ''; }); }
   }
