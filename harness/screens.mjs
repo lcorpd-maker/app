@@ -15,6 +15,15 @@ import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+// 09.12 (фінансист): при виході фінансові дані стираються з пристрою. Коментар посеред рядка в logout() якось уже «з'їв» половину очищення —
+// тож перевіряємо сам текст: кожне стирання стоїть у коді, а не після «//».
+{
+  const src = await readFile(join(root, 'app.js'), 'utf8');
+  const code = src.split('\n').map(l => { const i = l.indexOf('//'); return i < 0 ? l : l.slice(0, i); }).join('\n');
+  const miss = ["store.del('boss2_' + lg)", "store.del('k3_' + lg)", "store.del('l2_' + lg)", "store.del('homeL_' + lg)", "store.del('calcHist')", "boss2 = null", "board = null"].filter(x => !code.includes(x));
+  if (miss.length) { console.error('❌ logout(): не виконується стирання — ' + miss.join(', ')); process.exit(1); }
+}
 const out = join(root, 'harness', 'out');
 const SIZES = { 390: 844, 1280: 600, 1440: 790, 1536: 730, 1920: 950 };
 const widths = (process.env.WIDTHS || Object.keys(SIZES).join(',')).split(',').map(Number);
