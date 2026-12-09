@@ -5337,3 +5337,18 @@ body[data-role="механік"] #homeWork:has(#mechBox) { max-width: none; }   
 .ask.l2-nform .ask-btns [data-nf="del"] { order: -1; margin-right: auto; background: none; border-color: transparent; color: var(--bad-fg); }
 @media (max-width: 760px) { .l2-note .l2-wh { flex-wrap: wrap; row-gap: 4px; } .l2-ntabs { flex: 1 1 100%; order: 3; } .l2-ntabs button { flex: 1; } }
 @media (min-width: 761px) and (max-width: 1599px) { .l2-note .l2-ncol { display: none; } }
+/* Дошка й панель машини: нотатки (З-016) */
+.bnotes { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.bnotes .nt-chip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.nt-chip.nt-late { border-style: solid; border-color: var(--nt-late); background: var(--nt-late-bg); color: var(--nt-late); }
+.nt-pl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.nt-pi { border: 2px dashed var(--nt-dash); background: var(--nt-bg); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--ink); }
+.nt-pi.late { border-style: solid; border-color: var(--nt-late); background: var(--nt-late-bg); border-width: 1px; }
+.nt-pi p { margin: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.nt-by { font-size: 12px; color: var(--muted); }
+.nt-pa { display: flex; flex-wrap: wrap; gap: 6px; }
+.nt-pa .nt-del { margin-left: auto; background: none; border-color: transparent; color: var(--bad-fg); }
+.bp-ntadd { font-size: 13px; font-weight: 600; margin-left: 8px; }
+.l2-nform .nf-wd { font-size: 12px; font-weight: 600; color: var(--ink-2); min-height: 16px; }
+.nt-pa .btn { width: auto; flex: none; }
+.nt-pa .btn { min-height: 36px; padding: 6px 12px; font-size: 14px; margin: 0; line-height: 1.2; } .nt-pa .nt-del { margin-left: auto; }
