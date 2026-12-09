@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Перевірка екранів сайту: кожна роль × кожен розділ меню × ширина × тема.
 // Падає (код 1), якщо: сторінка гортається вбік; елемент виходить за межі своєї картки; контраст тексту < 3.
-// Попереджає: контраст < 4,5; головна (від 1200 × 600) гортається вниз.
+// Падає також, якщо офісна головна (від 1200 × 600) гортається вниз. Попереджає: контраст < 4,5.
 // Знімки й звіт — у harness/out/ (не комітиться: там можуть бути справжні дані).
 //
 // Запуск (див. harness/README.md):
@@ -163,10 +163,11 @@ const main = async () => {
             const file = [role, sec, w, theme].join('_').replace(/[^\p{L}\d_-]/gu, '') + QTAG + '.png';
             if (!REDACT) await page.screenshot({ path: join(out, file), fullPage: true });
             const low = a.contrast.filter(c => c.ratio < 3);
-            const fail = a.hScroll > 0 || a.overflow.length > 0 || low.length > 0 || errors.length > 0 || !!a.stuck || !!a.raw;
+            const homeScroll = sec === 'home' && w >= 1200 && a.vScroll && role !== 'водій';   // 09.12: вимога власниці №2 «головна — на один екран» — вада, а не попередження
+            const fail = a.hScroll > 0 || a.overflow.length > 0 || low.length > 0 || errors.length > 0 || !!a.stuck || !!a.raw || homeScroll;
             if (fail) fails++;
             rows.push({ role, sec, w, theme, file, ...a, low, errors: [...errors], fail, miss: miss ? [...miss] : [],
-              homeScroll: sec === 'home' && w >= 1200 && a.vScroll && role !== 'водій' });   // водій працює з телефона — правило «один екран» для офісних головних
+              homeScroll });   // водій працює з телефона — правило «один екран» для офісних головних
             errors.length = 0;
           }
         } catch (e) {
@@ -190,7 +191,7 @@ const main = async () => {
     if (r.low?.length) what.push('контраст < 3: ' + r.low.slice(0, 3).map(c => c.el + ' ' + c.ratio).join('; ') + (r.low.length > 3 ? ' і ще ' + (r.low.length - 3) : ''));
     const warn = (r.contrast?.length || 0) - (r.low?.length || 0);
     if (warn > 0) what.push('⚠ контраст 3–4,5: ' + warn + ' місць');
-    if (r.homeScroll) what.push('⚠ головна гортається вниз');
+    if (r.homeScroll) what.push('головна гортається вниз (має бути один екран)');
     if (r.stuck) what.push('висить «' + r.stuck + '» довше 5 с');
     if (r.raw) what.push('сира помилка на екрані: «' + r.raw + '»');
     if (r.errors?.length) what.push('помилки JS: ' + r.errors.slice(0, 2).join('; '));

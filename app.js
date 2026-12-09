@@ -766,7 +766,7 @@
     const prof = pc.length ? hd('Прибуток ≈', 'за ' + P.days + ' ' + plural(P.days, 'день', 'дні', 'днів'), window.innerWidth < 1400 ? '<span title="на 1 кругорейс">на 1 кругор.</span>' : 'на 1 кругорейс', window.innerWidth < 1400 ? '<span title="кругорейсів">кругор.</span>' : 'кругорейсів', ftip) + pc.map(c => '<span class="k3-pt0" title="' + esc(ftip) + '">' + (c === 'EUR' ? 'Міжнародні' : 'Україна') + '' + '</span>' +
       '<b class="tnum k3-pa' + (PF[c].sum < 0 ? ' k3-loss" title="збиток' : '') + '">' + '≈ ' + esc(k3M(PF[c].sum, c)) + '</b><span class="tnum l2-s">' + (PF[c].avg != null ? esc(k3M(PF[c].avg, c)) : '—') + '</span><span class="tnum l2-s" title="' + esc(PF[c].circles + ' ' + plural(PF[c].circles, 'кругорейс', 'кругорейси', 'кругорейсів') + (PF[c].partial ? ', з них неповних: ' + PF[c].partial + ' (частина рейсів поза 30 днями або випала з розрахунку — без км, фрахту чи з невідомою валютою)' : '')) + '">' + PF[c].circles + (PF[c].partial ? '*' : '') + '</span>').join('') : '';
     const anyEst = [].concat((P.intl || {}).rows || [], (P.ua || {}).rows || []).some(r => r.est) || pc.some(c => PF[c].est), anyPart = pc.some(c => PF[c].partial);
-    return l2H('k3PriceT', 'Ціна за км', P.empty != null ? 'порожній пробіг ' + P.empty + ' %' : '', '<button type="button" class="l2-hl" data-k3res="" title="' + esc(P.days + ' днів · кругорейс на всі км, разом із порожніми · без рейсів до ' + P.minKm + ' км') + '">Результат ›</button>') + (body || prof ? '<div class="k3-pg">' + body + prof + '</div>' : '<p class="l2-s">За 30 днів немає рейсів понад ' + P.minKm + ' км з км і фрахтом.</p>') +
+    return l2H('k3PriceT', 'Ціна за км', P.empty != null ? 'порожній пробіг ' + P.empty + ' %' : '', '<button type="button" class="l2-hl" data-k3res="" title="' + esc(P.days + ' днів · кругорейс на всі км, разом із порожніми · без рейсів до ' + P.minKm + ' км') + '">Результат ›</button>') + (body || prof ? '<div class="k3-pg">' + body + (prof ? '<div class="k3-prf">' + prof + '</div>' : '') + '</div>' + (pc.length ? '<button type="button" class="k3-pmini l2-s" data-k3res="" title="' + esc(ftip) + '">Прибуток ≈ за ' + P.days + ' дн: ' + pc.map(c => '<b class="tnum' + (PF[c].sum < 0 ? ' k3-loss' : '') + '">' + esc(k3M(PF[c].sum, c)) + '</b>').join(' · ') + ' ›</button>' : '') : '<p class="l2-s">За 30 днів немає рейсів понад ' + P.minKm + ' км з км і фрахтом.</p>') +
       // коли є місце (k3Fit) — подробиці розрахунку, щоб картка не мала порожнього низу
       (anyEst || anyPart ? '<p class="k3-fn l2-s">' + [anyEst ? '≈ — км частково оцінені' : '', anyPart ? '* частина рейсів поза ' + P.days + ' днями' : ''].filter(Boolean).join(' · ') + '</p>' : '') +
       [['У розрахунку ' + P.n + ' ' + plural(P.n, 'рейс', 'рейси', 'рейсів') + (P.short ? ' · до ' + P.minKm + ' км — ' + P.short : '') + (P.noKm ? ' · без км — ' + P.noKm : '') + (P.badCur ? ' · невідома валюта — ' + P.badCur : ''), (P.badCurIds || []).join(', ')],
@@ -780,7 +780,7 @@
     const box = $('k3'); if (!box) return;
     const ph = l2Phone(), big = !ph && window.innerWidth >= 1200 && window.innerHeight >= 560 && !box.classList.contains('l2-open');
     box.style.height = big ? Math.max(520, window.innerHeight - box.getBoundingClientRect().top - window.scrollY - 12) + 'px' : '';
-    box.classList.toggle('l2-fix', big); box.classList.remove('k3-tight');
+    box.classList.toggle('l2-fix', big); box.classList.remove('k3-tight', 'k3-tight2');
     const top = box.querySelector('.k3-top'); if (top) { top.style.flex = ''; top.classList.remove('k3-al'); } if ($('k3Week')) $('k3Week').classList.remove('l2-grow');
     const list = box.querySelector('[data-fit="need"]'), m = box.querySelector('[data-fitm="need"]'), items = list ? [...list.querySelectorAll('[data-fit-i]')] : [];
     const pr = $('k3Price'), pxs = pr ? [...pr.querySelectorAll('.k3-px')] : [];
@@ -805,7 +805,14 @@
     if (wk && wd && k3) { const free = box.clientHeight - used(), capF = Math.max(1, Math.floor((wd.clientHeight + free - 26) / 17)), cap = Math.min(most, capF);
       if (cap > 1) { l2WkCap = cap; wk.innerHTML = l2WeekHtml(k3, false, K3WK); while (l2WkCap > 1 && used() > box.clientHeight) { l2WkCap--; wk.innerHTML = l2WeekHtml(k3, false, K3WK); } } }   // без l2-grow: клітинки — за подіями, не розтягуються
     if (used() < box.clientHeight - 4) box.style.height = 'auto';   // місця більше, ніж вмісту, — висота за вмістом
-    if (box.scrollHeight > box.clientHeight + 2 || prOver()) { box.classList.remove('l2-fix', 'k3-tight'); box.style.height = ''; top.style.flex = ''; items.forEach(e => e.hidden = false); pxs.forEach(e => e.hidden = false); if (m) m.innerHTML = ''; }   // і так не влазить — не обрізаємо, гортаємо сторінку
+    if (box.scrollHeight > box.clientHeight + 2 || prOver()) {
+      // 09.12 (власниця: «головна мала б виглядати інакше»): не здаємося одразу — прибуток одним рядком, справи знову «скільки влізе · ще N»
+      box.classList.add('k3-tight2'); pxs.forEach(e => e.hidden = true); top.style.flex = ''; top.classList.remove('k3-al');
+      if (!l2Open.need && items.length) { items.forEach(e => e.hidden = true); let n = 0; const mark = () => { if (m) m.innerHTML = l2More('need', items.length - n, plural(items.length - n, 'справа', 'справи', 'справ')); };
+        while (n < items.length) { items[n].hidden = false; n++; mark(); if (n > 1 && over()) { items[--n].hidden = true; mark(); break; } } }
+      const need2 = Math.max(nat(sec), nat(pr)); if (need2 < top.clientHeight - 4) { top.style.flex = '0 0 ' + need2 + 'px'; top.classList.add('k3-al'); }
+    }
+    if (box.scrollHeight > box.clientHeight + 2 || prOver()) { box.classList.remove('l2-fix', 'k3-tight', 'k3-tight2'); box.style.height = ''; top.style.flex = ''; items.forEach(e => e.hidden = false); pxs.forEach(e => e.hidden = false); if (m) m.innerHTML = ''; }   // і так не влазить — не обрізаємо, гортаємо сторінку
   }
   window.addEventListener('resize', () => { if ($('k3') && !$('home').hidden) { clearTimeout(k3Fit.t); k3Fit.t = setTimeout(k3Draw, 150); } });
   /** Число в шапці → Дошка машин саме з цими машинами (ID від сервера — ті самі, що в Конвеєрі). */
@@ -4378,7 +4385,16 @@
       (bz.cert.done.length ? '<details class="bz-g"><summary><h3>Довідки видано <span class="bz-c">' + bz.cert.done.length + '</span></h3></summary>' + bz.cert.done.map(t => '<div class="bz-it bz-w"><span><b>' + esc(t.id) + '</b> · ' + esc(t.client || '—') + '</span><span class="muted small">' + esc(ddmm(t.done)) + '</span></div>').join('') + '</details>' : '');
     $('bzTl').querySelectorAll('[data-bzcert]').forEach(b => b.onclick = async () => { busy(true); try { await api('save', { sheet: 'Рейси', row: { 'Рейс ID': b.dataset.bzcert, 'Довідка видана': new Date().toISOString().slice(0, 10) } }); toast('✔ Довідку позначено виданою'); bzLoad(); } catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); } });
     $('bzTl').querySelectorAll('[data-bz]').forEach(x => { x.onclick = () => { bzSel = x.dataset.bz; bzRender(); }; x.onkeydown = e => { if (e.key === 'Enter') x.click(); }; });
-    bzCard();
+    bzCard(); bzFitCal();
+  }
+  /** 09.12: головна бухгалтера — один екран (вимога №2): у календарі під лівою карткою стільки строків, скільки влазить, решта — «ще N» з переліком у підказці. */
+  function bzFitCal() {
+    const c = document.querySelector('.bz-cal.side'); if (!c || l2Phone()) return;
+    const it = [...c.querySelectorAll('.bz-ev')], de = document.documentElement; it.forEach(e => e.hidden = false);
+    const old = c.querySelector('.bz-more'); if (old) old.remove();
+    let n = it.length; while (n > 3 && de.scrollHeight > de.clientHeight + 2) { it[--n].hidden = true; }
+    if (n < it.length) { const m = document.createElement('div'); m.className = 'bz-more muted small'; m.textContent = 'ще ' + (it.length - n) + ' ' + plural(it.length - n, 'строк', 'строки', 'строків') + ' ›';
+      m.title = it.slice(n).map(e => e.textContent.replace(/\s+/g, ' ').trim()).join('\n'); it[n - 1].after(m); if (de.scrollHeight > de.clientHeight + 2 && n > 3) { it[n - 1].hidden = true; m.textContent = 'ще ' + (it.length - n + 1) + ' ' + plural(it.length - n + 1, 'строк', 'строки', 'строків') + ' ›'; } }
   }
   function bzCard() {
     const box = $('bzRc'), t = bz.todo.find(x => x.id === bzSel); if (!t) { box.innerHTML = '<p class="muted">Виберіть рейс ліворуч.</p>'; return; }

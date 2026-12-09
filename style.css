@@ -5257,3 +5257,17 @@ body[data-role="механік"] #homeWork:has(#mechBox) { max-width: none; }   
 .bcompact td.c-trip .bcl2 { color: var(--muted); }
 /* Калькулятор: кілька рейсів */
 .cmkt-h { font-size: 13px; margin: 8px 0 2px; color: var(--ink-2); }
+
+/* 09.12: головна керівника на один екран — на тісному екрані прибуток одним рядком (k3Fit → k3-tight2) */
+.k3-prf { display: contents; }
+.k3-pmini { display: none; text-align: left; background: none; border: 0; padding: 4px 0 0; cursor: pointer; color: var(--ink-2); font: inherit; font-size: 13px; }
+.k3-tight2 .k3-prf, .k3-tight2 .k3-fn, .k3-tight2 .k3-pf { display: none; }
+.k3-tight2 .k3-pmini { display: block; }
+
+/* 09.12: «ще N строків» у календарі бухгалтера (bzFitCal) */
+.bz-more { padding: 4px 2px 0; }
+@media (min-width: 1200px) and (max-height: 660px) {
+  .bz-wk .card { padding-top: 12px; padding-bottom: 12px; }
+  .bz-wk .bz-sec { padding-top: 8px; margin-top: 8px; }
+  #home:has(.bz-wk) h1 { margin-bottom: 8px; }
+}
