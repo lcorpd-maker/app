@@ -5227,3 +5227,33 @@ body[data-role="механік"] #homeWork:has(#mechBox) { max-width: none; }   
 .ms-r .plate { flex: none; }
 .pk-panel .pk-ph { padding-right: 0; } .pk-ph .bp-x { position: static; order: 1; flex: none; }
 .pk-ph h2 { order: 0; flex: 1 1 calc(100% - 60px); min-width: 0; } .pk-ph .pk-onb, .pk-ph .btn { order: 2; }
+
+/* ── 09.12 · П'ЯТЕ КОЛО ВКЛАДОК ── */
+:root { --due-a-bd: var(--line-strong); }
+/* Здоров'я: людська дія, технічне — згорнуто; на телефоні картка коротка */
+.hl-at { margin: 0 0 10px; }
+.hl-now .hl-fix { display: block; margin-top: 3px; font-size: 13px; color: var(--ink); }
+.hl-tech { margin-top: 2px; font-size: 12.5px; color: var(--ink-2); } .hl-tech summary { cursor: pointer; color: var(--accent-text); font-weight: 600; }
+@media (max-width: 760px) { .hl-now .hl-row small:not(.hl-fix) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .hl-now .hl-row { padding: 6px 0; } }
+/* Виїзди: підказка «гортайте вбік», ліва колонка не довша за вікно, аркуш за вмістом */
+.tv-swipe { display: none; margin: 0 0 4px; text-align: right; }
+@media (max-width: 760px) { .tv-swipe { display: block; } }
+.tv-a4 { width: max-content; max-width: 100%; }
+@media (min-width: 901px) { .tv-l { max-height: calc(100vh - 150px); overflow: auto; background: linear-gradient(var(--card) 30%, rgba(255,255,255,0)) top / 100% 24px no-repeat local, linear-gradient(rgba(255,255,255,0), var(--card) 70%) bottom / 100% 24px no-repeat local, radial-gradient(farthest-side at 50% 0, rgba(12,19,51,.18), transparent) top / 100% 10px no-repeat scroll, radial-gradient(farthest-side at 50% 100%, rgba(12,19,51,.18), transparent) bottom / 100% 10px no-repeat scroll; background-color: var(--card); position: sticky; top: 72px; } }
+/* До виставлення: сегменти в рядок на телефоні */
+@media (max-width: 600px) { .toolbar #invChips { flex-wrap: nowrap; width: 100%; } .toolbar #invChips .chip { flex: 1 1 auto; padding: 0 6px; white-space: nowrap; } }
+/* Головна бухгалтера: дата українським форматом, вибір — браузерний */
+.bz-dtw { position: relative; display: inline-flex; } .bz-dtb { width: auto; min-height: 44px; font-variant-numeric: tabular-nums; }
+.bz-dtin { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; min-height: 0; }
+/* Клієнти й Парк: права картка — внутрішня прокрутка з тінню знизу */
+.c2-side, .pk-panel { background: linear-gradient(rgba(255,255,255,0), var(--card) 70%) bottom / 100% 28px no-repeat local, radial-gradient(farthest-side at 50% 100%, rgba(12,19,51,.2), transparent) bottom / 100% 12px no-repeat scroll; background-color: var(--card); }
+.pk-panel { max-height: calc(100vh - 90px); top: 72px; }
+.c2-codewarn { margin: 0 0 10px; padding: 6px 10px; border-radius: 8px; background: var(--due-r-bg); color: var(--due-r-fg); border: 1px solid var(--due-r-bd); font-size: 13px; }
+/* Документи: «16–30 дн» — тихий обведений чип */
+.d2x.a em, .d2x.y em { align-self: flex-start; margin-top: 2px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--due-a-bd); color: var(--ink-2); font-size: 11px; line-height: 16px; font-weight: 600; background: none; }
+.d2c.a { border-color: var(--due-a-bd); }
+.pk-c.pk-a { padding: 1px 7px; border: 1px solid var(--due-a-bd); border-radius: 6px; }
+/* Дошка: клієнт у колонці «Рейс» */
+.bcompact td.c-trip .bcl2 { color: var(--muted); }
+/* Калькулятор: кілька рейсів */
+.cmkt-h { font-size: 13px; margin: 8px 0 2px; color: var(--ink-2); }

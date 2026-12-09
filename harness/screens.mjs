@@ -21,7 +21,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 {
   const src = await readFile(join(root, 'app.js'), 'utf8');
   const code = src.split('\n').map(l => { const i = l.indexOf('//'); return i < 0 ? l : l.slice(0, i); }).join('\n');
-  const miss = ["store.del('boss2_' + lg)", "store.del('k3_' + lg)", "store.del('l2_' + lg)", "store.del('homeL_' + lg)", "store.del('calcHist')", "boss2 = null", "board = null"].filter(x => !code.includes(x));
+  const miss = ["store.del('boss2_' + lg)", "store.del('k3_' + lg)", "store.del('l2_' + lg)", "store.del('homeL_' + lg)", "store.del('calcHist')", "boss2 = null", "board = null", "store.del('panel_' + lg)", "store.del('buh_' + lg)", "debts = null", "inv = null", "c2 = null", "pay = null", "bz = null", "trv = null", "ex = null", "bk = null", "cMktR = null", "calcInit = null"].filter(x => !code.includes(x));
   if (miss.length) { console.error('❌ logout(): не виконується стирання — ' + miss.join(', ')); process.exit(1); }
 }
 const out = join(root, 'harness', 'out');
