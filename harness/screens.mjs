@@ -25,7 +25,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
   if (miss.length) { console.error('❌ logout(): не виконується стирання — ' + miss.join(', ')); process.exit(1); }
 }
 const out = join(root, 'harness', 'out');
-const SIZES = { 390: 844, 1280: 600, 1440: 790, 1536: 730, 1920: 950 };
+const SIZES = { 390: 844, 1280: 600, 1440: 790, 1441: 1000, 1536: 730, 1920: 950 };   // 1441 — це 1440×1000: високе вікно, де вмісту менше за екран (10.12, сірі зони)
 const widths = (process.env.WIDTHS || Object.keys(SIZES).join(',')).split(',').map(Number);
 const themes = (process.env.THEMES || 'light,dark').split(',');
 const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
@@ -68,10 +68,20 @@ function serve() {
 
 // --- перевірки, що виконуються в сторінці
 function audit(redact) {
-  const res = { hScroll: 0, vScroll: false, overflow: [], contrast: [] };
+  const res = { hScroll: 0, vScroll: false, overflow: [], contrast: [], voids: [] };
   const de = document.documentElement;
   res.hScroll = Math.max(0, de.scrollWidth - de.clientWidth);
   res.vScroll = de.scrollHeight > de.clientHeight + 2;
+  // 10.12: «без пустот» (вимога власниці №1) на головній керівника, коли нічого не розгорнуто: картки ряду однакової висоти, без щілин між блоками, без сірого під головною
+  const k3 = document.getElementById('k3');
+  if (k3 && innerWidth >= 1200 && !k3.classList.contains('l2-open') && k3.offsetParent) {
+    const kids = el => [...el.children].filter(e => e.offsetHeight > 0 && getComputedStyle(e).display !== 'none');
+    const top = k3.querySelector('.k3-top');
+    if (top) { const hs = kids(top).map(e => e.getBoundingClientRect().height); if (hs.length > 1 && Math.max(...hs) - Math.min(...hs) > 8) res.voids.push('картки верхнього ряду різної висоти (' + Math.round(Math.max(...hs) - Math.min(...hs)) + ' px)'); }
+    const ks = kids(k3);
+    for (let i = 1; i < ks.length; i++) { const g = ks[i].getBoundingClientRect().top - ks[i - 1].getBoundingClientRect().bottom; if (g > 14) res.voids.push('щілина ' + Math.round(g) + ' px між блоками'); }
+    const last = ks[ks.length - 1]; if (last && !res.vScroll) { const g = innerHeight - last.getBoundingClientRect().bottom; if (g > 24) res.voids.push('під головною пусто ' + Math.round(g) + ' px'); }
+  }
   const vis = el => { const s = getComputedStyle(el); return s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.05 && el.getClientRects().length; };
   const name = el => (el.id ? '#' + el.id : el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '')) + (redact ? '' : ' «' + (el.textContent || '').trim().slice(0, 40) + '»');
   // елементи за межами картки (картка = .card, .w, section.card; беремо найближчий предок-картку)
@@ -165,7 +175,8 @@ const main = async () => {
             if (!REDACT) await page.screenshot({ path: join(out, file), fullPage: true });
             const low = a.contrast.filter(c => c.ratio < 3);
             const homeScroll = sec === 'home' && w >= 1200 && a.vScroll && role !== 'водій';   // 09.12: вимога власниці №2 «головна — на один екран» — вада, а не попередження
-            const fail = a.hScroll > 0 || a.overflow.length > 0 || low.length > 0 || errors.length > 0 || !!a.stuck || !!a.raw || homeScroll;
+            const voids = sec === 'home' && (a.voids || []).length > 0;   // 10.12: пустоти на головній керівника — вада
+            const fail = a.hScroll > 0 || a.overflow.length > 0 || low.length > 0 || errors.length > 0 || !!a.stuck || !!a.raw || homeScroll || voids;
             if (fail) fails++;
             rows.push({ role, sec, w, theme, file, ...a, low, errors: [...errors], fail, miss: miss ? [...miss] : [],
               homeScroll });   // водій працює з телефона — правило «один екран» для офісних головних
@@ -193,6 +204,7 @@ const main = async () => {
     const warn = (r.contrast?.length || 0) - (r.low?.length || 0);
     if (warn > 0) what.push('⚠ контраст 3–4,5: ' + warn + ' місць');
     if (r.homeScroll) what.push('головна гортається вниз (має бути один екран)');
+    if (r.voids && r.voids.length) what.push('пустоти: ' + r.voids.join('; '));
     if (r.stuck) what.push('висить «' + r.stuck + '» довше 5 с');
     if (r.raw) what.push('сира помилка на екрані: «' + r.raw + '»');
     if (r.errors?.length) what.push('помилки JS: ' + r.errors.slice(0, 2).join('; '));

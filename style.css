@@ -4641,6 +4641,15 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
 .k3 .k3-asall { padding: 3px 10px; font-size: 12px; border-color: var(--line-strong); color: var(--ink); }
 .k3-hn { color: var(--ink); font-weight: 600; }
 @media (max-width: 760px) { .k3 .k3-g .k3-rt .k3-tx { grid-row: 1 / span 2; } .k3 .k3-gopen .k3-rt { min-height: 36px; } .k3 .k3-gopen .k3-rt .k3-tx { grid-row: 1; align-self: center; } .k3 .l2-sum a.k3-hl0, .k3 .l2-sum a[data-k3go="need"] { display: inline; padding: 12px 0; line-height: 1.5; } .k3-g .k3-gb { display: none; } .k3-gl { margin-left: 8px; } .k3 .k3-asall { min-height: 44px; } }
+/* 10.12: без сірих зон — групи: верхній ряд за вищою карткою (обидві однієї висоти), наступні справи групи меншими рядками (k3FitGroups) */
+.k3.l2-fix.k3-grp .k3-top { flex: none; grid-template-rows: auto; overflow: visible; align-items: stretch; }
+.k3-pv { display: flex; align-items: baseline; gap: 0; min-width: 0; margin: -2px 0 0 14px; padding: 1px 8px; background: none; border: 0; border-left: 2px solid var(--line); font: inherit; font-size: 12.5px; color: var(--ink); text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 20px; }
+.k3-pv[hidden] { display: none; }
+.k3-pv:hover { background: var(--surface-2); }
+.k3-pv .k3-pvt { flex: none; max-width: 70%; overflow: hidden; text-overflow: ellipsis; }
+.k3-pv .l2-s { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* «Тиждень»: ширина дня — за кількістю подій (порожній — вузький з датою), щоб не було напівпорожніх широких клітинок */
+.l2-wk .l2-wd.wn1 { flex: 1 1 0; } .l2-wk .l2-wd.wn2 { flex: 1.5 1 0; } .l2-wk .l2-wd.wn3 { flex: 2 1 0; } .l2-wk .l2-wd.wn4 { flex: 2.5 1 0; } .l2-wk .l2-wd.now.wn1 { flex: 1.5 1 0; }
 /* 10.12: справа в один рядок на ноутбуці (макет 07.12) — «заголовок · подробиці …», праворуч кнопка дії і «Доручити»; тег — лише на телефоні */
 .k3-op { display: none; }
 @media (min-width: 761px) {
@@ -5377,6 +5386,15 @@ body[data-role="механік"] #homeWork:has(#mechBox) { max-width: none; }   
 .nt-pa .btn { min-height: 36px; padding: 6px 12px; font-size: 14px; margin: 0; line-height: 1.2; } .nt-pa .nt-del { margin-left: auto; }
 .nt-pa { flex-wrap: nowrap; align-items: center; } @media (max-width: 760px) { .nt-pa { flex-wrap: wrap; } }
 .bnotes .nt-chip { white-space: normal; text-align: left; line-height: 1.3; }
+/* 10.12 (власниця): «Тиждень» клікабельний — дата розкриває день, кожна подія веде в рейс / «Документи» / «Водії» / машину на дошці */
+.l2-wdh { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
+.l2-wdh:hover, .l2-wdh:focus-visible, .l2-wl:hover, .l2-wl:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
+.l2-wk .l2-wd.open { flex: 3 1 0; border-color: var(--accent); }
+.l2-wk .l2-wd.open .l2-wi { white-space: normal; display: block; -webkit-line-clamp: unset; overflow: visible; }
+.l2-wk .l2-wd.open > b { white-space: normal; }
+.l2-wdh { text-decoration: underline dotted; text-underline-offset: 3px; }
+.k3.l2-fix .l2-week.l2-grow { display: flex; flex-direction: column; }
+.k3.l2-fix .l2-week.l2-grow > .l2-wk { flex: 1 1 auto; min-height: 0; align-items: stretch; }
 
 /* ── 10.12 · З-026 і дизайнер: фільтри Дошки одним компонентом .fb («Назва N»), етапи під «У рейсі», машинка на смузі ── */
 #board .fb { display: inline-flex; align-items: center; gap: 6px; min-height: var(--ctl); padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-sm, 8px); background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; width: auto; margin: 0; box-shadow: none; opacity: 1; text-decoration: none; }
