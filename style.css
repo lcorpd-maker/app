@@ -5722,3 +5722,11 @@ html[data-zoom] .pk-wrap > .pk-panel { max-height: calc(100vh / var(--zoom) - 32
 @media (min-width: 1200px) { html[data-zoom] .m51-side .bpanel { max-height: calc(100vh / var(--zoom) - 84px); } }
 @media (min-width: 901px) { html[data-zoom] .tv-l { max-height: calc(100vh / var(--zoom) - 150px); } }
 @media (max-width: 1099px) { html[data-zoom] .tb-p { max-height: none; } }
+
+/* 10.12 (швидкість): «Зберігаю…» — кнопка вже показала результат, сервер ще записує */
+#bgSave { position: fixed; left: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 59; padding: 6px 12px; border-radius: 999px;
+  background: var(--card); color: var(--ink-2); border: 1px solid var(--line); box-shadow: var(--shadow-pop); font-size: 13px; pointer-events: none; }
+#bgSave[hidden] { display: none; }
+body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bottom)); }
+.bg-done { opacity: .85; transition: opacity .2s; }
+.bg-gone { display: none !important; }
