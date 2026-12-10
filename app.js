@@ -704,7 +704,7 @@
     const cap = big || l2Open.conv || window.innerHeight >= 760 ? 99 : nar ? 1 : 2;
     const cell = (L, lane, col) => L.slice(0, cap).map(x => chip(x, lane, col, L.length > 1)).join('')   /* кілька фішок у клітинці — без значка кузова (він у підказці), щоб не обрізати номер */ + (L.length > cap ? '<button type="button" class="l2-cv ' + cls(lane) + ' l2-cvm" data-l2more="conv" title="' + esc('ще ' + L.slice(cap).map(x => x.truck).join(', ') + ' · ' + col) + '">+' + (L.length - cap) + '</button>' : '');
     const full = cols.map(c => C.rows.some(r => r.lane !== 'dom' && (r.cells[c.k] || []).length));   // «Україна» має свою шкалу — на ширину міжнародних колонок не впливає
-    const gtc = '84px ' + cols.map((c, i) => 'minmax(0, ' + (full[i] || c.k === 'brd' ? 1 : big ? .7 : .45) + 'fr)').join(' ') + ' minmax(150px, .9fr)';
+    const gtc = '84px ' + cols.map((c, i) => 'minmax(0, ' + (big || full[i] || c.k === 'brd' ? 1 : .45) + 'fr)').join(' ') + ' minmax(150px, .9fr)';
     const SHORT = { cUA: 'Митн. UA', cEU: 'Митн. ЄС' };
     const head = '<div class="l2-cvh"><span></span>' + cols.map(c => '<span class="' + (c.k === 'brd' ? 'brd' : '') + '" title="' + esc(c.l + (big && c.n != null ? ': ' + c.n + ' ' + plural(c.n, 'машина', 'машини', 'машин') : '')) + '">' + esc(nar && SHORT[c.k] ? SHORT[c.k] : c.l) + (big && c.n ? ' <b class="l2-cvn">' + c.n + '</b>' : '') + '</span>').join('') + '<span>Не в рейсі' + (big && C.n && C.n.free != null ? ' <b class="l2-cvn">' + C.n.free + '</b>' : '') + '</span></div>';
     const wide = window.innerWidth >= 1400, capU = big || l2Open.conv ? 99 : wide ? 3 : 2;
@@ -714,7 +714,7 @@
       return '<span class="l2-ua" style="grid-column: 2 / span ' + cols.length + '; grid-template-columns: ' + S.map(st => st.L.length ? 'minmax(0, ' + (1 + Math.min(st.L.length, capU) * .6) + 'fr)' : 'minmax(76px, .45fr)').join(' ') + '">' +
         S.map((st, j) => '<span class="l2-uas' + (st.L.length ? '' : ' emp') + '"><small title="' + esc(st.l + (st.k === 'розмитнення' ? ' (лише контейнеровози)' : '')) + '">' + (j ? '<i aria-hidden="true">→</i> ' : '') + esc(wide ? st.l : st.sh) + (big && (r.stages || {})[st.k] ? ' <b class="l2-cvn">' + r.stages[st.k] + '</b>' : '') + '</small><span class="l2-uac">' +
           st.L.slice(0, capU).map(c => uaChip(c, st)).join('') + (st.L.length > capU ? '<button type="button" class="l2-cv dom l2-cvm" data-l2more="conv" title="' + esc('ще ' + st.L.slice(capU).map(c => c.truck + (c.to ? ' → ' + c.to : '')).join(', ')) + '">+' + (st.L.length - capU) + '</button>' : '') + '</span></span>').join('') + '</span>'; };
-    const rows = C.rows.map((r, i) => '<div class="l2-cvr"><span class="l2-cvl ' + r.lane + '">' + esc(l2Lab(r)) + '</span>' + (r.lane === 'dom' ? uaRow(r) : cols.map(c => '<span class="l2-cvc' + (c.k === 'brd' ? ' brd' : '') + '">' + cell(r.cells[c.k] || [], r.lane, c.l) + '</span>').join('')) +
+    const rows = C.rows.map((r, i) => '<div class="l2-cvr"><span class="l2-cvl ' + r.lane + '">' + esc(l2Lab(r)) + (big && r.n != null ? '<small class="l2-cvln">' + r.n + ' ' + plural(r.n, 'машина', 'машини', 'машин') + '</small>' : '') + '</span>' + (r.lane === 'dom' ? uaRow(r) : cols.map(c => '<span class="l2-cvc' + (c.k === 'brd' ? ' brd' : '') + '">' + cell(r.cells[c.k] || [], r.lane, c.l) + '</span>').join('')) +
       (i === 0 ? '<span class="l2-cvf" style="grid-row: 2 / span ' + C.rows.length + '">' + freeAll + '</span>' : '') + '</div>').join('');
     return top + '<div class="l2-cvg' + (big ? ' l2-cvbig' : '') + '" style="grid-template-columns: ' + gtc + '">' + head + rows + '</div>';
   }
@@ -811,13 +811,15 @@
     const it = i => { const g = go(i), tip = (i.full || i.t) + (i.est ? ' (день на кордоні — прогноз)' : '');
       if (L2CAL[i.k]) return calItem(i, tip);   // 10.12: запис календаря — нотатка / подія / завдання з «Зроблено»
       return g ? '<button type="button" class="l2-wi l2-wl' + wc(i) + '" ' + g[0] + '="' + esc(g[1]) + '" title="' + esc(tip + ' — ' + g[2]) + '">' + esc(i.t) + '</button>' : '<span class="l2-wi' + wc(i) + '" title="' + esc(tip) + '">' + esc(i.t) + '</span>'; };
+    // 10.12 (власниця): запис додається прямо з дня — «+» у кожному дні (дата вже підставлена)
+    const addB = d => h.canEvent && d.iso && !me.viewAs ? '<button type="button" class="l2-wadd" data-l2cal="' + esc(d.iso) + '" title="' + esc('Додати запис на ' + d.dow + ' ' + d.dd) + '" aria-label="' + esc('Додати запис на ' + d.dow + ' ' + d.dd) + '">+</button>' : '';
     return '<div class="l2-wk"><div class="l2-wkh">' + l2H('l2WeekT', 'Тиждень', sub || K3WK) + (h.canEvent ? '<button type="button" class="l2-hl l2-calb" data-l2cal="" title="Додати нотатку, подію або завдання в календар">+ Запис</button>' : '') + '</div>' +
       // порожній день (нарада 08.12) — вузька колонка лише з датою; сьогодні — рамка й на вузькій
-      W.map(d => !d.items.length && !ph ? '<div class="l2-wd emp' + (d.today ? ' now' : '') + '" title="' + esc(d.dow + ' ' + d.dd + (d.today ? ' · сьогодні' : '') + ' — подій немає') + '"><b>' + esc(d.dow) + '</b><span>' + esc(d.dd) + '</span></div>' :
+      W.map(d => !d.items.length && !ph ? '<div class="l2-wd emp' + (d.today ? ' now' : '') + '" title="' + esc(d.dow + ' ' + d.dd + (d.today ? ' · сьогодні' : '') + ' — подій немає') + '"><b>' + esc(d.dow) + '</b><span>' + esc(d.dd) + '</span>' + addB(d) + '</div>' :
         (() => { const n = d.dd, op = !!n && l2Open.day === n, cap = op || l2Open.week || ph ? 99 : l2WkN(), rest = d.items.length - cap, lab = d.dow + ' ' + d.dd;
           // 10.12 (власниця): день розкривається — клік по даті або «ще N ›» показує всі події дня (повторний — згортає)
           const head = ph || d.items.length < 2 ? esc(lab) : '<button type="button" class="l2-wdh" data-l2day="' + n + '" aria-expanded="' + op + '" title="' + esc((op ? 'Згорнути ' : 'Усі події: ') + lab + (d.today ? ' · сьогодні' : '')) + '">' + esc(lab) + '</button>';
-          return '<div class="l2-wd' + (d.today ? ' now' : '') + (op ? ' open' : '') + (d.items.length ? ' wn' + Math.min(4, d.items.length) : ' emp') + '"><b>' + head + (d.today && d.items.length ? '<span class="l2-tdy"> · сьогодні</span>' : '') + (cap === 1 && rest > 0 ? ' <button type="button" class="l2-more" data-l2day="' + n + '" title="' + esc(d.items.slice(1).map(i => i.t).join(' · ')) + '">+' + rest + '</button>' : '') + '</b>' +
+          return '<div class="l2-wd' + (d.today ? ' now' : '') + (op ? ' open' : '') + (d.items.length ? ' wn' + Math.min(4, d.items.length) : ' emp') + '"><b>' + head + (d.today && d.items.length ? '<span class="l2-tdy"> · сьогодні</span>' : '') + addB(d) + (cap === 1 && rest > 0 ? ' <button type="button" class="l2-more" data-l2day="' + n + '" title="' + esc(d.items.slice(1).map(i => i.t).join(' · ')) + '">+' + rest + '</button>' : '') + '</b>' +
             (d.items.length ? d.items.slice(0, cap).map(it).join('') + (rest > 0 && cap > 1 ? '<button type="button" class="l2-more" data-l2day="' + n + '" title="' + esc(d.items.slice(cap).map(i => i.t).join(' · ')) + '">ще ' + rest + ' ›</button>' : '') + (op && d.items.length > 1 ? '<button type="button" class="l2-more" data-l2day="' + n + '" aria-expanded="true">згорнути</button>' : '') + (op && h.canEvent && d.iso ? '<button type="button" class="l2-more" data-l2cal="' + esc(d.iso) + '">+ запис на цей день</button>' : '') : (d.today ? '<span class="l2-tdy l2-s">сьогодні</span>' : '<span class="l2-s">—</span>')) + '</div>'; })()).join('') + '</div>';
   }
   /* «Без прихованого переповнення» (правило 3): на ноутбуці головна — на один екран; що не влізло в блок — «ще N ›» (розгортає, тоді гортання дозволене) */
@@ -952,6 +954,15 @@
      сайт нічого не перераховує. Конвеєр і Тиждень — ті самі компоненти, що в логіста (l2ConvHtml, l2WeekHtml), стан розгортання — l2Open. ── */
   const k3On = () => !!me && KA.indexOf(me.role) >= 0 && l2Want();
   let k3 = null, k3At = 0, k3Err = '';
+  // 10.12 (власниця): період «Ціни за км» — тиждень (за замовчуванням), 2 тижні, місяць, 3 місяці, пів року, рік; вибір пам'ятає пристрій
+  const K3PER = [[7, 'тиждень'], [14, '2 тижні'], [30, 'місяць'], [91, '3 місяці'], [182, 'пів року'], [365, 'рік']];
+  const k3KmD = () => { const v = +store.get('k3kmd'); return K3PER.some(p => p[0] === v) ? v : 7; };
+  async function k3KmSet(v) {
+    store.set('k3kmd', String(v)); const sel = $('k3Per'); if (sel) sel.disabled = true;
+    try { const r = await api('km.price', { days: v }); if (k3 && r) { k3.price = r; try { store.set('k3_' + me.login, JSON.stringify(k3)); } catch (e) {} } }
+    catch (e) { toast(esc(errT(e)), 'err'); }
+    if ($('k3')) k3Draw();
+  }
   const K3CUR = { EUR: '€', UAH: '₴', USD: '$', PLN: 'zł' };
   const k3M = (v, c) => (v < 0 ? '−' : '') + money0(Math.abs(v)) + ' ' + (K3CUR[c] || c);
   const k3Km = (v, c) => (c === 'EUR' ? Number(v).toFixed(2).replace('.', ',') : money0(v)) + ' ' + (K3CUR[c] || c);
@@ -967,7 +978,7 @@
     const nav = navSeq, login = me.login;
     if (!k3) { try { const c = JSON.parse(store.get('k3_' + login) || 'null'); if (c && c.v === 3) k3 = c; } catch (e) {} }
     k3Draw();
-    try { const r = await api('home.boss3', force ? { force: true } : {}); if (nav !== navSeq || !me || me.login !== login) return; k3 = r; k3At = Date.now(); k3Err = '';
+    try { const r = await api('home.boss3', Object.assign({ kmDays: k3KmD() }, force ? { force: true } : {})); if (nav !== navSeq || !me || me.login !== login) return; k3 = r; k3At = Date.now(); k3Err = '';
       try { store.set('k3_' + login, JSON.stringify(r)); } catch (e) {} }
     catch (e) { if (homeNoAction(e)) { homeOldForced = true; k3 = null; try { store.del('k3_' + login); } catch (x) {} if (nav === navSeq) renderHome(); return; } k3Err = errT(e); }
     if (nav === navSeq && $('k3')) k3Draw();
@@ -999,6 +1010,7 @@
     $('k3Prof').classList.toggle('l2-row', ph && !l2Open.price);
     // керівник (нарада 08.12): без крапки «у Терміновому» і без «≈ ср» (справи логіста); телефон — рядок-підсумок «7 у рейсі · 1 на кордоні · 2 не в рейсі ›»
     $('k3Conv').innerHTML = ph && !l2Open.conv ? row('conv', 'Конвеєр парку', k3Split(H)) : l2ConvHtml(h, ph, 'Конвеєр парку', false, !ph);   // !ph — великий Конвеєр (макет A): маршрут на фішці, числа над етапами
+    { const c0 = box.querySelector('.l2-cvbig .l2-cvc .l2-cv.big'); if (c0) box.style.setProperty('--k3cw', c0.offsetWidth + 'px'); }   // фішки «України» — тієї ж ширини, що й міжнародні (власниця: блоки авто однакові)
     l2WkCap = 0;
     $('k3Week').innerHTML = ph && !l2Open.week ? row('week', 'Тиждень', nW + ' ' + plural(nW, 'подія', 'події', 'подій')) : l2WeekHtml(h, ph, K3WK);
     ['k3Price', 'k3Conv', 'k3Week'].forEach(id => $(id).classList.toggle('l2-row', ph && !l2Open[{ k3Price: 'price', k3Conv: 'conv', k3Week: 'week' }[id]]));
@@ -1061,20 +1073,24 @@
     const P = h.price;
     if (!P || P.error) return l2H('k3PriceT', 'Ціна за км', P && P.error ? esc(P.error) : 'немає даних');
     const grp = (G, title, k) => { if (!G || !G.rows.length) return '';
-      const R = G.rows, rng = r => r.n >= 3 && r.lo != null && r.hi != null, lo = Math.min(...R.map(r => rng(r) ? r.lo : r.avg)), hi = Math.max(...R.map(r => rng(r) ? r.hi : r.avg));
+      const R = G.rows, rng = r => r.n >= 2 && r.lo != null && r.hi != null && r.hi > r.lo, lo = Math.min(...R.map(r => rng(r) ? r.lo : r.avg)), hi = Math.max(...R.map(r => rng(r) ? r.hi : r.avg));
       const pad = ((hi - lo) || hi || 1) * .06, mn = lo - pad, mx = hi + pad, pos = v => ((v - mn) / (mx - mn) * 100).toFixed(1) + '%';   // лише масштаб малюнка
       const sh = v => k3Km(v, G.cur).replace(/ [^ ]+$/, '');
-      return '<div class="k3-pgh"><span>' + esc(title) + '</span>' + (R.some(rng) ? '<span class="l2-s">шкала ' + esc(sh(lo)) + '–' + esc(k3Km(hi, G.cur)) + '</span>' : '') + '</div>' +
-        R.map(r => '<button type="button" class="k3-pr" data-k3res="' + k + '|' + esc(r.type) + '" title="' + esc(r.type + ': середня ' + k3Km(r.avg, G.cur) + (rng(r) ? ', від ' + k3Km(r.lo, G.cur) + ' до ' + k3Km(r.hi, G.cur) : ' (діапазон — від 3 рейсів)') + ' · ' + r.n + ' ' + plural(r.n, 'рейс', 'рейси', 'рейсів') + ', ' + money0(r.km) + ' км' + (r.est ? ' · ≈ частина км — оцінка (немає GPS чи «Км» рейсу)' : '') + (r.conv ? ' · ' + r.conv + ' — фрахт в іншій валюті, за курсом НБУ' : '') + ' — у «Результат»') + '">' +
-          '<span class="k3-prt">' + esc(r.type) + '</span>' + (!R.some(rng) ? '<span class="k3-bar"></span>' : '<span class="k3-bar" aria-hidden="true"><i class="k3-ax"></i>' + (rng(r) ? '<i class="k3-rg" style="left:' + pos(r.lo) + ';width:calc(' + pos(r.hi) + ' - ' + pos(r.lo) + ')"></i>' : '') +
+      // 10.12 (власниця, варіант 1): числа найдешевшого й найдорожчого рейсу — прямо на краях смуги; вузька смуга — одним підписом «1,21–1,47» посередині
+      const edges = r => { const a = parseFloat(pos(r.lo)), b = parseFloat(pos(r.hi));
+        return b - a < 22 ? '<i class="k3-ed" style="left:' + ((a + b) / 2).toFixed(1) + '%">' + esc(sh(r.lo)) + '–' + esc(sh(r.hi)) + '</i>' : '<i class="k3-ed" style="left:' + a + '%">' + esc(sh(r.lo)) + '</i><i class="k3-ed" style="left:' + b + '%">' + esc(sh(r.hi)) + '</i>'; };
+      return '<div class="k3-pgh"><span>' + esc(title) + '</span><span class="l2-s">рейсів</span></div>' +
+        R.map(r => '<button type="button" class="k3-pr' + (rng(r) ? ' k3-hed' : '') + '" data-k3res="' + k + '|' + esc(r.type) + '" title="' + esc(r.type + ': середня ' + k3Km(r.avg, G.cur) + (rng(r) ? ', найдешевший ' + k3Km(r.lo, G.cur) + (r.loId ? ' (рейс ' + r.loId + ')' : '') + ', найдорожчий ' + k3Km(r.hi, G.cur) + (r.hiId ? ' (рейс ' + r.hiId + ')' : '') : r.n < 2 ? ' (один рейс)' : '') + ' · ' + r.n + ' ' + plural(r.n, 'рейс', 'рейси', 'рейсів') + ', ' + money0(r.km) + ' км' + (r.est ? ' · ≈ частина км — оцінка (немає GPS чи «Км» рейсу)' : '') + (r.conv ? ' · ' + r.conv + ' — фрахт в іншій валюті, за курсом НБУ' : '') + ' — у «Результат»') + '">' +
+          '<span class="k3-prt">' + esc(r.type) + '</span>' + (!R.some(rng) ? '<span class="k3-bar"></span>' : '<span class="k3-bar k3-b' + k + '" aria-hidden="true"><i class="k3-ax"></i>' + (rng(r) ? '<i class="k3-rg" style="left:' + pos(r.lo) + ';width:calc(' + pos(r.hi) + ' - ' + pos(r.lo) + ')"></i>' + edges(r) : '') +
           '<i class="k3-av' + (r.est ? ' est' : '') + (rng(r) ? '' : ' dot') + '" style="left:' + pos(r.avg) + '"></i></span>') + '<b class="tnum k3-pa">' + (r.est ? '≈ ' : '') + esc(k3Km(r.avg, G.cur)) + '</b><span class="tnum l2-s k3-pn">' + r.n + '</span></button>').join(''); };
     const body = grp(P.intl, 'Міжнародні, €/км', 'intl') + grp(P.ua, 'Україна, ₴/км, без ПДВ', 'ua'), F = P.facts || {};
-    const RG = [P.intl, P.ua].filter(G => G && G.rows && G.rows.some(r => r.n >= 3 && r.lo != null && r.hi != null)), RR = RG.flatMap(G => G.rows);
-    const anyEst = [].concat((P.intl || {}).rows || [], (P.ua || {}).rows || []).some(r => r.est), anyRng = !!RG.length, anyEstM = RR.some(r => r.est), anyDot = RR.some(r => !(r.n >= 3 && r.lo != null && r.hi != null));
-    return l2H('k3PriceT', 'Ціна за км', P.empty != null ? 'порожній пробіг ' + P.empty + ' %' : '', '<button type="button" class="l2-hl" data-k3res="" title="' + esc(P.days + ' днів · кругорейс на всі км, разом із порожніми · без рейсів до ' + P.minKm + ' км') + '">Результат ›</button>') +
+    const rg0 = r => r.n >= 2 && r.lo != null && r.hi != null && r.hi > r.lo, RG = [P.intl, P.ua].filter(G => G && G.rows && G.rows.some(rg0)), RR = RG.flatMap(G => G.rows);
+    const anyEst = [].concat((P.intl || {}).rows || [], (P.ua || {}).rows || []).some(r => r.est), anyRng = !!RG.length, anyEstM = RR.some(r => r.est), anyDot = RR.some(r => !rg0(r));
+    const pd = P.pDays || P.days, per = '<select id="k3Per" class="k3-per" aria-label="Період ціни за км" title="Період: рейси, розвантажені за цей час">' + K3PER.map(p => '<option value="' + p[0] + '"' + (p[0] === pd ? ' selected' : '') + '>за ' + p[1] + '</option>').join('') + '</select>';
+    return l2H('k3PriceT', 'Ціна за км', P.empty != null && window.innerWidth >= 1400 ? 'порожні ' + P.empty + ' %' : '', per + '<button type="button" class="l2-hl" data-k3res="" title="' + esc(P.days + ' днів · кругорейс на всі км, разом із порожніми · без рейсів до ' + P.minKm + ' км') + '">Результат ›</button>') +
       (body ? '<div class="k3-prs">' + body + '</div>' : '<p class="l2-s">За 30 днів немає рейсів понад ' + P.minKm + ' км з км і фрахтом.</p>') +
       // легенда — лише для намальованого: смуга, риска, коло (≈), крапка (до 3 рейсів)
-      (body && anyRng ? '<p class="k3-lg l2-s"><span class="k3-lgi"><i class="k3-rg"></i> від–до</span><span class="k3-lgi"><i class="k3-av"></i> середня</span>' + (anyEstM ? '<span class="k3-lgi"><i class="k3-av est"></i> ≈ км частково оцінені</span>' : '') + (anyDot ? '<span class="k3-lgi"><i class="k3-av dot"></i> до 3 рейсів</span>' : '') + '<span class="k3-lgi">число праворуч — рейсів</span></p>' : body && anyEst ? '<p class="k3-fn l2-s">≈ — км частково оцінені</p>' : '') +
+      (body && anyRng ? '<p class="k3-lg l2-s"><span class="k3-lgi"><span class="k3-lgl">смуга — від найдешевшого до найдорожчого</span><span class="k3-lgs">смуга — від–до</span></span><span class="k3-lgi"><i class="k3-av"></i> середня</span>' + (anyEstM ? '<span class="k3-lgi k3-lgx"><i class="k3-av est"></i> ≈ оцінка км</span>' : '') + (anyDot ? '<span class="k3-lgi k3-lgx"><i class="k3-av dot"></i> без розкиду</span>' : '') + '</p>' : body && anyEst ? '<p class="k3-fn l2-s">≈ — км частково оцінені</p>' : '') +
       [['У розрахунку ' + P.n + ' ' + plural(P.n, 'рейс', 'рейси', 'рейсів') + (P.short ? ' · до ' + P.minKm + ' км — ' + P.short : '') + (P.noKm ? ' · без км — ' + P.noKm : '') + (P.badCur ? ' · невідома валюта — ' + P.badCur : ''), (P.badCurIds || []).join(', ')],
         ['Факт: паливо (GPS) — ' + (F.fuel || 0) + ' з ' + (F.trips || 0) + ', зарплата — ' + (F.salary || 0) + ' з ' + (F.trips || 0) + '; дороги — оцінка'],
         [P.rates && P.rates.now ? 'Курс — поточний НБУ (на дату рейсу немає)' : 'Курс НБУ — на дату рейсу']].map(x => '<p class="k3-px l2-s" title="' + esc(x[1] || x[0]) + '">' + esc(x[0]) + '</p>').join('') +
@@ -1194,6 +1210,7 @@
   }
   function k3Bind() {
     const box = $('k3'); if (!box) return;
+    box.onchange = e => { if (e.target.id === 'k3Per') k3KmSet(+e.target.value); };   // період «Ціни за км»
     box.onclick = e => {
       const t = e.target.closest('[data-k3act],[data-k3as],[data-k3ga],[data-k3g],[data-k3b],[data-k3go],[data-k3res],[data-l2more],[data-l2truck],[data-l2go],[data-l2trip],[data-l2day],[data-l2park],[data-l2docs],[data-l2cal],[data-l2co],[data-l2chk]'); if (!t) return;
       const d = t.dataset; e.preventDefault();
