@@ -5479,3 +5479,8 @@ body.bpanel-on .bcompact col.w-drv { width: 11%; } body.bpanel-on .bcompact col.
 .cf .cf-ro { margin: 4px 0; white-space: pre-wrap; }
 @media (max-width: 760px) { .l2-tck { width: 24px; height: 24px; line-height: 21px; font-size: 14px; } }
 .l2-wi.l2-cal.task.late { color: var(--warn-fg); font-weight: 600; }
+/* 10.12 (власниця): порожнє «Потребує мене» — без картки; «Ціна за км» на всю ширину трьома блоками в ряд */
+.k3.k3-nn .k3-top { grid-template-columns: minmax(0, 1fr); }
+.k3-pgs { display: grid; grid-template-columns: repeat(3, max-content); justify-content: space-between; gap: 4px 24px; align-items: start; }
+.k3-pgs > .k3-pg + .k3-pg { border-left: 1px solid var(--line); padding-left: 16px; }
+.k3-ok { color: var(--ok-fg, var(--ink-2)); }
