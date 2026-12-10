@@ -5885,3 +5885,37 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
   .res-kb { font-size: 22px; }
 }
 @media (max-width: 480px) { .res-t2 th:nth-child(7), .res-t2 td:nth-child(7) { display: none; } .res-t2 .res-rt { white-space: normal; max-width: none; } .res-t2 th, .res-t2 td { padding-right: 6px; } }
+/* 10.12 доопрацювання під макет A (власниця): фішки однакової ширини, «N машин» під напрямком, «Тиждень» із заголовком зверху, щільний «Прибуток» */
+@media (min-height: 701px) { .l2-cvbig .l2-cv.big { width: 100%; } .l2-cvbig .l2-uac .l2-cv.big { width: var(--k3cw, 150px); max-width: 100%; } }
+@media (max-height: 700px) and (min-width: 1200px) { .l2-cvln { display: none; } }
+.l2-cvbig .l2-cvl { display: flex; flex-direction: column; justify-content: center; }
+.l2-cvln { font-size: 11.5px; font-weight: 400; color: var(--muted); white-space: nowrap; }
+.k3-prof .k3-pfs { flex: none; justify-content: flex-start; gap: 8px; }
+@media (min-width: 761px) and (min-height: 701px) {   /* 1280 × 600: заголовок збоку, інакше «Тиждень» не влазить */
+  .k3 .l2-wk { flex-wrap: wrap; row-gap: 4px; }
+  .k3 .l2-wkh { flex: 0 0 100%; display: flex; align-items: baseline; gap: 12px; }
+  .k3 .l2-wkh .l2-wh { flex-direction: row; align-items: baseline; gap: 10px; }
+  .k3 .l2-wkh .l2-m { white-space: nowrap; }
+}
+/* 10.12 «Ціна за км», варіант 1: кольорові смуги, як у макеті (міжнародні — фіолетова, Україна — бірюзова), числа на краях */
+.k3-bar.k3-bintl .k3-rg { background: var(--exp-bd); } .k3-bar.k3-bua .k3-rg { background: var(--imp-bd); }
+.k3 .k3-pr.k3-hed, .k3.k3-tight .k3-pr.k3-hed { min-height: 27px; align-items: start; padding-top: 1px; }
+.k3-bar .k3-ed { position: absolute; top: 12px; transform: translateX(-50%); font-size: 10.5px; font-style: normal; line-height: 1.1; color: var(--ink-2); white-space: nowrap; }
+.k3-pr .k3-prt, .k3-pr .k3-pa, .k3-pr .k3-pn { line-height: 14px; }
+.k3-lg .k3-lgi:first-child { white-space: normal; }
+@media (max-height: 700px) and (min-width: 1200px) { .k3 .k3-pr.k3-hed, .k3.k3-tight .k3-pr.k3-hed { min-height: 26px; } .k3-bar .k3-ed { top: 11px; font-size: 10px; } }
+.k3-per, .k3 select.k3-per { width: auto; flex: none; font: inherit; font-size: 13px; color: var(--accent-text); font-weight: 600; background: var(--card); border: 1px solid var(--line-strong); border-radius: 8px; padding: 1px 4px; margin-left: auto; cursor: pointer; min-height: 26px; }
+.k3-per + .l2-hl { margin-left: 8px; }
+@media (max-width: 760px) { .k3-per { min-height: 44px; } }
+@media (max-height: 700px) and (min-width: 1200px) { .k3 .k3-pr.k3-hed, .k3.k3-tight .k3-pr.k3-hed { min-height: 24px; } .k3-pgh .l2-s { display: none; } }
+@media (max-height: 700px) and (min-width: 1200px) { .k3-lg { margin: 0; font-size: 11px; line-height: 1.15; } .k3 .k3-pr.k3-hed, .k3.k3-tight .k3-pr.k3-hed { min-height: 22px; } .k3-bar .k3-ed { top: 10px; font-size: 9.5px; } .k3-prs { gap: 0; } .k3 .k3-pr { min-height: 16px; } }
+.k3-lgs { display: none; }
+@media (max-height: 700px) and (min-width: 1200px) { .k3-lgl { display: none; } .k3-lgs { display: inline; } .k3-lg { column-gap: 8px; } }
+/* 10.12 «+» у кожному дні «Тижня» — запис на цей день */
+.l2-wd { position: relative; }
+.l2-wadd { position: absolute; top: 2px; right: 3px; width: 20px; height: 20px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--accent-text); font: 700 15px/1 var(--font); cursor: pointer; }
+.l2-wd:hover .l2-wadd, .l2-wadd:focus-visible { opacity: 1; border-color: var(--line-strong); background: var(--card); }
+.l2-wd.emp .l2-wadd { position: static; margin-top: 2px; }
+.l2-wd > b { padding-right: 18px; }
+.l2-wd.emp > b { padding-right: 0; }
+@media (max-width: 760px) { .l2-wadd { width: 44px; height: 44px; top: 0; right: 0; opacity: 1; } }
