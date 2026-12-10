@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+// Знімки бічної панелі машини на Дошці (З-032): PANEL=1404,1808 WIDTHS=1536,390 node harness/panel.mjs
+// Штучний сервер (fixtures.json), панель розгортається на всю висоту — видно весь вміст. Знімки — harness/out/panel_*.png.
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { join, dirname, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = join(root, 'harness', 'out');
+const FX = JSON.parse(await readFile(join(root, 'harness', 'fixtures.json'), 'utf8'));
+const SIZES = { 390: 844, 1280: 600, 1440: 790, 1536: 730, 1920: 950 };
+const trucks = (process.env.PANEL || '1808').split(','), widths = (process.env.WIDTHS || '1536').split(',').map(Number), themes = (process.env.THEMES || 'light').split(',');
+const role = process.env.ROLE || 'логіст', TAG = process.env.TAG || '', FULL = process.env.FULL !== '0';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const srv = await new Promise(res => { const s = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]);
+  try { const b = await readFile(join(root, p === '/' ? 'index.html' : p.slice(1))); r.writeHead(200, { 'content-type': TYPES[extname(p)] || 'text/html' }); r.end(b); } catch { r.writeHead(404); r.end(); } })
+  .listen(0, '127.0.0.1', () => res({ url: 'http://127.0.0.1:' + s.address().port, close: () => s.close() })); });
+await mkdir(out, { recursive: true });
+const browser = await chromium.launch(); let errs = 0;
+for (const theme of themes) for (const w of widths) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: SIZES[w] || 800 }, serviceWorkers: 'block' });
+  await ctx.addInitScript(t => { try { localStorage.setItem('theme', t); localStorage.setItem('navhint_v47', '1'); const o = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^news|^tour/i.test(k) ? '1' : o.call(this, k); }; } catch (e) {} }, theme);
+  if (process.env.LS) await ctx.addInitScript(j => { const o = JSON.parse(j); Object.keys(o).forEach(k => localStorage.setItem(k, o[k])); }, process.env.LS);
+  const R = FX.roles[role], ans = d => d.action === 'login.code' || d.action === 'me' ? Object.assign({ token: 'mock' }, R.me) : d.action === 'batch' ? { ok: true, results: (d.calls || []).map(ans) } : R[d.action === 'list' ? 'list:' + d.sheet : d.action] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true });
+  await ctx.route(/script\.google\.com/, rt => { let d = {}; try { d = JSON.parse(rt.request().postData() || '{}'); } catch (e) {} if (d.action === 'client.err') console.log('client.err:', d.msg, '|', (d.stack || '').split('\n').slice(0, 3).join(' / ')); rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ans(d)) }); });
+  const page = await ctx.newPage(); const E = []; page.on('pageerror', e => E.push(e.message)); page.on('console', m => { if (m.type() === 'error' || /Error/.test(m.text())) E.push('console: ' + m.text().slice(0, 300)); });
+  await page.goto(srv.url + '/', { waitUntil: 'domcontentloaded' }); await page.fill('#code', '1234567890'); await page.press('#code', 'Enter');
+  await page.waitForFunction(() => !!document.body.dataset.role); await page.evaluate(() => { location.hash = '#board'; }); await page.waitForTimeout(1500);
+  for (const id of trucks) {
+    await page.evaluate(id => { const b = [...document.querySelectorAll('#bRows .bopen, #m51List [data-mid]')].find(e => (e.getAttribute('aria-label') || '').startsWith('Машина ' + id + ',') || (e.getAttribute('aria-label') || '').startsWith('Машина ' + id + ':') || e.dataset.mid === id); b && b.click(); }, id);
+    await page.waitForTimeout(1200);
+    if (process.env.EVAL) console.log(await page.evaluate(process.env.EVAL));
+    const f = join(out, ['panel', id, w, theme].join('_') + TAG + '.png');
+    if (FULL) { await page.evaluate(() => { const p = document.getElementById('bPanel'); if (p) { p.style.maxHeight = 'none'; p.style.overflow = 'visible'; p.style.height = 'auto'; p.querySelectorAll('*').forEach(e => { if (getComputedStyle(e).overflowY === 'auto' || getComputedStyle(e).overflowY === 'scroll') { e.style.overflow = 'visible'; e.style.maxHeight = 'none'; } }); } });
+      const h = await page.evaluate(() => { const p = document.getElementById('bPanel'); return p ? Math.ceil(p.getBoundingClientRect().bottom + scrollY + 20) : 0; });
+      if (h) await page.setViewportSize({ width: w, height: Math.max(SIZES[w] || 800, h) }); await page.waitForTimeout(200);
+      const el = await page.$('#bPanel'); if (el && await el.isVisible()) await el.screenshot({ path: f }); else await page.screenshot({ path: f, fullPage: true });
+      await page.setViewportSize({ width: w, height: SIZES[w] || 800 }); }
+    else await page.screenshot({ path: f });
+    console.log(f, E.length ? 'JS: ' + E.join('; ') : ''); errs += E.length; E.length = 0;
+    await page.evaluate(() => { const x = document.querySelector('.bp-x'); x && x.click(); }); await page.waitForTimeout(300);
+  }
+  await ctx.close();
+}
+await browser.close(); srv.close(); process.exit(errs ? 1 : 0);
