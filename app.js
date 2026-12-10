@@ -1952,7 +1952,7 @@
     try {
       const out = await api('list', { sheet: t.sheet });
       if (nav !== navSeq) return;
-      current = { title: t.title, sheet: t.sheet, columns: out.columns, rows: out.rows, pay: out.pay || null, rules: out.rules || null };
+      current = { title: t.title, sheet: t.sheet, columns: out.columns, rows: out.rows, pay: out.pay || null, rules: out.rules || null, boss: out.boss || null, trailers: out.trailers || null };   // З-035: лічильники керівника; З-036: причепи
       $('viewTitle').textContent = t.title; if ($('viewSub')) { $('viewSub').hidden = true; $('viewSub').textContent = ''; } $('search').value = ''; if ($('viewNewTrip')) $('viewNewTrip').hidden = !(t.sheet === 'Рейси' && canTrip());
       renderTable(); show('view');
     } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
@@ -2121,6 +2121,7 @@
       '<div class="tc3">' + (trAct(st) ? '<span class="tt-stp ' + st[0] + '">' + esc(st[1]) + '</span>' : '<span>' + esc(doc) + '</span>') + (p[1] ? '<span class="tpay ' + p[0] + '">' + esc(p[1]) + '</span>' : '') + '</div></div>';
   }
   function renderTrips2() {
+    if (tbIs()) return renderTripsBoss();   // З-035: окремий вигляд керівника
     const q = $('search').value.trim().toLowerCase(), all = current.rows.filter(r => r['Рейс ID']);
     const yearOf = r => (trDay(r['Дата завантаження']) || trDay(r['Дата розвантаження']) || '').slice(0, 4);
     const years = [...new Set(all.map(yearOf).filter(y => y >= '2020'))].sort().reverse(), Y = years.indexOf(trYear) >= 0 ? trYear : years[0] || '';
@@ -2193,6 +2194,135 @@
   });
   $('trips2') && $('trips2').addEventListener('change', e => { if (e.target.id === 'trGrp') { store.set('tGroup', e.target.checked ? '1' : '0'); renderTrips2(); } if (e.target.id === 'trUnp') { trUnpaid = e.target.checked; renderTrips2(); } });
   $('trips2') && $('trips2').addEventListener('keydown', e => { const r = e.target.closest('[data-trid],[data-trg]'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); r.click(); } });
+  /* ── З-035 (власниця 10.12): «Рейси» керівника. Угорі — лічильники-фільтри (рахує сервер: list «Рейси» → boss), випадні списки
+       «Машина · Логіст · Рік», рейси за місяцями (давні згорнуті), клік — панель справа: у дорозі спершу хід рейсу, після розвантаження — гроші й документи.
+       Сайт нічого не рахує: теги, підсумки місяців, €/км — із сервера (tripsBoss_, kmPrice_). ── */
+  let tbTag = '', tbTruck = store.get('tbTruck') || '', tbLog = store.get('tbLog') || '', tbSel = '', tbOpenM = {};
+  const tbIs = () => !!(current && current.boss && (me.role === 'керівник' || me.role === 'адмін'));
+  const TB_TAGS = [['go', ['в дорозі'], ''], ['plan', ['заплановано'], ''], ['hand', ['не передано'], 'warn', 'розвантажено, але логіст не передав рейс у бухгалтерію'], ['late', ['прострочена оплата', 'прострочені оплати', 'прострочених оплат'], 'bad'], ['nofr', ['без фрахту'], 'warn', 'в дорозі чи заплановано, а фрахт не внесено']];
+  const tbLab = (t, n) => t[1].length > 1 ? plural(n, t[1][0], t[1][1], t[1][2]) : t[1][0];
+  const tbTags = r => (current.boss.tags || {})[String(r['Рейс ID'])] || [];
+  const tbLogOf = r => (current.boss.logist || {})[String(r['Авто ID'] || '')] || '';
+  const tbTrl = r => (current.trailers || {})[String(r['Рейс ID'])] || '';
+  const tbWho = v => ((current.boss && current.boss.people) || []).find(p => p.login === String(v || '').toLowerCase() || p.name === v);
+  const tbName = v => { const p = tbWho(v); if (p && p.name) return p.name; const x = String(v || '').replace(/@.*$/, ''); return cap(x); };
+  const tbLogin = v => { const p = tbWho(v); return p ? p.login : /@/.test(String(v || '')) ? String(v).toLowerCase() : ''; };
+  const tbKm = r => { const k = (current.boss.km || {})[String(r['Рейс ID'])]; return k ? '<span' + (k.est ? ' title="оцінка: частину км узято з довідника відстаней, не з GPS"' : '') + '>' + (k.est ? '≈ ' : '') + String(k.v).replace('.', ',') + ' ' + (CUR_S[k.cur] || k.cur) + '</span>' : ''; };
+  /** Стан рядка: проблема — кольоровою позначкою; норма — спокійним текстом. */
+  function tbState(r) {
+    const tg = tbTags(r), p = trPay(r), P = trPack(r);
+    if (tg.indexOf('late') >= 0) return ['bad', p[1] || 'оплата прострочена'];
+    if (tg.indexOf('hand') >= 0) return ['warn', 'не передано в бухгалтерію', 'не передано'];
+    if (tg.indexOf('nofr') >= 0) return ['warn', 'без фрахту'];
+    if (tg.indexOf('go') >= 0) return ['go', 'в дорозі'];
+    if (tg.indexOf('plan') >= 0) return ['plan', 'заплановано'];
+    if (p[0] === 'ok') return ['ok', 'оплачено'];
+    const doc = { got: 'клієнт отримав документи', sent: 'документи надіслано', review: 'у клієнта на перевірці', docs: 'акт готовий', handed: 'у бухгалтерії' }[P.step];
+    return ['', doc || (p[1] ? p[1] : 'розвантажено')];
+  }
+  function tbRow(r) {
+    const id = String(r['Рейс ID']), l = trDay(r['Дата завантаження']), u = trDay(r['Дата розвантаження']), st = tbState(r), lg = tbLogOf(r), trl = tbTrl(r), km = tbKm(r);
+    return '<div class="tb-r' + (id === tbSel ? ' on' : '') + '" data-tbid="' + esc(id) + '" role="row" tabindex="0">' +
+      '<span class="tb-m">' + mPlate(String(r['Авто ID'] || '—')) + ((r['Водій (як записано)'] || trl) ? '<small>' + [esc(cap(String(r['Водій (як записано)'] || '').toLowerCase())), trl && esc(trl)].filter(Boolean).join(' · ') + '</small>' : '') + '</span>' +
+      '<span class="tb-rt"><b>' + esc(r['Звідки'] || '?') + ' → ' + esc(r['Куди'] || '?') + '</b><small>' + esc(trCl(r['Клієнт (як записано)'])) + '</small></span>' +
+      '<span class="tb-d tnum">' + (trDd(l) || '—') + ' → ' + (u ? trDd(u) : '…') + '</span>' +
+      '<span class="tb-lg">' + esc(lg ? tbName(lg) : '—') + '</span>' +
+      '<span class="tb-f tnum">' + (trFr(r) || '<span class="muted">—</span>') + '</span>' +
+      '<span class="tb-k tnum">' + (km || '<span class="muted" title="ціна за км — для рейсів, розвантажених за останні ' + (current.boss.kmDays || 30) + ' днів">—</span>') + '</span>' +
+      '<span class="tb-s"><span class="tb-st ' + st[0] + '">' + (st[2] ? '<span class="tb-lng">' + esc(st[1]) + '</span><span class="tb-sh">' + esc(st[2]) + '</span>' : esc(st[1])) + '</span></span></div>';
+  }
+  function tbPanel(r) {
+    if (!r) return '';
+    const id = String(r['Рейс ID']), v = k => String(r[k] == null ? '' : r[k]).trim(), l = trDay(r['Дата завантаження']), u = trDay(r['Дата розвантаження']), st = tbState(r), tg = tbTags(r);
+    const x = board && board.trucks && board.trucks.find(y => String(y.id) === v('Авто ID')), sg = x && x.trip && String(x.trip.id) === id && x.stage && x.stage.lab ? x.stage.lab : '';
+    const kv = (k, val) => val ? '<div class="tb-kv"><span>' + k + '</span><b>' + val + '</b></div>' : '';
+    const go = kv('Етап', esc(sg)) + kv('Завантаження', esc((trDd(l) || '—') + (v('Адреса завантаження') ? ' · ' + v('Адреса завантаження') : ' · ' + v('Звідки')))) +
+      kv('Замитнення', esc(v('Замитнення'))) + kv('Кордон за планом', esc(trDay(r['Кордон за планом']) ? dd(trDay(r['Кордон за планом'])) : '')) + kv('Перехід', esc(v('Перехід'))) + kv('Розмитнення', esc(v('Розмитнення'))) +
+      kv('Розвантаження', esc((u ? trDd(u) : 'дату не внесено') + (v('Адреса розвантаження') ? ' · ' + v('Адреса розвантаження') : ' · ' + v('Куди')))) +
+      kv('Водій', esc(cap(v('Водій (як записано)').toLowerCase()))) + kv('Причіп', esc(tbTrl(r))) + kv('Вантаж', esc(v('Вантаж').slice(0, 60)));
+    const p = trPay(r), P = trPack(r), km = tbKm(r);
+    const mon = kv('Фрахт', trFr(r) || '<span class="tb-st warn">не вказано</span>') + kv('Ціна за км', km) + kv('Оплата', p[1] ? '<span class="tb-st ' + (p[0] === 'bad' ? 'bad' : p[0] === 'ok' ? 'ok' : '') + '">' + esc(p[1].replace(/^оплата /, '')) + '</span>' : '') +
+      kv('Документи', esc(P.label || (tg.indexOf('hand') >= 0 ? 'не передано в бухгалтерію' : u ? '—' : 'після розвантаження'))) + kv('Клієнт', esc(trCl(r['Клієнт (як записано)']))) + kv('Кругорейс', esc(v('Кругорейс ID')));
+    const moving = tg.indexOf('go') >= 0 || tg.indexOf('plan') >= 0;
+    const sec = (h, b) => '<section class="tb-sec"><h3>' + h + '</h3>' + b + '</section>';
+    const body = moving ? sec('Хід рейсу', go) + sec('Гроші й документи', mon) : sec('Гроші й документи', mon) + sec('Хід рейсу', go);
+    const lg = tbLogOf(r);
+    return '<div class="tb-ph"><button type="button" class="tb-x" data-tbx aria-label="Закрити">✕</button><span class="tb-nav"><button type="button" class="btn small" data-tbmv="-1" aria-label="Попередній рейс">‹</button><button type="button" class="btn small" data-tbmv="1" aria-label="Наступний рейс">›</button></span>' +
+      '<div class="tb-pt">' + mPlate(v('Авто ID') || '—') + '<b>' + esc(v('Звідки') || '?') + ' → ' + esc(v('Куди') || '?') + '</b><small>' + esc(id) + (lg ? ' · логіст ' + esc(tbName(lg)) : '') + '</small></div>' +
+      '<span class="tb-st ' + st[0] + '">' + esc(st[1]) + '</span></div>' +
+      (me.viewAs ? '' : '<div class="tb-act"><button type="button" class="btn primary" data-tbasg="' + esc(id) + '"' + (lg && tbLogin(lg) ? '' : ' disabled title="' + (lg ? 'логіста ' + esc(lg) + ' немає серед користувачів' : 'машина ні за ким не закріплена') + '"') + '>Доручити логісту</button><button type="button" class="btn" data-tbed="' + esc(id) + '">Редагувати</button><button type="button" class="btn" data-tbord="' + esc(id) + '" title="Документ заявки з папки рейсу на Диску">Заявка</button><button type="button" class="btn" data-tbfold="' + esc(id) + '">Папка</button><button type="button" class="linkbtn" data-tbfull="' + esc(id) + '">повна картка ›</button></div>') +
+      '<div class="tb-asg" id="tbAsg" hidden><label for="tbAsgT">Що доручити ' + esc(tbName(lg)) + '? Логіст побачить нотатку біля машини ' + esc(v('Авто ID')) + '.</label><textarea id="tbAsgT" rows="2" maxlength="300"></textarea><div><button type="button" class="btn primary small" data-tbasgok="' + esc(id) + '">Доручити</button> <button type="button" class="linkbtn" data-tbasgno>скасувати</button></div></div>' + body;
+  }
+  function renderTripsBoss() {
+    const B = current.boss, q = $('search').value.trim().toLowerCase(), all = current.rows.filter(r => r['Рейс ID']);
+    const yearOf = r => (trDay(r['Дата завантаження']) || trDay(r['Дата розвантаження']) || '').slice(0, 4);
+    const years = [...new Set(all.map(yearOf).filter(y => y >= '2020'))].sort().reverse(), Y = years.indexOf(trYear) >= 0 ? trYear : years[0] || '';
+    const trucks = [...new Set(all.map(r => String(r['Авто ID'] || '')).filter(x => /^\d{3,4}$/.test(x)))].sort(), logs = [...new Set(Object.values(B.logist || {}))].sort((a, b) => tbName(a).localeCompare(tbName(b)));
+    if (tbTruck && trucks.indexOf(tbTruck) < 0) tbTruck = ''; if (tbLog && logs.indexOf(tbLog) < 0) tbLog = '';
+    let rows = all;
+    if (q) rows = rows.filter(r => [r['Рейс ID'], r['Авто ID'], r['Звідки'], r['Куди'], r['Клієнт (як записано)'], r['Водій (як записано)'], r['Вантаж'], r['ТТН НП'], tbTrl(r)].join(' ').toLowerCase().indexOf(q) >= 0);
+    else if (!tbTag) rows = rows.filter(r => yearOf(r) === Y);
+    if (tbTruck) rows = rows.filter(r => String(r['Авто ID']) === tbTruck);
+    if (tbLog) rows = rows.filter(r => tbLogOf(r) === tbLog);
+    if (tbTag) rows = rows.filter(r => tbTags(r).indexOf(tbTag) >= 0);
+    rows.sort((a, b) => (trOdd(a) - trOdd(b)) || String(trDay(b['Дата завантаження']) || '').localeCompare(String(trDay(a['Дата завантаження']) || '')) || String(b['Рейс ID']).localeCompare(String(a['Рейс ID'])));
+    tbBoss.rows = rows;
+    $('count').textContent = ''; const gBtn = $('tGroupBtn'); if (gBtn) gBtn.hidden = true;
+    if ($('viewSub')) $('viewSub').hidden = true;   // правило 1: числа — лише з сервера (лічильники нижче)
+    const C = B.counts || {};
+    const cnt = '<div class="tb-cnt" role="group" aria-label="Відібрати рейси">' + TB_TAGS.map(t => '<button type="button" class="tb-c ' + (C[t[0]] ? t[2] : '') + '" data-tbtag="' + t[0] + '"' + (t[3] ? ' title="' + t[3] + '"' : '') + ' aria-pressed="' + (tbTag === t[0]) + '"' + (C[t[0]] ? '' : ' disabled') + '><b class="tnum">' + (C[t[0]] || 0) + '</b> ' + tbLab(t, C[t[0]] || 0) + '</button>').join('') +
+      '<button type="button" class="tb-c" data-tbwait' + (C.wait ? '' : ' disabled') + ' title="Заявки без машини — на Дошці"><b class="tnum">' + (C.wait || 0) + '</b> ' + plural(C.wait || 0, 'заявка без машини', 'заявки без машини', 'заявок без машини') + ' ›</button></div>';
+    const sel = (id, lab, opts, cur) => '<label class="tb-sel"><span>' + lab + '</span><select id="' + id + '">' + opts.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>';
+    const bar = '<div class="tb-bar">' + sel('tbTk', 'Машина', [['', 'усі']].concat(trucks.map(t => [t, t])), tbTruck) + sel('tbLg', 'Логіст', [['', 'усі']].concat(logs.map(n => [n, tbName(n)])), tbLog) +
+      (years.length > 1 ? sel('tbYr', 'Рік', years.map(y => [y, y]), Y) : '') + (tbTag || tbTruck || tbLog ? '<button type="button" class="linkbtn" data-tbclr>скинути відбір</button>' : '') + '</div>';
+    const byM = []; rows.forEach(r => { const m = trMk(r); let g = byM[byM.length - 1]; if (!g || g.m !== m) byM.push(g = { m, rows: [] }); g.rows.push(r); });
+    const m0 = trToday().slice(0, 7), filt = !!(q || tbTag || tbTruck || tbLog);
+    const head = '<div class="tb-h" role="row"><span>Машина</span><span>Маршрут · клієнт</span><span>Дати</span><span title="за ким машина закріплена зараз">Логіст</span><span class="r">Фрахт</span><span class="r" title="Ціна за км — як на головній: фрахт на всі км разом із порожніми; лише рейси, розвантажені за останні 30 днів">Ціна/км</span><span>Стан</span></div>';
+    const list = byM.map((g, i) => { const M0 = (B.months || {})[g.m], Z = { n: 0, fr: {}, nofr: 0, plan: 0 }, M = !M0 || tbTag || q || (tbTruck && tbLog) ? null : tbTruck ? (M0.t || {})[tbTruck] || Z : tbLog ? (M0.l || {})[tbLog] || Z : M0, open = filt || tbOpenM[g.m] != null ? (filt || tbOpenM[g.m]) : (g.m >= m0 || i === 0);
+      const sum = M ? M.n + ' ' + plural(M.n, 'рейс', 'рейси', 'рейсів') + (Object.keys(M.fr).length ? ' · ' + Object.keys(M.fr).map(c => money0(M.fr[c]) + ' ' + (CUR_S[c] || c)).join(' · ') : '') + (M.plan ? ' · з них заплановано ' + M.plan : '') + (M.nofr ? ' · фрахт не внесено: ' + M.nofr : '') : (M0 ? g.rows.length + ' з ' + M0.n + ' ' + plural(M0.n, 'рейсу', 'рейсів', 'рейсів') : g.rows.length + ' ' + plural(g.rows.length, 'рейс', 'рейси', 'рейсів'));
+      return '<section class="tb-mon' + (open ? ' open' : '') + '"><button type="button" class="tb-mh" data-tbm="' + esc(g.m) + '" aria-expanded="' + !!open + '"><span class="garr">' + (open ? '▾' : '▸') + '</span><b>' + trMl(g.m) + '</b><span class="tb-ms">' + sum + '</span></button>' + (open ? g.rows.map(tbRow).join('') : '') + '</section>'; }).join('');
+    const sr = rows.find(r => String(r['Рейс ID']) === tbSel) || current.rows.find(r => String(r['Рейс ID']) === tbSel);
+    $('trips2').innerHTML = '<div class="tb-top">' + cnt + bar + '</div><div class="tb-wrap' + (sr ? ' has-p' : '') + '"><div class="tb-l" role="table">' + (rows.length ? head + list : '<p class="hcalm">' + (q ? 'Нічого не знайдено — спробуйте номер машини, місто, клієнта чи ТТН' : tbTag && (tbTruck || tbLog) ? 'За ' + esc(tbTruck || tbName(tbLog)) + ' таких рейсів немає; усього — ' + (C[tbTag] || 0) + '. <button type="button" class="linkbtn" data-tbclr2>Показати всі</button>' : 'Рейсів за цим відбором немає') + '</p>') + '</div>' +
+      (sr ? '<aside class="tb-p" aria-label="Рейс ' + esc(tbSel) + '">' + tbPanel(sr) + '</aside>' : '') + '</div>';
+    $('view').classList.add('trv'); $('search').placeholder = 'Клієнт, місто, № рейсу, ТТН, причіп';
+    document.body.classList.toggle('tb-lock', !!sr && window.innerWidth < 1100);
+    if ($('viewNewTrip')) $('viewNewTrip').hidden = true;   // власниця 10.12: керівник рейсів не створює — доручає
+  }
+  const tbBoss = { rows: [] };
+  $('trips2') && $('trips2').addEventListener('click', async e => {
+    if (!tbIs()) return;
+    const t = e.target.closest('[data-tbtag]'); if (t) { tbTag = tbTag === t.dataset.tbtag ? '' : t.dataset.tbtag; return renderTripsBoss(); }
+    if (e.target.closest('[data-tbwait]')) { navMark('board'); openBoard().then(() => { const w = $('bWait'); if (w && !w.hidden) w.scrollIntoView({ block: 'start' }); }); return; }
+    if (e.target.closest('[data-tbclr2]')) { tbTruck = ''; tbLog = ''; store.set('tbTruck', ''); store.set('tbLog', ''); return renderTripsBoss(); }
+    if (e.target.closest('[data-tbclr]')) { tbTag = ''; tbTruck = ''; tbLog = ''; store.set('tbTruck', ''); store.set('tbLog', ''); return renderTripsBoss(); }
+    const m = e.target.closest('[data-tbm]'); if (m) { const k = m.dataset.tbm, was = m.getAttribute('aria-expanded') === 'true'; tbOpenM[k] = !was; return renderTripsBoss(); }
+    if (e.target.closest('[data-tbx]')) { tbSel = ''; return renderTripsBoss(); }
+    const mv = e.target.closest('[data-tbmv]'); if (mv) { const L = tbBoss.rows, i = L.findIndex(r => String(r['Рейс ID']) === tbSel), n = L[i + (+mv.dataset.tbmv)]; if (n) { tbSel = String(n['Рейс ID']); const mk = trMk(n); if (!tbOpenM[mk]) tbOpenM[mk] = true; renderTripsBoss(); } return; }
+    const fo = e.target.closest('[data-tbfold]'); if (fo) return tripFolderOpen(fo.dataset.tbfold);
+    const od = e.target.closest('[data-tbord]'); if (od) { const tid = od.dataset.tbord, w = window.open('', '_blank'); if (w) try { w.document.write('<p style="font:16px system-ui;padding:24px">Шукаю заявку рейсу ' + esc(tid) + '…</p>'); } catch (er) {}   // вікно одразу — інакше браузер заблокує
+      try { const r = await api('trip.order', { tripId: tid });
+        if (r.url) { if (w) w.location.href = r.url; else location.href = r.url; if (!r.file) toast('Окремого файлу заявки в папці не знайдено — відкрито папку рейсу'); }
+        else { if (w) w.close(); toast(esc(r.hint || 'Заявку не знайдено'), 'err'); } }
+      catch (er) { if (w) w.close(); toast(esc(errT(er)), 'err'); } return; }
+    const fu = e.target.closest('[data-tbfull]'); if (fu) return openTrip(fu.dataset.tbfull, 'view');
+    const ed = e.target.closest('[data-tbed]'); if (ed) { const r = current.rows.find(x => String(x['Рейс ID']) === ed.dataset.tbed); if (r) tripForm(r); return; }
+    const as = e.target.closest('[data-tbasg]'); if (as) { const b = $('tbAsg'); if (b) { b.hidden = false; $('tbAsgT').focus(); } return; }
+    if (e.target.closest('[data-tbasgno]')) { $('tbAsg').hidden = true; return; }
+    const ok = e.target.closest('[data-tbasgok]'); if (ok) { const id = ok.dataset.tbasgok, r = current.rows.find(x => String(x['Рейс ID']) === id), txt = $('tbAsgT').value.trim(), lg = r && tbLogOf(r);
+      if (!txt) { $('tbAsgT').focus(); return; }
+      busy(true); try { await api('note.save', { truck: String(r['Авто ID'] || ''), text: 'Доручення керівника · рейс ' + id + ': ' + txt, share: { all: false, to: [tbLogin(lg)], boss: true }, opId: 'tb' + Date.now() }); toast('✔ Доручено: ' + esc(tbName(lg)) + ' побачить нотатку біля машини ' + esc(String(r['Авто ID'] || ''))); $('tbAsg').hidden = true; }
+      catch (er) { toast(esc(errT(er)), 'err'); } finally { busy(false); } return; }
+    const row = e.target.closest('[data-tbid]'); if (row) { const was = tbSel; tbSel = tbSel === row.dataset.tbid ? '' : row.dataset.tbid; if (tbSel && !was && window.innerWidth < 1100) try { history.pushState({ tbp: 1 }, ''); } catch (er) {}   // телефон: «Назад» закриває панель, а не вкладку
+      renderTripsBoss(); const p = document.querySelector('.tb-p'); if (p && window.innerWidth < 1100) p.scrollIntoView({ block: 'start' }); }
+  });
+  window.addEventListener('popstate', () => { if (tbSel && tbIs() && $('trips2') && !$('trips2').hidden) { tbSel = ''; renderTripsBoss(); } });
+  $('trips2') && $('trips2').addEventListener('change', e => { if (!tbIs()) return;
+    if (e.target.id === 'tbTk') { tbTruck = e.target.value; store.set('tbTruck', tbTruck); renderTripsBoss(); }
+    if (e.target.id === 'tbLg') { tbLog = e.target.value; store.set('tbLog', tbLog); renderTripsBoss(); }
+    if (e.target.id === 'tbYr') { trYear = e.target.value; store.set('trYear', trYear); renderTripsBoss(); } });
+  $('trips2') && $('trips2').addEventListener('keydown', e => { if (!tbIs()) return; const r = e.target.closest('[data-tbid]'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); r.click(); }
+    if (tbSel && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && !/SELECT|TEXTAREA|INPUT/.test(e.target.tagName)) { e.preventDefault(); const b = document.querySelector('[data-tbmv="' + (e.key === 'ArrowDown' ? 1 : -1) + '"]'); if (b) b.click(); }
+    if (e.key === 'Escape' && tbSel) { tbSel = ''; renderTripsBoss(); } });
   function renderTable() {
     const t2 = current && current.sheet === 'Рейси' && store.get('tView') !== 'table';
     if ($('trips2')) { $('trips2').hidden = !t2; $('tableWrap').hidden = t2; }
@@ -2723,7 +2853,7 @@
   const NAV = [
     { id: 'home', t: 'Головна', ico: 'home', roles: OFF },
     { id: 'board', t: 'Дошка машин', g: 0, ico: 'board', roles: ['адмін', 'керівник', 'механік', 'логіст'] },   // v54: дошка повертається логісту за прототипом (рішення 27.11)   // v52: у логіста дошка = головна «Машини зараз» (рішення власниці 27.11)
-    { id: 'sheet:Заявки', t: 'Заявки', g: 0, sheet: 'Заявки', ico: 'inbox', roles: LKA, hideFor: ['логіст'] },   // v57.1 (власниця 30.11): окремої вкладки не треба — заявки вносяться в рейси, файли — у папці рейсу
+    { id: 'sheet:Заявки', t: 'Заявки', g: 0, sheet: 'Заявки', ico: 'inbox', roles: LKA, hideFor: ['логіст', 'керівник'] },   // З-034 (власниця 10.12): і в керівника прибрано — заявки без машини на Дошці, заявка рейсу в картці рейсу   // v57.1 (власниця 30.11): окремої вкладки не треба — заявки вносяться в рейси, файли — у папці рейсу
     { id: 'sheet:Рейси', t: 'Рейси', g: 0, sheet: 'Рейси', ico: 'route', roles: ['адмін', 'керівник', 'логіст'] },
     { id: 'sheet:Кругорейси', t: 'Кругорейси', g: 0, sheet: 'Кругорейси', ico: 'loop', roles: KA },   // v53: у логіста кругорейс — у рейсі (автономер), окремої вкладки немає
     { id: 'calc', t: 'Калькулятор', g: 0, ico: 'calc', roles: LKA },
