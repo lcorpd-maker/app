@@ -1080,7 +1080,9 @@
       // 10.12 (власниця, варіант 1): числа найдешевшого й найдорожчого рейсу — прямо на краях смуги; вузька смуга — одним підписом «1,21–1,47» посередині
       const edges = r => { const a = parseFloat(pos(r.lo)), b = parseFloat(pos(r.hi));
         return b - a < 22 ? '<i class="k3-ed" style="left:' + ((a + b) / 2).toFixed(1) + '%">' + esc(sh(r.lo)) + '–' + esc(sh(r.hi)) + '</i>' : '<i class="k3-ed" style="left:' + a + '%">' + esc(sh(r.lo)) + '</i><i class="k3-ed" style="left:' + b + '%">' + esc(sh(r.hi)) + '</i>'; };
-      return '<div class="k3-pgh"><span>' + esc(title) + '</span><span class="l2-s">рейсів</span></div>' +
+      // 10.12: рейси групи з помилками в даних (дати, км, ціна) — не в середній і не в від–до; клік — їх список у «Результаті» (число — kmPrice_, те саме, що там)
+      const chk = G.chk ? '<button type="button" class="k3-chk" data-k3res="' + k + '|" data-k3chk="1" title="' + esc(G.chk + ' ' + plural(G.chk, 'рейс', 'рейси', 'рейсів') + ' з неправдоподібними датами, км чи ціною — не входять у середню й від–до. Список з причинами — у «Результаті»') + '">' + G.chk + ' перевірити ›</button>' : '';
+      return '<div class="k3-pgh"><span>' + esc(title) + '</span>' + chk + '<span class="l2-s">рейсів</span></div>' +
         R.map(r => '<button type="button" class="k3-pr' + (rng(r) ? ' k3-hed' : '') + '" data-k3res="' + k + '|' + esc(r.type) + '" title="' + esc(r.type + ': середня ' + k3Km(r.avg, G.cur) + (rng(r) ? ', найдешевший ' + k3Km(r.lo, G.cur) + (r.loId ? ' (рейс ' + r.loId + ')' : '') + ', найдорожчий ' + k3Km(r.hi, G.cur) + (r.hiId ? ' (рейс ' + r.hiId + ')' : '') : r.n < 2 ? ' (один рейс)' : '') + ' · ' + r.n + ' ' + plural(r.n, 'рейс', 'рейси', 'рейсів') + ', ' + money0(r.km) + ' км' + (r.est ? ' · ≈ частина км — оцінка (немає GPS чи «Км» рейсу)' : '') + (r.conv ? ' · ' + r.conv + ' — фрахт в іншій валюті, за курсом НБУ' : '') + ' — у «Результат»') + '">' +
           '<span class="k3-prt">' + esc(r.type) + '</span>' + (!R.some(rng) ? '<span class="k3-bar"></span>' : '<span class="k3-bar k3-b' + k + '" aria-hidden="true"><i class="k3-ax"></i>' + (rng(r) ? '<i class="k3-rg" style="left:' + pos(r.lo) + ';width:calc(' + pos(r.hi) + ' - ' + pos(r.lo) + ')"></i>' + edges(r) : '') +
           '<i class="k3-av' + (r.est ? ' est' : '') + (rng(r) ? '' : ' dot') + '" style="left:' + pos(r.avg) + '"></i></span>') + '<b class="tnum k3-pa">' + (r.est ? '≈ ' : '') + esc(k3Km(r.avg, G.cur)) + '</b><span class="tnum l2-s k3-pn">' + r.n + '</span></button>').join(''); };
@@ -1228,7 +1230,7 @@
       if (d.k3act != null) return k3Act(+d.k3act);
       if (d.k3as != null) return k3Assign(+d.k3as);
       if (d.k3b) return k3Board(d.k3b);
-      if (d.k3res != null) return openResult(d.k3res);
+      if (d.k3res != null) return openResult(d.k3res, 0, !!d.k3chk);
       if (d.k3go === 'week') { const u = $('k3Week'); if (u) u.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
       if (d.k3go === 'need') { const u = $('k3Need'); if (u) u.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
       if (d.k3go === 'money') return navGo('debts');
@@ -1248,14 +1250,15 @@
   const resDays = () => { const v = +store.get('k3kmd'); return RES_P.some(p => p[0] === v) ? v : 7; };
   const resKm = (v, c) => v == null ? '—' : k3Km(v, c);
   const resD8 = s => s ? s.slice(8, 10) + '.' + s.slice(5, 7) + '.' + s.slice(2, 4) : '';
-  async function openResult(f, days) {
+  async function openResult(f, days, toChk) {
+    const go = () => { if (!toChk || !resD) return; const s = $('resChk'); if (s) s.scrollIntoView({ block: 'start' }); };   // з головної «перевірити ›» — одразу до списку
     show('result'); const [g, type] = String(f || '').split('|');
     if (g) resSt.g = g === 'ua' ? 'ua' : 'intl'; resSt.type = type || ''; resSt.all = false;
     if (days) store.set('k3kmd', String(days));
     const want = resDays(), my = ++resLoad;
     if (!resD || resD.pDays !== want) { resD = null; resPaint(true); }
-    else resPaint();
-    try { const r = await api('km.price', { days: want }); if (my !== resLoad) return; resD = r; resPaint(); }
+    else { resPaint(); go(); }
+    try { const r = await api('km.price', { days: want }); if (my !== resLoad) return; const had = !!resD; resD = r; resPaint(); if (!had) go(); }
     catch (e) { if (my !== resLoad) return; $('resBody').innerHTML = resHead(want) + '<p class="muted">' + esc(errT(e)) + '</p>'; }
   }
   function resHead(days) {

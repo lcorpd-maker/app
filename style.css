@@ -5919,3 +5919,8 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .l2-wd > b { padding-right: 18px; }
 .l2-wd.emp > b { padding-right: 0; }
 @media (max-width: 760px) { .l2-wadd { width: 44px; height: 44px; top: 0; right: 0; opacity: 1; } }
+
+/* 10.12: «N перевірити ›» у рядку групи «Ціни за км» — рейси з помилками в даних */
+.k3-pgh .k3-chk { margin-left: auto; background: none; border: 0; padding: 0; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; color: var(--warn-fg); white-space: nowrap; }
+.k3-pgh .k3-chk:hover { text-decoration: underline; }
+.k3-pgh .k3-chk + .l2-s { margin-left: 0; }
