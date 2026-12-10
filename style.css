@@ -5423,3 +5423,32 @@ body[data-role="механік"] #homeWork:has(#mechBox) { max-width: none; }   
 .bprog { opacity: 1; } .bprog.end::after { display: none; }
 #board .bcompact td.c-st .badge { padding-left: 6px; padding-right: 8px; gap: 4px; }
 .bcard .bappx { color: var(--muted); font-size: 13px; }
+
+/* З-032 (10.12): панель авто, варіант А — «де зараз» одним блоком під смужкою етапів, згорнуті розділи внизу рядками */
+.bpanel .bp-now2 { margin-top: var(--s2, 8px); padding: 8px 12px; border-radius: 10px; background: var(--surface-2); font-size: 13px; line-height: 18px; color: var(--ink); }
+.bpanel .bp-now2 .n1 b { font-weight: 700; }
+.bpanel .bp-now2 .n2 { color: var(--ink-2); margin-top: 2px; }
+.bpanel .bp-now2 .bp-dist { margin-top: 2px; } .bpanel .bp-now2 .bp-dist .bdist { font-size: 13px; }
+.bpanel .bp-trl b { color: var(--ink); font-weight: 600; }
+.bpanel .bp-folds { margin-top: var(--s2, 8px); }
+.bpanel .bp-folds > details.bp-col { margin: 0; padding: 0 var(--pad); }
+.bpanel .bp-folds > details.bp-col > summary { padding: 9px 0; border-bottom: 1px solid var(--line); margin-bottom: 0; }
+.bpanel .bp-folds > details.bp-col > summary h3 { font-size: 14px; font-weight: 600; color: var(--ink); }
+.bpanel .bp-folds > details.bp-col > summary .bp-sum { margin-left: auto; text-align: right; }
+.bpanel .bp-folds > details.bp-col[open] > summary { margin-bottom: 8px; }
+.bpanel .bp-folds > details.bp-col[open] { padding-bottom: 8px; }
+.bpanel .bp-plan { margin-top: 8px; }
+.bpanel .bp-open .bp-moreli { display: block; padding: 4px 0 0; border: 0; }
+.bpanel .bp-folds .bp-kv dd { text-align: left; }
+.bpanel .bp-now2, .bpanel .bp-now2 .bp-dist { display: block; }
+.bpanel .bp-now2 > *, .bpanel .bp-now2 .bdist, .bpanel .bp-now2 .bp-dist > * { margin: 0; padding: 0; }
+.bpanel .bp-now2 .n2, .bpanel .bp-now2 .bp-dist { margin-top: 2px; }
+.bpanel .bp-top .bp-rt { margin-top: 10px; }
+.bpanel #bpOpenSec { padding-top: var(--s2, 8px); }
+.bpanel .bp-next.bp-next2 { display: block; padding: 8px 12px; }
+.bpanel .bp-now2 a.link { min-height: 0; display: inline; padding: 0; }
+.bpanel .bp-folds > details.bp-col > summary .bp-sum { flex: 1 1 auto; }
+/* З-032: «Ця черга — для іншої машини?» — вибір машини окремим рядком, текст не стискається в стовпчик */
+.bp-list li.bp-hold { flex-wrap: wrap; } .bp-list li.bp-hold > span:nth-child(2) { flex: 1 1 60%; } .bp-list li.bp-hold .bp-sel { flex: 1 1 100%; width: auto; max-width: 100%; margin-left: 20px; }
+.bpanel .nt-pa { flex-wrap: wrap; }   /* З-032: у вузькій панелі «Видалити» виходило за край */
+.count-pill.warn { background: var(--warn-bg); color: var(--warn-fg); }
