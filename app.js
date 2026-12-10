@@ -50,9 +50,9 @@
      Головна керівника при відкритті питала «дошку», «панель» і «головну» по 2–3 рази — кожен зайвий запит це 2–8 с сервера. */
   const apiFly = {};
   function api(action, data = {}) {
+    if (!data.force && SYNC_ACTS.indexOf(action) >= 0) { let sm = null; try { sm = syncHit(syncKey(action, data), action); } catch (e) {} if (sm) return Promise.resolve(sm); }   // 10.12: свіже з фонової синхронізації — без запиту
     if (VIEW_RO.indexOf(action) < 0 || action === 'batch' || action === 'logout') return apiRaw(action, data);
     let k; try { k = action + '|' + JSON.stringify(data); } catch (e) { return apiRaw(action, data); }
-    const sm = !data.force && syncHit(k, action); if (sm) return Promise.resolve(sm);   // 10.12: свіже з фонової синхронізації — без запиту
     if (apiFly[k]) return apiFly[k].then(r => JSON.parse(JSON.stringify(r)));   // кожному — своя копія відповіді
     const p = apiRaw(action, data); apiFly[k] = p;
     const done = () => { if (apiFly[k] === p) delete apiFly[k]; }; p.then(done, done);
@@ -107,11 +107,13 @@
     if (!me || syncOff) return [];
     // параметри — ті самі, з якими екран сам питав востаннє (напр. home.boss3 з kmDays), інакше ключ не збігся б і екран пішов би на сервер
     const v = action => { const data = syncArgs[action] || {}; return Object.assign({ k: syncKey(action, data), action }, data); };
-    if (me.role === 'логіст') return [v('board'), l2On() ? v('home.v2') : v('home.logist')];
-    if (KA.indexOf(me.role) >= 0) return [v('board'), k3On() ? v('home.boss3') : v('home.boss2')];
-    return [];
+    let L = [];
+    if (me.role === 'логіст') L = [v('board'), l2On() ? v('home.v2') : v('home.logist')];
+    else if (KA.indexOf(me.role) >= 0) L = [v('board'), k3On() ? v('home.boss3') : v('home.boss2'), v('debts'), v('inv')];   // частина 2: борги й рахунки керівника
+    else if (me.role === 'бухгалтер') L = [v('inv'), v('pack.list'), v('notes'), v('debts'), v('expense')];   // частина 2: кабінет бухгалтера, «Боржники», «До виставлення», витрати
+    return L;   // вкладки-таблиці вже відкриваються з копії на пристрої (З-044); їх у sync — пізніше
   }
-  const SYNC_ACTS = ['board', 'home.v2', 'home.logist', 'home.boss2', 'home.boss3'];
+  const SYNC_ACTS = ['board', 'home.v2', 'home.logist', 'home.boss2', 'home.boss3', 'debts', 'inv', 'expense', 'pack.list', 'notes'];
   function syncHit(k, action) {
     if (SYNC_ACTS.indexOf(action) < 0) return null;
     const s = syncMem[k]; if (!s || !me || s.login !== syncWho() || Date.now() - s.at > SYNC_FRESH) return null;
@@ -150,7 +152,11 @@
     const has = a => changed.indexOf(a) >= 0, nav = navSeq, login = me.login;
     if (has('board') && !$('board').hidden) api('board').then(b => { if (!me || me.login !== login) return; board = b; boardDirty = false; boardAt = Date.now(); rmpdNorm(b);
       try { store.set('boardCache', JSON.stringify({ login, b, at: boardAt })); } catch (e) {} if (nav === navSeq && !$('board').hidden) renderBoard(); }).catch(() => {});
+    if (has('debts') && !$('debts').hidden) api('debts', {}).then(r => { if (nav !== navSeq || !me || me.login !== login) return; debts = r; renderDebts(); }).catch(() => {});
+    if (has('inv') && !$('inv').hidden) api('inv').then(r => { if (nav !== navSeq || !me || me.login !== login) return; inv = r; renderInv(); }).catch(() => {});
     if ($('home').hidden) return;
+    if (me.role === 'бухгалтер' && $('bzTl')) { if (has('inv') || has('pack.list')) bzLoad(); else if (has('notes')) bzNotesLoad(); }
+    if (me.role === 'бухгалтер' && (has('inv') || has('debts') || has('expense')) && $('buhBox')) buhLoad();
     if (has('home.v2') && $('l2')) l2Load();
     if (has('home.boss3') && $('k3')) k3Load();
     if (hHome && hRole()) { const live = hLive(nav, login); if (has('board')) hBoardFetch(false, live); if (has('home.logist')) hHomeFetch(false, live); }
