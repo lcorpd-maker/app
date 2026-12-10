@@ -857,7 +857,9 @@
     box.classList.toggle('l2-open', Object.keys(l2Open).some(k => l2Open[k]));
     if (!h) { ['k3Need', 'k3Price', 'k3Conv', 'k3Week'].forEach(id => { $(id).innerHTML = k3Err ? '<p class="msg">' + esc(k3Err) + '</p>' : hSk(2); }); $('k3Sum').textContent = k3Err ? '' : 'Завантажую дані…'; $('k3Bot').innerHTML = ''; return; }
     const H = h.head, lnk = (k, n, t, cls) => '<a href="#board" class="' + (cls || '') + '" data-k3b="' + k + '" title="' + esc('Дошка машин: ' + t) + '">' + n + ' ' + t + '</a>';
-    const needL = H.need ? '<a href="#k3NeedT" class="l2-red" data-k3go="need">' + H.need + ' ' + plural(H.need, 'справа потребує', 'справи потребують', 'справ потребують') + ' вас</a>' : 'нагального немає';
+    // шапка за групами (09.12): «2 водії не можуть їхати · ще 3 групи справ»; червоне — лише коли водій не може їхати
+    const needL = H.need ? (H.needT ? '<a href="#k3NeedT" class="k3-hn" data-k3go="need">' + (H.needStop || H.needRest ? [H.needStop ? '<span class="l2-red">' + esc(H.needStop) + '</span>' : '', esc(H.needRest || '')].filter(Boolean).join(' · ') : esc(H.needT)) + '</a>'
+      : '<a href="#k3NeedT" class="l2-red" data-k3go="need">' + H.need + ' ' + plural(H.need, 'справа потребує', 'справи потребують', 'справ потребують') + ' вас</a>') : 'нагального немає';
     $('k3Sum').innerHTML = ph ? lnk('all', H.trucks, plural(H.trucks, 'машина', 'машини', 'машин'), 'k3-hl0') + ' · ' + needL
       : lnk('all', H.trucks, plural(H.trucks, 'машина', 'машини', 'машин'), 'k3-hl0') + ': ' + lnk('trip', H.trip, 'у рейсі') + ', ' + lnk('dom', H.dom, 'по Україні') + ', ' + lnk('free', H.free, 'не в рейсі') + ' · ' + needL + (k3Err ? ' · <span class="l2-red">' + esc(k3Err) + '</span>' : '');
     $('k3Need').innerHTML = k3NeedHtml(h, ph);
@@ -893,16 +895,32 @@
     return '<span class="k3-tag"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + T[1] + '</svg>' + esc(T[0]) + '</span>'; };
   // головна дія справи — кнопка з тим самим словом, що й тег («Водій», «Боржник», «Рейс», «Звіт»), як у макеті 07.12 (справа в один рядок, 10.12)
   const k3Op = a => (K3TAG[a && a.a] || [(a && a.l) || 'Відкрити'])[0];
+  /* ГРУПИ (рішення власниці 09.12, сервер віддає h.groups): рядок групи — назва, число і найтерміновіший пункт; клік розгортає список групи
+     (одна група за раз — k3G); червона лише «Документи водіїв», решта спокійні; у розгорнутій — «Доручити все логістам». Старий сервер без groups — плоский список. */
+  let k3G = '';
+  const k3W = n => plural(n, k3 && Array.isArray(k3.groups) ? 'група' : 'справа', k3 && Array.isArray(k3.groups) ? 'групи' : 'справи', k3 && Array.isArray(k3.groups) ? 'груп' : 'справ');
   function k3NeedHtml(h, ph) {
-    const N = h.need || [];
+    const N = h.need || [], G = Array.isArray(h.groups) ? h.groups : null;
     if (!N.length) return l2H('k3NeedT', 'Потребує мене', 'нічого — логісти, бухгалтер і механік справляються самі');
-    const r = (n, i) => { const tip = n.t + (n.s ? ' · ' + n.s : '') + (n.assigned ? ' · доручено ' + n.assigned.dd + (n.assigned.text ? ': ' + n.assigned.text : '') : '') + ' — відкрити';
+    if (G && k3G && !G.some(g => g.k === k3G)) { k3G = ''; l2Open.need = false; }
+    const r = (n, i, cls, fit) => { const tip = n.t + (n.s ? ' · ' + n.s : '') + (n.assigned ? ' · доручено ' + n.assigned.dd + (n.assigned.text ? ': ' + n.assigned.text : '') : '') + ' — відкрити';
       const as = n.assigned ? '<span class="k3-as" title="' + esc('Доручено ' + n.assigned.dd + (n.assigned.by ? ' (' + n.assigned.by + ')' : '') + ': ' + n.assigned.text) + '">доручено ' + esc(n.assigned.dd) + '</span> · ' : '';
-      return '<div class="k3-r ' + (n.lvl === 'bad' ? 'k3-bad' : 'k3-warn') + '" data-fit-i>' +
+      return '<div class="k3-r ' + (cls || (n.lvl === 'bad' ? 'k3-bad' : 'k3-warn')) + '"' + (fit === false ? '' : ' data-fit-i') + '>' +
         '<button type="button" class="k3-rt" data-k3act="' + i + '" title="' + esc(tip) + '">' + k3Tag(n.act) + '<span class="k3-tx"><b class="l2-t1">' + esc(n.t) + '</b>' + (as || n.s ? '<span class="l2-s l2-t2">' + as + esc(n.s || '') + '</span>' : '') + '</span></button>' +
         '<button type="button" class="l2-b pri k3-op" data-k3act="' + i + '" tabindex="-1" aria-hidden="true" title="' + esc(tip) + '">' + esc(k3Op(n.act)) + '</button>' +
         (me.viewAs ? '' : '<button type="button" class="k3-asb" data-k3as="' + i + '" title="Доручити справу логісту з коментарем">Доручити</button>') + '</div>'; };
-    return l2H('k3NeedT', 'Потребує мене', 'що інші не вирішать самі · найтерміновіше вгорі', '<span class="l2-mf" data-fitm="need"></span>') + '<div class="k3-rs" data-fit="need">' + N.map(r).join('') + '</div>';
+    if (!G) return l2H('k3NeedT', 'Потребує мене', 'що інші не вирішать самі · найтерміновіше вгорі', '<span class="l2-mf" data-fitm="need"></span>') + '<div class="k3-rs" data-fit="need">' + N.map((n, i) => r(n, i)).join('') + '</div>';
+    const grow = g => { const top = N[g.top] || {}, open = k3G === g.k, cls = g.lvl === 'bad' ? 'k3-bad' : 'k3-calm';
+      const tip = g.t + ': ' + g.n + (top.t ? ' · ' + (g.n > 1 ? 'найтерміновіше — ' : '') + top.t + (top.s ? ' · ' + top.s : '') : '') + (open ? ' — згорнути' : g.n > 1 ? ' — показати всі' : ' — відкрити');
+      const head = '<div class="k3-r k3-g ' + cls + (open ? ' k3-gopen' : '') + '" data-fit-i><button type="button" class="k3-rt" data-k3g="' + esc(g.k) + '" aria-expanded="' + open + '" title="' + esc(tip) + '">' +
+        '<span class="k3-tx"><b class="l2-t1">' + esc(g.t) + ' <span class="k3-gn tnum">' + g.n + '</span></b>' + (open ? '' : '<span class="l2-s l2-t2">' + esc(top.t || '') + '</span>') + '</span></button>' +
+        '<button type="button" class="l2-b k3-gb" data-k3g="' + esc(g.k) + '" tabindex="-1" aria-hidden="true">' + (open ? 'згорнути' : g.n > 1 ? 'усі ' + g.n + ' ›' : 'відкрити ›') + '</button></div>';
+      if (!open) return head;
+      const withLg = g.lg != null ? g.lg : g.n - (g.noLg || 0);   // число — від сервера (правило 1)
+      const foot = me.viewAs ? '' : '<div class="k3-gf">' + (withLg ? '<button type="button" class="k3-asb k3-asall" data-k3ga="' + esc(g.k) + '" title="Кожен логіст отримає свої справи цієї групи з вашим коментарем (у «Журналі змін»)">Доручити все логістам' + (withLg < g.n ? ' (' + withLg + ')' : '') + '</button>' : '') +
+        (g.noLg ? '<span class="l2-s">' + (g.noLg === g.n ? 'логіста не визначено — справи лишаються у вас' : g.noLg + ' без логіста — лишаються у вас') + '</span>' : '') + '</div>';
+      return head + '<div class="k3-gl" role="group" aria-label="' + esc(g.t) + '">' + g.idx.map(i => r(N[i], i, cls, false)).join('') + foot + '</div>'; };
+    return l2H('k3NeedT', 'Потребує мене', 'що інші не вирішать самі · ' + G.length + ' ' + plural(G.length, 'група', 'групи', 'груп'), '<span class="l2-mf" data-fitm="need"></span>') + '<div class="k3-rs" data-fit="need">' + G.map(grow).join('') + '</div>';
   }
   function k3PriceHtml(h, ph) {
     const P = h.price;
@@ -939,13 +957,13 @@
     const pr = $('k3Price'), pxs = pr ? [...pr.querySelectorAll('.k3-px')] : [];
     items.forEach(e => e.hidden = false); pxs.forEach(e => e.hidden = !!big); if (m) m.innerHTML = l2Open.need ? l2More('need', 1, '') : '';
     // телефон (полірування 08.12): 5 справ і «ще N ›»
-    if (ph && !l2Open.need && items.length > 5) { items.slice(5).forEach(e => e.hidden = true); if (m) m.innerHTML = l2More('need', items.length - 5, plural(items.length - 5, 'справа', 'справи', 'справ')); }
+    if (ph && !l2Open.need && items.length > 5) { items.slice(5).forEach(e => e.hidden = true); if (m) m.innerHTML = l2More('need', items.length - 5, k3W(items.length - 5)); }
     if (!big || !top || !pr) return;
     const prOver = () => pr.scrollHeight > pr.clientHeight + 1 || top.scrollHeight > top.clientHeight + 1;   // «Ціна» за вмістом (k3-al) може вилізти за верхній ряд — теж переповнення
     if (pr.scrollHeight > pr.clientHeight + 1) box.classList.add('k3-tight');   // мало висоти: щільніше (без підпису методики), але всі числа видно
     const sec = $('k3Need'), over = () => sec.scrollHeight > sec.clientHeight + 1 || top.scrollHeight > top.clientHeight + 1;
     if (!l2Open.need && items.length) { items.forEach(e => e.hidden = true); let n = 0;
-      const mark = () => { if (m) m.innerHTML = l2More('need', items.length - n, plural(items.length - n, 'справа', 'справи', 'справ')); };
+      const mark = () => { if (m) m.innerHTML = l2More('need', items.length - n, k3W(items.length - n)); };
       while (n < items.length) { items[n].hidden = false; n++; mark(); if (n > 1 && over()) { items[--n].hidden = true; mark(); break; } } }
     // верх — за вмістом вищого з двох блоків; у «Ціні» залишок висоти — подробиці розрахунку
     const nat = el => { const ch = [...el.children].filter(e => !e.hidden); return ch.reduce((a, e) => a + e.offsetHeight, 0) + 6 * Math.max(0, ch.length - 1) + 22; };
@@ -961,7 +979,7 @@
     if (box.scrollHeight > box.clientHeight + 2 || prOver()) {
       // 09.12 (власниця: «головна мала б виглядати інакше»): не здаємося одразу — прибуток одним рядком, справи знову «скільки влізе · ще N»
       box.classList.add('k3-tight2'); pxs.forEach(e => e.hidden = true); top.style.flex = ''; top.classList.remove('k3-al');
-      if (!l2Open.need && items.length) { items.forEach(e => e.hidden = true); let n = 0; const mark = () => { if (m) m.innerHTML = l2More('need', items.length - n, plural(items.length - n, 'справа', 'справи', 'справ')); };
+      if (!l2Open.need && items.length) { items.forEach(e => e.hidden = true); let n = 0; const mark = () => { if (m) m.innerHTML = l2More('need', items.length - n, k3W(items.length - n)); };
         while (n < items.length) { items[n].hidden = false; n++; mark(); if (n > 1 && over()) { items[--n].hidden = true; mark(); break; } } }
       const need2 = Math.max(nat(sec), nat(pr)); if (need2 < top.clientHeight - 4) { top.style.flex = '0 0 ' + need2 + 'px'; top.classList.add('k3-al'); }
     }
@@ -973,6 +991,17 @@
     const H = k3 && k3.head; if (!H) return navGo('board');
     if (k === 'all') { bFilter = 'all'; store.set('bFilter', 'all'); return navGo('board'); }
     const L = { trip: 'у рейсі', dom: 'по Україні', free: 'не в рейсі' }; bIds = new Set((H.ids && H.ids[k]) || []); BF.ids[0] = L[k] || 'вибрані'; bFilter = 'ids'; $('bSearch').value = ''; openBoard();
+  }
+  /** «Доручити все логістам» у розгорнутій групі: те саме доручення кожній справі з відомим логістом (сервер 'boss.assignAll'). */
+  async function k3AssignAll(k) {
+    const g = k3 && (k3.groups || []).find(x => x.k === k); if (!g) return;
+    const L = g.idx.map(i => k3.need[i]).filter(n => n && n.lg), who = [...new Set(L.map(n => n.lg))];
+    if (!L.length) return;
+    const v = await askForm('Доручити все логістам', [{ id: 't', label: 'Що зробити (кожен логіст побачить свої справи в «Журналі змін»)', value: '', req: true }], 'Доручити', g.t + ': ' + L.length + ' ' + plural(L.length, 'справа', 'справи', 'справ') + ' · ' + who.join(', '));
+    if (!v || !v.t) return;
+    busy(true); try { const r = await api('boss.assignAll', { keys: L.map(n => n.key), text: v.t, opId: newId() }); L.forEach(n => n.assigned = { dd: r.dd, by: r.by, text: v.t }); try { store.set('k3_' + me.login, JSON.stringify(k3)); } catch (e) {} k3Draw();
+      toast('✔ Доручено: ' + L.length + ' ' + plural(L.length, 'справа', 'справи', 'справ') + ' — записано в «Журнал змін»'); }
+    catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
   }
   async function k3Assign(i) {
     const n = k3 && k3.need[i]; if (!n) return;
@@ -993,8 +1022,12 @@
   function k3Bind() {
     const box = $('k3'); if (!box) return;
     box.onclick = e => {
-      const t = e.target.closest('[data-k3act],[data-k3as],[data-k3b],[data-k3go],[data-k3res],[data-l2more],[data-l2truck],[data-l2go]'); if (!t) return;
+      const t = e.target.closest('[data-k3act],[data-k3as],[data-k3ga],[data-k3g],[data-k3b],[data-k3go],[data-k3res],[data-l2more],[data-l2truck],[data-l2go]'); if (!t) return;
       const d = t.dataset; e.preventDefault();
+      if (d.k3g) { const g1 = k3 && (k3.groups || []).find(x => x.k === d.k3g); if (g1 && g1.n === 1 && k3G !== d.k3g) return k3Act(g1.idx[0]);   // одна справа в групі — одразу відкриваємо її
+        k3G = k3G === d.k3g ? '' : d.k3g; l2Open.need = !!k3G; k3Draw(); const s = document.querySelector('#k3Need .k3-gopen'); if (s) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
+      if (d.k3ga) return k3AssignAll(d.k3ga);
+      if (d.l2more === 'need' && l2Open.need) k3G = '';
       if (d.l2more) { l2Open[d.l2more] = !l2Open[d.l2more]; k3Draw(); const s = $({ need: 'k3Need', price: 'k3Price', conv: 'k3Conv', week: 'k3Week' }[d.l2more]); if (s && l2Open[d.l2more]) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
       if (d.k3act != null) return k3Act(+d.k3act);
       if (d.k3as != null) return k3Assign(+d.k3as);

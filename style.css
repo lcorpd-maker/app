@@ -4629,6 +4629,18 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
 .k3-go { flex: none; color: var(--ink-2); font-size: 16px; }
 .k3-asb { flex: none; background: none; border: 1px solid var(--line); border-radius: 7px; padding: 1px 7px; font: inherit; font-size: 11px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
 .k3-asb:hover { border-color: var(--line-strong); color: var(--ink); }
+/* 10.12: групи «Потребує мене» (рішення 09.12) — червона лише «Документи водіїв», решта спокійні (нейтральна смуга, звичайний колір назви) */
+.k3-r.k3-calm { border-left-color: var(--line-strong); }
+.k3-calm .k3-tx .l2-t1 { color: var(--ink); }
+.k3-gn { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 2px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); font-size: 12px; font-weight: 700; line-height: 16px; text-align: center; }
+.k3-bad .k3-gn { background: var(--bad-bg); border-color: var(--bad-bd); color: var(--bad-fg); }
+.k3-g .k3-gb { padding: 1px 8px; line-height: 18px; min-width: 64px; justify-content: center; }
+.k3-r.k3-gopen { background: var(--surface-2); }
+.k3-gl { display: flex; flex-direction: column; gap: 5px; margin: 0 0 4px 14px; }
+.k3-gf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 2px 0 0; }
+.k3 .k3-asall { padding: 3px 10px; font-size: 12px; border-color: var(--line-strong); color: var(--ink); }
+.k3-hn { color: var(--ink); font-weight: 600; }
+@media (max-width: 760px) { .k3 .k3-g .k3-rt .k3-tx { grid-row: 1 / span 2; } .k3 .k3-gopen .k3-rt { min-height: 36px; } .k3 .k3-gopen .k3-rt .k3-tx { grid-row: 1; align-self: center; } .k3 .l2-sum a.k3-hl0, .k3 .l2-sum a[data-k3go="need"] { display: inline; padding: 12px 0; line-height: 1.5; } .k3-g .k3-gb { display: none; } .k3-gl { margin-left: 8px; } .k3 .k3-asall { min-height: 44px; } }
 /* 10.12: справа в один рядок на ноутбуці (макет 07.12) — «заголовок · подробиці …», праворуч кнопка дії і «Доручити»; тег — лише на телефоні */
 .k3-op { display: none; }
 @media (min-width: 761px) {
