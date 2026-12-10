@@ -752,7 +752,7 @@
       const as = n.assigned ? '<span class="k3-as" title="' + esc('Доручено ' + n.assigned.dd + (n.assigned.by ? ' (' + n.assigned.by + ')' : '') + ': ' + n.assigned.text) + '">доручено ' + esc(n.assigned.dd) + '</span> · ' : '';
       return '<div class="k3-r ' + (n.lvl === 'bad' ? 'k3-bad' : 'k3-warn') + '" data-fit-i>' +
         '<button type="button" class="k3-rt" data-k3act="' + i + '" title="' + esc(tip) + '">' + k3Tag(n.act) + '<span class="k3-tx"><b class="l2-t1">' + esc(n.t) + '</b>' + (as || n.s ? '<span class="l2-s l2-t2">' + as + esc(n.s || '') + '</span>' : '') + '</span></button>' +
-        '<button type="button" class="l2-b pri k3-op" data-k3act="' + i + '" title="' + esc(tip) + '">' + esc(k3Op(n.act)) + '</button>' +
+        '<button type="button" class="l2-b pri k3-op" data-k3act="' + i + '" tabindex="-1" aria-hidden="true" title="' + esc(tip) + '">' + esc(k3Op(n.act)) + '</button>' +
         (me.viewAs ? '' : '<button type="button" class="k3-asb" data-k3as="' + i + '" title="Доручити справу логісту з коментарем">Доручити</button>') + '</div>'; };
     return l2H('k3NeedT', 'Потребує мене', 'що інші не вирішать самі · найтерміновіше вгорі', '<span class="l2-mf" data-fitm="need"></span>') + '<div class="k3-rs" data-fit="need">' + N.map(r).join('') + '</div>';
   }

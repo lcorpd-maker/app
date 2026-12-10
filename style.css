@@ -4637,7 +4637,7 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
   .k3 .k3-tx { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 22px; }
   .k3 .k3-tx .l2-t1, .k3 .k3-tx .l2-t2 { display: inline; white-space: nowrap; overflow: visible; }
   .k3 .k3-tx .l2-t2::before { content: ' · '; }
-  .k3 .k3-op { display: inline-flex; justify-content: center; min-width: 64px; padding: 1px 8px; line-height: 18px; }
+  .k3 .k3-op { display: inline-flex; justify-content: center; min-width: 76px; padding: 1px 8px; line-height: 18px; }
   .k3 .k3-asb { padding: 1px 8px; line-height: 18px; font-size: 12px; border-color: var(--line-strong); color: var(--ink); }
 }
 /* Ціна за км: цифри моноширинні, праворуч; підписи не обрізаються */
