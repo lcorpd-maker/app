@@ -2175,7 +2175,7 @@
     return '<div class="tb-ph"><button type="button" class="tb-x" data-tbx aria-label="Закрити">✕</button><span class="tb-nav"><button type="button" class="btn small" data-tbmv="-1" aria-label="Попередній рейс">‹</button><button type="button" class="btn small" data-tbmv="1" aria-label="Наступний рейс">›</button></span>' +
       '<div class="tb-pt">' + mPlate(v('Авто ID') || '—') + '<b>' + esc(v('Звідки') || '?') + ' → ' + esc(v('Куди') || '?') + '</b><small>' + esc(id) + (lg ? ' · логіст ' + esc(tbName(lg)) : '') + '</small></div>' +
       '<span class="tb-st ' + st[0] + '">' + esc(st[1]) + '</span></div>' +
-      (me.viewAs ? '' : '<div class="tb-act"><button type="button" class="btn primary" data-tbasg="' + esc(id) + '"' + (lg && tbLogin(lg) ? '' : ' disabled title="' + (lg ? 'логіста ' + esc(lg) + ' немає серед користувачів' : 'машина ні за ким не закріплена') + '"') + '>Доручити логісту</button><button type="button" class="btn" data-tbed="' + esc(id) + '">Редагувати</button><button type="button" class="btn" data-tbfold="' + esc(id) + '">Папка</button><button type="button" class="linkbtn" data-tbfull="' + esc(id) + '">повна картка ›</button></div>') +
+      (me.viewAs ? '' : '<div class="tb-act"><button type="button" class="btn primary" data-tbasg="' + esc(id) + '"' + (lg && tbLogin(lg) ? '' : ' disabled title="' + (lg ? 'логіста ' + esc(lg) + ' немає серед користувачів' : 'машина ні за ким не закріплена') + '"') + '>Доручити логісту</button><button type="button" class="btn" data-tbed="' + esc(id) + '">Редагувати</button><button type="button" class="btn" data-tbord="' + esc(id) + '" title="Документ заявки з папки рейсу на Диску">Заявка</button><button type="button" class="btn" data-tbfold="' + esc(id) + '">Папка</button><button type="button" class="linkbtn" data-tbfull="' + esc(id) + '">повна картка ›</button></div>') +
       '<div class="tb-asg" id="tbAsg" hidden><label for="tbAsgT">Що доручити ' + esc(tbName(lg)) + '? Логіст побачить нотатку біля машини ' + esc(v('Авто ID')) + '.</label><textarea id="tbAsgT" rows="2" maxlength="300"></textarea><div><button type="button" class="btn primary small" data-tbasgok="' + esc(id) + '">Доручити</button> <button type="button" class="linkbtn" data-tbasgno>скасувати</button></div></div>' + body;
   }
   function renderTripsBoss() {
@@ -2224,6 +2224,11 @@
     if (e.target.closest('[data-tbx]')) { tbSel = ''; return renderTripsBoss(); }
     const mv = e.target.closest('[data-tbmv]'); if (mv) { const L = tbBoss.rows, i = L.findIndex(r => String(r['Рейс ID']) === tbSel), n = L[i + (+mv.dataset.tbmv)]; if (n) { tbSel = String(n['Рейс ID']); const mk = trMk(n); if (!tbOpenM[mk]) tbOpenM[mk] = true; renderTripsBoss(); } return; }
     const fo = e.target.closest('[data-tbfold]'); if (fo) return tripFolderOpen(fo.dataset.tbfold);
+    const od = e.target.closest('[data-tbord]'); if (od) { const tid = od.dataset.tbord, w = window.open('', '_blank'); if (w) try { w.document.write('<p style="font:16px system-ui;padding:24px">Шукаю заявку рейсу ' + esc(tid) + '…</p>'); } catch (er) {}   // вікно одразу — інакше браузер заблокує
+      try { const r = await api('trip.order', { tripId: tid });
+        if (r.url) { if (w) w.location.href = r.url; else location.href = r.url; if (!r.file) toast('Окремого файлу заявки в папці не знайдено — відкрито папку рейсу'); }
+        else { if (w) w.close(); toast(esc(r.hint || 'Заявку не знайдено'), 'err'); } }
+      catch (er) { if (w) w.close(); toast(esc(errT(er)), 'err'); } return; }
     const fu = e.target.closest('[data-tbfull]'); if (fu) return openTrip(fu.dataset.tbfull, 'view');
     const ed = e.target.closest('[data-tbed]'); if (ed) { const r = current.rows.find(x => String(x['Рейс ID']) === ed.dataset.tbed); if (r) tripForm(r); return; }
     const as = e.target.closest('[data-tbasg]'); if (as) { const b = $('tbAsg'); if (b) { b.hidden = false; $('tbAsgT').focus(); } return; }
@@ -2232,8 +2237,10 @@
       if (!txt) { $('tbAsgT').focus(); return; }
       busy(true); try { await api('note.save', { truck: String(r['Авто ID'] || ''), text: 'Доручення керівника · рейс ' + id + ': ' + txt, share: { all: false, to: [tbLogin(lg)], boss: true }, opId: 'tb' + Date.now() }); toast('✔ Доручено: ' + esc(tbName(lg)) + ' побачить нотатку біля машини ' + esc(String(r['Авто ID'] || ''))); $('tbAsg').hidden = true; }
       catch (er) { toast(esc(errT(er)), 'err'); } finally { busy(false); } return; }
-    const row = e.target.closest('[data-tbid]'); if (row) { tbSel = tbSel === row.dataset.tbid ? '' : row.dataset.tbid; renderTripsBoss(); const p = document.querySelector('.tb-p'); if (p && window.innerWidth < 1100) p.scrollIntoView({ block: 'start' }); }
+    const row = e.target.closest('[data-tbid]'); if (row) { const was = tbSel; tbSel = tbSel === row.dataset.tbid ? '' : row.dataset.tbid; if (tbSel && !was && window.innerWidth < 1100) try { history.pushState({ tbp: 1 }, ''); } catch (er) {}   // телефон: «Назад» закриває панель, а не вкладку
+      renderTripsBoss(); const p = document.querySelector('.tb-p'); if (p && window.innerWidth < 1100) p.scrollIntoView({ block: 'start' }); }
   });
+  window.addEventListener('popstate', () => { if (tbSel && tbIs() && $('trips2') && !$('trips2').hidden) { tbSel = ''; renderTripsBoss(); } });
   $('trips2') && $('trips2').addEventListener('change', e => { if (!tbIs()) return;
     if (e.target.id === 'tbTk') { tbTruck = e.target.value; store.set('tbTruck', tbTruck); renderTripsBoss(); }
     if (e.target.id === 'tbLg') { tbLog = e.target.value; store.set('tbLog', tbLog); renderTripsBoss(); }
