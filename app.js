@@ -2111,7 +2111,7 @@
     const np = e.target.closest('[data-trnp]'); if (np) { e.stopPropagation(); const tid = np.dataset.trnp, tk0 = np.dataset.trk; navMark('board');
       openBoard().then(() => { const x = board && board.trucks.find(y => String(y.id) === tk0); if (!x) { toast('Машину ' + esc(tk0) + ' не знайдено на дошці', 'err'); return; } bpSendOpen = true; bPanelOpen(x, null, tid); setTimeout(() => npChips('pkTtn', tid), 60); }); return; }
     const h = e.target.closest('[data-trhand]'); if (h) { e.stopPropagation(); const id = h.dataset.trhand, now = new Date().toISOString();
-      busy(true); try { await api('save', { sheet: 'Рейси', row: { 'Рейс ID': id, 'Передано в бухгалтерію': now, 'Передав у бухгалтерію': me.name } }); const r = current.rows.find(x => String(x['Рейс ID']) === id); if (r) { r['Передано в бухгалтерію'] = now; r['Передав у бухгалтерію'] = me.name; } toast('✔ Рейс ' + esc(id) + ' передано в бухгалтерію'); board = null; try { store.set('boardCache', ''); } catch (er) {} renderTrips2(); }
+      busy(true); try { await api('save', { sheet: 'Рейси', row: { 'Рейс ID': id, 'Передано в бухгалтерію': now, 'Передав у бухгалтерію': me.name } }); const r = current.rows.find(x => String(x['Рейс ID']) === id); if (r) { r['Передано в бухгалтерію'] = now; r['Передав у бухгалтерію'] = me.name; } toast('✔ Рейс ' + esc(id) + ' передано в бухгалтерію'); boardStale(); renderTrips2(); }
       catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); } return; }
     const g = e.target.closest('[data-trg]'); if (g) { tOpen[g.dataset.trg] = !tOpen[g.dataset.trg]; return renderTrips2(); }
     const row = e.target.closest('[data-trid]'); if (row) openTrip(row.dataset.trid, 'view');
@@ -2233,14 +2233,28 @@
     };
     dlgOpener = document.activeElement; document.body.appendChild(w);
   }
+  /* 10.12 (швидкість): після змін дошку не стираємо — показуємо збережену копію з позначкою «оновлюю після змін…», поки сервер
+     збирає свіжу (раніше після кожного «Зберегти» дошка 6–10 с була порожня). Якщо дошку не відкрили одразу — свіжа збирається у фоні. */
+  let boardDirty = false;
+  function boardStale() {
+    board = null; boardDirty = true;
+    try { const c = JSON.parse(store.get('boardCache') || 'null'); if (c) { c.stale = 1; store.set('boardCache', JSON.stringify(c)); } } catch (e) {}
+    clearTimeout(boardStale.t);
+    boardStale.t = setTimeout(() => {
+      if (!boardDirty || !me || ['адмін', 'керівник', 'логіст', 'механік'].indexOf(me.role) < 0 || me.viewAs || Object.keys(apiFly).some(k => /^board\|/.test(k))) return;   // дошку вже питають — другий запит не потрібен
+      const login = me.login;
+      api('board').then(b => { if (!me || me.login !== login || board) return; boardDirty = false; boardAt = Date.now();
+        try { store.set('boardCache', JSON.stringify({ login, b, at: boardAt })); } catch (e) {} }).catch(() => {});
+    }, 1500);
+  }
   async function openBoard(force) {
     show('board'); const nav = navSeq; if ($('bNewTrip')) $('bNewTrip').hidden = !canTrip();
     dupsCheck(force);
     // одразу — збережена дошка (з позначкою, коли оновлено), свіжа — у фоні
-    if (!board) { try { const c = JSON.parse(store.get('boardCache') || 'null'); if (c && c.login === me.login) board = c.b; } catch (e) {} }
+    if (!board) { try { const c = JSON.parse(store.get('boardCache') || 'null'); if (c && c.login === me.login) { board = c.b; boardDirty = !!c.stale; } } catch (e) {} }
     if (board) renderBoard(); else $('bRows').innerHTML = '<tr><td colspan="7" class="muted">Завантажую дошку…</td></tr>';
     $('bRefresh').disabled = true; $('bRefresh').textContent = '↻ Оновлюю…';
-    try { const b = await api('board', force ? { force: true } : {}); board = b;
+    try { const b = await api('board', force ? { force: true } : {}); board = b; boardDirty = false;
       if (b.notes) ntCache = { d: b.notes, at: Date.now(), p: null }; else if (ntOn()) ntFetch(force).then(r => { if (r && nav === navSeq && board) renderBoard(); });   // нотатки — у відповіді Дошки; старий сервер — окремим запитом
       rmpdNorm(b); try { store.set('boardCache', JSON.stringify({ login: me.login, b })); } catch (e) {} if (nav === navSeq) renderBoard(); }
     catch (e) { if (!board) $('bRows').innerHTML = '<tr><td colspan="7">' + errBox(e) + '</td></tr>'; else toast(esc(errT(e)), 'err', { label: 'Спробувати ще раз', run: () => openBoard(true) }); }
@@ -2360,7 +2374,7 @@
   }
   function renderBoard() {
     const b = board, q = $('bSearch').value.trim().toLowerCase();
-    $('bSub').textContent = 'Сьогодні ' + dd(b.today) + (/^\d\d:\d\d$/.test(b.updated || '') ? ' · оновлено о ' + b.updated : '') + (b.pos && b.pos.at ? ' · місце машин на ' + tkTime(b.pos.at).split(', ').pop() + (b.pos.stale ? ' (давно: вночі не оновлюється)' : '') : '') + (b.gpsError ? ' · GPS тимчасово недоступний' : '');
+    $('bSub').textContent = 'Сьогодні ' + dd(b.today) + (/^\d\d:\d\d$/.test(b.updated || '') ? ' · оновлено о ' + b.updated : '') + (b.pos && b.pos.at ? ' · місце машин на ' + tkTime(b.pos.at).split(', ').pop() + (b.pos.stale ? ' (давно: вночі не оновлюється)' : '') : '') + (b.gpsError ? ' · GPS тимчасово недоступний' : ''); if (boardDirty) $('bSub').textContent += ' · оновлюю після змін…';
     // крок 4: «Оновити» — окремою кнопкою праворуч у шапці, як у «Боржниках» (не посиланням у підрядку)
     $('bSub').title = b.gpsError ? 'Технічно: ' + b.gpsError : '';
     if (bFilter === 'prob') bFilter = 'urg';                                          // старий фільтр «З проблемами»
@@ -2583,7 +2597,7 @@
     $('bQueueList').querySelectorAll('[data-qdel]').forEach(bt => bt.onclick = async () => {
       const z = qu.find(y => y.id === bt.dataset.qdel); if (!z) return;
       const why = await askText('Прибрати причіп ' + (z.trailer || '') + ' з черги?', 'Чому: напр. записали помилково, забрав чужий тягач', 'Прибрати'); if (!why) return;   // «Скасувати» повертає '' — без причини не прибираємо
-      busy(true); try { await api('queue.set', { id: z.id, state: 'скасовано', note: why, opId: 'QC-' + newId().slice(0, 16) }); toast('✔ Причіп ' + esc(z.trailer || '') + ' прибрано з черги.'); board = null; try { store.set('boardCache', ''); } catch (e) {} await openBoard(true); }
+      busy(true); try { await api('queue.set', { id: z.id, state: 'скасовано', note: why, opId: 'QC-' + newId().slice(0, 16) }); toast('✔ Причіп ' + esc(z.trailer || '') + ' прибрано з черги.'); boardStale(); await openBoard(true); }
       catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } });
   }
   function queueAssign(z, truck) {
@@ -2594,7 +2608,7 @@
     tripForm(null, { preset, queue: z, onSaved: async tid => {
       try { await api('queue.set', { id: z.id, state: 'призначено', tripId: tid, opId: 'QS-' + newId().slice(0, 16) }); toast('✔ Рейс ' + esc(tid) + ' створено, причіп ' + esc(z.trailer) + ' — «призначено».'); }
       catch (e) { toast('Рейс ' + esc(tid) + ' створено, але причіп у черзі не позначено: ' + esc(errT(e)), 'err'); }
-      board = null; try { store.set('boardCache', ''); } catch (e) {} } });
+      boardStale(); } });
   }
   function queueAddOpen() {
     if (!canQueue()) return;
@@ -2620,7 +2634,7 @@
       const miss = [!rec.trailer && 'причіп', !rec.load && 'дата завантаження', !rec.from && 'звідки', !rec.to && 'куди'].filter(Boolean);
       if (miss.length) { q('#qMsg').textContent = 'Заповніть: ' + miss.join(', '); return; }
       const bt = q('[data-a="1"]'); bt.disabled = true; busy(true);
-      try { await api('queue.add', { rec, opId: 'QA-' + newId().slice(0, 16) }); close(); toast('✔ Причіп ' + esc(rec.trailer) + ' записано в чергу.'); board = null; try { store.set('boardCache', ''); } catch (er) {} openBoard(true); }
+      try { await api('queue.add', { rec, opId: 'QA-' + newId().slice(0, 16) }); close(); toast('✔ Причіп ' + esc(rec.trailer) + ' записано в чергу.'); boardStale(); openBoard(true); }
       catch (er) { q('#qMsg').textContent = er.message; bt.disabled = false; } finally { busy(false); }
     };
     w.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
@@ -2943,7 +2957,7 @@
   const hLive = (nav, login) => () => nav === navSeq && !$('home').hidden && me && me.login === login && hRole();
   function hBoardFetch(force, live) {
     const login = me.login;
-    return api('board', force ? { force: true } : {}).then(b => { board = b; boardAt = Date.now(); try { store.set('boardCache', JSON.stringify({ login, b, at: boardAt })); } catch (e) {} rmpdCalc(b); navBadges(); if (live()) logDraw(); })
+    return api('board', force ? { force: true } : {}).then(b => { board = b; boardAt = Date.now(); boardDirty = false; try { store.set('boardCache', JSON.stringify({ login, b, at: boardAt })); } catch (e) {} rmpdCalc(b); navBadges(); if (live()) logDraw(); })
       .catch(e => { if (live() && !board) { homeLErr = homeLErr || e.message; logDraw(); } else if (live() && force) toast(esc(errT(e)), 'err'); });
   }
   function hHomeFetch(force, live) {
@@ -3674,7 +3688,7 @@
       busy(true); try {
         if (a === 'skip') { await api('np.skip', { ttn: p.ttn }); toast('Більше не пропонуватиму цю накладну'); }
         else { const trips = [...w.querySelectorAll('input:checked')].map(i => i.value); if (!trips.length) { busy(false); return toast('Позначте хоча б один рейс', 'err'); }
-          const r = await api('np.link', { ttn: p.ttn, trips }); toast('✔ ТТН прив\'язано до ' + r.n + ' ' + plural(r.n, 'рейсу', 'рейсів', 'рейсів') + ' — статус підтягнеться сам'); board = null; try { store.set('boardCache', ''); } catch (er) {} }
+          const r = await api('np.link', { ttn: p.ttn, trips }); toast('✔ ТТН прив\'язано до ' + r.n + ' ' + plural(r.n, 'рейсу', 'рейсів', 'рейсів') + ' — статус підтягнеться сам'); boardStale(); }
         w.remove(); npPendLoad(true);
       } catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); } };
   }
@@ -5072,7 +5086,7 @@
       const v = await askForm(ks.length > 1 ? 'Адреси для водія' : ADDR_L[ks[0]] + ': точна адреса', ks.map(k => ({ id: k, label: ADDR_L[k], ph: 'вулиця, місто, індекс — або посилання з карти' })), 'Зберегти', 'Порожні поля не змінюються. Водій побачить адреси в «Навігації».');
       if (!v || !ks.some(k => v[k])) return;
       const addr = {}; Object.keys(ADDR_L).forEach(j => addr[j] = (v[j] || a[j] || '').trim());
-      busy(true); try { await api('trip.addr', { tripId: tid, addr }); toast('✔ Адресу збережено — водій бачить «Навігацію».'); board = null; try { store.set('boardCache', ''); } catch (er) {} await reload(); }
+      busy(true); try { await api('trip.addr', { tripId: tid, addr }); toast('✔ Адресу збережено — водій бачить «Навігацію».'); boardStale(); await reload(); }
       catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); } };
     $('bpBorder').querySelectorAll('[data-bpad]').forEach(b => b.onclick = () => addrSave([b.dataset.bpad]));
     $('bpProb').querySelectorAll('[data-bpo]').forEach(b => b.onclick = async () => {
@@ -5080,7 +5094,7 @@
       if (k === 'addr') return addrSave(miss);
       if (k === 'rmpd') { if (r && r.file) return rmpdOpen(tid, r.ver); bPanelClose(); return openTrip(tid, onHome ? 'home' : 'board'); }
       if (k === 'unl') { const v = await askForm('Дата розвантаження · ' + tid, [{ id: 'd', label: 'Розвантаження', type: 'date', req: true, value: bUnlEst(x) }], 'Поставити', 'Вписано ' + bEstWhy(t) + '. Змініть, якщо знаєте точну.'); if (!v || !v.d) return;
-        busy(true); try { await api('save', { sheet: 'Рейси', row: { 'Рейс ID': tid, 'Дата розвантаження': v.d }, opId: 'UNL-' + newId().slice(0, 16) }); toast('✔ Дату розвантаження поставлено.'); board = null; try { store.set('boardCache', ''); } catch (er) {} await reload(); }
+        busy(true); try { await api('save', { sheet: 'Рейси', row: { 'Рейс ID': tid, 'Дата розвантаження': v.d }, opId: 'UNL-' + newId().slice(0, 16) }); toast('✔ Дату розвантаження поставлено.'); boardStale(); await reload(); }
         catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); } }
     });
     p.querySelectorAll('[data-bpa]').forEach(b => b.onclick = () => addrSave(miss));
@@ -5148,7 +5162,7 @@
       for (const i of todo) { try { await api('save', { sheet: 'Рейси', row: { 'Рейс ID': i.dataset.unl, 'Дата розвантаження': i.value }, opId: 'UNL-' + newId().slice(0, 16) }); ok++; i.closest('.unlrow').classList.add('done'); i.disabled = true; } catch (er) { bad.push(i.dataset.unl + ': ' + er.message); } }
       busy(false);
       if (bad.length) { $('unlMsg').textContent = 'Не збережено: ' + bad.join('; '); } else close();
-      toast('✔ Дати розвантаження: збережено ' + ok + (bad.length ? ', не вдалося ' + bad.length : '') + '.'); board = null; try { store.set('boardCache', ''); } catch (e) {} openBoard(true);
+      toast('✔ Дати розвантаження: збережено ' + ok + (bad.length ? ', не вдалося ' + bad.length : '') + '.'); boardStale(); openBoard(true);
     };
     w.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
     dlgOpener = document.activeElement; document.body.appendChild(w); const f = w.querySelector('input'); if (f) f.focus();
@@ -5598,7 +5612,7 @@
       const b = q('[data-a="1"]'); b.disabled = true; busy(true);
       try {
         const out = await api('save', { sheet: 'Рейси', row, ifHash: isNew ? undefined : v._h, reason });
-        close(); board = null; try { store.set('boardCache', ''); } catch (e) {}
+        close(); boardStale();
         if (isNew && opts.onSaved) { try { await opts.onSaved(out.row['Рейс ID']); } catch (e) {} }
         if (z && isNew) { try { await api('save', { sheet: 'Заявки', row: { 'Заявка ID': z['Заявка ID'], 'Рейс ID': out.row['Рейс ID'], 'Статус': 'рейс створено' }, ifHash: z._h }); z['Рейс ID'] = out.row['Рейс ID']; z['Статус'] = 'рейс створено'; } catch (e) { toast('Рейс створено, але заявку не позначено: ' + esc(errT(e)), 'err'); } }
         let tplMsg = '';
@@ -5816,11 +5830,11 @@
           const state = b.dataset.pa; let text = '';
           if (state === 'вирішено') { text = await askText('Як вирішили?', 'Напр. EX передали, митниця пропустила', 'Вирішено'); if (!text) return; }
           if (state === 'керівнику') { text = await askText('Що потрібно від керівника?', 'Напр. ремонт за рахунок фірми? клієнт вимагає штраф', 'Передати'); if (text === null || text === undefined) return; }
-          busy(true); try { await api('trip.problem.answer', { tripId: id, problemId: b.dataset.pid, state, text, opId: 'PA-' + newId().slice(0, 16) }); board = null; try { store.set('boardCache', ''); } catch (e) {} toast(state === 'вирішено' ? '✔ Проблему закрито — водій бачить відповідь.' : state === 'керівнику' ? '✔ Передано керівнику — він отримав сповіщення.' : '✔ Водій бачить, що проблема в роботі.'); openTrip(id, tripFrom); }
+          busy(true); try { await api('trip.problem.answer', { tripId: id, problemId: b.dataset.pid, state, text, opId: 'PA-' + newId().slice(0, 16) }); boardStale(); toast(state === 'вирішено' ? '✔ Проблему закрито — водій бачить відповідь.' : state === 'керівнику' ? '✔ Передано керівнику — він отримав сповіщення.' : '✔ Водій бачить, що проблема в роботі.'); openTrip(id, tripFrom); }
           catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } });
-        if ($('tripUnl')) $('tripUnl').onclick = async () => { busy(true); try { await api('save', { sheet: 'Рейси', row: { 'Рейс ID': id, 'Дата розвантаження': unlIso }, ifHash: r._h }); board = null; try { store.set('boardCache', ''); } catch (e) {} toast('✔ Дату розвантаження поставлено.'); openTrip(id, tripFrom); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
+        if ($('tripUnl')) $('tripUnl').onclick = async () => { busy(true); try { await api('save', { sheet: 'Рейси', row: { 'Рейс ID': id, 'Дата розвантаження': unlIso }, ifHash: r._h }); boardStale(); toast('✔ Дату розвантаження поставлено.'); openTrip(id, tripFrom); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
         if ($('tripMark')) $('tripMark').onclick = async () => { if (!await ask('Відмітити за водія «' + (ST_LABEL[v.next] || v.next) + '»?', 'У кроці буде позначка «офіс».', 'Відмітити')) return;
-          busy(true); try { await api('trip.status.add', { tripId: id, event: v.next, opId: 'OM-' + newId().slice(0, 16) }); board = null; try { store.set('boardCache', ''); } catch (e) {} openTrip(id, tripFrom); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
+          busy(true); try { await api('trip.status.add', { tripId: id, event: v.next, opId: 'OM-' + newId().slice(0, 16) }); boardStale(); openTrip(id, tripFrom); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
       }).catch(() => {});
       api('tripdoc', { tripId: id }).then(v => { if (!v || nav !== navSeq || !$('tripDocs')) return;
         const edit = ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0;
@@ -5858,7 +5872,7 @@
       if (how === 'Нова пошта' && !/^\d{14}$/.test(ttn)) return toast('ТТН Нової пошти — 14 цифр', 'err');
       row = { 'Пакет надіслано': now, 'Спосіб надсилання': how, 'ТТН НП': how === 'Нова пошта' ? ttn : '' }; }
     if (!row) return;
-    busy(true); try { await api('save', { sheet: 'Рейси', row: Object.assign({ 'Рейс ID': id }, row) }); toast('✔ Збережено'); board = null; try { store.set('boardCache', ''); } catch (e) {} openTrip(id, tripFrom); }
+    busy(true); try { await api('save', { sheet: 'Рейси', row: Object.assign({ 'Рейс ID': id }, row) }); toast('✔ Збережено'); boardStale(); openTrip(id, tripFrom); }
     catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
   }
   function tripHtml(r, cols, orders, moves, journal) {
@@ -7324,7 +7338,7 @@
     if (!await ask('Позначити оплаченими ' + n + ' рейсів?', 'У рейсах з\'явиться дата оплати й примітка «оплата за випискою». Зміни видно в журналі змін; помилкову позначку можна виправити в рейсі.', 'Так, позначити')) return;
     $('bkApply').disabled = true;
     try { const r = await api('bank.apply', { items }); toast('Позначено оплаченими: ' + r.paid + (r.skipped ? ', уже були розібрані: ' + r.skipped : '') + (r.errors && r.errors.length ? '. Не вдалося: ' + r.errors.join('; ') : ''), r.errors && r.errors.length ? 'err' : '');
-      debts = null; board = null; try { store.set('boardCache', ''); } catch (e) {} openDebts(true); }
+      debts = null; boardStale(); openDebts(true); }
     catch (e) { toast(esc(errT(e)), 'err'); } finally { $('bkApply').disabled = false; }
   }
 
