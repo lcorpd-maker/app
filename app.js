@@ -44,7 +44,7 @@
   const WAIT = { 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000 };
   /* «Подивитися як…» (v48): лише читання; ті самі дії, що в білому списку сервера (VIEW.READ) */
   const VIEW_RO = ['trv.list', 'trv.cfg', 'np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
-    'tripdoc', 'tripdoc.photo', 'rmpd.file', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'km.price', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra', 'notes'];
+    'tripdoc', 'tripdoc.photo', 'rmpd.file', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'km.price', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra', 'notes', 'sync'];
   function viewErr() { const e = new Error('Режим перегляду — зміни вимкнено. Щоб змінювати, поверніться до свого входу.'); e.code = 'viewonly'; return e; }
   /* 02.12 (швидкість): однакові запити на читання, надіслані одночасно, йдуть на сервер один раз.
      Головна керівника при відкритті питала «дошку», «панель» і «головну» по 2–3 рази — кожен зайвий запит це 2–8 с сервера. */
@@ -52,6 +52,7 @@
   function api(action, data = {}) {
     if (VIEW_RO.indexOf(action) < 0 || action === 'batch' || action === 'logout') return apiRaw(action, data);
     let k; try { k = action + '|' + JSON.stringify(data); } catch (e) { return apiRaw(action, data); }
+    const sm = !data.force && syncHit(k, action); if (sm) return Promise.resolve(sm);   // 10.12: свіже з фонової синхронізації — без запиту
     if (apiFly[k]) return apiFly[k].then(r => JSON.parse(JSON.stringify(r)));   // кожному — своя копія відповіді
     const p = apiRaw(action, data); apiFly[k] = p;
     const done = () => { if (apiFly[k] === p) delete apiFly[k]; }; p.then(done, done);
@@ -79,15 +80,83 @@
     $('offline').hidden = true;
     let out;
     try { out = await res.json(); } catch (e) { const er = new Error('Сервер тимчасово не відповідає (' + res.status + ') — спробуємо ще'); er.code = 'server'; throw er; }   // HTML 500 від Google
-    if (action !== 'login.code' && action !== 'login.google') perfQ.push({ a: action === 'batch' ? 'batch:' + (data.calls || []).map(c => c.action).join('+') : action, ms: Math.round(performance.now() - t0), at: Date.now() });
+    if (action !== 'login.code' && action !== 'login.google' && action !== 'sync') perfQ.push({ a: action === 'batch' ? 'batch:' + (data.calls || []).map(c => c.action).join('+') : action, ms: Math.round(performance.now() - t0), at: Date.now() });
     if (!out.ok) {
       if (out.code === 'auth' && action !== 'login.code' && action !== 'login.google') { logout(true); }
       const err = new Error(out.error || 'Помилка'); err.code = out.code; err.current = out.current; err.twin = out.twin; throw err;
     }
+    try { syncSaw(action, data, out); } catch (e) {}
     try { apiNorm(action, out); } catch (e) {}
     if (action === 'save' && data.sheet) { try { shcDrop(data.sheet); } catch (e) {} }   // 10.12: копія таблиці на пристрої після зміни — вже не та
     return out;
   }
+
+  /* ── 10.12 «ДАНІ ЗАВЖДИ НА ПРИСТРОЇ» (нарада про швидкість, рішення власниці). Кожен запит до Google — 3–4 с на телефоні, тому людина
+     не повинна стояти за ним. Одна фонова дія sync раз на 30 с (поки програма на екрані) приносить усі головні екрани ролі одним запуском
+     сервера, і лише ті, що змінились (сервер порівнює відбитки, Sync.gs). Свіже лежить у syncMem, і api() віддає його одразу, без запиту:
+     кожен екран, що просить board / home.v2 / home.boss3 …, відкривається миттєво. Після будь-якого запису syncMem очищається
+     і синхронізація йде за 1,5 с. «↻ Оновити» (force) завжди йде на сервер. Старий сервер без sync — усе працює, як раніше. ── */
+  const SYNC_EVERY = 30000, SYNC_FRESH = 45000;
+  let syncMem = {}, syncArgs = {}, syncBusy = false, syncLast = 0, syncOff = false, syncSoonT = 0;
+  const syncWho = () => me ? me.login + '|' + me.role + (me.viewAs ? '|як' : '') : '';   // «Подивитися як…» тим самим логіном — окрема пам'ять
+  // дії читання, яких немає в VIEW_RO: після них пам'ять не очищаємо (лише запис робить дані іншими)
+  const SYNC_READ = ['km.price', 'nbu', 'dist.exact', 'clients.req', 'calc.market', 'codes.people', 'pack.list', 'trip.order', 'trip.journal', 'np.info', 'np.city', 'np.wh', 'np.pending', 'np.recent', 'np.recipients', 'sw.info', 'bas.status', 'health', 'dups', 'problems', 'trv.list', 'trv.cfg', 'push.key', 'expense.photo', 'tripdoc.photo'];
+  const syncKey = (action, data) => { const d = Object.assign({}, data || {}); delete d.force; delete d.opId; return action + '|' + JSON.stringify(d); };
+  /** Які екрани тримати свіжими. Частина 1 — логісти; керівник і адмін — їхня головна й дошка. Решта ролей — у наступних частинах. */
+  function syncViews() {
+    if (!me || syncOff) return [];
+    // параметри — ті самі, з якими екран сам питав востаннє (напр. home.boss3 з kmDays), інакше ключ не збігся б і екран пішов би на сервер
+    const v = action => { const data = syncArgs[action] || {}; return Object.assign({ k: syncKey(action, data), action }, data); };
+    if (me.role === 'логіст') return [v('board'), l2On() ? v('home.v2') : v('home.logist')];
+    if (KA.indexOf(me.role) >= 0) return [v('board'), k3On() ? v('home.boss3') : v('home.boss2')];
+    return [];
+  }
+  const SYNC_ACTS = ['board', 'home.v2', 'home.logist', 'home.boss2', 'home.boss3'];
+  function syncHit(k, action) {
+    if (SYNC_ACTS.indexOf(action) < 0) return null;
+    const s = syncMem[k]; if (!s || !me || s.login !== syncWho() || Date.now() - s.at > SYNC_FRESH) return null;
+    const r = JSON.parse(JSON.stringify(s.r)); try { apiNorm(action, r); } catch (e) {} return r;   // кожному — своя копія, як із сервера
+  }
+  /** Будь-яка відповідь сервера: читання — запам'ятати як свіже; запис — усе запам'ятоване вже не те. */
+  function syncSaw(action, data, out) {
+    if (action === 'sync' || action === 'client.err') return;
+    if (VIEW_RO.indexOf(action) < 0 && SYNC_READ.indexOf(action) < 0) { syncMem = {}; if (me) syncSoon(1500); return; }
+    if (SYNC_ACTS.indexOf(action) >= 0 && me) { const d = Object.assign({}, data); delete d.force; delete d.opId; syncArgs[action] = d; }
+    if (SYNC_ACTS.indexOf(action) >= 0 && me) syncMem[syncKey(action, data)] = { r: JSON.parse(JSON.stringify(out)), at: Date.now(), login: syncWho(), h: '' };
+  }
+  function syncSoon(ms) { clearTimeout(syncSoonT); syncSoonT = setTimeout(() => syncRun(), ms); }
+  async function syncRun() {
+    if (syncBusy || !me || document.hidden || !navigator.onLine) return;
+    const views = syncViews(); if (!views.length) return;
+    const login = syncWho(), have = {};
+    views.forEach(x => { const s = syncMem[x.k]; if (s && s.h && s.login === login) have[x.k] = s.h; });
+    syncBusy = true; syncLast = Date.now();
+    try {
+      const r = await apiRaw('sync', { views, have });
+      if (!me || syncWho() !== login) return;
+      const now = Date.now(), changed = [];
+      (r.views || []).forEach(x => {
+        const s = syncMem[x.k];
+        if (x.same && s) { s.at = now; s.h = x.h; }
+        else if (x.r) { syncMem[x.k] = { r: x.r, at: now, login, h: x.h }; changed.push(x.k.split('|')[0]); }
+      });
+      if (changed.length) syncDraw(changed);
+    } catch (e) { if (homeNoAction(e) || e.code === 'bad') syncOff = true; }   // робочий сервер ще без sync — працюємо по-старому
+    finally { syncBusy = false; }
+  }
+  /** Прийшло нове — перемалювати лише той екран, що зараз на очах (екран сам візьме свіже з syncMem, без запиту). */
+  function syncDraw(changed) {
+    if (!me || document.querySelector('.ask-wrap')) return;   // відкрите вікно не чіпаємо — свіже покажеться, коли людина повернеться
+    const has = a => changed.indexOf(a) >= 0, nav = navSeq, login = me.login;
+    if (has('board') && !$('board').hidden) api('board').then(b => { if (!me || me.login !== login) return; board = b; boardDirty = false; boardAt = Date.now(); rmpdNorm(b);
+      try { store.set('boardCache', JSON.stringify({ login, b, at: boardAt })); } catch (e) {} if (nav === navSeq && !$('board').hidden) renderBoard(); }).catch(() => {});
+    if ($('home').hidden) return;
+    if (has('home.v2') && $('l2')) l2Load();
+    if (has('home.boss3') && $('k3')) k3Load();
+    if (hHome && hRole()) { const live = hLive(nav, login); if (has('board')) hBoardFetch(false, live); if (has('home.logist')) hHomeFetch(false, live); }
+  }
+  setInterval(() => { if (me && !document.hidden && Date.now() - syncLast >= SYNC_EVERY) syncRun(); }, 5000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && me && Date.now() - syncLast >= SYNC_EVERY) syncSoon(300); });
   /* ── Помилки на телефоні → сервер («Здоров'я програми» → «Найчастіші помилки»), ADR-086. Не більше 5 за сеанс, лише після входу ── */
   let errSent = 0;
   /** Схоже на номер закордонного паспорта (FX123456) — у звіт про помилку не йде (v49.1). */
@@ -8433,7 +8502,7 @@
     const lg = me && me.login;
     ntCache = { d: null, at: 0, p: null };   // нотатки приватні — не лишаємо після виходу
     // 3-тє коло: останні розрахунки — фінансові, не лишаємо після виходу
-    store.del('token'); store.del('me'); store.del('homeDrv'); store.del('boardCache'); store.del('calcHist'); store.del('calcDraft'); if (lg) { store.del('homeL_' + lg); store.del('boss2_' + lg); store.del('k3_' + lg); store.del('l2_' + lg); } k3 = null; board = null; homeL = null; panel = null; boss2 = null; boss2Err = ''; boss2At = 0;   // v51: борги клієнтів (home.boss2) не лишаються на пристрої
+    syncMem = {}; syncArgs = {}; store.del('token'); store.del('me'); store.del('homeDrv'); store.del('boardCache'); store.del('calcHist'); store.del('calcDraft'); if (lg) { store.del('homeL_' + lg); store.del('boss2_' + lg); store.del('k3_' + lg); store.del('l2_' + lg); } k3 = null; board = null; homeL = null; panel = null; boss2 = null; boss2Err = ''; boss2At = 0;   // v51: борги клієнтів (home.boss2) не лишаються на пристрої
     debts = null; inv = null; basSt = null; c2 = null; pay = null; bz = null; trv = null; trvCur = null; ex = null; bk = null; probs = null; cMktR = null; cMktKey = ''; l2 = null; calcInit = null; cTrips = [];
     if (lg) { store.del('panel_' + lg); store.del('buh_' + lg); }
     navBadge = {};
