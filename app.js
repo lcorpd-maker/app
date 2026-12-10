@@ -362,7 +362,7 @@
     store.del(L2K); return q !== 'v1'; }
   const l2On = () => !!me && me.role === 'логіст' && l2Want();
   let l2 = null, l2At = 0, l2Err = '', l2Open = {};
-  // щось розгорнуто → головна може гортатися; розкритий день «Тижня» (l2Open.day) — ні: лишаємось на одному екрані, поки день влазить
+  // щось розгорнуто → головна може гортатися; розкритий день «Тижня» (l2Open.day, ключ — дата дня) спершу пробує вміститись в один екран, не влазить — гортаємо
   const l2Any = () => Object.keys(l2Open).some(k => k !== 'day' && l2Open[k]);
   const l2Phone = () => window.innerWidth <= 760;
   const L2CUR = { EUR: '€', UAH: '₴', USD: '$', PLN: 'zł' };
@@ -700,15 +700,15 @@
     const W = h.week;
     const wc = i => i.k === 'ban' ? ' ban' : i.lvl === 'warn' ? ' l2-amb' : '';
     // 10.12 (власниця): кожна подія веде туди, де з нею працюють — рейс, документи, водії, машина на дошці; заборону руху відкривати нікуди
-    const go = i => i.trip ? ['data-l2trip', i.trip, 'відкрити рейс ' + i.trip] : i.k === 'doc' || i.k === 'pass' ? ['data-l2go', 'docs', 'відкрити «Документи»'] : i.k === 'vac' ? ['data-l2park', 'drivers', 'відкрити «Водії»'] : i.truck ? ['data-l2truck', i.truck, 'машина ' + i.truck + ' на дошці'] : null;
+    const go = i => i.trip ? ['data-l2trip', i.trip, 'відкрити рейс ' + i.trip] : i.k === 'doc' && i.truck ? ['data-l2docs', i.truck, 'документи ' + i.truck] : i.k === 'doc' || i.k === 'pass' ? ['data-l2go', 'docs', 'відкрити «Документи»'] : i.k === 'vac' && i.truck ? ['data-l2park', i.truck, 'водії машини ' + i.truck] : i.k === 'vac' ? ['data-l2park', '', 'відкрити «Водії»'] : i.truck ? ['data-l2truck', i.truck, 'машина ' + i.truck + ' на дошці'] : null;
     const it = i => { const g = go(i), tip = (i.full || i.t) + (i.est ? ' (день на кордоні — прогноз)' : '');
       return g ? '<button type="button" class="l2-wi l2-wl' + wc(i) + '" ' + g[0] + '="' + esc(g[1]) + '" title="' + esc(tip + ' — ' + g[2]) + '">' + esc(i.t) + '</button>' : '<span class="l2-wi' + wc(i) + '" title="' + esc(tip) + '">' + esc(i.t) + '</span>'; };
     return '<div class="l2-wk"><div class="l2-wkh">' + l2H('l2WeekT', 'Тиждень', sub || K3WK) + '</div>' +
       // порожній день (нарада 08.12) — вузька колонка лише з датою; сьогодні — рамка й на вузькій
       W.map(d => !d.items.length && !ph ? '<div class="l2-wd emp' + (d.today ? ' now' : '') + '" title="' + esc(d.dow + ' ' + d.dd + (d.today ? ' · сьогодні' : '') + ' — подій немає') + '"><b>' + esc(d.dow) + '</b><span>' + esc(d.dd) + '</span></div>' :
-        (() => { const n = W.indexOf(d) + 1, op = l2Open.day === n, cap = op || l2Open.week || ph ? 99 : l2WkN(), rest = d.items.length - cap, lab = d.dow + ' ' + d.dd;
+        (() => { const n = d.dd, op = !!n && l2Open.day === n, cap = op || l2Open.week || ph ? 99 : l2WkN(), rest = d.items.length - cap, lab = d.dow + ' ' + d.dd;
           // 10.12 (власниця): день розкривається — клік по даті або «ще N ›» показує всі події дня (повторний — згортає)
-          const head = ph ? esc(lab) : '<button type="button" class="l2-wdh" data-l2day="' + n + '" aria-expanded="' + op + '" title="' + esc(op ? 'Згорнути ' + lab : 'Усі події: ' + lab) + '">' + esc(lab) + '</button>';
+          const head = ph || d.items.length < 2 ? esc(lab) : '<button type="button" class="l2-wdh" data-l2day="' + n + '" aria-expanded="' + op + '" title="' + esc((op ? 'Згорнути ' : 'Усі події: ') + lab + (d.today ? ' · сьогодні' : '')) + '">' + esc(lab) + '</button>';
           return '<div class="l2-wd' + (d.today ? ' now' : '') + (op ? ' open' : '') + (d.items.length ? ' wn' + Math.min(4, d.items.length) : ' emp') + '"><b>' + head + (d.today && d.items.length ? '<span class="l2-tdy"> · сьогодні</span>' : '') + (cap === 1 && rest > 0 ? ' <button type="button" class="l2-more" data-l2day="' + n + '" title="' + esc(d.items.slice(1).map(i => i.t).join(' · ')) + '">+' + rest + '</button>' : '') + '</b>' +
             (d.items.length ? d.items.slice(0, cap).map(it).join('') + (rest > 0 && cap > 1 ? '<button type="button" class="l2-more" data-l2day="' + n + '" title="' + esc(d.items.slice(cap).map(i => i.t).join(' · ')) + '">ще ' + rest + ' ›</button>' : '') + (op && d.items.length > 1 ? '<button type="button" class="l2-more" data-l2day="' + n + '" aria-expanded="true">згорнути</button>' : '') : (d.today ? '<span class="l2-tdy l2-s">сьогодні</span>' : '<span class="l2-s">—</span>')) + '</div>'; })()).join('') + '</div>';
   }
@@ -809,7 +809,7 @@
   function l2Bind() {
     const box = $('l2'); if (!box) return;
     box.onclick = e => {
-      const t = e.target.closest('[data-l2a],[data-l2truck],[data-l2trip],[data-l2plan],[data-l2calc],[data-l2new],[data-l2rem],[data-l2more],[data-l2go],[data-l2cl],[data-l2nt],[data-l2nc],[data-l2nadd],[data-l2nopen],[data-l2ndel],[data-l2ntrip],[data-l2note],[data-l2day],[data-l2park]'); if (!t) return;
+      const t = e.target.closest('[data-l2a],[data-l2truck],[data-l2trip],[data-l2plan],[data-l2calc],[data-l2new],[data-l2rem],[data-l2more],[data-l2go],[data-l2cl],[data-l2nt],[data-l2nc],[data-l2nadd],[data-l2nopen],[data-l2ndel],[data-l2ntrip],[data-l2note],[data-l2day],[data-l2park],[data-l2docs]'); if (!t) return;
       const d = t.dataset; if (t.tagName === 'A' && !d.l2go) return;
       if (d.l2nt) { e.preventDefault(); l2NTab = d.l2nt; return l2Draw(); }
       if (d.l2nc) { e.preventDefault(); store.set(l2NColK, l2NCol() ? '0' : '1'); return l2Draw(); }
@@ -820,8 +820,9 @@
       if (d.l2ntrip) { e.preventDefault(); return noteTrip(d.l2ntrip); }
       e.preventDefault();
       if (d.l2more) { l2Open[d.l2more] = !l2Open[d.l2more]; l2Draw(); const s = $({ urg: 'l2Urg', srch: 'l2Srch', debt: 'l2Debt', conv: 'l2Conv', week: 'l2Week', note: 'l2Note' }[d.l2more]); if (s && l2Open[d.l2more]) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
-      if (d.l2day) { l2Open.day = l2Open.day === +d.l2day ? 0 : +d.l2day; l2Draw(); const s = $('l2Week'); if (s && l2Open.day) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
-      if (d.l2park) return openPark(d.l2park);
+      if (d.l2day) { l2Open.day = l2Open.day === d.l2day ? '' : d.l2day; l2Draw(); const s = $('l2Week'); if (s && l2Open.day) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
+      if (d.l2park != null) { if ($('pkSearch')) $('pkSearch').value = d.l2park; return openPark('drivers'); }   // водії саме цієї машини
+      if (d.l2docs) { if ($('d2Search')) $('d2Search').value = d.l2docs; return navGo('docs'); }   // документи саме цієї машини
       if (d.l2plan) return l2Plan(d.l2plan, d.iso);
       if (d.l2calc) return l2Calc(d.l2calc);
       if (d.l2new) return tripForm(null, { truck: d.l2new });
@@ -1062,16 +1063,17 @@
   function k3Bind() {
     const box = $('k3'); if (!box) return;
     box.onclick = e => {
-      const t = e.target.closest('[data-k3act],[data-k3as],[data-k3ga],[data-k3g],[data-k3b],[data-k3go],[data-k3res],[data-l2more],[data-l2truck],[data-l2go],[data-l2trip],[data-l2day],[data-l2park]'); if (!t) return;
+      const t = e.target.closest('[data-k3act],[data-k3as],[data-k3ga],[data-k3g],[data-k3b],[data-k3go],[data-k3res],[data-l2more],[data-l2truck],[data-l2go],[data-l2trip],[data-l2day],[data-l2park],[data-l2docs]'); if (!t) return;
       const d = t.dataset; e.preventDefault();
       if (d.k3g) { const g1 = k3 && (k3.groups || []).find(x => x.k === d.k3g); if (g1 && g1.n === 1 && k3G !== d.k3g) return k3Act(g1.idx[0]);   // одна справа в групі — одразу відкриваємо її
         k3G = k3G === d.k3g ? '' : d.k3g; l2Open.need = !!k3G; k3Draw(); const s = document.querySelector('#k3Need .k3-gopen'); if (s) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
       if (d.k3ga) return k3AssignAll(d.k3ga);
       if (d.l2more === 'need' && l2Open.need) k3G = '';
       if (d.l2more) { l2Open[d.l2more] = !l2Open[d.l2more]; k3Draw(); const s = $({ need: 'k3Need', price: 'k3Price', conv: 'k3Conv', week: 'k3Week' }[d.l2more]); if (s && l2Open[d.l2more]) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
-      if (d.l2day) { l2Open.day = l2Open.day === +d.l2day ? 0 : +d.l2day; k3Draw(); const s = $('k3Week'); if (s && l2Open.day) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
+      if (d.l2day) { l2Open.day = l2Open.day === d.l2day ? '' : d.l2day; k3Draw(); const s = $('k3Week'); if (s && l2Open.day) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
       if (d.l2trip) return openTrip(d.l2trip, 'home');
-      if (d.l2park) return openPark(d.l2park);
+      if (d.l2park != null) { if ($('pkSearch')) $('pkSearch').value = d.l2park; return openPark('drivers'); }   // водії саме цієї машини
+      if (d.l2docs) { if ($('d2Search')) $('d2Search').value = d.l2docs; return navGo('docs'); }   // документи саме цієї машини
       if (d.k3act != null) return k3Act(+d.k3act);
       if (d.k3as != null) return k3Assign(+d.k3as);
       if (d.k3b) return k3Board(d.k3b);
