@@ -5452,3 +5452,110 @@ body[data-role="механік"] #homeWork:has(#mechBox) { max-width: none; }   
 .bp-list li.bp-hold { flex-wrap: wrap; } .bp-list li.bp-hold > span:nth-child(2) { flex: 1 1 60%; } .bp-list li.bp-hold .bp-sel { flex: 1 1 100%; width: auto; max-width: 100%; margin-left: 20px; }
 .bpanel .nt-pa { flex-wrap: wrap; }   /* З-032: у вузькій панелі «Видалити» виходило за край */
 .count-pill.warn { background: var(--warn-bg); color: var(--warn-fg); }
+
+/* ── З-032, концепція 1 (10.12): рейс розгортається під рядком Дошки на всю ширину ── */
+#bRows tr.bxrow > td { padding: 0 0 12px; background: var(--surface-2); border-bottom: 2px solid var(--line-strong); }
+#bRows tr.bxrow:hover > td { background: var(--surface-2); }
+body.bexp-on #bRows tr.brow.sel > td { border-bottom: 0; }
+.bpanel.bp-inl { position: static; inset: auto; z-index: auto; width: auto; max-width: none; max-height: none; overflow: visible; display: block;
+  margin: 0; padding: 10px 12px 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.bp-inl .bp-mback { display: none !important; }
+.bp-inl .bpx-top { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 0 2px 10px; font-size: 13px; color: var(--ink-2); }
+.bp-inl .bpx-top .bp-trl b { color: var(--ink); }
+.bp-inl .bpx-nav { margin-left: auto; display: inline-flex; gap: 6px; }
+.bp-inl .bpx-nav .btn.small { min-height: 32px; padding: 2px 10px; font-size: 13px; width: auto; margin: 0; }
+.bp-inl .bpx-top .bp-x { position: static; margin: 0; }
+.bp-inl .bpx { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(260px, 340px); gap: 10px; align-items: start; }
+.bp-inl .bpx { align-items: stretch; }
+.bp-inl .bpx-a, .bp-inl .bpx-b, .bp-inl .bpx-c { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+/* картки не розтягуються (порожнеча всередині гірша); рівність колонок — через bpBalance */
+.bp-inl .bpx > div > .bp-sec, .bp-inl .bpx > div > details.bp-sec, .bp-inl .bpx > div > .bp-folds { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0; }
+.bp-inl .bpx > div > .bp-sec > h3, .bp-inl .bpx > div > details.bp-col > summary { border-bottom: 0; padding-bottom: 4px; margin-bottom: 4px; }
+.bp-inl .bpx > div > .bp-folds { padding: 2px 12px; }
+.bp-inl .bpx > div > .bp-folds > details.bp-col { padding: 0; }
+.bp-inl .bpx > div > .bp-folds > details.bp-col:last-child > summary { border-bottom: 0; }
+.bp-inl .bp-now2 { margin-top: 0; }
+.bp-inl .bp-kv { margin-top: 6px; font-size: 13px; } .bp-inl .bp-kv dd { text-align: left; font-weight: 500; }
+.bp-inl .bp-rsub { font-size: 13px; }
+.bp-inl .bpx-h { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--ink); } .bp-inl .bpx-h .muted { font-weight: 400; font-size: 12px; }
+.bp-inl .bpx-stg { display: grid; gap: 6px; }
+.bp-inl .bpx-s { border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 10px; background: var(--card); }
+.bp-inl .bpx-s.done { border-left-color: var(--ink-2); }
+.bp-inl .bpx-s.cur { border-left-color: var(--accent-text); background: color-mix(in srgb, var(--accent-text) 6%, var(--card)); }
+.bp-inl .bpx-s.cur.bad { border-left-color: var(--bad-fg); } .bp-inl .bpx-s.cur.warn { border-left-color: var(--warn-fg); }
+.bp-inl .bpx-s > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 8px; padding: 7px 10px; font-size: 13px; }
+.bp-inl .bpx-s > summary::-webkit-details-marker { display: none; }
+.bp-inl .bpx-s > summary::after { content: '›'; margin-left: 4px; color: var(--muted); transition: transform .15s; } .bp-inl .bpx-s[open] > summary::after { transform: rotate(90deg); }
+.bp-inl .bpx-s .n { flex: none; width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--surface-2); color: var(--ink-2); }
+.bp-inl .bpx-s.done .n { background: var(--ink-2); color: var(--card); }
+.bp-inl .bpx-s .d { margin-left: auto; color: var(--ink-2); white-space: nowrap; }
+.bp-inl .bpx-sd { padding: 0 10px 8px 36px; font-size: 13px; display: grid; gap: 3px; overflow-wrap: anywhere; }
+.bp-inl .bpx-act { position: static; margin: 6px 0 0; padding: 0; border: 0; background: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.bp-inl .bpx-act > button { flex: 1 1 auto; }
+.bp-inl .bpx-act .bp-fullk { flex: 0 0 100%; text-align: left; }
+.bp-inl .bp-lg { margin-top: 6px; font-size: 13px; }
+/* картка водія */
+.bpx-dw { position: relative; display: inline-flex; }
+.bpx-drv { all: unset; cursor: pointer; font-weight: 700; font-size: 15px; color: var(--ink); border-bottom: 1px dashed var(--muted); }
+.bpx-drv:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.bpx-dc { display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; width: 290px; padding: 10px 12px; background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--shadow-pop); font-size: 13px; line-height: 18px; }
+.bpx-dc .r { display: block; margin-top: 3px; }
+.bpx-dc .linkbtn { display: block; margin-top: 6px; min-height: 0; padding: 0; }
+.bpx-dw:hover .bpx-dc, .bpx-dw:focus-within .bpx-dc, .bpx-dw.on .bpx-dc { display: block; }
+/* вільна машина — секції в три колонки */
+.bp-inl.bp-free { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.bp-inl.bp-free > * { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin: 0; padding: 10px 12px; }
+.bp-inl.bp-free > .bp-top { grid-column: 1 / -1; }
+.bp-inl.bp-free .bp-ttl .bpx-nav { margin-left: auto; }
+.bp-inl.bp-free > .bp-act { grid-column: 1 / -1; position: static; display: flex; justify-content: flex-start; }
+.bp-inl .bpx-s > summary { min-height: 0; margin: 0; border: 0; padding: 6px 10px; line-height: 18px; }
+.bp-inl .bpx-sd { gap: 2px; line-height: 18px; padding-top: 0; }
+.bp-inl .bpx-sd > div { margin: 0; }
+.bp-inl .bpx > div > .bp-sec, .bp-inl .bpx > div > details.bp-sec { gap: 4px; }
+.bp-inl #bpOpenSec > summary { margin-bottom: 0; }
+.bp-inl .bp-open li { padding-top: 6px; padding-bottom: 6px; }
+.bp-inl .bp-notes, .bp-inl #bpNotes { font-size: 13px; }
+.bp-inl #bpNotes p, .bp-inl #bpNotes .muted { font-size: 13px; line-height: 18px; }
+.bp-inl .bpx-sd a.link, .bp-inl .bpx-sd .linkbtn, .bp-inl .bpx-top a.link { min-height: 0; display: inline; padding: 0; }
+.bp-inl .bpx-act > button { flex: 1 1 auto; width: auto; min-height: 34px; padding: 4px 10px; font-size: 13px; }
+.bp-inl .bpx-act .bp-fullk { flex: 0 0 auto; }
+.bp-inl #bpNotes p.muted.small { font-size: 13px !important; line-height: 18px; margin: 0; }
+.bp-inl #bpOpenSec { padding-top: 8px; }
+.bp-inl.bp-free .bp-ttl { display: flex; align-items: center; gap: 10px; } .bp-inl.bp-free .bp-ttl .bp-x { position: static; margin: 0; }
+/* раунд 2 (команда): компактніше, без повторів, вирівнювання */
+.bp-inl #bpOpenSec > summary, .bp-inl .bpx > div > .bp-sec > h3 { min-height: 0; padding-top: 0; margin-top: 0; }
+.bp-inl #bpOpenSec { padding-top: 10px; }
+.bp-inl .bpx-kvi { display: block; margin-top: 4px; font-size: 13px; line-height: 20px; }
+.bp-inl .bpx-kvi dt, .bp-inl .bpx-kvi dd { display: inline; margin: 0; }
+.bp-inl .bpx-kvi dt::after { content: ': '; }
+.bp-inl .bpx-kvi dd { font-weight: 500; } .bp-inl .bpx-kvi dd::after { content: ''; display: block; }
+.bp-inl .bpx-a .bpx-act { margin-top: 8px; }
+.bp-inl .bpx-s .d { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; text-align: right; }
+.bp-inl .bpx-s > summary b { flex: none; }
+.bpx-dc { top: 100%; margin-top: 0; }
+.bpx-dc::before { content: ''; position: absolute; left: 0; right: 0; top: -8px; height: 8px; }
+.bpx-dw .bpx-dc { transform: translateY(6px); }
+@media (max-width: 1399px) { .bp-inl .bpx { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(230px, 270px); } }
+/* раунд 3: рівні колонки, кнопки «Рейсу» в один ряд, закріплення — у верхньому рядку */
+.bp-inl .bpx-act { flex-wrap: nowrap; align-items: center; }
+.bp-inl .bpx-act > button { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bp-inl .bpx-act .bp-fullk { flex: 0 0 auto; white-space: nowrap; }
+.bp-inl .bpx-top .bpx-lg { margin: 0; font-size: 13px; }
+.bp-inl .bpx-s > summary { flex-wrap: nowrap; min-width: 0; }
+.bp-inl .bpx-s > summary::after { flex: none; }
+.bp-inl .bpx-ad.miss { color: var(--muted); } .bp-inl .bpx-ad.miss.need { color: var(--bad-fg); font-weight: 600; }
+.bp-inl .bpx > div > .bp-sec, .bp-inl .bpx > div > details.bp-sec { align-content: start; justify-content: stretch; }
+.bp-inl .bpx-b > .bp-sec > h3 { display: flex; align-items: baseline; gap: 6px; }
+.bp-inl .bpx-b > .bp-sec > h3 .bp-fullk { margin-left: auto; min-height: 0; padding: 0; font-size: 13px; font-weight: 500; }
+.bp-inl .bpx-b > .bp-sec > h3 .muted { font-weight: 400; }
+.bp-inl .bpx-b > .bp-sec > h3 { flex-wrap: wrap; min-width: 0; }
+.bp-inl .bpx-act > button { height: 36px; min-height: 36px; margin: 0; box-sizing: border-box; }
+.bp-inl .bpx > div > .bp-sec { grid-template-columns: minmax(0, 1fr); }
+/* раунд 4: пустоти й підказки */
+.bp-inl.bpx-meas .bpx > div > :last-child { flex: none; }
+.bp-inl .bpx > div > .bp-folds { display: flex; flex-direction: column; justify-content: flex-start; }
+.bp-inl .bpx-top .bpx-ntb { min-height: 0; padding: 0; font-size: 13px; }
+.bp-inl abbr[title] { text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
+.bp-inl .bpx-stg { grid-template-columns: minmax(0, 1fr); } .bp-inl .bpx-s { min-width: 0; } .bp-inl .bpx-s > summary .d { flex: 1 1 auto; }
+.bp-inl .bpx-sd a.link { white-space: nowrap; }
+.bp-inl .bpx-act { flex-wrap: wrap; } .bp-inl .bpx-act > button { flex: 1 1 140px; overflow: visible; text-overflow: clip; }   /* вузько — кнопки одна під одною, текст не ріжемо */

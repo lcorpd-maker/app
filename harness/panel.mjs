@@ -22,8 +22,8 @@ for (const theme of themes) for (const w of widths) {
   await ctx.addInitScript(t => { try { localStorage.setItem('theme', t); localStorage.setItem('navhint_v47', '1'); const o = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^news|^tour/i.test(k) ? '1' : o.call(this, k); }; } catch (e) {} }, theme);
   if (process.env.LS) await ctx.addInitScript(j => { const o = JSON.parse(j); Object.keys(o).forEach(k => localStorage.setItem(k, o[k])); }, process.env.LS);
   const R = FX.roles[role], ans = d => d.action === 'login.code' || d.action === 'me' ? Object.assign({ token: 'mock' }, R.me) : d.action === 'batch' ? { ok: true, results: (d.calls || []).map(ans) } : R[d.action === 'list' ? 'list:' + d.sheet : d.action] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true });
-  await ctx.route(/script\.google\.com/, rt => { let d = {}; try { d = JSON.parse(rt.request().postData() || '{}'); } catch (e) {} rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ans(d)) }); });
-  const page = await ctx.newPage(); const E = []; page.on('pageerror', e => E.push(e.message));
+  await ctx.route(/script\.google\.com/, rt => { let d = {}; try { d = JSON.parse(rt.request().postData() || '{}'); } catch (e) {} if (d.action === 'client.err') console.log('client.err:', d.msg, '|', (d.stack || '').split('\n').slice(0, 3).join(' / ')); rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ans(d)) }); });
+  const page = await ctx.newPage(); const E = []; page.on('pageerror', e => E.push(e.message)); page.on('console', m => { if (m.type() === 'error' || /Error/.test(m.text())) E.push('console: ' + m.text().slice(0, 300)); });
   await page.goto(srv.url + '/', { waitUntil: 'domcontentloaded' }); await page.fill('#code', '1234567890'); await page.press('#code', 'Enter');
   await page.waitForFunction(() => !!document.body.dataset.role); await page.evaluate(() => { location.hash = '#board'; }); await page.waitForTimeout(1500);
   for (const id of trucks) {
