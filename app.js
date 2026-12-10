@@ -696,21 +696,88 @@
   let l2WkCap = 0;
   const l2Big = () => !l2Phone() && window.innerWidth >= 1200 && window.innerHeight >= 560 && !l2Any();
   const l2WkN = () => l2WkCap || (l2Big() ? 1 : 3);
+  /* ── 10.12 (власниця): записи в календарі «Тиждень» — нотатка, подія, завдання; галочки «логістам», «керівнику», «бухгалтеру».
+     Додають керівник, адмін і логісти; бухгалтер бачить показане йому на «Зробити». Завдання висить, доки хтось не натисне «Зроблено».
+     Хто що бачить, вирішує сервер (Notes.gs): сайт лише показує те, що прийшло. ── */
+  const L2CAL = { cnote: 1, cev: 1, task: 1 };
+  const CAL_T = [['нотатка', 'Нотатка', 'варто пам\'ятати цього дня'], ['подія', 'Подія', 'що відбудеться цього дня'], ['завдання', 'Завдання', 'треба зробити: висить, доки не натиснуть «Зроблено»']];
+  const CAL_N = { 'нотатка': 'Нотатка', 'подія': 'Подія', 'завдання': 'Завдання' };
+  function calItem(i, tip) {
+    const cls = 'l2-wi l2-wl l2-cal ' + i.k + (i.done ? ' l2-wdn' : '') + (i.late ? ' late' : '');
+    const btn = '<button type="button" class="' + cls + '" data-l2co="' + esc(i.id) + '" title="' + esc(tip) + '">' + esc(i.t) + '</button>';
+    if (i.k !== 'task') return btn;
+    return '<span class="l2-wt"><button type="button" class="l2-tck' + (i.done ? ' on' : '') + '" data-l2chk="' + esc(i.id) + '" data-done="' + (i.done ? 1 : 0) + '" aria-pressed="' + !!i.done + '" title="' + (i.done ? 'Зроблено. Натисніть, щоб повернути в невиконані' : 'Позначити «Зроблено»') + '">' + (i.done ? '✓' : '') + '</button>' + btn + '</span>';
+  }
+  const calFind = id => [k3 && k3.calEvents, l2 && l2.calEvents, bzN && bzN.events].filter(Boolean).flat().find(n => n.id === id);
+  async function calAfter() {
+    const jobs = [];
+    if ($('k3') && !$('home').hidden) jobs.push(k3Load());
+    if ($('l2') && !$('home').hidden) jobs.push(l2Load());
+    if ($('bzNotes') && !$('home').hidden) jobs.push(bzNotesLoad());
+    await Promise.all(jobs);
+  }
+  async function calCheck(id, done) {
+    busy(true); try { await api('note.check', { id, done, opId: newId() }); toast(done ? '✔ Завдання зроблено' : 'Завдання знову невиконане'); await calAfter(); }
+    catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
+  }
+  /** Обробник для «Тижня» (головні логіста й керівника, «Зробити» бухгалтера): true — клік оброблено. */
+  function calClick(d) {
+    if (d.l2cal != null) { calForm(null, d.l2cal); return true; }
+    if (d.l2co) { const n = calFind(d.l2co); if (n) calForm(n); else { toast('Запис уже змінили — оновлюю.'); calAfter(); } return true; }
+    if (d.l2chk) { calCheck(d.l2chk, d.done !== '1'); return true; }
+    return false;
+  }
+  function calForm(n, iso) {
+    const isNew = !n, mine = isNew || n.mine, edit = mine && !me.viewAs && me.role !== 'бухгалтер';
+    const today = (k3 && k3.today) || (l2 && l2.today) || (bzN && bzN.today) || '';
+    const sh = (n && n.share) || { all: false, boss: false, acc: false }, type = (n && n.type) || 'подія', boss = ['керівник', 'адмін'].indexOf(me.role) >= 0;
+    const dd2 = v => v ? v.slice(8, 10) + '.' + v.slice(5, 7) : '';
+    const w = document.createElement('div'); w.className = 'ask-wrap';
+    const ro = () => '<p class="cf-ro"><b>' + esc(n.text) + '</b></p><p class="nf-hint">' + esc((CAL_N[n.type] || 'Подія') + ' · ' + dd2(n.from) + (n.to && n.to !== n.from ? '–' + dd2(n.to) : '') + ' · автор: ' + (n.mine ? 'ви' : n.author) +
+      (n.type === 'завдання' ? ' · ' + (n.done ? 'зроблено' + (n.doneBy ? ': ' + n.doneBy : '') : n.late ? 'прострочене' : 'ще не зроблено') : '')) + '</p>';
+    w.innerHTML = '<form class="ask l2-nform cf" role="dialog" aria-modal="true" aria-labelledby="cfT" novalidate><h2 id="cfT">' + (isNew ? 'Новий запис у календар' : edit ? 'Запис у календарі' : esc(CAL_N[type] || 'Запис')) + '</h2>' +
+      (edit ? '<fieldset class="cf-type"><legend>Що це</legend>' + CAL_T.map(([v, l, hint]) => '<label class="nf-ck"><input type="radio" name="cfK" value="' + v + '"' + (v === type ? ' checked' : '') + '> <b>' + l + '</b> <span class="nf-hint">' + hint + '</span></label>').join('') + '</fieldset>' +
+        '<label>Текст<textarea id="cfTx" rows="2" maxlength="1000" placeholder="Що саме, для кого, що треба">' + esc(n ? n.text : '') + '</textarea></label>' +
+        '<div class="nf-g"><label>Дата<input id="cfF" type="date" min="' + esc(isNew ? today : '') + '" value="' + esc((n && n.from) || iso || today) + '"></label><label>по (необов\'язково)<input id="cfTo" type="date" value="' + esc((n && n.to) || '') + '"></label></div>' +
+        '<fieldset><legend>Показати</legend><label class="nf-ck"><input type="checkbox" id="cfL"' + (sh.all ? ' checked' : '') + '> логістам (усім)</label>' +
+        (boss ? '' : '<label class="nf-ck"><input type="checkbox" id="cfB"' + (sh.boss ? ' checked' : '') + '> керівнику</label>') +
+        '<label class="nf-ck"><input type="checkbox" id="cfA"' + (sh.acc ? ' checked' : '') + '> бухгалтеру</label>' +
+        '<p class="nf-hint">' + (boss ? 'Керівник і адмін бачать запис завжди. ' : '') + 'Без галочок запис бачите лише ви.</p></fieldset>' : ro()) +
+      '<p class="msg" id="cfMsg" hidden></p><div class="ask-btns"><button type="button" class="btn" data-a="0">' + (edit ? 'Скасувати' : 'Закрити') + '</button>' +
+      (n && n.type === 'завдання' && !me.viewAs ? '<button type="button" class="btn" data-cf="chk">' + (n.done ? 'Ще не зроблено' : '✓ Зроблено') + '</button>' : '') +
+      (n && n.canDelete && edit ? '<button type="button" class="btn danger" data-cf="del">Видалити</button>' : '') + (edit ? '<button type="submit" class="primary">Зберегти</button>' : '') + '</div></form>';
+    const q = s => w.querySelector(s), msg = t => { const m = q('#cfMsg'); m.hidden = !t; m.textContent = t || ''; };
+    w.onclick = async e => { if (e.target === w) return w.remove(); const b = e.target.closest('[data-a="0"],[data-cf]'); if (!b) return; e.preventDefault();
+      if (b.dataset.a === '0') return w.remove();
+      if (b.dataset.cf === 'chk') { w.remove(); return calCheck(n.id, !n.done); }
+      if (b.dataset.cf === 'del') { w.remove(); busy(true); try { await api('note.del', { id: n.id, opId: newId() }); await calAfter();
+        toast('Запис видалено', '', { label: 'Повернути', run: async () => { busy(true); try { await api('note.restore', { id: n.id, opId: newId() }); toast('✔ Запис повернуто'); await calAfter(); } catch (er) { toast(esc(errT(er)), 'err'); } finally { busy(false); } } }); }
+        catch (er) { toast(esc(errT(er)), 'err'); } finally { busy(false); } } };
+    q('form').onsubmit = async e => { e.preventDefault(); if (!edit) return; msg('');
+      const text = q('#cfTx').value.trim(), from = q('#cfF').value, to = q('#cfTo').value, k = (q('input[name="cfK"]:checked') || {}).value || 'подія';
+      if (!text) return msg('Напишіть, що за запис.'); if (!from) return msg('Вкажіть дату.'); if (to && to < from) return msg('Дата «по» — не раніше за дату запису.');
+      const req = { kind: 'календар', type: k, text, from, to: to && to !== from ? to : '', share: { all: q('#cfL').checked, boss: boss || !!(q('#cfB') && q('#cfB').checked), acc: q('#cfA').checked }, opId: newId() };
+      if (n) { req.id = n.id; req.ifAt = n.editedAt || n.at; }
+      busy(true); try { await api('note.save', req); w.remove(); toast(isNew ? '✔ Запис додано в календар' : '✔ Зміни збережено'); await calAfter(); }
+      catch (er) { msg(errT(er)); } finally { busy(false); } };
+    dlgOpener = document.activeElement; document.body.appendChild(w); setTimeout(() => { const t = q('#cfTx') || q('[data-a="0"]'); if (t) t.focus(); }, 30);
+  }
   function l2WeekHtml(h, ph, sub) {
     const W = h.week;
     const wc = i => i.k === 'ban' ? ' ban' : i.lvl === 'warn' ? ' l2-amb' : '';
     // 10.12 (власниця): кожна подія веде туди, де з нею працюють — рейс, документи, водії, машина на дошці; заборону руху відкривати нікуди
-    const go = i => i.trip ? ['data-l2trip', i.trip, 'відкрити рейс ' + i.trip] : i.k === 'doc' && i.truck ? ['data-l2docs', i.truck, 'документи ' + i.truck] : i.k === 'doc' || i.k === 'pass' ? ['data-l2go', 'docs', 'відкрити «Документи»'] : i.k === 'vac' && i.truck ? ['data-l2park', i.truck, 'водії машини ' + i.truck] : i.k === 'vac' ? ['data-l2park', '', 'відкрити «Водії»'] : i.truck ? ['data-l2truck', i.truck, 'машина ' + i.truck + ' на дошці'] : null;
+    const go = i => L2CAL[i.k] ? ['data-l2co', i.id, 'відкрити запис'] : i.trip ? ['data-l2trip', i.trip, 'відкрити рейс ' + i.trip] : i.k === 'doc' && i.truck ? ['data-l2docs', i.truck, 'документи ' + i.truck] : i.k === 'doc' || i.k === 'pass' ? ['data-l2go', 'docs', 'відкрити «Документи»'] : i.k === 'vac' && i.truck ? ['data-l2park', i.truck, 'водії машини ' + i.truck] : i.k === 'vac' ? ['data-l2park', '', 'відкрити «Водії»'] : i.truck ? ['data-l2truck', i.truck, 'машина ' + i.truck + ' на дошці'] : null;
     const it = i => { const g = go(i), tip = (i.full || i.t) + (i.est ? ' (день на кордоні — прогноз)' : '');
+      if (L2CAL[i.k]) return calItem(i, tip);   // 10.12: запис календаря — нотатка / подія / завдання з «Зроблено»
       return g ? '<button type="button" class="l2-wi l2-wl' + wc(i) + '" ' + g[0] + '="' + esc(g[1]) + '" title="' + esc(tip + ' — ' + g[2]) + '">' + esc(i.t) + '</button>' : '<span class="l2-wi' + wc(i) + '" title="' + esc(tip) + '">' + esc(i.t) + '</span>'; };
-    return '<div class="l2-wk"><div class="l2-wkh">' + l2H('l2WeekT', 'Тиждень', sub || K3WK) + '</div>' +
+    return '<div class="l2-wk"><div class="l2-wkh">' + l2H('l2WeekT', 'Тиждень', sub || K3WK) + (h.canEvent ? '<button type="button" class="l2-hl l2-calb" data-l2cal="" title="Додати нотатку, подію або завдання в календар">+ Запис</button>' : '') + '</div>' +
       // порожній день (нарада 08.12) — вузька колонка лише з датою; сьогодні — рамка й на вузькій
       W.map(d => !d.items.length && !ph ? '<div class="l2-wd emp' + (d.today ? ' now' : '') + '" title="' + esc(d.dow + ' ' + d.dd + (d.today ? ' · сьогодні' : '') + ' — подій немає') + '"><b>' + esc(d.dow) + '</b><span>' + esc(d.dd) + '</span></div>' :
         (() => { const n = d.dd, op = !!n && l2Open.day === n, cap = op || l2Open.week || ph ? 99 : l2WkN(), rest = d.items.length - cap, lab = d.dow + ' ' + d.dd;
           // 10.12 (власниця): день розкривається — клік по даті або «ще N ›» показує всі події дня (повторний — згортає)
           const head = ph || d.items.length < 2 ? esc(lab) : '<button type="button" class="l2-wdh" data-l2day="' + n + '" aria-expanded="' + op + '" title="' + esc((op ? 'Згорнути ' : 'Усі події: ') + lab + (d.today ? ' · сьогодні' : '')) + '">' + esc(lab) + '</button>';
           return '<div class="l2-wd' + (d.today ? ' now' : '') + (op ? ' open' : '') + (d.items.length ? ' wn' + Math.min(4, d.items.length) : ' emp') + '"><b>' + head + (d.today && d.items.length ? '<span class="l2-tdy"> · сьогодні</span>' : '') + (cap === 1 && rest > 0 ? ' <button type="button" class="l2-more" data-l2day="' + n + '" title="' + esc(d.items.slice(1).map(i => i.t).join(' · ')) + '">+' + rest + '</button>' : '') + '</b>' +
-            (d.items.length ? d.items.slice(0, cap).map(it).join('') + (rest > 0 && cap > 1 ? '<button type="button" class="l2-more" data-l2day="' + n + '" title="' + esc(d.items.slice(cap).map(i => i.t).join(' · ')) + '">ще ' + rest + ' ›</button>' : '') + (op && d.items.length > 1 ? '<button type="button" class="l2-more" data-l2day="' + n + '" aria-expanded="true">згорнути</button>' : '') : (d.today ? '<span class="l2-tdy l2-s">сьогодні</span>' : '<span class="l2-s">—</span>')) + '</div>'; })()).join('') + '</div>';
+            (d.items.length ? d.items.slice(0, cap).map(it).join('') + (rest > 0 && cap > 1 ? '<button type="button" class="l2-more" data-l2day="' + n + '" title="' + esc(d.items.slice(cap).map(i => i.t).join(' · ')) + '">ще ' + rest + ' ›</button>' : '') + (op && d.items.length > 1 ? '<button type="button" class="l2-more" data-l2day="' + n + '" aria-expanded="true">згорнути</button>' : '') + (op && h.canEvent && d.iso ? '<button type="button" class="l2-more" data-l2cal="' + esc(d.iso) + '">+ запис на цей день</button>' : '') : (d.today ? '<span class="l2-tdy l2-s">сьогодні</span>' : '<span class="l2-s">—</span>')) + '</div>'; })()).join('') + '</div>';
   }
   /* «Без прихованого переповнення» (правило 3): на ноутбуці головна — на один екран; що не влізло в блок — «ще N ›» (розгортає, тоді гортання дозволене) */
   function l2Fit() {
@@ -809,7 +876,7 @@
   function l2Bind() {
     const box = $('l2'); if (!box) return;
     box.onclick = e => {
-      const t = e.target.closest('[data-l2a],[data-l2truck],[data-l2trip],[data-l2plan],[data-l2calc],[data-l2new],[data-l2rem],[data-l2more],[data-l2go],[data-l2cl],[data-l2nt],[data-l2nc],[data-l2nadd],[data-l2nopen],[data-l2ndel],[data-l2ntrip],[data-l2note],[data-l2day],[data-l2park],[data-l2docs]'); if (!t) return;
+      const t = e.target.closest('[data-l2a],[data-l2truck],[data-l2trip],[data-l2plan],[data-l2calc],[data-l2new],[data-l2rem],[data-l2more],[data-l2go],[data-l2cl],[data-l2nt],[data-l2nc],[data-l2nadd],[data-l2nopen],[data-l2ndel],[data-l2ntrip],[data-l2note],[data-l2day],[data-l2park],[data-l2docs],[data-l2cal],[data-l2co],[data-l2chk]'); if (!t) return;
       const d = t.dataset; if (t.tagName === 'A' && !d.l2go) return;
       if (d.l2nt) { e.preventDefault(); l2NTab = d.l2nt; return l2Draw(); }
       if (d.l2nc) { e.preventDefault(); store.set(l2NColK, l2NCol() ? '0' : '1'); return l2Draw(); }
@@ -819,6 +886,7 @@
       if (d.l2ndel) { e.preventDefault(); return noteDel(d.l2ndel); }
       if (d.l2ntrip) { e.preventDefault(); return noteTrip(d.l2ntrip); }
       e.preventDefault();
+      if (calClick(d)) return;
       if (d.l2more) { l2Open[d.l2more] = !l2Open[d.l2more]; l2Draw(); const s = $({ urg: 'l2Urg', srch: 'l2Srch', debt: 'l2Debt', conv: 'l2Conv', week: 'l2Week', note: 'l2Note' }[d.l2more]); if (s && l2Open[d.l2more]) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
       if (d.l2day) { l2Open.day = l2Open.day === d.l2day ? '' : d.l2day; l2Draw(); const s = $('l2Week'); if (s && l2Open.day) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
       if (d.l2park != null) { if ($('pkSearch')) $('pkSearch').value = d.l2park; return openPark('drivers'); }   // водії саме цієї машини
@@ -1063,10 +1131,11 @@
   function k3Bind() {
     const box = $('k3'); if (!box) return;
     box.onclick = e => {
-      const t = e.target.closest('[data-k3act],[data-k3as],[data-k3ga],[data-k3g],[data-k3b],[data-k3go],[data-k3res],[data-l2more],[data-l2truck],[data-l2go],[data-l2trip],[data-l2day],[data-l2park],[data-l2docs]'); if (!t) return;
+      const t = e.target.closest('[data-k3act],[data-k3as],[data-k3ga],[data-k3g],[data-k3b],[data-k3go],[data-k3res],[data-l2more],[data-l2truck],[data-l2go],[data-l2trip],[data-l2day],[data-l2park],[data-l2docs],[data-l2cal],[data-l2co],[data-l2chk]'); if (!t) return;
       const d = t.dataset; e.preventDefault();
       if (d.k3g) { const g1 = k3 && (k3.groups || []).find(x => x.k === d.k3g); if (g1 && g1.n === 1 && k3G !== d.k3g) return k3Act(g1.idx[0]);   // одна справа в групі — одразу відкриваємо її
         k3G = k3G === d.k3g ? '' : d.k3g; l2Open.need = !!k3G; k3Draw(); const s = document.querySelector('#k3Need .k3-gopen'); if (s) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
+      if (calClick(d)) return;
       if (d.k3ga) return k3AssignAll(d.k3ga);
       if (d.l2more === 'need' && l2Open.need) k3G = '';
       if (d.l2more) { l2Open[d.l2more] = !l2Open[d.l2more]; k3Draw(); const s = $({ need: 'k3Need', price: 'k3Price', conv: 'k3Conv', week: 'k3Week' }[d.l2more]); if (s && l2Open[d.l2more]) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
@@ -4625,11 +4694,38 @@
     return '<div class="bz-cal' + (bzCalAll ? ' all' : '') + '" aria-label="Нагадування за календарем — звіряйте в BAS">' + E.map(e => '<div class="bz-ev ' + e.kind + (e.n <= 3 ? ' d3' : e.n <= 7 ? ' d7' : '') + '" title="нагадування за календарем — звіряйте в BAS"><span>' + WD[e.d.getUTCDay()] + ' ' + String(e.d.getUTCDate()).padStart(2, '0') + '.' + String(e.d.getUTCMonth() + 1).padStart(2, '0') + ' · ' + (e.n ? 'через ' + e.n + ' дн' : 'сьогодні') + '</span><b>' + esc(e.t) + '</b><span>' + esc(e.s) + '</span></div>').join('') + (E.length < E0.length ? '<button type="button" class="bz-more" data-bzcal>ще ' + (E0.length - E.length) + ' ›</button>' : bzCalAll ? '<button type="button" class="bz-more" data-bzcal>згорнути ⌃</button>' : '') + '</div>';
   }
   var bzCalAll = false;
+  /* 10.12 (власниця): «Тиждень» на «Зробити» бухгалтера — записи календаря, які логісти й керівник показали бухгалтеру; завдання — з «Зроблено». */
+  var bzN = null;
+  async function bzNotesLoad() {
+    const box = $('bzNotes'); if (!box) return; const nav = navSeq;
+    if (!bzN) box.innerHTML = '<h3 id="bzNtT">Тиждень <span class="muted small">від логістів і керівника</span></h3><p class="muted small">Завантажую…</p>';
+    try { bzN = await api('notes'); } catch (e) { box.innerHTML = '<h3 id="bzNtT">Тиждень</h3>' + errBox(e); return; }
+    if (nav !== navSeq || !$('bzNotes')) return;
+    const rows = (bzN.week || []).flatMap(d => (d.items || []).map(i => Object.assign({ day: d }, i)));
+    const row = i => '<div class="bz-ev bz-cn' + (i.late ? ' d3' : '') + (i.done ? ' done' : '') + '">' + (i.k === 'task' ? '<button type="button" class="l2-tck' + (i.done ? ' on' : '') + '" data-l2chk="' + esc(i.id) + '" data-done="' + (i.done ? 1 : 0) + '" aria-pressed="' + !!i.done + '" title="' + (i.done ? 'Зроблено. Натисніть, щоб повернути' : 'Позначити «Зроблено»') + '">' + (i.done ? '✓' : '') + '</button>' : '') +
+      '<button type="button" class="bz-cnb" data-l2co="' + esc(i.id) + '" title="' + esc(i.full || i.t) + '"><b>' + esc(i.t) + '</b></button><span>' + esc(i.late ? 'прострочене' : (i.day.today ? 'сьогодні' : i.day.dow + ' ' + i.day.dd)) + '</span></div>';
+    box.innerHTML = '<h3 id="bzNtT">Тиждень <span class="muted small">від логістів і керівника</span></h3>' + (rows.length ? '<div class="bz-cal side">' + rows.map(row).join('') + '</div>' : '<p class="muted small">На цей тиждень вам нічого не показували.</p>');
+    box.onclick = e => { const m = e.target.closest('[data-bznm]'); if (m) { bzNAll = true; return bzFitNotes(); } const t = e.target.closest('[data-l2co],[data-l2chk]'); if (!t) return; e.preventDefault(); calClick(t.dataset); };
+    bzFitCal(); bzFitNotes();
+  }
+  var bzNAll = false;
+  /** Один екран (як строки календаря): записів — скільки влізе, решта «ще N ›» (розгортає всі, тоді сторінка може гортатися). */
+  function bzFitNotes() {
+    const box = $('bzNotes'), c = box && box.querySelector('.bz-cal'); if (!c) return;
+    const it = [...c.querySelectorAll('.bz-ev')], de = document.documentElement; it.forEach(e => e.hidden = false);
+    const old = c.querySelector('.bz-nm'); if (old) old.remove();
+    if (bzNAll || l2Phone()) return;
+    let n = it.length; while (n > 1 && de.scrollHeight > de.clientHeight + 2) it[--n].hidden = true;
+    if (n < it.length) { if (n > 1) { it[n - 1].hidden = true; n--; }
+      const m = document.createElement('button'); m.type = 'button'; m.className = 'bz-more bz-nm l2-more'; m.dataset.bznm = '1'; m.textContent = 'ще ' + (it.length - n) + ' ' + plural(it.length - n, 'запис', 'записи', 'записів') + ' ›';
+      m.title = it.slice(n).map(e => e.textContent.replace(/\s+/g, ' ').trim()).join('\n'); it[n - 1].after(m); }
+  }
   document.addEventListener('click', e => { const b = e.target.closest('[data-bzcal]'); if (!b) return; bzCalAll = !bzCalAll; const c = b.closest('.bz-cal'); if (c) c.outerHTML = bzCalHtml(); });
   async function bzLoad() {
     const w = $('homeWork'); if (!w) return; const nav = navSeq;
     // 3-тє коло: на широкому екрані календар строків — під лівою карткою (замість порожнечі), на вузькому — стрічкою вгорі
-    w.innerHTML = '<div class="bz-top">' + bzCalHtml() + '</div><div class="bz-wk"><div class="bz-lcol"><section class="card bz-tl" id="bzTl"><p class="muted">Завантажую рейси…</p></section>' + bzCalHtml(true) + '</div><section class="card bz-rc" id="bzRc"></section></div>';
+    w.innerHTML = '<div class="bz-top">' + bzCalHtml() + '</div><div class="bz-wk"><div class="bz-lcol"><section class="card bz-tl" id="bzTl"><p class="muted">Завантажую рейси…</p></section>' + bzCalHtml(true) + '<section class="card bz-side bz-nt" id="bzNotes" aria-labelledby="bzNtT"></section></div><section class="card bz-rc" id="bzRc"></section></div>';
+    bzNotesLoad();   // 10.12: записи календаря, показані бухгалтеру
     let I, P; try { [I, P] = await Promise.all([api('inv'), api('pack.list').catch(() => ({ list: [] }))]); } catch (e) { $('bzTl').innerHTML = errBox(e); return; }
     if (nav !== navSeq || $('home').hidden) return;
     const pk = {}; (P.list || []).forEach(t => pk[t.id] = t);
@@ -4654,16 +4750,17 @@
       (bz.cert.done.length ? '<details class="bz-g"><summary><h3>Довідки видано <span class="bz-c">' + bz.cert.done.length + '</span></h3></summary>' + bz.cert.done.map(t => '<div class="bz-it bz-w"><span><b>' + esc(t.id) + '</b> · ' + esc(t.client || '—') + '</span><span class="muted small">' + esc(ddmm(t.done)) + '</span></div>').join('') + '</details>' : '');
     $('bzTl').querySelectorAll('[data-bzcert]').forEach(b => b.onclick = async () => { busy(true); try { await api('save', { sheet: 'Рейси', row: { 'Рейс ID': b.dataset.bzcert, 'Довідка видана': new Date().toISOString().slice(0, 10) } }); toast('✔ Довідку позначено виданою'); bzLoad(); } catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); } });
     $('bzTl').querySelectorAll('[data-bz]').forEach(x => { x.onclick = () => { bzSel = x.dataset.bz; bzRender(); }; x.onkeydown = e => { if (e.key === 'Enter') x.click(); }; });
-    bzCard(); bzFitCal();
+    bzCard(); bzFitCal(); bzFitNotes();
   }
   /** 09.12: головна бухгалтера — один екран (вимога №2): у календарі під лівою карткою стільки строків, скільки влазить, решта — «ще N» з переліком у підказці. */
   function bzFitCal() {
     const c = document.querySelector('.bz-cal.side'); if (!c || l2Phone()) return;
     const it = [...c.querySelectorAll('.bz-ev')], de = document.documentElement; it.forEach(e => e.hidden = false);
     const old = c.querySelector('.bz-more'); if (old) old.remove();
-    let n = it.length; while (n > 3 && de.scrollHeight > de.clientHeight + 2) { it[--n].hidden = true; }
+    const min = $('bzNotes') && $('bzNotes').querySelector('.bz-ev') ? 2 : 3;   // 10.12: є записи «Тижня» — строків можна лишити 2
+    let n = it.length; while (n > min && de.scrollHeight > de.clientHeight + 2) { it[--n].hidden = true; }
     if (n < it.length) { const m = document.createElement('div'); m.className = 'bz-more muted small'; m.textContent = 'ще ' + (it.length - n) + ' ' + plural(it.length - n, 'строк', 'строки', 'строків') + ' ›';
-      m.title = it.slice(n).map(e => e.textContent.replace(/\s+/g, ' ').trim()).join('\n'); it[n - 1].after(m); if (de.scrollHeight > de.clientHeight + 2 && n > 3) { it[n - 1].hidden = true; m.textContent = 'ще ' + (it.length - n + 1) + ' ' + plural(it.length - n + 1, 'строк', 'строки', 'строків') + ' ›'; } }
+      m.title = it.slice(n).map(e => e.textContent.replace(/\s+/g, ' ').trim()).join('\n'); it[n - 1].after(m); if (de.scrollHeight > de.clientHeight + 2 && n > min) { it[n - 1].hidden = true; m.textContent = 'ще ' + (it.length - n + 1) + ' ' + plural(it.length - n + 1, 'строк', 'строки', 'строків') + ' ›'; } }
   }
   function bzCard() {
     const box = $('bzRc'), t = bz.todo.find(x => x.id === bzSel); if (!t) { box.innerHTML = '<p class="muted">Виберіть рейс ліворуч.</p>'; return; }

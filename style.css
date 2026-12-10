@@ -5460,3 +5460,22 @@ body.bpanel-on .bcompact col.w-drv { width: 11%; } body.bpanel-on .bcompact col.
   .m51-r { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "a c" "t t" "b b" "d d"; }
   .m51-r .ct { grid-area: t; }
 }
+/* 10.12 (власниця): записи календаря в «Тижні» — нотатка / подія / завдання з «Зроблено»; на «Зробити» бухгалтера — список показаного йому */
+.l2-calb { align-self: flex-start; margin-top: 2px; font-size: 12px; }
+.l2-wi.l2-cal.cnote { font-style: italic; color: var(--ink-2); }
+.l2-wi.l2-cal.cev { font-weight: 600; }
+.l2-wt { display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
+.l2-wt > .l2-wi { flex: 1 1 auto; min-width: 0; }
+.l2-tck { flex: none; width: 14px; height: 14px; margin-top: 1px; padding: 0; border: 1.5px solid var(--ink-2); border-radius: 3px; background: var(--card); color: var(--card); font-size: 10px; line-height: 11px; font-weight: 700; cursor: pointer; }
+.l2-tck.on { background: var(--accent); border-color: var(--accent); }
+.l2-tck:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.l2-wdn { text-decoration: line-through; color: var(--muted); }
+.bz-nt { display: block; }
+.bz-cal.side .bz-ev.bz-cn { align-items: center; }
+.bz-cn .bz-cnb { flex: 1 1 auto; min-width: 0; background: none; border: 0; padding: 0; text-align: left; font: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.bz-cn .bz-cnb:hover b, .bz-cn .bz-cnb:focus-visible b { text-decoration: underline; }
+.bz-cn.done b { text-decoration: line-through; color: var(--muted); }
+.cf .cf-type .nf-ck { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.cf .cf-ro { margin: 4px 0; white-space: pre-wrap; }
+@media (max-width: 760px) { .l2-tck { width: 24px; height: 24px; line-height: 21px; font-size: 14px; } }
+.l2-wi.l2-cal.task.late { color: var(--warn-fg); font-weight: 600; }
