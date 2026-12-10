@@ -5620,8 +5620,10 @@ body.bpanel-on .bcompact col.w-drv { width: 11%; } body.bpanel-on .bcompact col.
 .k3-pgs > .k3-pg + .k3-pg { border-left: 1px solid var(--line); padding-left: 16px; }
 .k3-ok { color: var(--ok-fg, var(--ink-2)); }
 /* нагального немає: «Тиждень» розтягнутий — тексти записів без обрізання */
+@media (min-height: 700px) {   /* 10.12 макет A: на низькому екрані (1280 × 600) — звичайне обрізання, інакше «Тиждень» не влазить */
 .k3.k3-nn .l2-week .l2-wd:not(.emp) .l2-wi { -webkit-line-clamp: unset; display: block; overflow: visible; white-space: normal; overflow-wrap: break-word; hyphens: auto; }
 .k3.k3-nn .l2-week .l2-wd > b { white-space: normal; }
+}
 
 /* ── З-035 (10.12): «Рейси» керівника — лічильники-фільтри, випадні списки, місяці, панель справа ── */
 .tb-cnt { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
@@ -5723,6 +5725,57 @@ html[data-zoom] .pk-wrap > .pk-panel { max-height: calc(100vh / var(--zoom) - 32
 @media (min-width: 901px) { html[data-zoom] .tv-l { max-height: calc(100vh / var(--zoom) - 150px); } }
 @media (max-width: 1099px) { html[data-zoom] .tb-p { max-height: none; } }
 
+/* ── 10.12 головна керівника, макет A (власниця): Конвеєр зверху на всю ширину й більший; справи · ціна смугами · прибуток; «Тиждень» унизу ── */
+.k3-top { grid-template-columns: minmax(0, 44fr) minmax(0, 36fr) minmax(0, 20fr); }
+.k3.k3-nn .k3-top { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.k3-prof { min-height: 0; }
+.k3.l2-fix .k3-prof { overflow: hidden; }
+/* великий Конвеєр: фішка у два рядки (номер · кузов · простій / маршрут), число машин над етапом */
+.l2-cvbig .l2-cvc { align-items: flex-start; align-content: flex-start; gap: 4px; }
+.l2-cv.big, .l2-fix .l2-cv.big { height: auto; justify-content: flex-start; display: inline-flex; flex-direction: column; align-items: flex-start; max-width: 100%; min-width: 0; padding: 2px 7px; line-height: 1.25; border-radius: 8px; font-size: 13px; text-align: left; }
+.l2-cv1 { display: flex; align-items: center; gap: 3px; max-width: 100%; overflow: hidden; white-space: nowrap; }
+.l2-cvrt { font-size: 11.5px; font-weight: 400; color: var(--ink-2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.l2-cvn { color: var(--ink); font-size: 14px; font-weight: 700; margin-left: 2px; }
+.l2-cvn.z { color: var(--muted); font-weight: 400; }
+.l2-cvbig .l2-cvh span { font-size: 12.5px; color: var(--ink-2); }
+.l2-cvbig .l2-uac { gap: 4px; }
+/* ціна за км — смуги розкиду */
+.k3-prs { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.k3-pgh { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 700; color: var(--ink-2); margin-top: 2px; }
+.k3-pgh .l2-s { font-weight: 400; font-size: 11px; white-space: nowrap; }
+.k3-pgh ~ .k3-pgh { border-top: 1px solid var(--line); padding-top: 3px; margin-top: 3px; }
+.k3-pr { display: grid; grid-template-columns: 84px minmax(48px, 1fr) minmax(64px, auto) 22px; gap: 10px; align-items: center; min-height: 20px; background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--ink); text-align: left; cursor: pointer; border-radius: 6px; }
+.k3-pr:hover .k3-prt { text-decoration: underline; }
+.k3-prt { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k3-pr .k3-pa { white-space: nowrap; } .k3-pn { text-align: right; font-size: 12px; }
+.k3-bar { position: relative; height: 12px; }
+.k3-ax { position: absolute; left: 0; right: 0; top: 5.5px; height: 1px; background: var(--line); }
+.k3-rg { position: absolute; top: 2px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--exp-fg) 45%, transparent); }
+.k3-bar.ua .k3-rg { background: color-mix(in srgb, var(--imp-fg) 45%, transparent); }
+.k3-av { position: absolute; top: 0; width: 3px; height: 12px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); }
+.k3-av.dot { width: 8px; height: 8px; top: 2px; margin-left: -4px; border-radius: 50%; }
+.k3-av.est { width: 9px; height: 9px; top: 1.5px; margin-left: -4.5px; border-radius: 50%; background: var(--card); border: 1.5px solid var(--ink); }
+/* прибуток — великими числами, по валютах */
+.k3-pfs { display: flex; flex-direction: column; gap: 6px; }
+.k3-pfr { display: flex; flex-direction: column; align-items: flex-start; background: none; border: 0; padding: 0; font: inherit; text-align: left; color: var(--ink); cursor: pointer; min-width: 0; }
+.k3-pfr:hover .k3-pbig { text-decoration: underline; }
+.k3-pfr .l2-s { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.k3-pbig { font-size: 22px; line-height: 1.15; white-space: nowrap; }
+@media (max-height: 700px) and (min-width: 1200px) { .k3-pbig { font-size: 18px; } .k3-pfs { gap: 2px; } .l2-cvbig .l2-cvrt { display: none; } }
+@media (max-width: 760px) { .k3-pr { min-height: 44px; font-size: 14px; } .k3-pfr { min-height: 44px; } .k3-prof { order: 3; } }
+.k3.k3-tight .k3-fn { display: none; } .k3.k3-tight .k3-pr { min-height: 17px; line-height: 1.2; } .k3.k3-tight .k3-pgh { margin-top: 0; }
+.k3.k3-tight .k3-pgh ~ .k3-pgh { padding-top: 1px; margin-top: 1px; } .k3.k3-tight .k3-pbig { font-size: 18px; }
+.k3.k3-tight2 .l2-cvbig .l2-cvrt { display: none; } .k3.k3-tight2 .k3-r { padding-top: 2px; padding-bottom: 2px; } .k3.k3-tight2 .k3-rs { gap: 3px; }
+.l2-cvbig .l2-cv.big { flex: none; } .l2-cv.big .l2-cv1 { overflow: visible; }
+/* після командної перевірки: смуги нейтральні (фіолетовий/зелений — це експорт/імпорт Конвеєра), легенда малюнком, фішки в клітинці — стовпчиком */
+.k3-rg, .k3-bar.ua .k3-rg { background: color-mix(in srgb, var(--ink-2) 38%, transparent); }
+.k3-lg { margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 11.5px; line-height: 1.3; }
+.k3-lgi { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.k3-lgi .k3-rg, .k3-lgi .k3-av { position: static; display: inline-block; margin: 0; vertical-align: middle; }
+.k3-lgi .k3-rg { width: 18px; height: 8px; }
+@media (min-height: 701px) { .l2-cvbig .l2-cvc { flex-direction: column; flex-wrap: nowrap; align-items: center; } }
+.l2-cvbig .l2-cv.big { flex: none; max-width: 100%; min-width: 0; }
+.k3-prof .k3-pfs { flex: 1 1 auto; justify-content: space-evenly; }
 /* 10.12 (швидкість): «Зберігаю…» — кнопка вже показала результат, сервер ще записує */
 #bgSave { position: fixed; left: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 59; padding: 6px 12px; border-radius: 999px;
   background: var(--card); color: var(--ink-2); border: 1px solid var(--line); box-shadow: var(--shadow-pop); font-size: 13px; pointer-events: none; }

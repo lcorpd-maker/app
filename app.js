@@ -665,6 +665,8 @@
       (c.stay ? '<span class="l2-stay ' + (c.stayLvl === 'bad' ? 'bad' : 'warn') + '"> ' + esc(c.stay) + '</span>' : '');
     // підпис етапу («· дорога») — перед «≈ ср», щоб на вузькій колонці обрізалось менш важливе
     const extra = (o.txt ? '<span class="l2-cvx"> · ' + esc(o.txt) + '</span>' : '') + (c.soon && o.hot && !o.soonOff ? '<span class="l2-cvx"> вільна ' + esc(c.soon) + '</span>' : '');
+    // o.rt — великий Конвеєр керівника (макет A, 10.12): маршрут другим рядком фішки
+    if (o.rt != null) return '<button type="button" class="l2-cv big ' + cls + (c.est ? ' est' : '') + (c.done ? ' done' : '') + '" data-l2truck="' + esc(c.truck) + '" title="' + esc(tip) + '"><span class="l2-cv1">' + lab + extra + '</span>' + (o.rt ? '<span class="l2-cvrt">' + esc(o.rt) + '</span>' : '') + '</button>';
     return '<button type="button" class="l2-cv ' + cls + (c.est ? ' est' : '') + (c.done ? ' done' : '') + '" data-l2truck="' + esc(c.truck) + '" title="' + esc(tip) + '">' + lab + extra + '</button>';
   }
   // легенда — лише ті позначки, що зараз є на фішках
@@ -687,33 +689,34 @@
     const cont = all.some(c => c.body === 'контейнер' || subOf(c) === 'розмитнення');
     return L2UA.filter(st => st[0] !== 'розмитнення' || cont).map(st => ({ k: st[0], l: st[1], sh: st[2], L: all.filter(c => subOf(c) === st[0]) }));
   }
-  function l2ConvHtml(h, ph, title, hotOn) {
-    hotOn = hotOn !== false;
+  function l2ConvHtml(h, ph, title, hotOn, big) {
+    hotOn = hotOn !== false; big = !!big && !ph;
+    const rtOf = c => big ? [c.from, c.to].filter(Boolean).join(' → ') : null;
     const C = h.conv, cols = C.cols, nar = window.innerWidth < 1400;
     const cls = lane => lane === 'imp' ? 'imp' : lane === 'dom' ? 'dom' : 'exp';
     const DSH = { 'завантаження': 'завант.', 'розмитнення': 'розмитн.', 'дорога': 'дор.', 'розвантаження': 'розвант.' };   // вузький екран: коротко, повна назва — у title
-    const chip = (c, lane, col, multi) => l2Chip(c, lane, col, { hot: hotOn, ico: !multi, soonOff: lane === 'dom' && !ph, txt: lane === 'dom' && c.sub ? (nar && !ph && DSH[c.sub] ? DSH[c.sub] : c.sub) + (c.to ? ' → ' + c.to : '') : ph && col ? col : '' });
+    const chip = (c, lane, col, multi) => l2Chip(c, lane, col, { rt: lane === 'dom' ? null : rtOf(c), hot: hotOn, ico: big || !multi, soonOff: lane === 'dom' && !ph, txt: lane === 'dom' && c.sub ? (nar && !ph && DSH[c.sub] ? DSH[c.sub] : c.sub) + (c.to ? ' → ' + c.to : '') : ph && col ? col : '' });
     const freeH = (C.free || []).map(f => '<button type="button" class="l2-fr" data-l2truck="' + esc(f.truck) + '" title="' + esc(f.truck + ' — ' + f.why + (f.body ? ' · ' + f.body : '')) + '">' + (hotOn && f.hot ? '<span class="l2-dot"></span>' : '') + '<b>' + esc(f.truck) + '</b> <span class="l2-s">' + esc(f.why) + '</span></button>').join('');
     const freeAll = freeH || '<span class="l2-s">усі в рейсі</span>';
     const top = l2H('l2ConvT', title || 'Конвеєр', l2Legend(C, hotOn), '<button type="button" class="l2-hl" data-l2go="board">Дошка машин ›</button>');
     if (ph) return top + C.rows.map(r => '<div class="l2-cvp"><b class="l2-cvl ' + r.lane + '">' + esc(l2Lab(r)) + '</b>' + cols.filter(c => (r.cells[c.k] || []).length).map(c => r.cells[c.k].map(x => chip(x, r.lane, c.l)).join('')).join('') + '</div>').join('') +
       '<div class="l2-cvp"><b>Не в рейсі</b>' + freeAll + '</div>';
-    const cap = l2Open.conv || window.innerHeight >= 760 ? 99 : nar ? 1 : 2;
+    const cap = big || l2Open.conv || window.innerHeight >= 760 ? 99 : nar ? 1 : 2;
     const cell = (L, lane, col) => L.slice(0, cap).map(x => chip(x, lane, col, L.length > 1)).join('')   /* кілька фішок у клітинці — без значка кузова (він у підказці), щоб не обрізати номер */ + (L.length > cap ? '<button type="button" class="l2-cv ' + cls(lane) + ' l2-cvm" data-l2more="conv" title="' + esc('ще ' + L.slice(cap).map(x => x.truck).join(', ') + ' · ' + col) + '">+' + (L.length - cap) + '</button>' : '');
     const full = cols.map(c => C.rows.some(r => r.lane !== 'dom' && (r.cells[c.k] || []).length));   // «Україна» має свою шкалу — на ширину міжнародних колонок не впливає
-    const gtc = '84px ' + cols.map((c, i) => 'minmax(0, ' + (full[i] || c.k === 'brd' ? 1 : .45) + 'fr)').join(' ') + ' minmax(150px, .9fr)';
+    const gtc = '84px ' + cols.map((c, i) => 'minmax(0, ' + (full[i] || c.k === 'brd' ? 1 : big ? .7 : .45) + 'fr)').join(' ') + ' minmax(150px, .9fr)';
     const SHORT = { cUA: 'Митн. UA', cEU: 'Митн. ЄС' };
-    const head = '<div class="l2-cvh"><span></span>' + cols.map(c => '<span class="' + (c.k === 'brd' ? 'brd' : '') + '" title="' + esc(c.l) + '">' + esc(nar && SHORT[c.k] ? SHORT[c.k] : c.l) + '</span>').join('') + '<span>Не в рейсі</span></div>';
-    const wide = window.innerWidth >= 1400, capU = l2Open.conv ? 99 : wide ? 3 : 2;
-    const uaChip = (c, st) => l2Chip(Object.assign({}, c, { sub: st.l.toLowerCase() }), 'dom', 'Україна · ' + st.l + (c.from || c.to ? ' · ' + [c.from, c.to].filter(Boolean).join(' → ') : ''), { hot: hotOn, soonOff: true, ico: true,
-      txt: c.to ? (wide && c.from ? c.from + ' → ' + c.to : '→ ' + c.to) : '' }).replace('<span class="l2-cvx"> · ', '<span class="l2-cvx l2-rt"> ');
+    const head = '<div class="l2-cvh"><span></span>' + cols.map(c => '<span class="' + (c.k === 'brd' ? 'brd' : '') + '" title="' + esc(c.l + (big && c.n != null ? ': ' + c.n + ' ' + plural(c.n, 'машина', 'машини', 'машин') : '')) + '">' + esc(nar && SHORT[c.k] ? SHORT[c.k] : c.l) + (big && c.n ? ' <b class="l2-cvn">' + c.n + '</b>' : '') + '</span>').join('') + '<span>Не в рейсі' + (big && C.n && C.n.free != null ? ' <b class="l2-cvn">' + C.n.free + '</b>' : '') + '</span></div>';
+    const wide = window.innerWidth >= 1400, capU = big || l2Open.conv ? 99 : wide ? 3 : 2;
+    const uaChip = (c, st) => l2Chip(Object.assign({}, c, { sub: st.l.toLowerCase() }), 'dom', 'Україна · ' + st.l + (c.from || c.to ? ' · ' + [c.from, c.to].filter(Boolean).join(' → ') : ''), { hot: hotOn, soonOff: true, ico: true, rt: rtOf(c),
+      txt: big ? '' : c.to ? (wide && c.from ? c.from + ' → ' + c.to : '→ ' + c.to) : '' }).replace('<span class="l2-cvx"> · ', '<span class="l2-cvx l2-rt"> ');
     const uaRow = r => { const S = l2UaStages(r);
       return '<span class="l2-ua" style="grid-column: 2 / span ' + cols.length + '; grid-template-columns: ' + S.map(st => st.L.length ? 'minmax(0, ' + (1 + Math.min(st.L.length, capU) * .6) + 'fr)' : 'minmax(76px, .45fr)').join(' ') + '">' +
-        S.map((st, j) => '<span class="l2-uas' + (st.L.length ? '' : ' emp') + '"><small title="' + esc(st.l + (st.k === 'розмитнення' ? ' (лише контейнеровози)' : '')) + '">' + (j ? '<i aria-hidden="true">→</i> ' : '') + esc(wide ? st.l : st.sh) + '</small><span class="l2-uac">' +
+        S.map((st, j) => '<span class="l2-uas' + (st.L.length ? '' : ' emp') + '"><small title="' + esc(st.l + (st.k === 'розмитнення' ? ' (лише контейнеровози)' : '')) + '">' + (j ? '<i aria-hidden="true">→</i> ' : '') + esc(wide ? st.l : st.sh) + (big && (r.stages || {})[st.k] ? ' <b class="l2-cvn">' + r.stages[st.k] + '</b>' : '') + '</small><span class="l2-uac">' +
           st.L.slice(0, capU).map(c => uaChip(c, st)).join('') + (st.L.length > capU ? '<button type="button" class="l2-cv dom l2-cvm" data-l2more="conv" title="' + esc('ще ' + st.L.slice(capU).map(c => c.truck + (c.to ? ' → ' + c.to : '')).join(', ')) + '">+' + (st.L.length - capU) + '</button>' : '') + '</span></span>').join('') + '</span>'; };
     const rows = C.rows.map((r, i) => '<div class="l2-cvr"><span class="l2-cvl ' + r.lane + '">' + esc(l2Lab(r)) + '</span>' + (r.lane === 'dom' ? uaRow(r) : cols.map(c => '<span class="l2-cvc' + (c.k === 'brd' ? ' brd' : '') + '">' + cell(r.cells[c.k] || [], r.lane, c.l) + '</span>').join('')) +
       (i === 0 ? '<span class="l2-cvf" style="grid-row: 2 / span ' + C.rows.length + '">' + freeAll + '</span>' : '') + '</div>').join('');
-    return top + '<div class="l2-cvg" style="grid-template-columns: ' + gtc + '">' + head + rows + '</div>';
+    return top + '<div class="l2-cvg' + (big ? ' l2-cvbig' : '') + '" style="grid-template-columns: ' + gtc + '">' + head + rows + '</div>';
   }
   /* телефон логіста: міні-конвеєр — до кордону | кордон | після; «Україна» — фішки з етапом; нижче — «Не в рейсі». Торкання — повний конвеєр. */
   function l2ConvMini(h, title) {
@@ -954,8 +957,10 @@
   const k3Km = (v, c) => (c === 'EUR' ? Number(v).toFixed(2).replace('.', ',') : money0(v)) + ' ' + (K3CUR[c] || c);
   function k3Skel() {
     return '<div id="k3" class="l2 k3"><header class="l2-hd"><h1 id="k3H">Головна</h1><p class="l2-sum" id="k3Sum"></p></header>' +
-      '<div class="k3-top"><section class="l2-w k3-need" id="k3Need" aria-labelledby="k3NeedT"></section><section class="l2-w k3-price" id="k3Price" aria-labelledby="k3PriceT"></section></div>' +
-      '<section class="l2-w l2-conv" id="k3Conv" aria-labelledby="l2ConvT"></section><section class="l2-w l2-week" id="k3Week" aria-labelledby="l2WeekT"></section>' +
+      // 10.12 (власниця, макет A): Конвеєр — першим на всю ширину; під ним справи · ціна за км · прибуток; «Тиждень» — унизу
+      '<section class="l2-w l2-conv" id="k3Conv" aria-labelledby="l2ConvT"></section>' +
+      '<div class="k3-top"><section class="l2-w k3-need" id="k3Need" aria-labelledby="k3NeedT"></section><section class="l2-w k3-price" id="k3Price" aria-labelledby="k3PriceT"></section><section class="l2-w k3-prof" id="k3Prof" aria-labelledby="k3ProfT"></section></div>' +
+      '<section class="l2-w l2-week" id="k3Week" aria-labelledby="l2WeekT"></section>' +
       '<div class="k3-bot" id="k3Bot"></div></div>';
   }
   async function k3Load(force) {
@@ -974,7 +979,7 @@
     const box = $('k3'); if (!box) return;
     const h = k3, ph = l2Phone();
     box.classList.toggle('l2-open', l2Any());
-    if (!h) { ['k3Need', 'k3Price', 'k3Conv', 'k3Week'].forEach(id => { $(id).innerHTML = k3Err ? '<p class="msg">' + esc(k3Err) + '</p>' : hSk(2); }); $('k3Sum').textContent = k3Err ? '' : 'Завантажую дані…'; $('k3Bot').innerHTML = ''; return; }
+    if (!h) { ['k3Need', 'k3Price', 'k3Prof', 'k3Conv', 'k3Week'].forEach(id => { $(id).innerHTML = k3Err ? '<p class="msg">' + esc(k3Err) + '</p>' : hSk(2); }); $('k3Sum').textContent = k3Err ? '' : 'Завантажую дані…'; $('k3Bot').innerHTML = ''; return; }
     const H = h.head, lnk = (k, n, t, cls) => '<a href="#board" class="' + (cls || '') + '" data-k3b="' + k + '" title="' + esc('Дошка машин: ' + t) + '">' + n + ' ' + t + '</a>';
     // шапка за групами (09.12): «2 водії не можуть їхати · ще 3 групи справ»; червоне — лише коли водій не може їхати
     const needL = H.need ? (H.needT ? '<a href="#k3NeedT" class="k3-hn" data-k3go="need">' + (H.needStop || H.needRest ? [H.needStop ? '<span class="l2-red">' + esc(H.needStop) + '</span>' : '', esc(H.needRest || '')].filter(Boolean).join(' · ') : esc(H.needT)) + '</a>'
@@ -988,9 +993,12 @@
     const row = (k, t, v, cls, go) => '<button type="button" class="l2-link"' + (go ? ' data-k3go="' + go + '"' : ' data-l2more="' + k + '" aria-expanded="' + !!l2Open[k] + '"') + '><b>' + t + '</b><span class="' + (cls || '') + '">' + v + ' ›</span></button>';
     const CN = (h.conv && h.conv.n) || {}, nW = (h.week || []).reduce((a, d) => a + d.items.length, 0), PR = h.price || {}, nT = ((PR.intl || {}).rows || []).length + ((PR.ua || {}).rows || []).length, M = h.money;
     const r0 = ((PR.intl || {}).rows || [])[0] || ((PR.ua || {}).rows || [])[0], c0 = r0 && (((PR.intl || {}).rows || [])[0] ? PR.intl.cur : PR.ua.cur);
-    $('k3Price').innerHTML = ph && !l2Open.price ? row('price', 'Ціна за км', r0 ? esc(r0.type.toLowerCase() + ' ' + (r0.est ? '≈ ' : '') + k3Km(r0.avg, c0) + '/км') : 'немає рейсів') : k3PriceHtml(h, ph);   // телефон: «тент ≈ 1,27 €/км ›»
+    $('k3Price').innerHTML = ph && !l2Open.price ? row('price', 'Ціна за км', (r0 ? esc(r0.type.toLowerCase() + ' ' + (r0.est ? '≈ ' : '') + k3Km(r0.avg, c0) + '/км') : 'немає рейсів')) : k3PriceHtml(h, ph);   // телефон: «тент ≈ 1,27 €/км ›»
+    const PFc = Object.keys(PR.profit || {}).sort((a, b) => (a === 'EUR' ? -1 : 1));
+    $('k3Prof').innerHTML = ph && !l2Open.price ? row('price', 'Прибуток', PFc.length ? PFc.map(c => '≈ ' + esc(k3M(PR.profit[c].sum, c))).join(' · ') : 'немає даних') : k3ProfHtml(h, ph);   // телефон: рядок «Прибуток ≈ 3 305 € · ≈ −18 871 ₴ ›» (розгортає ціну й прибуток)
+    $('k3Prof').classList.toggle('l2-row', ph && !l2Open.price);
     // керівник (нарада 08.12): без крапки «у Терміновому» і без «≈ ср» (справи логіста); телефон — рядок-підсумок «7 у рейсі · 1 на кордоні · 2 не в рейсі ›»
-    $('k3Conv').innerHTML = ph && !l2Open.conv ? row('conv', 'Конвеєр парку', k3Split(H)) : l2ConvHtml(h, ph, 'Конвеєр парку', false);
+    $('k3Conv').innerHTML = ph && !l2Open.conv ? row('conv', 'Конвеєр парку', k3Split(H)) : l2ConvHtml(h, ph, 'Конвеєр парку', false, !ph);   // !ph — великий Конвеєр (макет A): маршрут на фішці, числа над етапами
     l2WkCap = 0;
     $('k3Week').innerHTML = ph && !l2Open.week ? row('week', 'Тиждень', nW + ' ' + plural(nW, 'подія', 'події', 'подій')) : l2WeekHtml(h, ph, K3WK);
     ['k3Price', 'k3Conv', 'k3Week'].forEach(id => $(id).classList.toggle('l2-row', ph && !l2Open[{ k3Price: 'price', k3Conv: 'conv', k3Week: 'week' }[id]]));
@@ -1047,29 +1055,42 @@
       return head + '<div class="k3-gl" role="group" aria-label="' + esc(g.t) + '">' + g.idx.map(i => r(N[i], i, cls, false)).join('') + foot + '</div>'; };
     return l2H('k3NeedT', 'Потребує мене', 'що інші не вирішать самі · ' + G.length + ' ' + plural(G.length, 'група', 'групи', 'груп'), '<span class="l2-mf" data-fitm="need"></span>') + '<div class="k3-rs" data-fit="need">' + G.map(grow).join('') + '</div>';
   }
+  /* 10.12 (власниця обрала макет A): «Ціна за км» — смуга розкиду на кожен тип кузова (від найнижчої до найвищої ціни, мітка — середня; до 3 рейсів —
+     лише точка середньої, діапазон не показуємо), шкала окрема для € і ₴; прибуток — окремий блок великими числами (k3ProfHtml). Числа — від сервера. */
   function k3PriceHtml(h, ph) {
-    const P = h.price, wide = !ph && !(h.need || []).length;   // 10.12: на всю ширину — три блоки в ряд, у кожного свої заголовки колонок
+    const P = h.price;
     if (!P || P.error) return l2H('k3PriceT', 'Ціна за км', P && P.error ? esc(P.error) : 'немає даних');
-    // нарада 08.12: у кожної групи — заголовки колонок; прибуток — «за 30 днів · на 1 кругорейс · кругорейсів»; виноски видимі
-    const hd = (title, a, b, c, tip) => '<span class="k3-ph"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + esc(title) + '</span><span class="k3-ch">' + a + '</span><span class="k3-ch">' + b + '</span><span class="k3-ch">' + c + '</span>';
-    let hd1 = false;   // заголовки колонок — лише в першої групи цін; наступна — підзаголовок на всю ширину
-    const grp = (G, title, k) => !G || !G.rows.length ? '' : (hd1 ? '<span class="k3-ph k3-pw">' + esc(title) + '</span>' : (hd1 = true, hd(title, 'середня', 'від–до', 'рейсів'))) + G.rows.map(r => '<button type="button" class="k3-pt" data-k3res="' + k + '|' + esc(r.type) + '" title="' + esc(r.type + ': ' + r.n + ' ' + plural(r.n, 'рейс', 'рейси', 'рейсів') + ', ' + money0(r.km) + ' км' + (r.est ? ' · ≈ частина км — оцінка (немає GPS чи «Км» рейсу)' : '') + (r.conv ? ' · ' + r.conv + ' — фрахт в іншій валюті, за курсом НБУ' : '') + ' — у «Результат»') + '">' + esc(r.type) + '</button>' +
-      '<b class="tnum k3-pa">' + (r.est ? '≈ ' : '') + esc(k3Km(r.avg, G.cur)) + '</b><span class="tnum l2-s"' + (r.n < 3 ? ' title="діапазон — від 3 рейсів">' : '>' + esc(k3Km(r.lo, G.cur).replace(/ [^ ]+$/, '') + '–' + k3Km(r.hi, G.cur).replace(/ [^ ]+$/, ''))) + '</span><span class="tnum l2-s" title="рейсів">' + r.n + '</span>').join('');
-    const g1 = grp(P.intl, 'Міжнародні, €/км', 'intl'); if (wide) hd1 = false; const g2 = grp(P.ua, 'Україна, ₴/км, без ПДВ', 'ua'), body = g1 + g2;
-    const PF = P.profit || {}, pc = Object.keys(PF).sort((a, b) => (a === 'EUR' ? -1 : 1));
-    const F = P.facts || {}, ftip = (P.rates && P.rates.now ? 'Курс — поточний НБУ (на дату рейсу в базі немає). ' : '') + 'Україна — без ПДВ. Калькулятор рейсу на кожен кругорейс за 30 днів (з простоєм після нього). Факт: паливо (GPS) — ' + (F.fuel || 0) + ' з ' + (F.trips || 0) + ' рейсів, зарплата — ' + (F.salary || 0) + ' з ' + (F.trips || 0) + '; дороги — оцінка калькулятора.';
-    // прибуток — рядками тієї ж сітки: група · сума за 30 дн · на кругорейс · скільки кругорейсів
-    const prof = pc.length ? hd('Прибуток ≈', 'за ' + P.days + ' ' + plural(P.days, 'день', 'дні', 'днів'), window.innerWidth < 1400 ? '<span title="на 1 кругорейс">на 1 кругор.</span>' : 'на 1 кругорейс', window.innerWidth < 1400 ? '<span title="кругорейсів">кругор.</span>' : 'кругорейсів', ftip) + pc.map(c => '<span class="k3-pt0" title="' + esc(ftip) + '">' + (c === 'EUR' ? 'Міжнародні' : 'Україна') + '' + '</span>' +
-      '<b class="tnum k3-pa' + (PF[c].sum < 0 ? ' k3-loss" title="збиток' : '') + '">' + '≈ ' + esc(k3M(PF[c].sum, c)) + '</b><span class="tnum l2-s">' + (PF[c].avg != null ? esc(k3M(PF[c].avg, c)) : '—') + '</span><span class="tnum l2-s" title="' + esc(PF[c].circles + ' ' + plural(PF[c].circles, 'кругорейс', 'кругорейси', 'кругорейсів') + (PF[c].partial ? ', з них неповних: ' + PF[c].partial + ' (частина рейсів поза 30 днями або випала з розрахунку — без км, фрахту чи з невідомою валютою)' : '')) + '">' + PF[c].circles + (PF[c].partial ? '*' : '') + '</span>').join('') : '';
-    const anyEst = [].concat((P.intl || {}).rows || [], (P.ua || {}).rows || []).some(r => r.est) || pc.some(c => PF[c].est), anyPart = pc.some(c => PF[c].partial);
-    return l2H('k3PriceT', 'Ціна за км', P.empty != null ? 'порожній пробіг ' + P.empty + ' %' : '', '<button type="button" class="l2-hl" data-k3res="" title="' + esc(P.days + ' днів · кругорейс на всі км, разом із порожніми · без рейсів до ' + P.minKm + ' км') + '">Результат ›</button>') + (body || prof ? (wide ? '<div class="k3-pgs">' + [g1, g2, prof].filter(Boolean).map(x => '<div class="k3-pg">' + x + '</div>').join('') + '</div>' : '<div class="k3-pg">' + body + (prof ? '<div class="k3-prf">' + prof + '</div>' : '') + '</div>') + (pc.length ? '<button type="button" class="k3-pmini l2-s" data-k3res="" title="' + esc(ftip) + '">Прибуток ≈ за ' + P.days + ' дн: ' + pc.map(c => '<b class="tnum' + (PF[c].sum < 0 ? ' k3-loss' : '') + '">' + esc(k3M(PF[c].sum, c)) + '</b>').join(' · ') + ' ›</button>' : '') : '<p class="l2-s">За 30 днів немає рейсів понад ' + P.minKm + ' км з км і фрахтом.</p>') +
-      // коли є місце (k3Fit) — подробиці розрахунку, щоб картка не мала порожнього низу
-      (anyEst || anyPart ? '<p class="k3-fn l2-s">' + [anyEst ? '≈ — км частково оцінені' : '', anyPart ? '* частина рейсів поза ' + P.days + ' днями' : ''].filter(Boolean).join(' · ') + '</p>' : '') +
-      (wide ? '<p class="k3-px l2-s">' : '') + [['У розрахунку ' + P.n + ' ' + plural(P.n, 'рейс', 'рейси', 'рейсів') + (P.short ? ' · до ' + P.minKm + ' км — ' + P.short : '') + (P.noKm ? ' · без км — ' + P.noKm : '') + (P.badCur ? ' · невідома валюта — ' + P.badCur : ''), (P.badCurIds || []).join(', ')],
+    const grp = (G, title, k) => { if (!G || !G.rows.length) return '';
+      const R = G.rows, rng = r => r.n >= 3 && r.lo != null && r.hi != null, lo = Math.min(...R.map(r => rng(r) ? r.lo : r.avg)), hi = Math.max(...R.map(r => rng(r) ? r.hi : r.avg));
+      const pad = ((hi - lo) || hi || 1) * .06, mn = lo - pad, mx = hi + pad, pos = v => ((v - mn) / (mx - mn) * 100).toFixed(1) + '%';   // лише масштаб малюнка
+      const sh = v => k3Km(v, G.cur).replace(/ [^ ]+$/, '');
+      return '<div class="k3-pgh"><span>' + esc(title) + '</span>' + (R.some(rng) ? '<span class="l2-s">шкала ' + esc(sh(lo)) + '–' + esc(k3Km(hi, G.cur)) + '</span>' : '') + '</div>' +
+        R.map(r => '<button type="button" class="k3-pr" data-k3res="' + k + '|' + esc(r.type) + '" title="' + esc(r.type + ': середня ' + k3Km(r.avg, G.cur) + (rng(r) ? ', від ' + k3Km(r.lo, G.cur) + ' до ' + k3Km(r.hi, G.cur) : ' (діапазон — від 3 рейсів)') + ' · ' + r.n + ' ' + plural(r.n, 'рейс', 'рейси', 'рейсів') + ', ' + money0(r.km) + ' км' + (r.est ? ' · ≈ частина км — оцінка (немає GPS чи «Км» рейсу)' : '') + (r.conv ? ' · ' + r.conv + ' — фрахт в іншій валюті, за курсом НБУ' : '') + ' — у «Результат»') + '">' +
+          '<span class="k3-prt">' + esc(r.type) + '</span>' + (!R.some(rng) ? '<span class="k3-bar"></span>' : '<span class="k3-bar" aria-hidden="true"><i class="k3-ax"></i>' + (rng(r) ? '<i class="k3-rg" style="left:' + pos(r.lo) + ';width:calc(' + pos(r.hi) + ' - ' + pos(r.lo) + ')"></i>' : '') +
+          '<i class="k3-av' + (r.est ? ' est' : '') + (rng(r) ? '' : ' dot') + '" style="left:' + pos(r.avg) + '"></i></span>') + '<b class="tnum k3-pa">' + (r.est ? '≈ ' : '') + esc(k3Km(r.avg, G.cur)) + '</b><span class="tnum l2-s k3-pn">' + r.n + '</span></button>').join(''); };
+    const body = grp(P.intl, 'Міжнародні, €/км', 'intl') + grp(P.ua, 'Україна, ₴/км, без ПДВ', 'ua'), F = P.facts || {};
+    const RG = [P.intl, P.ua].filter(G => G && G.rows && G.rows.some(r => r.n >= 3 && r.lo != null && r.hi != null)), RR = RG.flatMap(G => G.rows);
+    const anyEst = [].concat((P.intl || {}).rows || [], (P.ua || {}).rows || []).some(r => r.est), anyRng = !!RG.length, anyEstM = RR.some(r => r.est), anyDot = RR.some(r => !(r.n >= 3 && r.lo != null && r.hi != null));
+    return l2H('k3PriceT', 'Ціна за км', P.empty != null ? 'порожній пробіг ' + P.empty + ' %' : '', '<button type="button" class="l2-hl" data-k3res="" title="' + esc(P.days + ' днів · кругорейс на всі км, разом із порожніми · без рейсів до ' + P.minKm + ' км') + '">Результат ›</button>') +
+      (body ? '<div class="k3-prs">' + body + '</div>' : '<p class="l2-s">За 30 днів немає рейсів понад ' + P.minKm + ' км з км і фрахтом.</p>') +
+      // легенда — лише для намальованого: смуга, риска, коло (≈), крапка (до 3 рейсів)
+      (body && anyRng ? '<p class="k3-lg l2-s"><span class="k3-lgi"><i class="k3-rg"></i> від–до</span><span class="k3-lgi"><i class="k3-av"></i> середня</span>' + (anyEstM ? '<span class="k3-lgi"><i class="k3-av est"></i> ≈ км частково оцінені</span>' : '') + (anyDot ? '<span class="k3-lgi"><i class="k3-av dot"></i> до 3 рейсів</span>' : '') + '<span class="k3-lgi">число праворуч — рейсів</span></p>' : body && anyEst ? '<p class="k3-fn l2-s">≈ — км частково оцінені</p>' : '') +
+      [['У розрахунку ' + P.n + ' ' + plural(P.n, 'рейс', 'рейси', 'рейсів') + (P.short ? ' · до ' + P.minKm + ' км — ' + P.short : '') + (P.noKm ? ' · без км — ' + P.noKm : '') + (P.badCur ? ' · невідома валюта — ' + P.badCur : ''), (P.badCurIds || []).join(', ')],
         ['Факт: паливо (GPS) — ' + (F.fuel || 0) + ' з ' + (F.trips || 0) + ', зарплата — ' + (F.salary || 0) + ' з ' + (F.trips || 0) + '; дороги — оцінка'],
-        [P.rates && P.rates.now ? 'Курс — поточний НБУ (на дату рейсу немає)' : 'Курс НБУ — на дату рейсу']].map(x => wide ? '<span title="' + esc(x[1] || x[0]) + '">' + esc(x[0]) + '</span>' : '<p class="k3-px l2-s" title="' + esc(x[1] || x[0]) + '">' + esc(x[0]) + '</p>').join(wide ? ' · ' : '') + (wide ? '</p>' : '') +
-      (P.badCur ? '<p class="k3-pl l2-s"><span class="l2-amb" title="' + esc((P.badCurIds || []).join(', ')) + '">невідома валюта в ' + P.badCur + ' ' + plural(P.badCur, 'рейсі', 'рейсах', 'рейсах') + ' — не враховано</span></p>' : '') +
-      '<p class="k3-pf l2-s"><span class="k3-pm">' + P.days + ' днів · кругорейс на всі км, разом із порожніми · без рейсів до ' + P.minKm + ' км</span></p>';
+        [P.rates && P.rates.now ? 'Курс — поточний НБУ (на дату рейсу немає)' : 'Курс НБУ — на дату рейсу']].map(x => '<p class="k3-px l2-s" title="' + esc(x[1] || x[0]) + '">' + esc(x[0]) + '</p>').join('') +
+      (P.badCur ? '<p class="k3-pl l2-s"><span class="l2-amb" title="' + esc((P.badCurIds || []).join(', ')) + '">невідома валюта в ' + P.badCur + ' ' + plural(P.badCur, 'рейсі', 'рейсах', 'рейсах') + ' — не враховано</span></p>' : '');
+  }
+  // прибуток ≈ за 30 днів — по валютах окремо (не змішувати), сума велика, під нею «на 1 кругорейс» і скільки кругорейсів; клік — «Результат»
+  function k3ProfHtml(h, ph) {
+    const P = h.price; if (!P || P.error) return l2H('k3ProfT', 'Прибуток', 'немає даних');
+    const PF = P.profit || {}, pc = Object.keys(PF).sort((a, b) => (a === 'EUR' ? -1 : 1)), F = P.facts || {};
+    const ftip = (P.rates && P.rates.now ? 'Курс — поточний НБУ (на дату рейсу в базі немає). ' : '') + 'Україна — без ПДВ. Калькулятор рейсу на кожен кругорейс за 30 днів (з простоєм після нього). Факт: паливо (GPS) — ' + (F.fuel || 0) + ' з ' + (F.trips || 0) + ' рейсів, зарплата — ' + (F.salary || 0) + ' з ' + (F.trips || 0) + '; дороги — оцінка калькулятора.';
+    const anyPart = pc.some(c => PF[c].partial);
+    return l2H('k3ProfT', 'Прибуток', '≈ за ' + P.days + ' ' + plural(P.days, 'день', 'дні', 'днів')) + (pc.length ? '<div class="k3-pfs">' + pc.map(c => { const x = PF[c];
+      return '<button type="button" class="k3-pfr" data-k3res="" title="' + esc(ftip + (x.partial ? ' Неповних кругорейсів: ' + x.partial + ' (частина рейсів поза 30 днями або випала з розрахунку).' : '') + ' — у «Результат»') + '">' +
+        '<span class="l2-s">' + (c === 'EUR' ? 'Міжнародні' : 'Україна') + ' · ' + x.circles + (x.partial ? '*' : '') + ' ' + plural(x.circles, 'кругорейс', 'кругорейси', 'кругорейсів') + '</span>' +
+        '<b class="tnum k3-pbig' + (x.sum < 0 ? ' k3-loss' : '') + '">≈ ' + esc(k3M(x.sum, c)) + '</b>' + (x.avg != null ? '<span class="l2-s tnum">' + esc(k3M(x.avg, c)) + ' на кругорейс</span>' : '') + '</button>'; }).join('') + '</div>' +
+      (anyPart ? '<p class="k3-fn l2-s">* частина рейсів поза ' + P.days + ' днями</p>' : '') : '<p class="l2-s">За ' + P.days + ' днів немає закритих кругорейсів.</p>');
   }
   /* один екран від 1200 × 600: «Потребує мене» — скільки влізе, решта «ще N ›»; залишок висоти — «Тижню» (без пустот) */
   function k3Fit() {
