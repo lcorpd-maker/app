@@ -883,19 +883,24 @@
     k3Fit();
   }
   /* «Потребує мене» (полірування 08.12): фон рядка нейтральний, стан — смуга зліва й колір заголовка; категорія — тихий тег у стилі фішок конвеєра
-     (обведення, значок, однакова ширина); головна дія одна — весь рядок відкриває справу; «Доручити» — мала вторинна кнопка. Текст у два яруси. */
+     (обведення, значок, однакова ширина); головна дія одна — весь рядок відкриває справу; «Доручити» — мала вторинна кнопка.
+     10.12: на ноутбуці справа в один рядок (як у макеті): заголовок · подробиці (обрізка «…», повний текст у підказці), праворуч кнопка дії («Водій»…) і «Доручити»;
+     тег ліворуч — лише на телефоні, там текст у два яруси. */
   const K3TAG = { driver: ['Водій', '<circle cx="10" cy="6" r="3"/><path d="M4 17c.8-3.4 3.2-5 6-5s5.2 1.6 6 5"/>'], probs: ['Проблема', '<path d="M10 3 2.5 16.5h15z"/><path d="M10 8v4M10 14.2v.1"/>'],
     debtor: ['Боржник', '<circle cx="10" cy="10" r="7"/><path d="M7.5 8.2h5M7.5 11.2h5M11 6.5c-2.6 0-3 1.4-3 3.5s.4 3.5 3 3.5"/>'], trip: ['Рейс', '<path d="M2 13V6h10v7M12 9h3.5l2.5 2.5V13"/><circle cx="6" cy="14.5" r="1.5"/><circle cx="14.5" cy="14.5" r="1.5"/>'],
     truck: ['Машина', '<path d="M2 13V6h10v7M12 9h3.5l2.5 2.5V13"/><circle cx="6" cy="14.5" r="1.5"/><circle cx="14.5" cy="14.5" r="1.5"/>'], report: ['Звіт', '<path d="M5 2.5h7l3 3v12H5z"/><path d="M8 9h5M8 12h5"/>'] };
   const k3Tag = a => { const T = K3TAG[a && a.a] || [(a && a.l) || 'Справа', '<circle cx="10" cy="10" r="6"/>'];
     return '<span class="k3-tag"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + T[1] + '</svg>' + esc(T[0]) + '</span>'; };
+  // головна дія справи — кнопка з тим самим словом, що й тег («Водій», «Боржник», «Рейс», «Звіт»), як у макеті 07.12 (справа в один рядок, 10.12)
+  const k3Op = a => (K3TAG[a && a.a] || [(a && a.l) || 'Відкрити'])[0];
   function k3NeedHtml(h, ph) {
     const N = h.need || [];
     if (!N.length) return l2H('k3NeedT', 'Потребує мене', 'нічого — логісти, бухгалтер і механік справляються самі');
     const r = (n, i) => { const tip = n.t + (n.s ? ' · ' + n.s : '') + (n.assigned ? ' · доручено ' + n.assigned.dd + (n.assigned.text ? ': ' + n.assigned.text : '') : '') + ' — відкрити';
       const as = n.assigned ? '<span class="k3-as" title="' + esc('Доручено ' + n.assigned.dd + (n.assigned.by ? ' (' + n.assigned.by + ')' : '') + ': ' + n.assigned.text) + '">доручено ' + esc(n.assigned.dd) + '</span> · ' : '';
       return '<div class="k3-r ' + (n.lvl === 'bad' ? 'k3-bad' : 'k3-warn') + '" data-fit-i>' +
-        '<button type="button" class="k3-rt" data-k3act="' + i + '" title="' + esc(tip) + '">' + k3Tag(n.act) + '<span class="k3-tx"><b class="l2-t1">' + esc(n.t) + '</b><span class="l2-s l2-t2">' + as + esc(n.s || '') + '</span></span></button>' +
+        '<button type="button" class="k3-rt" data-k3act="' + i + '" title="' + esc(tip) + '">' + k3Tag(n.act) + '<span class="k3-tx"><b class="l2-t1">' + esc(n.t) + '</b>' + (as || n.s ? '<span class="l2-s l2-t2">' + as + esc(n.s || '') + '</span>' : '') + '</span></button>' +
+        '<button type="button" class="l2-b pri k3-op" data-k3act="' + i + '" tabindex="-1" aria-hidden="true" title="' + esc(tip) + '">' + esc(k3Op(n.act)) + '</button>' +
         (me.viewAs ? '' : '<button type="button" class="k3-asb" data-k3as="' + i + '" title="Доручити справу логісту з коментарем">Доручити</button>') + '</div>'; };
     return l2H('k3NeedT', 'Потребує мене', 'що інші не вирішать самі · найтерміновіше вгорі', '<span class="l2-mf" data-fitm="need"></span>') + '<div class="k3-rs" data-fit="need">' + N.map(r).join('') + '</div>';
   }
