@@ -9,7 +9,7 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="style.css?v=58.42">
+  <link rel="stylesheet" href="style.css?v=58.44">
   <script src="config.js"></script>
   <script>/* тема ще до малювання сторінки — без «блимання» */try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
   <script>try{var z=localStorage.getItem("fontScale");if(z&&z!=="1")document.documentElement.style.setProperty("--zoom",z),document.documentElement.dataset.zoom=z}catch(e){}</script>
@@ -113,8 +113,8 @@
         <button class="btn" id="bUnlBtn" hidden>Поставити дати розвантаження</button>
       </div>
       <div class="bwrap">
-      <div class="tablewrap bdesk"><table class="btable bcompact"><colgroup><col class="w-car"><col class="w-drv"><col class="w-trip"><col class="w-st"><col class="w-pos"><col class="w-prob"></colgroup>
-        <thead><tr><th scope="col">Авто</th><th scope="col">Водій і причіп</th><th scope="col">Рейс</th><th scope="col">Статус</th><th scope="col">Де зараз і час водія</th><th scope="col">Чого бракує</th></tr></thead><tbody id="bRows"></tbody></table></div>
+      <div class="tablewrap bdesk"><table class="btable bcompact"><colgroup><col class="w-car"><col class="w-drv"><col class="w-trl"><col class="w-trip"><col class="w-st"><col class="w-pos"><col class="w-prob"></colgroup>
+        <thead><tr><th scope="col">Авто</th><th scope="col">Водій</th><th scope="col">Причіп</th><th scope="col">Рейс</th><th scope="col">Статус</th><th scope="col">Де зараз і час водія</th><th scope="col">Чого бракує</th></tr></thead><tbody id="bRows"></tbody></table></div>
       </div>
 
       <div class="bcards" id="bCards"></div>
@@ -318,7 +318,7 @@
   </main>
 
   <div id="busy" class="busy" hidden><div class="spinner"></div></div>
-  <script src="drive.js?v=58.42"></script>
-  <script src="app.js?v=58.42"></script>
+  <script src="drive.js?v=58.44"></script>
+  <script src="app.js?v=58.44"></script>
 </body>
 </html>
