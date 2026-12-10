@@ -2138,20 +2138,6 @@
 
   /* ── Дошка машин (етап 2, Board.gs) ── */
   let board = null, bFilter = store.get('bFilter') || 'all', bSortCan = !!store.get('bSortCan'), bIds = new Set();   // bIds — машини з числа в шапці головної керівника (k3Board)
-  /* 10.12 (швидкість): після змін дошку не стираємо — показуємо збережену копію з позначкою «оновлюю після змін…», поки сервер
-     збирає свіжу (раніше після кожного «Зберегти» дошка 6–10 с була порожня). Якщо дошку не відкрили одразу — свіжа збирається у фоні. */
-  let boardDirty = false;
-  function boardStale() {
-    board = null; boardDirty = true;
-    try { const c = JSON.parse(store.get('boardCache') || 'null'); if (c) { c.stale = 1; store.set('boardCache', JSON.stringify(c)); } } catch (e) {}
-    clearTimeout(boardStale.t);
-    boardStale.t = setTimeout(() => {
-      if (!boardDirty || !me || ['адмін', 'керівник', 'логіст', 'механік'].indexOf(me.role) < 0 || me.viewAs || Object.keys(apiFly).some(k => /^board\|/.test(k))) return;   // дошку вже питають — другий запит не потрібен
-      const login = me.login;
-      api('board').then(b => { if (!me || me.login !== login || board) return; boardDirty = false; boardAt = Date.now();
-        try { store.set('boardCache', JSON.stringify({ login, b, at: boardAt })); } catch (e) {} }).catch(() => {});
-    }, 1500);
-  }
   const dd = s => s ? s.slice(8, 10) + '.' + s.slice(5, 7) : '';
   const daysFrom = s => s ? Math.round((new Date(new Date().toDateString()) - new Date(s + 'T00:00:00')) / 864e5) : 0;
   // Проблеми й стани на дошці — лінійна іконка + слово (дизайн-система §5, правила доступності §5). Текст проблеми — з сервера, повністю.
@@ -2195,6 +2181,20 @@
         try { await api('dups.ok', { key: g.key }); dups = dups.filter(x => x !== g); dupsBar(); w.querySelector('#dupBody').innerHTML = body(); (w.querySelector('[data-dupok]') || w.querySelector('[data-a="0"]')).focus(); toast('Позначено: не дубль.'); } catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); } }
     };
     dlgOpener = document.activeElement; document.body.appendChild(w);
+  }
+  /* 10.12 (швидкість): після змін дошку не стираємо — показуємо збережену копію з позначкою «оновлюю після змін…», поки сервер
+     збирає свіжу (раніше після кожного «Зберегти» дошка 6–10 с була порожня). Якщо дошку не відкрили одразу — свіжа збирається у фоні. */
+  let boardDirty = false;
+  function boardStale() {
+    board = null; boardDirty = true;
+    try { const c = JSON.parse(store.get('boardCache') || 'null'); if (c) { c.stale = 1; store.set('boardCache', JSON.stringify(c)); } } catch (e) {}
+    clearTimeout(boardStale.t);
+    boardStale.t = setTimeout(() => {
+      if (!boardDirty || !me || ['адмін', 'керівник', 'логіст', 'механік'].indexOf(me.role) < 0 || me.viewAs || Object.keys(apiFly).some(k => /^board\|/.test(k))) return;   // дошку вже питають — другий запит не потрібен
+      const login = me.login;
+      api('board').then(b => { if (!me || me.login !== login || board) return; boardDirty = false; boardAt = Date.now();
+        try { store.set('boardCache', JSON.stringify({ login, b, at: boardAt })); } catch (e) {} }).catch(() => {});
+    }, 1500);
   }
   async function openBoard(force) {
     show('board'); const nav = navSeq; if ($('bNewTrip')) $('bNewTrip').hidden = !canTrip();
