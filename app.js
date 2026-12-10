@@ -7795,7 +7795,21 @@
     const who = /@/.test(v) ? v : v.split(' ')[0];
     if (!await ask('Закрити вхід ' + v + '?', 'Людина вийде з програми на всіх телефонах. Для входу знову — новий код.', 'Закрити вхід', true)) return;
     busy(true); try { const r = await api('sessions.close', { login: who }); toast('Вхід закрито (' + r.closed + ' пристр.).'); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  /* 10.12: відкрита вкладка сама переходить на нову версію (раніше трималась старої, доки людина не перезавантажить сторінку).
+     Раз на 10 хв і при поверненні на вкладку питаємо, чи є новий sw.js; коли новий воркер узяв керування — перезавантажуємо,
+     але лише коли це безпечно (немає відкритої форми чи діалогу, курсор не в полі введення); інакше — чекаємо й пробуємо знову. */
+  if ('serviceWorker' in navigator) {
+    const hadCtl = !!navigator.serviceWorker.controller; let swNew = false, swToast = false;
+    const swSafe = () => !document.querySelector('dialog[open], [role="dialog"]:not([hidden])') && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) && !($('busy') && !$('busy').hidden);
+    const swTry = () => { if (!swNew) return; if (swSafe()) { swNew = false; location.reload(); }
+      else if (!swToast) { swToast = true; toast('Вийшла нова версія програми — оновиться, щойно закриєте форму', '', { label: 'Оновити зараз', run: () => location.reload() }); } };
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      const chk = () => { if (!document.hidden) reg.update().catch(() => {}); };
+      setInterval(chk, 10 * 60000); document.addEventListener('visibilitychange', chk);
+    }).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadCtl) return; swNew = true; swTry(); });   // перше встановлення — без перезавантаження
+    setInterval(swTry, 15000); document.addEventListener('visibilitychange', swTry);
+  }
 
   (async () => {
     if (!store.get('token')) { showLogin(); obLoad().then(() => { if (!$('login').hidden && !$('loginMsg').textContent && OB.length) $('loginMsg').textContent = 'На телефоні є записи, що ще не надіслані (' + OB.length + '). Увійдіть — вони надішлються.'; }); return; }   // критик У3
