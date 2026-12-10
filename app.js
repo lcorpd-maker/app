@@ -2286,8 +2286,15 @@
       (sr ? '<aside class="tb-p" aria-label="Рейс ' + esc(tbSel) + '">' + tbPanel(sr) + '</aside>' : '') + '</div>';
     $('view').classList.add('trv'); $('search').placeholder = 'Клієнт, місто, № рейсу, ТТН, причіп';
     document.body.classList.toggle('tb-lock', !!sr && window.innerWidth < 1100);
+    tbFit();
     if ($('viewNewTrip')) $('viewNewTrip').hidden = true;   // власниця 10.12: керівник рейсів не створює — доручає
   }
+  // 10.12 (власниця): панель рейсу гортається окремо — висота = від її верху до низу вікна (поки сторінка не прогорнута, вона нижче лічильників; при збільшеному шрифті body має zoom)
+  function tbFit() { const p = document.querySelector('.tb-p'); if (!p) return; if (window.innerWidth < 1100) { p.style.maxHeight = ''; return; }
+    const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zoom')) || 1, top = Math.max(p.getBoundingClientRect().top, 72 * z);
+    p.style.maxHeight = Math.max(120, (window.innerHeight - top - 12) / z) + 'px'; }
+  let tbFitQ = 0; const tbFitSoon = () => { if (tbFitQ) return; tbFitQ = requestAnimationFrame(() => { tbFitQ = 0; tbFit(); }); };
+  window.addEventListener('scroll', tbFitSoon, { passive: true }); window.addEventListener('resize', tbFitSoon);
   const tbBoss = { rows: [] };
   $('trips2') && $('trips2').addEventListener('click', async e => {
     if (!tbIs()) return;
