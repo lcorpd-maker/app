@@ -5932,3 +5932,7 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
   .k3.k3-tight2 .k3-g .k3-tx, .k3.k3-tight2 .k3-g .k3-tx > * { line-height: 18px; }
   .k3.k3-tight2 .k3-rs { gap: 1px; }
 }
+/* 10.12: «N перевірити ›» у рядку групи «Ціни за км» — рейси з помилками в даних */
+.k3-pgh .k3-chk { margin-left: auto; background: none; border: 0; padding: 0; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; color: var(--warn-fg); white-space: nowrap; }
+.k3-pgh .k3-chk:hover { text-decoration: underline; }
+.k3-pgh .k3-chk + .l2-s { margin-left: 0; }
