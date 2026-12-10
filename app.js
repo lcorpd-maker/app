@@ -1221,19 +1221,19 @@
   }
   /* ── З-027 (10.12, власниця): вкладка «Результат» — ціна за км і прибуток детально.
      Дані — одна дія 'km.price' (kmPrice_ на сервері — та сама функція, що «Ціна за км» на головній, правило 1); сайт нічого не перераховує.
-     Період — той самий, що на головній (localStorage 'kmDays': 7 · 14 · 30 · 91 · 182 · 365; за замовчуванням тиждень).
+     Період — той самий, що на головній (store 'k3kmd' — той самий ключ, що на головній: 7 · 14 · 30 · 91 · 182 · 365; за замовчуванням тиждень).
      Блоки: підсумок (ціна, прибуток, порожній пробіг, «перевірити») · за типами кузова з розкидом рейсів · як рахується · найменша й найбільша · перевірити дані · усі рейси.
      Місце для інфографіки за загальною статистикою — resBlocks(): новий блок додається одним рядком. ── */
   const RES_P = [[7, 'Тиждень'], [14, '2 тижні'], [30, 'Місяць'], [91, '3 місяці'], [182, 'Пів року'], [365, 'Рік']];
   let resD = null, resLoad = 0, resY = 0;
   const resSt = { g: 'intl', type: '', sort: 'v', all: false };
-  const resDays = () => { const v = +store.get('kmDays'); return RES_P.some(p => p[0] === v) ? v : 7; };
+  const resDays = () => { const v = +store.get('k3kmd'); return RES_P.some(p => p[0] === v) ? v : 7; };
   const resKm = (v, c) => v == null ? '—' : k3Km(v, c);
   const resD8 = s => s ? s.slice(8, 10) + '.' + s.slice(5, 7) + '.' + s.slice(2, 4) : '';
   async function openResult(f, days) {
     show('result'); const [g, type] = String(f || '').split('|');
     if (g) resSt.g = g === 'ua' ? 'ua' : 'intl'; resSt.type = type || ''; resSt.all = false;
-    if (days) store.set('kmDays', String(days));
+    if (days) store.set('k3kmd', String(days));
     const want = resDays(), my = ++resLoad;
     if (!resD || resD.pDays !== want) { resD = null; resPaint(true); }
     else resPaint();
