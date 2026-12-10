@@ -9,7 +9,7 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="style.css?v=58.39">
+  <link rel="stylesheet" href="style.css?v=58.40">
   <script src="config.js"></script>
   <script>/* тема ще до малювання сторінки — без «блимання» */try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
   <script>try{var z=localStorage.getItem("fontScale");if(z&&z!=="1")document.documentElement.style.setProperty("--zoom",z),document.documentElement.dataset.zoom=z}catch(e){}</script>
@@ -105,7 +105,8 @@
       <div class="bwork"><div class="bmain">
       <div class="bfilters"><div class="bsum" id="bSum" role="group" aria-label="Зведення — натисніть, щоб відфільтрувати"></div>
         <input id="bSearch" type="search" placeholder="Машина, водій, місто, рейс" aria-label="Пошук на дошці">
-        <details class="bfilt" id="bFilt"><summary class="btn" id="bFiltS">Фільтр</summary><div class="bfilt-pop" id="bFiltPop" role="group" aria-label="Час водія і порядок"></div></details></div>
+        <details class="bfilt" id="bFilt"><summary class="fb" id="bFiltS">Фільтр</summary><div class="bfilt-pop" id="bFiltPop" role="group" aria-label="Час водія і порядок"></div></details></div>
+      <div class="bstg" id="bStg" role="group" aria-label="Етапи рейсу — натисніть, щоб показати лише цей етап" hidden></div>
       <div class="toolbar bsig">
         <div id="dupBar" class="dupbar" hidden></div>
         <div class="chips" id="bChips" role="group" aria-label="Потребує уваги"></div>
@@ -317,7 +318,7 @@
   </main>
 
   <div id="busy" class="busy" hidden><div class="spinner"></div></div>
-  <script src="drive.js?v=58.39"></script>
-  <script src="app.js?v=58.39"></script>
+  <script src="drive.js?v=58.40"></script>
+  <script src="app.js?v=58.40"></script>
 </body>
 </html>

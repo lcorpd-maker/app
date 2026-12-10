@@ -142,6 +142,7 @@ const main = async () => {
       for (const w of widths) {
         const ctx = await browser.newContext({ viewport: { width: w, height: SIZES[w] || 800 }, serviceWorkers: 'block' });
         await ctx.addInitScript(t => { try { localStorage.setItem('theme', t); } catch (e) {} }, theme);
+        if (process.env.LS) await ctx.addInitScript(j => { try { const o = JSON.parse(j); Object.keys(o).forEach(k => localStorage.setItem(k, o[k])); } catch (e) {} }, process.env.LS);   // LS='{"bFilter":"trip"}' — стан фільтрів для знімка
         const miss = FX && !codes.length && code ? await mockRoute(ctx, role) : null;
         // разові підказки («Розділи в меню», вступні картки, «Що нового») не закривають екран на знімках
         await ctx.addInitScript(r => { try { localStorage.setItem('navhint_v47', '1'); ['tour1_', 'tour2_'].forEach(p => localStorage.setItem(p + r, '1'));
