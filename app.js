@@ -41,7 +41,7 @@
   /* ── Сервер ── */
   const perfQ = [];
   // скільки чекати відповіді (ADR-019, Водій.md §9): довше — вважаємо, що зв'язку немає, і запис лишається в черзі на телефоні
-  const WAIT = { 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000, 'ft.trip': 60000 };
+  const WAIT = { 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000 };
   /* «Подивитися як…» (v48): лише читання; ті самі дії, що в білому списку сервера (VIEW.READ) */
   const VIEW_RO = ['ft.trip', 'trv.list', 'trv.cfg', 'np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
     'tripdoc', 'tripdoc.photo', 'rmpd.file', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'km.price', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra', 'notes', 'sync'];
@@ -87,7 +87,7 @@
     }
     try { syncSaw(action, data, out); } catch (e) {}
     try { apiNorm(action, out); } catch (e) {}
-    if (action === 'save' && data.sheet) { try { shcDrop(data.sheet); } catch (e) {} }   // 10.12: копія таблиці на пристрої після зміни — вже не та
+    if (action === 'save' && data.sheet) { try { shcPatch(data.sheet, out.row); } catch (e) {} }   // 11.12: копія таблиці на пристрої — з цим рядком (раніше скидалась, і наступне відкриття «Рейсів» чекало 4–20 с)
     return out;
   }
 
@@ -161,7 +161,7 @@
     if (has('home.boss3') && $('k3')) k3Load();
     if (hHome && hRole()) { const live = hLive(nav, login); if (has('board')) hBoardFetch(false, live); if (has('home.logist')) hHomeFetch(false, live); }
   }
-  setInterval(() => { if (me && !document.hidden && Date.now() - syncLast >= SYNC_EVERY) syncRun(); }, 5000);
+  setInterval(() => { if (me && !document.hidden && Date.now() - syncLast >= SYNC_EVERY) syncRun(); if (me && syncLast && Date.now() - syncLast > 8000) shcWarm().catch(() => {}); }, 5000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && me && Date.now() - syncLast >= SYNC_EVERY) syncSoon(300); });
   /* ── Помилки на телефоні → сервер («Здоров'я програми» → «Найчастіші помилки»), ADR-086. Не більше 5 за сеанс, лише після входу ── */
   let errSent = 0;
@@ -2250,6 +2250,28 @@
   }
   function shcPut(sheet, out) { if (!me || me.viewAs || SHC_NO.indexOf(sheet) >= 0 || !SHC || SHC.k !== shcKey(me.login, me.role)) return; SHC.m[sheet] = out; kvSet(SHC.k, SHC.m); }
   function shcDrop(sheet) { if (SHC && SHC.m[sheet]) { delete SHC.m[sheet]; kvSet(SHC.k, SHC.m); } }
+  /** 11.12: після «Зберегти» рядок оновлюється в копії на пристрої (новий — додається), і розділ далі відкривається одразу.
+      Свіже з сервера все одно приходить у фоні при відкритті. Не вдалося знайти, який це рядок, — копію скидаємо, як раніше. */
+  function shcPatch(sheet, row) {
+    const c = SHC && SHC.m[sheet]; if (!c) return;
+    const cols = c.columns || [], key = row && cols.find(k => / ID$/.test(k) && row[k] !== undefined && row[k] !== '');
+    if (!key || !Array.isArray(c.rows)) return shcDrop(sheet);
+    const id = String(row[key]), r = c.rows.find(x => String(x[key]) === id), v = {};
+    Object.keys(row).forEach(k => { if (k === '_h' || cols.indexOf(k) >= 0) v[k] = row[k]; });   // лише колонки, які ця роль бачить у таблиці
+    if (r) Object.assign(r, v); else c.rows.push(v);
+    kvSet(SHC.k, SHC.m);
+  }
+  /** 11.12: «Рейси» — найбільша таблиця (3 МБ, 4–20 с із сервера). Якщо копії на пристрої ще немає — підтягнути її у фоні раз за сеанс,
+      щоб перше відкриття вкладки теж було миттєвим. */
+  let shcWarmed = '';
+  async function shcWarm() {
+    if (!me || me.viewAs || document.hidden || !navigator.onLine) return;
+    const who = me.login + '|' + me.role; if (shcWarmed === who) return; shcWarmed = who;
+    if (!sheets.some(x => x.name === 'Рейси') || !navItems().some(n => n.sheet === 'Рейси')) return;
+    let m = {}; try { m = await shcAll(); } catch (e) { return; }
+    if (m['Рейси'] || !me || me.login + '|' + me.role !== who) return;
+    try { const out = await api('list', { sheet: 'Рейси' }); if (me && me.login + '|' + me.role === who && !(SHC && SHC.m['Рейси'])) shcPut('Рейси', out); } catch (e) {}
+  }
   async function openSheet(t) {
     const login = me.login, open0 = navSeq;
     const put = (out, again) => {
@@ -6801,7 +6823,8 @@
     $('tripBody').querySelectorAll('[data-tfold]').forEach(b => b.onclick = () => tripFolderOpen(b.dataset.tfold));
     $('tripBody').querySelectorAll('[data-tpa]').forEach(b => b.onclick = () => trPackDo(r, b.dataset.tpa));
     if ($('tripEch')) $('tripEch').onclick = () => echPrepOpen(id);
-    if (D.part) $('tripBody').querySelectorAll('[data-tpa], #tripEdit, #tripRep').forEach(b => { b.disabled = true; b.title = 'Хвилинку — дочитую рейс'; });   // поки не прийшов свіжий рядок, кнопки дії неактивні (інакше зміна загубиться)
+    if (D.part && !(r && r._h)) $('tripBody').querySelectorAll('[data-tpa], #tripEdit, #tripRep').forEach(b => { b.disabled = true; b.title = 'Хвилинку — дочитую рейс'; });   // поки не прийшов свіжий рядок, кнопки дії неактивні (інакше зміна загубиться)
+    // 11.12: рядок зі списку «Рейсів» має відбиток (_h) — кнопки працюють одразу: якщо рядок тим часом змінив хтось інший, сервер не запише і скаже про це (ifHash)
     tripCallPut(); tripStPaint(); tripDocsPaint(); tfWarm();   // «Виправити» — без очікування довідників
   }
   /** Тихо перечитати кроки рейсу після зміни (сервер міг дописати своє — хто, коли). */
