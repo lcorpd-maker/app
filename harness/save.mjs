@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// З-049 (11.12): «Виправити рейс» → «Зберегти зміни»: кнопка під час збереження, підтвердження після, помилки, хрестик.
+// З-051 (11.12): «Виправити рейс» → «Зберегти зміни»: кнопка під час збереження, підтвердження після, помилки, хрестик.
 // CASES=saving,ok,conflict-auto,conflict-same,err,x WIDTHS=1440,390 THEMES=light,dark node harness/save.mjs · знімки — harness/out/save_*.png (вигадані дані)
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';

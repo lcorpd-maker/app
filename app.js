@@ -343,7 +343,7 @@
     const out = await api('batch', { calls });
     return out.results.map(r => { if (!r.ok) { const e = new Error(r.error || 'Помилка'); e.code = r.code; return e; } return r; });
   }
-  /* 11.12 (З-049, власниця: «немає розуміння, чи збереглися зміни»): у відкритому вікні сірий екран «зайнято» ховався ПІД вікном,
+  /* 11.12 (З-051, власниця: «немає розуміння, чи збереглися зміни»): у відкритому вікні сірий екран «зайнято» ховався ПІД вікном,
      а головна кнопка лише сіріла — виглядало як «неактивна». Тепер, коли відкрите вікно, головна кнопка вікна показує «⟳ Зберігаю…»
      (не бліда), а сірий екран — лише коли вікна немає. */
   const busy = on => {
@@ -355,7 +355,7 @@
      а збереження йде у фоні (запит до сервера — 3–7 с). Не вдалося — повертаємо як було, кажемо і пропонуємо повторити.
      apply — змінити дані на екрані й перемалювати; undo — повернути; done(відповідь) — після успіху (оновити дошку тощо). */
   let bgN = 0, bgOkT = 0;
-  // 11.12 (З-049): коли всі фонові збереження дійшли до сервера — коротко «✔ Збережено», щоб було видно, що справді записано
+  // 11.12 (З-051): коли всі фонові збереження дійшли до сервера — коротко «✔ Збережено», щоб було видно, що справді записано
   function bgMark(ok) {
     let el = $('bgSave'); if (!el) { el = document.createElement('div'); el.id = 'bgSave'; el.setAttribute('aria-hidden', 'true'); el.hidden = true; document.body.appendChild(el); }
     clearTimeout(bgOkT); el.classList.remove('ok');
@@ -411,10 +411,10 @@
       if (box && h && !box.getAttribute('aria-labelledby') && !box.getAttribute('aria-label')) { h.id = h.id || 'dlg' + Math.random().toString(36).slice(2, 8); box.setAttribute('aria-labelledby', h.id); }
       n.querySelectorAll('.msg').forEach(x => x.setAttribute('role', 'alert'));
       setTimeout(() => { if (n.isConnected && !n.contains(document.activeElement)) { const f = n.querySelector('input, textarea, [data-a="1"], button'); if (f) f.focus(); } }, 30);
-      // 11.12 (З-049, власниця: «немає ні хрестика нічого, доводиться натискати скасувати»): хрестик «Закрити» в кожному вікні — те саме, що Esc
+      // 11.12 (З-051, власниця: «немає ні хрестика нічого, доводиться натискати скасувати»): хрестик «Закрити» в кожному вікні — те саме, що Esc
       if (box && !box.querySelector(':scope > .dlg-x') && !n.classList.contains('no-x')) { const x = document.createElement('button'); x.type = 'button'; x.className = 'dlg-x'; x.setAttribute('aria-label', 'Закрити'); x.title = 'Закрити (Esc)'; x.textContent = '×';
         x.onclick = ev => { ev.stopPropagation(); dlgClose(n); }; box.prepend(x); }
-      // 11.12 (З-049): помилка після «Зберегти» часто з'являлась унизу довгої форми, поза екраном — тепер вікно само прокручує до неї і підсвічує
+      // 11.12 (З-051): помилка після «Зберегти» часто з'являлась унизу довгої форми, поза екраном — тепер вікно само прокручує до неї і підсвічує
       n.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-a="1"], [type="submit"]')) n._sv = Date.now(); }, true);
       new MutationObserver(() => { if (!n._sv || Date.now() - n._sv > 60000) return;
         const m = [...n.querySelectorAll('.msg')].find(x => x.textContent.trim() && x.offsetParent !== null); if (!m || m._seen === m.textContent) return;
@@ -435,7 +435,7 @@
   (() => { const t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.hidden = true; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); })();   // живий регіон існує до першого повідомлення
   let toastAt = 0;
   function toast(html, kind, action) {
-    if (!kind && /^\s*✔/.test(String(html))) kind = 'ok';   // 11.12 (З-049): «✔ …» — зелене підтвердження, однаково для всіх збережень
+    if (!kind && /^\s*✔/.test(String(html))) kind = 'ok';   // 11.12 (З-051): «✔ …» — зелене підтвердження, однаково для всіх збережень
     let t = $('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
     if (kind !== 'err' && !t.hidden && t.dataset.bg === '1') return;   // 10.12: «не збереглося» не перекривається наступним «✔ …»
     t.dataset.bg = ''; t.className = 'toast ' + (kind || ''); t.innerHTML = '<span>' + html + '</span>' + (action ? '<button class="btn">' + esc(action.label) + '</button>' : '') + '<button class="toast-x" aria-label="Закрити">×</button>';
@@ -449,7 +449,7 @@
   let navSeq = 0, meFresh = false;   // кожен перехід між екранами; пізня відповідь сервера не перемикає екран, якщо людина вже пішла далі
   let histOn = false, ignorePop = 0, popClosing = false, dlgEntries = 0;
   function show(id) { navSeq++;
-    { const t = $('toast'); if (t && !t.hidden && !t.classList.contains('err') && !(t.classList.contains('ok') && Date.now() - toastAt < 4000)) t.hidden = true; }   // тост не лишається над новим екраном (UX Н4); 11.12 (З-049): щойно показане «✔ Збережено» лишається — раніше перехід у картку рейсу одразу його ховав
+    { const t = $('toast'); if (t && !t.hidden && !t.classList.contains('err') && !(t.classList.contains('ok') && Date.now() - toastAt < 4000)) t.hidden = true; }   // тост не лишається над новим екраном (UX Н4); 11.12 (З-051): щойно показане «✔ Збережено» лишається — раніше перехід у картку рейсу одразу його ховав
     try { if (id !== 'login' && id !== 'home') { if (!histOn) { history.pushState({ s: id }, ''); histOn = true; } }
       else { if (histOn && history.state && history.state.s) { ignorePop++; history.back(); } histOn = false; } } catch (e) {}   // «‹ Назад» у програмі прибирає свій запис історії   // «Назад» Android — на головну, а не вихід (QA-12)
     ['login', 'home', 'view', 'codes', 'board', 'trip', 'docs', 'docs2', 'clients2', 'calc', 'truck', 'tacho', 'exp', 'health', 'tdoc', 'rpt', 'debts', 'bank', 'mypay', 'probs', 'inv', 'park', 'trv', 'result', 'circ'].forEach(s => $(s) && ($(s).hidden = s !== id)); window.scrollTo(0, 0);
@@ -6548,7 +6548,7 @@
         const n = Math.max(0, ...o.rows.map(x => Math.max(+x['Номер'] || 0, idn(x)))) + 1; if (!q('[data-c="Номер"]').dataset.touched) q('[data-c="Номер"]').value = n; } catch (e) {} };
     if (isNew) { if (q('[data-c="Номер"]')) { q('[data-c="Номер"]').oninput = e => e.target.dataset.touched = '1'; if (fromZ && /^\d+$/.test(String(fromZ['Номер']))) q('[data-c="Номер"]').dataset.touched = '1'; } if (q('[data-c="Авто ID"]')) q('[data-c="Авто ID"]').onchange = sugg; sugg(); }
     const close = () => w.remove();
-    const save = async (reason, hash) => {   // hash — свіжий відбиток рядка, коли інший змінив інші поля (З-049)
+    const save = async (reason, hash) => {   // hash — свіжий відбиток рядка, коли інший змінив інші поля (З-051)
       const row = {}; w.querySelectorAll('[data-c]').forEach(e => { const c = e.dataset.c; let val = e.value.trim(); if (c === 'Фрахт' || c === 'Сума для рахунку' || c === 'Готівкою' || c === 'Відстрочка, днів' || c === 'Номер' || c === 'Простій, днів' || c === 'Допомога, грн') val = val.replace(/\s/g, '').replace(',', '.');
         const old = c in v ? (e.type === 'date' ? tfDate(v[c]) : String(v[c] == null ? '' : v[c])) : ''; if (isNew || val !== old) row[c] = val; });
       if (q('#tf_adr')) { const a = q('#tf_adr').checked ? 'так' : ''; if (isNew || a !== String(v['АДР'] || '')) row['АДР'] = a; }
@@ -6615,7 +6615,7 @@
         }
         const cm = isNew && out.circle ? (out.circle.pending ? ' Кругорейс — коли внесуть експорт перед ним.' : out.circle.id ? ' Кругорейс ' + esc(out.circle.id) + '.' + (out.circle.relinked && out.circle.relinked.length ? ' До нього перенесено пізніші: ' + out.circle.relinked.map(esc).join(', ') + '.' : '') : '') : '';   // 01.12: рейси не по черзі
         const rl = isNew && out.circle && out.circle.relinked && out.circle.relinked.length ? out.circle.relinked : null;   // тест-логіст 01.12: перенесення можна скасувати
-        // 11.12 (З-049): у підтвердженні — що саме записано, щоб не було сумніву
+        // 11.12 (З-051): у підтвердженні — що саме записано, щоб не було сумніву
         const chg = Object.keys(row).filter(k => k !== 'Рейс ID' && k !== 'Тип' && k !== 'Водій (як записано)').map(k => k.replace(' (як записано)', '').replace(' ID', '').toLowerCase());
         toast((isNew ? '✔ Рейс <b>' + esc(out.row['Рейс ID']) + '</b> створено.' : (out.saved ? '✔ Рейс <b>' + esc(out.row['Рейс ID']) + '</b>: збережено' + (chg.length ? ' — ' + esc(chg.slice(0, 5).join(', ')) + (chg.length > 5 ? ' і ще ' + (chg.length - 5) : '') : '') + '.' : 'Змін немає — у базі вже так.')) + cm + tplMsg, '', rl ? { label: 'Скасувати перенесення', run: async () => {
           busy(true); try { for (const id of rl) await api('save', { sheet: 'Рейси', row: { 'Рейс ID': id, 'Кругорейс ID': '' } }); toast('Перенесення скасовано: ' + rl.map(esc).join(', ') + ' — знову без кругорейсу.'); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } } } : null);
@@ -6623,7 +6623,7 @@
       } catch (e) {
         b.disabled = false;
         if (!w.isConnected) { toast('Не збереглося: ' + esc(errT(e)) + '. Відкрийте «Виправити» ще раз.', 'err'); return; }   // вікно закрили хрестиком, поки зберігалось
-        // 11.12 (З-049): хтось змінив інші поля рейсу (напр. «Напрям» кнопкою в панелі) — зберігаємо ваші поля поверх, без «закрийте й відкрийте заново»
+        // 11.12 (З-051): хтось змінив інші поля рейсу (напр. «Напрям» кнопкою в панелі) — зберігаємо ваші поля поверх, без «закрийте й відкрийте заново»
         if (e.code === 'conflict' && !isNew && !hash && e.current && e.current._h) {
           const cur = e.current, same = Object.keys(row).filter(k => k !== 'Рейс ID').every(k => String(cur[k] == null ? '' : cur[k]) === String(v[k] == null ? '' : v[k]));
           if (same) return save(reason, cur._h);
