@@ -116,7 +116,8 @@
   const SYNC_ACTS = ['board', 'home.v2', 'home.logist', 'home.boss2', 'home.boss3', 'debts', 'inv', 'expense', 'pack.list', 'notes'];
   function syncHit(k, action) {
     if (SYNC_ACTS.indexOf(action) < 0) return null;
-    const s = syncMem[k]; if (!s || !me || s.login !== syncWho() || Date.now() - s.at > SYNC_FRESH) return null;
+    const s = syncMem[k]; if (!s || !me || s.login !== syncWho()) return null;
+    if (Date.now() - s.at > SYNC_FRESH) { if (!s.disk) return null; if (!syncBusy) syncSoon(200); }   // 11.12: копія з пристрою після перезапуску — показати одразу, свіже вже йде
     const r = JSON.parse(JSON.stringify(s.r)); try { apiNorm(action, r); } catch (e) {} return r;   // кожному — своя копія, як із сервера
   }
   /** Будь-яка відповідь сервера: читання — запам'ятати як свіже; запис — усе запам'ятоване вже не те. */
@@ -125,6 +126,24 @@
     if (VIEW_RO.indexOf(action) < 0 && SYNC_READ.indexOf(action) < 0) { syncMem = {}; if (me) syncSoon(1500); return; }
     if (SYNC_ACTS.indexOf(action) >= 0 && me) { const d = Object.assign({}, data); delete d.force; delete d.opId; syncArgs[action] = d; }
     if (SYNC_ACTS.indexOf(action) >= 0 && me) syncMem[syncKey(action, data)] = { r: JSON.parse(JSON.stringify(out)), at: Date.now(), login: syncWho(), h: '' };
+  }
+  /* 11.12 (З-052): пам'ять синхронізації лежить і на пристрої (IndexedDB, до виходу) — після перезапуску програми чи сторінки
+     кабінет бухгалтера, борги, рахунки показуються одразу з останньої копії, а не чекають першої синхронізації (замір: 5,5 с). */
+  const syncDiskKey = m => 'sync_' + m.login + '|' + m.role;
+  async function syncDiskLoad(m) {
+    if (!m || m.viewAs) return;
+    let d = null; try { d = await kvGet(syncDiskKey(m)); } catch (e) {}
+    if (!d || !d.mem) return;
+    const who = m.login + '|' + m.role;
+    Object.keys(d.mem).forEach(k => { const x = d.mem[k]; if (x && x.login === who && x.r && !syncMem[k]) syncMem[k] = Object.assign({}, x, { disk: true }); });
+    if (d.args) Object.keys(d.args).forEach(a => { if (!syncArgs[a]) syncArgs[a] = d.args[a]; });
+  }
+  let syncDiskT = 0;
+  function syncDiskSave() {
+    if (!me || me.viewAs) return; clearTimeout(syncDiskT);
+    const k = syncDiskKey(me), who = syncWho();
+    syncDiskT = setTimeout(() => { if (!me || syncWho() !== who) return; const mem = {}; Object.keys(syncMem).forEach(x => { const v = syncMem[x]; if (v && v.login === who && v.r && !v.disk) mem[x] = { r: v.r, at: v.at, login: v.login, h: v.h }; });
+      kvSet(k, { mem, args: syncArgs }).catch(() => {}); }, 2000);
   }
   function syncSoon(ms) { clearTimeout(syncSoonT); syncSoonT = setTimeout(() => syncRun(), ms); }
   async function syncRun() {
@@ -139,10 +158,11 @@
       const now = Date.now(), changed = [];
       (r.views || []).forEach(x => {
         const s = syncMem[x.k];
-        if (x.same && s) { s.at = now; s.h = x.h; }
+        if (x.same && s) { s.at = now; s.h = x.h; delete s.disk; }
         else if (x.r) { syncMem[x.k] = { r: x.r, at: now, login, h: x.h }; changed.push(x.k.split('|')[0]); }
       });
       if (changed.length) syncDraw(changed);
+      syncDiskSave();
     } catch (e) { if (homeNoAction(e) || e.code === 'bad') syncOff = true; }   // робочий сервер ще без sync — працюємо по-старому
     finally { syncBusy = false; }
   }
@@ -9015,7 +9035,7 @@
     debts = null; inv = null; basSt = null; c2 = null; pay = null; bz = null; trv = null; trvCur = null; ex = null; bk = null; probs = null; cMktR = null; cMktKey = ''; l2 = null; calcInit = null; cTrips = [];
     if (lg) { store.del('panel_' + lg); store.del('buh_' + lg); }
     navBadge = {};
-    if (lg) { store.del('tacho_' + lg); kvDel('scr_' + lg); kvDel('draft_exp_' + lg); kvDel('draft_tdoc_' + lg); kvDel('draft_rpt_' + lg); if (me && me.role) { kvDel(shcKey(lg, me.role)); kvDel(tfKey(lg, me.role)); } } SHC = null; tfLists = null; kvDel('rmpd'); RMPD_MEM = null; store.del('rmpdFile');   // приватне — не лишаємо на телефоні (безпека-11)
+    if (lg) { store.del('tacho_' + lg); kvDel('scr_' + lg); kvDel('draft_exp_' + lg); kvDel('draft_tdoc_' + lg); kvDel('draft_rpt_' + lg); if (me && me.role) { kvDel(shcKey(lg, me.role)); kvDel(tfKey(lg, me.role)); kvDel('sync_' + lg + '|' + me.role); } } SHC = null; tfLists = null; kvDel('rmpd'); RMPD_MEM = null; store.del('rmpdFile');   // приватне — не лишаємо на телефоні (безпека-11)
     Object.keys(localStorage).filter(k => /^rmpdSeen_|^hint_/.test(k)).forEach(k => store.del(k));
     me = null; SCR = {};
     showLogin(silent ? 'Сесія завершилась — увійдіть ще раз.' + (OB.length ? ' На телефоні є не надіслані записи (' + OB.length + ') — після входу вони надішлються.' : '') : '');
@@ -9196,7 +9216,7 @@
   (async () => {
     if (!store.get('token')) { showLogin(); obLoad().then(() => { if (!$('login').hidden && !$('loginMsg').textContent && OB.length) $('loginMsg').textContent = 'На телефоні є записи, що ще не надіслані (' + OB.length + '). Увійдіть — вони надішлються.'; }); return; }   // критик У3
     // одразу показуємо збережений кабінет, потім уточнюємо в сервера
-    try { const c = JSON.parse(store.get('me') || 'null'); if (c) enter(c); } catch (e) {}
+    try { const c = JSON.parse(store.get('me') || 'null'); if (c) { try { await syncDiskLoad(c.me); } catch (e) {} enter(c); } } catch (e) {}
     obLoad().then(() => { if (me && me.role === 'водій' && !$('home').hidden && tk) drawDriverHome(tk, stCur); setTimeout(flushOutbox, 800); });
     if (me && me.role === 'водій') return;   // «хто я» приходить у пакеті головної водія
     try { const r = await api('me'); meFresh = true; enter(r, !!me); }
