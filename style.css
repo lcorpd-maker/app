@@ -5950,3 +5950,19 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .c2-chkt { font-size: 12px; padding: 1px 7px; vertical-align: 2px; }
 .c2-bas.part { color: var(--warn-fg); }
 .c2-oldsum { color: var(--warn-fg); font-size: 13px; }
+/* 11.12: «Цілісність треку» в картці рейсу (простріли й розриви треку в Польщі) — як блок RMPD */
+.trcc { border-left: 6px solid var(--line-strong); }
+.trcc.trc-ok { border-left-color: var(--ok-fg); } .trcc.trc-bad, .trcc.trc-err { border-left-color: var(--bad-fg); }
+.trch { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; font-size: 17px; }
+.trch b { font-size: 18px; }
+.trcc.trc-ok .trch span { color: var(--ok-fg); font-weight: 700; } .trcc.trc-bad .trch span, .trcc.trc-err .trch span { color: var(--bad-fg); font-weight: 700; }
+.trcc > p { margin: 4px 0 0; }
+.trc-ev { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.trc-ev li { overflow-wrap: anywhere; }
+.trc-ev a { color: var(--ink); text-decoration: none; display: block; padding: 4px 0; }
+.trc-ev a:hover .trc-map, .trc-ev a:focus-visible .trc-map { text-decoration: underline; }
+.trc-map { color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+.trc-go { margin-top: 10px; }
+.trcc .trc-again { display: inline-block; margin-top: 6px; padding: 0; font-size: 14px; }
+.trc-more summary { cursor: pointer; font-weight: 600; color: var(--ink-2); padding: 4px 0; min-height: 32px; }
+.trc-more .trc-ev { margin-top: 2px; }
