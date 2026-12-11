@@ -5946,3 +5946,7 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .c2-chkh { margin: 8px 0 6px; padding: 8px 10px; border-radius: 10px; background: var(--warn-bg); color: var(--warn-fg); font-size: 13px; line-height: 1.35; }
 .c2-tr .tag { font-size: 11px; padding: 1px 7px; vertical-align: 1px; }
 .l2-hl.l2-chk { color: var(--warn-fg); font-weight: 700; }
+.c2-tr .tag { font-size: 12px; }
+.c2-chkt { font-size: 12px; padding: 1px 7px; vertical-align: 2px; }
+.c2-bas.part { color: var(--warn-fg); }
+.c2-oldsum { color: var(--warn-fg); font-size: 13px; }
