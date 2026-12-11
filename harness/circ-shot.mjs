@@ -6,6 +6,7 @@ import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = process.argv[2] || join(root, 'harness', 'out');
 const FX = JSON.parse(await readFile(join(root, 'harness', 'fixtures.json'), 'utf8')), R = FX.roles['керівник'];
+const CRID = process.env.CRID || 'C1505-1';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const srv = await new Promise(res => { const s = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]);
   try { const b = await readFile(join(root, p === '/' ? 'index.html' : p.slice(1))); r.writeHead(200, { 'content-type': TYPES[extname(p)] || 'text/html' }); r.end(b); } catch { r.writeHead(404); r.end(); } })
@@ -39,8 +40,8 @@ for (const s of shots) {
     const fail = a.h > 0 || a.over.length || errs.length; if (fail) bad++;
     console.log((fail ? '✗ ' : '✓ ') + f.split('/').pop(), JSON.stringify({ hScroll: a.h, over: a.over, errs })); };
   await check('список');
-  { const m = (R['circles.boss'].circles.find(c => c.id === 'C1505-1') || {}).month; if (!(await page.$('.cr-r[data-crid="C1505-1"]')) && m) await page.click('[data-crm="' + m + '"]'); }
-  await page.click('.cr-r[data-crid="C1505-1"]'); await page.waitForSelector('.cr-x');
+  { const m = (R['circles.boss'].circles.find(c => c.id === CRID) || {}).month; if (!(await page.$('.cr-r[data-crid="' + CRID + '"]')) && m) await page.click('[data-crm="' + m + '"]'); }
+  await page.click('.cr-r[data-crid="' + CRID + '"]'); await page.waitForSelector('.cr-x');
   await page.evaluate(() => document.querySelector('.cr-r.on').scrollIntoView({ block: 'start' }));
   await check('розгортка');
   if (w === 1440 && theme === 'light') { await page.click('[data-crnoc]'); await check('без-номера'); }
