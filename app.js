@@ -7489,7 +7489,7 @@
     const s = pkSig(it), w = s[0], miss = (it.docs || []).filter(d => d.missing).length, on = pkOpen === it.id;
     let who, sub;
     if (pkMode === 'drivers') { who = '<b>' + esc(it.name) + '</b>'; sub = it.off ? esc(pkOffTxt(it.off)) + (it.truck ? ' · ' + mPlate(it.truck, 'pl-s') : '') : it.truck ? 'на ' + mPlate(it.truck, 'pl-s') + (pkWhere(it.truck) ? ' · ' + esc(pkWhere(it.truck)) : '') : 'без машини'; }   // 11.12: відпустка водія — першою   // 08.12: машина — фішкою, як на головних
-    else if (pkKind === 'trailers') { who = '<b>' + esc(it.plate || it.id) + '</b> <span class="pk-sm">' + esc([it.type, it.mega ? 'мега' : ''].filter(Boolean).join(', ')) + '</span>'; sub = esc(pkDims(it) || 'характеристики не внесено'); }
+    else if (pkKind === 'trailers') { who = '<b>' + esc(it.plate || it.id) + '</b> <span class="pk-sm">' + esc([it.type, it.mega ? 'мега' : ''].filter(Boolean).join(', ')) + '</span>'; sub = esc(pkDims(it) || [it.model, it.year].filter(Boolean).join(' · ') || 'характеристики не внесено'); }   // 11.12: без габаритів — марка й рік зі свідоцтва
     else { who = '<span class="pk-l1">' + mPlate(it.id) + ' <b>' + esc((it.drivers || []).join(', ') || '—') + '</b>' + (it.svc && (it.svc.lvl === 'over' || it.svc.lvl === 'soon') ? ' <span class="pk-svc ' + it.svc.lvl + '">' + esc(svcTxt(it.svc)) + '</span>' : '') + '</span>'; sub = esc([pkWhere(it.id) || [it.model, it.year].filter(Boolean).join(' · ') || it.plate].join('')); }
     const okUntil = (it.docs || []).filter(d => d.until && (!d.lvl || d.lvl === 'y')).map(d => d.until).sort()[0];
     const rest = [s.length > 1 ? 'ще ' + (s.length - 1) + ' ' + plural(s.length - 1, 'спливає', 'спливають', 'спливають') : '', miss ? miss + ' ' + plural(miss, 'документ', 'документи', 'документів') + ' не внесено' : ''].filter(Boolean).join(' · ');
@@ -7502,6 +7502,7 @@
       ((pkKind !== 'trailers' || pkMode === 'drivers') && (pkMode === 'drivers' ? it.truck : it.id) ? '<button type="button" class="link small pk-onb" data-pkboard="' + esc(pkMode === 'drivers' ? it.truck : it.id) + '">' + esc(pkWhere(pkMode === 'drivers' ? it.truck : it.id) || 'на дошці') + ' ›</button>' : '') + '<button type="button" class="btn small" data-pkall>' + PK_CP + 'Копіювати всі дані</button>' + (pkWide() ? '<button type="button" class="bp-x" data-pkx aria-label="Закрити">' + svgI(BP_ICO.x) + '</button>' : '') + '</div>';
     if (pkMode === 'drivers') {
       if (!it.phone) h += '<p class="pk-tel pk-sm">Телефону немає в «Працівниках»</p>';
+      if (it.lat || it.dob) h += '<p class="pk-sm pk-lat">' + [it.lat ? 'латиницею ' + esc(it.lat) : '', it.dob ? 'нар. ' + esc(pkD(it.dob)) : ''].filter(Boolean).join(' · ') + '</p>';   // 11.12: з таблиці «Водії» на Диску; лише тим, хто бачить паспорти
       if (it.phone) h += '<p class="pk-tel">' + (hPhone() ? '<a href="tel:' + esc(it.phone.replace(/[^\d+]/g, '')) + '">' + esc(it.phone) + '</a>' : '<button type="button" class="pk-num" data-pkcp="' + esc(it.phone) + '">' + esc(it.phone) + PK_CP + '</button>') + '</p>';
       if (!it.abroad && !it.eu) h += '<div class="pk-ab pk-ees"><div><b>EES · 90 з 180 дн</b> ' + pkChip(eesLv(it.ees) === 'ok' ? '' : eesLv(it.ees) === 'm' ? '' : eesLv(it.ees), eesTxt(it.ees)) +
         '<div class="pk-sm">офіційна перевірка ЄС; програма днів не рахує, поки не звірили розрахунок</div></div>' + (['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0 && !me.viewAs ? '<span class="pk-eesb"><button type="button" class="btn small" data-eesgo="' + esc(it.id) + '" data-eesn="' + esc(it.name) + '">Перевірити</button><button type="button" class="btn small" data-eesm="' + esc(it.id) + '" data-eesn="' + esc(it.name) + '">Вписати</button></span>' : '') + '</div>';
@@ -7525,11 +7526,12 @@
   }
   function pkChars(it, ed) {
     const truck = pkKind !== 'trailers';
-    const F = truck ? [['Марка і модель', 'Марка', it.model], ['Рік', 'Рік', it.year], ['VIN', 'VIN', it.vin], ['Екоклас', 'Екоклас', it.eco]]
-      : [['Тип', 'Тип', it.type], ['Довжина, м', 'Довжина, м', it.len], ['Ширина, м', 'Ширина, м', it.wid], ['Висота, м', 'Висота, м', it.hgt], ['Вантажопідйомність, т', 'Вантажопідйомність, т', it.cap], ['Об\'єм, м³', 'Об\'єм, м³', it.vol], ['Палети', 'Палети', it.pal]];
+    const MS = [['Маса без навантаження, кг', 'Без навантаження', it.m0], ['Повна маса, кг', 'Повна маса', it.m1]];   // 11.12 (власниця): маси зі свідоцтва
+    const F = truck ? [['Марка і модель', 'Марка', it.model], ['Рік', 'Рік', it.year], ['VIN', 'VIN', it.vin], ['Екоклас', 'Екоклас', it.eco]].concat(MS)
+      : [['Тип', 'Тип', it.type], ['Марка і модель', 'Марка', it.model], ['Рік', 'Рік', it.year], ['VIN', 'VIN', it.vin], ['Довжина, м', 'Довжина, м', it.len], ['Ширина, м', 'Ширина, м', it.wid], ['Висота, м', 'Висота, м', it.hgt], ['Вантажопідйомність, т', 'Вантажопідйомність, т', it.cap], ['Об\'єм, м³', 'Об\'єм, м³', it.vol], ['Палети', 'Палети', it.pal]].concat(MS);
     if (pkChar && ed) return '<div class="pk-f" data-pksheet="' + (truck ? 'Авто' : 'Причепи') + '">' + F.map(f => '<label>' + esc(f[1]) + '<input data-pkfield="' + esc(f[0]) + '" value="' + esc(f[2] || '') + '"></label>').join('') +
       (truck ? '' : '<label class="ck"><input type="checkbox" data-pkfield="Мега"' + (it.mega ? ' checked' : '') + '> мега</label>') + '<button type="button" class="link" data-pkchar>Готово</button><span class="pk-sm">зберігається саме</span></div>';
-    const dl = F.filter(f => f[2]).map(f => '<dt>' + esc(f[1]) + '</dt><dd>' + (f[0] === 'VIN' ? '<button type="button" class="pk-num" data-pkcp="' + esc(f[2]) + '">' + esc(f[2]) + PK_CP + '</button>' : esc(f[2])) + '</dd>').join('') + (!truck && it.mega ? '<dt>Мега</dt><dd>так</dd>' : '');
+    const dl = F.filter(f => f[2]).map(f => '<dt>' + esc(f[1]) + '</dt><dd>' + (f[0] === 'VIN' ? '<button type="button" class="pk-num" data-pkcp="' + esc(f[2]) + '">' + esc(f[2]) + PK_CP + '</button>' : /, кг$/.test(f[0]) && +f[2] ? esc(Number(f[2]).toLocaleString('uk-UA') + ' кг') : esc(f[2])) + '</dd>').join('') + (!truck && it.mega ? '<dt>Мега</dt><dd>так</dd>' : '');
     return (dl ? '<dl class="pk-dl">' + dl + '</dl>' : '<p class="pk-sm">Характеристики ще не внесено.</p>') + (truck && it.plate ? '<p class="pk-sm">Держномер ' + esc(it.plate) + '</p>' : '') + (ed ? '<button type="button" class="link pk-chl" data-pkchar>' + (dl ? 'Змінити характеристики' : 'Внести характеристики') + '</button>' : '');
   }
   const pkDocTxt = (it, d) => pkLabel(it) + ' · ' + d.type + (d.num ? ': № ' + d.num : '') + (d.until ? ', діє до ' + pkD(d.until) : '');
@@ -7607,7 +7609,7 @@
     else if (d.pkcp) pkCopy(d.pkcp, d.pkcp);
     else if (d.pkcd && it) { const x = it.docs[+d.pkcd]; pkCopy(pkDocTxt(it, x), x.type); }
     else if ('pkall' in d && it) {
-      const lines = [pkMode === 'drivers' ? it.name + (it.truck ? ' (на ' + it.truck + ')' : '') : pkKind === 'trailers' ? 'Причіп ' + (it.plate || it.id) + (pkDims(it) ? ', ' + pkDims(it) : '') : 'Тягач ' + it.id + (it.plate ? ' (' + it.plate + ')' : '') + (it.model ? ', ' + it.model : '') + (it.year ? ' ' + it.year : '') + (it.vin ? ', VIN ' + it.vin : '')]
+      const lines = [pkMode === 'drivers' ? it.name + (it.lat ? ' / ' + it.lat : '') + (it.dob ? ', нар. ' + pkD(it.dob) : '') + (it.truck ? ' (на ' + it.truck + ')' : '') : pkKind === 'trailers' ? 'Причіп ' + (it.plate || it.id) + (it.model ? ', ' + it.model : '') + (it.year ? ' ' + it.year : '') + (it.vin ? ', VIN ' + it.vin : '') + (pkDims(it) ? ', ' + pkDims(it) : '') + (it.m0 ? ', маса без навантаження ' + it.m0 + ' кг' : '') + (it.m1 ? ', повна маса ' + it.m1 + ' кг' : '') : 'Тягач ' + it.id + (it.plate ? ' (' + it.plate + ')' : '') + (it.model ? ', ' + it.model : '') + (it.year ? ' ' + it.year : '') + (it.vin ? ', VIN ' + it.vin : '') + (it.m0 ? ', маса без навантаження ' + it.m0 + ' кг' : '') + (it.m1 ? ', повна маса ' + it.m1 + ' кг' : '')]
         .concat((it.docs || []).filter(x => !x.missing).map(x => x.type + (x.num ? ': № ' + x.num : '') + (x.until ? ', діє до ' + pkD(x.until) : '')));
       pkCopy(lines.join('\n'), 'усі дані ' + pkLabel(it));
     }
