@@ -6112,3 +6112,20 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .hv-q { color: var(--warn-fg); }
 .hv-del { color: var(--bad-fg); }
 @media (max-width: 600px) { .hv-p { grid-template-columns: minmax(0, 1fr) max-content; } .hv-p > :nth-child(3) { grid-column: 1 / -1; } }
+
+/* 11.12 (пілот): «Від логіста» в «Мій рейс» водія і частини рейсу в «Мої рейси» */
+.drvinstr h2 { margin: 0 0 6px; font-size: 16px; }
+.drvinstr .kv b { overflow-wrap: anywhere; text-align: right; }
+.drvinstr .kv .btn.small { margin-left: 6px; white-space: nowrap; }
+.drvnote { margin: 8px 0 0; padding: 8px 10px; border-radius: var(--r); background: var(--surface-2, rgba(127,127,127,.08)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.drvlate { margin: 0 0 8px; padding: 8px 10px; border-radius: var(--r); background: var(--warn-bg); color: var(--warn-fg); border: 1px solid var(--warn-bd); font-size: 14px; }
+.pypart { margin-top: 2px; }
+.drow.pyhelp { display: block; }
+.pyhelp > summary { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; }
+.pyhelp > summary .dwhen { flex: none; }
+.pyhelp > summary .pill { white-space: nowrap; }
+.pyhelp > summary::-webkit-details-marker { display: none; }
+.pysteps { margin: 6px 0 4px 18px; padding: 0; font-size: 14px; }
+.hl-logf { display: flex; gap: 8px; margin-top: 6px; }
+.hl-logf input { flex: 1; min-width: 0; }
+#hlLog .hl-row { padding: 6px 0; }

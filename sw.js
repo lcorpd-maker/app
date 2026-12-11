@@ -1,6 +1,6 @@
 // Офлайн-оболонка: екрани відкриваються навіть без зв'язку; дані завжди беруться з сервера.
-const VERSION = 'v58.73';   // змінюйте при кожному оновленні вигляду — телефони підхоплять нову версію   // ⚠ разом з VERSION міняйте ?v= в SHELL нижче та в index.html
-const SHELL = ['./', 'index.html', 'app.js?v=58.73', 'drive.js?v=58.73', 'style.css?v=58.73', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const VERSION = 'v58.78';   // змінюйте при кожному оновленні вигляду — телефони підхоплять нову версію   // ⚠ разом з VERSION міняйте ?v= в SHELL нижче та в index.html
+const SHELL = ['./', 'index.html', 'app.js?v=58.78', 'drive.js?v=58.78', 'style.css?v=58.78', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 // v57.0: оминаємо кеш браузера (GitHub Pages тримає файли 10 хв) — інакше нова версія ставала зі старим app.js.
 // v58.6: коментар стояв посеред рядка й «з'їдав» закривальні дужки — файл не розбирався, і нова версія воркера не ставилась (з v57.0). Виправлено.
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });
