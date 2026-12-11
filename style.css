@@ -2388,6 +2388,7 @@ body:has(#home:not([hidden]) #m51) .gs-kbd { display: none; }   /* на голо
 .b2rn b { font-size: 17px; font-weight: 800; color: var(--ink); }
 .b2rn .bad b { color: var(--bad-fg); } .b2rn .warn b { color: var(--warn-fg); } .b2rn .ok b { color: var(--ok-fg); } .b2rn .zero b { color: var(--muted); }
 .b2rl { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.b2rl > li { min-width: 0; }   /* рядок ділить ширину, довгий текст скорочується з підказкою, а не штовхає «прострочено» за край (звірка 11.12, механік на телефоні) */
 .b2rr { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 8px; background: var(--warn-bg); color: var(--warn-fg); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .b2rr.hot { background: var(--bad-bg); color: var(--bad-fg); }
 .b2rr b { color: var(--ink); } .b2rr .plate { flex: none; }
@@ -4797,7 +4798,7 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
   .l2-mn-p { background: none; border: 0; padding: 4px 0 0; }
   .l2 .l2-lk { min-height: 44px; }
 }
-@media (max-width: 760px) { .k3 #k3Conv .l2-link span { white-space: normal; text-align: right; } .k3 #k3Conv .l2-link b { flex: none; } }
+@media (max-width: 760px) { .k3 #k3Conv .l2-link span, .k3 .k3-bot > .l2-link span { white-space: normal; text-align: right; min-width: 0; } .k3 #k3Conv .l2-link b, .k3 .k3-bot > .l2-link b { flex: none; } }   /* гроші в кількох валютах на телефоні переносяться, а не вилазять (звірка 11.12) */
 .l2-cv { display: inline-block; text-align: center; vertical-align: middle; white-space: nowrap; }
 .l2-cv .l2-ico { vertical-align: -1px; }
 .l2-cv .l2-dot { vertical-align: 1px; }
@@ -6126,3 +6127,9 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 /* головна механіка на комп'ютері: привітання й дата одним рядком — місце першого екрана документам (звірка 11.12) */
 @media (min-width: 1100px) { body[data-role="механік"] #homeTitle { display: inline-block; font-size: 22px; margin: 0 12px 10px 0; } body[data-role="механік"] #homeHint { display: inline; margin: 0; } }
 @media (min-width: 1100px) { .mech-g { align-items: stretch; } .mech-r > .hw:last-child { flex: 1; } }   /* права колонка до низу лівої — без порожнечі під «ТО» */
+
+/* 11.12 (цілісність): «Здоров'я» → «Швидкість на телефоні» — довгі назви дій переносяться, таблиця не виходить за картку */
+.hl-spd td:first-child { overflow-wrap: anywhere; } .hl-spd th, .hl-spd td { white-space: normal; }
+/* Гроші водія: чотири вкладки — сітка 2 × 2 на всю ширину з переносом, а не рядок, що вилазить за екран 390 (звірка 11.12) */
+.seg.seg-em { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; box-sizing: border-box; }
+.seg.seg-em button { white-space: normal; min-height: 44px; padding: 4px 8px; }
