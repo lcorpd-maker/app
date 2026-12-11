@@ -1059,8 +1059,9 @@
       if (d.l2new) return tripForm(null, { truck: d.l2new });
       if (d.l2rem != null) return l2Remind(+d.l2rem);
       if (d.l2cl) { c2F = 'debt'; store.set('c2F', 'debt'); c2Open = d.l2cl; if ($('c2Search')) $('c2Search').value = ''; return navGo('clients'); }   // відкривається саме цей клієнт
-      if (d.l2go === 'wk') { const u = $('l2Week'); if (u) u.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
-      if (d.l2go === 'urg') { const u = $('l2Urg'); if (u) u.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
+      // 11.12 (цілісність): як у керівника — блок зазвичай уже видно, тож підсвічуємо його й ставимо фокус на першу дію
+      if (d.l2go === 'wk' || d.l2go === 'urg') { const u = $(d.l2go === 'wk' ? 'l2Week' : 'l2Urg'); if (!u) return; u.scrollIntoView({ block: 'nearest', behavior: smooth() });
+        u.classList.remove('k3-flash'); void u.offsetWidth; u.classList.add('k3-flash'); const f = u.querySelector('button:not([disabled]), a[href]'); if (f) f.focus({ preventScroll: true }); return; }
       if (d.l2go === 'clients') { c2F = 'debt'; store.set('c2F', 'debt'); return navGo('clients'); }
       if (d.l2go === 'clientsChk') { c2F = 'chk'; store.set('c2F', 'chk'); return navGo('clients'); }   // З-029: «звірити N давніх ›»
       if (d.l2go) return navGo(d.l2go);
@@ -1351,8 +1352,9 @@
       if (d.k3as != null) return k3Assign(+d.k3as);
       if (d.k3b) return k3Board(d.k3b);
       if (d.k3res != null) return openResult(d.k3res, 0, !!d.k3chk);
-      if (d.k3go === 'week') { const u = $('k3Week'); if (u) u.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
-      if (d.k3go === 'need') { const u = $('k3Need'); if (u) u.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
+      // 11.12 (цілісність): блок зазвичай уже на екрані — тож не лише гортаємо, а й показуємо, куди дивитись: підсвітка блоку і фокус на першій справі
+      if (d.k3go === 'week' || d.k3go === 'need') { const u = $(d.k3go === 'week' ? 'k3Week' : 'k3Need'); if (!u) return; const box = u.closest('section') || u; u.scrollIntoView({ block: 'nearest', behavior: smooth() });
+        box.classList.remove('k3-flash'); void box.offsetWidth; box.classList.add('k3-flash'); const f = u.querySelector('button:not([disabled]), a[href]'); if (f) f.focus({ preventScroll: true }); return; }
       if (d.k3go === 'money') return navGo('debts');
       if (d.k3go) return navGo(d.k3go);
       if (d.l2go) return navGo(d.l2go);
