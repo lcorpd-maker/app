@@ -2304,6 +2304,9 @@
     if (r) Object.assign(r, v); else c.rows.push(v);
     kvSet(SHC.k, SHC.m);
   }
+  /** 11.12 (З-052): копія відповіді екрана на пристрої (разом з копіями таблиць: та сама роль, стирається при виході, у «Подивитися як…» — ні). */
+  async function devGet(k) { try { const m = await shcAll(); return m[k] || null; } catch (e) { return null; } }
+  function devPut(k, v) { shcAll().then(() => shcPut(k, v)).catch(() => {}); }
   /** 11.12: «Рейси» — найбільша таблиця (3 МБ, 4–20 с із сервера). Якщо копії на пристрої ще немає — підтягнути її у фоні раз за сеанс,
       щоб перше відкриття вкладки теж було миттєвим. */
   let shcWarmed = '';
@@ -7310,8 +7313,9 @@
     if (!exOffice() && !type) draftGet('exp').then(dr => { if (dr && (dr.sum || dr.photo || dr.note) && nav === navSeq) { exDraft = dr; if (ex) renderExp('Відновлено незбережений запис — перевірте й натисніть «Записати».'); } });
     $('expTitle').textContent = exOffice() ? 'Витрати водіїв за 31 день' : 'Гроші';
     if (!ex && !exOffice()) ex = SCR.exp || null;
+    if (!ex && exOffice()) { const cp = await devGet('§exp'); if (cp && !ex && nav === navSeq) ex = cp; }   // 11.12 (З-052): витрати водіїв для офісу — з пристрою (було 3 с)
     if (!ex) $('expBody').innerHTML = '<p class="muted">Завантажую…</p>'; else renderExp();
-    try { ex = await api('expense', exOffice() ? { days: 31 } : {}); if (!exOffice()) scrSet('exp', ex); if (nav === navSeq) renderExp(); }
+    try { ex = await api('expense', exOffice() ? { days: 31 } : {}); if (!exOffice()) scrSet('exp', ex); else devPut('§exp', ex); if (nav === navSeq) renderExp(); }
     catch (e) {
       if (exOffice()) { if (!ex) $('expBody').innerHTML = errBox(e); return; }
       if (!ex) ex = EXP_DEF;                                         // без зв'язку й без збереженого — форма все одно працює
@@ -8174,7 +8178,9 @@
   let probs = null, probOpen = true, probW = '';
   async function openProbs() {
     show('probs'); if (probs) renderProbs(); else $('prList').innerHTML = '<p class="muted">Завантажую…</p>';   // 10.12: попередня копія одразу, свіжа — за мить
-    try { probs = await api('problems', { open: false }); renderProbs(); } catch (e) { $('prList').innerHTML = '<p class="msg" role="alert">' + esc(errT(e)) + '</p>'; }
+    const nav = navSeq;
+    if (!probs) { const cp = await devGet('§probs'); if (cp && cp.list && !probs && nav === navSeq) { probs = cp; renderProbs(); } }   // 11.12: і після перезапуску — з пристрою (було 5,5 с)
+    try { probs = await api('problems', { open: false }); devPut('§probs', probs); if (nav === navSeq) renderProbs(); } catch (e) { if (!probs) $('prList').innerHTML = '<p class="msg" role="alert">' + esc(errT(e)) + '</p>'; }
   }
   const dtm = v => { const d = new Date(v); return isNaN(d) ? '' : String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   function renderProbs() {
@@ -8352,8 +8358,10 @@
   let c2 = null, c2F = store.get('c2F') || 'debt', c2Open = '';
   async function openClients2(force) {
     show('clients2'); if (!c2 || force) $('c2Body').innerHTML = hSk(6);
-    try { const [cl, db, rq] = await Promise.all([api('list', { sheet: 'Клієнти' }), api('debts', {}), api('clients.req', {}).catch(() => null)]); c2 = { rows: cl.rows || [], debts: db, req: (rq && rq.req) || null, merge: rq && rq.merge }; debts = db; c2Draw(); }
-    catch (e) { $('c2Body').innerHTML = errBox(e); }
+    const nav = navSeq;
+    if (!c2 && !force) { const cp = await devGet('§c2'); if (cp && cp.rows && !c2 && nav === navSeq) { c2 = cp; if (!debts) debts = cp.debts; c2Draw(); } }   // 11.12: одразу з пристрою (було 5,8 с)
+    try { const [cl, db, rq] = await Promise.all([api('list', { sheet: 'Клієнти' }), api('debts', {}), api('clients.req', {}).catch(() => null)]); c2 = { rows: cl.rows || [], debts: db, req: (rq && rq.req) || null, merge: rq && rq.merge }; debts = db; devPut('§c2', c2); if (nav === navSeq) c2Draw(); }
+    catch (e) { if (!c2) $('c2Body').innerHTML = errBox(e); else toast('Показано збережену копію — свіжі дані не завантажились: ' + esc(errT(e)), 'err'); }
   }
   /** 01.12: у колонці «Контакт» рейсів трапляються номери причепів і довгі цифрові рядки (рахунок/картка) — це не контакт, не показуємо. */
   const c2Contact = v => { v = String(v || '').trim(); const dg = v.replace(/\D/g, ''); return !v || /причіп|причеп|напівпр/i.test(v) || (/^[\d\s+()-]+$/.test(v) && dg.length > 12) ? '' : v; };
@@ -8745,7 +8753,9 @@
     cMkt(true);
     if (!calcInit) {
       $('cSub').textContent = 'Завантажую довідники…';
-      try { calcInit = await api('calc.init'); } catch (e) { $('cSub').textContent = errT(e); return; }
+      const cp = await devGet('§calc');   // 11.12 (З-052): довідники калькулятора з пристрою (було 5 с), свіжі — у фоні для наступних розрахунків
+      if (cp && cp.trucks) { calcInit = cp; api('calc.init').then(r => { if (r && r.trucks) { calcInit = r; devPut('§calc', r); } }).catch(() => {}); }
+      else { try { calcInit = await api('calc.init'); devPut('§calc', calcInit); } catch (e) { $('cSub').textContent = errT(e); return; } }
     }
     const ci = calcInit, sel = $('cTruck'), want = sel.value || sel.dataset.want || '';
     sel.innerHTML = '<option value="">Середня по парку</option>' + ci.trucks.map(t => '<option value="' + esc(t.id) + '">' + esc(t.id) + (t.driver ? ' · ' + esc(t.driver) : '') + (t.pct ? ' · ' + Math.round(t.pct * 100) + '%' : '') + '</option>').join('');
