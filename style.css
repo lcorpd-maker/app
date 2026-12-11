@@ -6014,6 +6014,8 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .cr-x .tb-act .btn { width: auto; min-height: 40px; padding: 0 14px; margin-top: 0; }
 .cr-x .tb-act .btn.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
 .cr-cnt { align-items: center; }
+.cr-dv, .cr-dvn { display: block; }
+.cr-dv { font-weight: 400; } .cr-dvn { font-weight: 400; margin-top: 2px; }
 .cr-cl { font: 700 12.5px var(--font); color: var(--muted); margin-left: 4px; }
 .cr-cl:first-child { margin-left: 0; }
 .cr-none { font-size: 13px; color: var(--ok-fg); }

@@ -3359,6 +3359,10 @@
     const sal = kv('Порахувала програма', s.prog === 0 && s.open ? '<span class="muted">ще не порахувати — бракує даних у ' + s.open + ' ' + plural(s.open, 'рейсі', 'рейсах', 'рейсах') + ' (км, курс, ставка)</span>' : s.prog != null ? crUah(s.prog) + (s.status === 'неповний' ? ' <span class="muted small">— не всі рейси порахувались (' + (s.open || 0) + ')</span>' : '') : '—') +
       kv('«Аналітика»', s.an !== '' && s.an != null ? crUah(s.an) + (c.saldiff ? ' <b class="cr-diff">≠ різниця ' + crUah(s.diff) + '</b>' : s.status === 'збіг' ? ' <span class="muted small">збігається</span>' : '') : '<span class="muted">немає</span>') +
       (s.mgr !== '' && s.mgr != null ? kv('Керівник', crUah(s.mgr) + (s.text ? ' <span class="muted small">' + esc(s.text) + '</span>' : '')) : '') +
+      (s.byDrv && s.byDrv.length > 1 ? kv('По водіях', s.byDrv.map(x => '<span class="cr-dv">' + esc(x.name) + ' — <b class="tnum">' + crUah(x.mgr != null ? x.mgr : x.prog) + '</b>' +
+        (x.open ? ' <span class="muted small">(без ' + x.open + ' ' + plural(x.open, 'непорахованого рейсу', 'непорахованих рейсів', 'непорахованих рейсів') + ')</span>' : '') + '</span>').join('') +
+        '<span class="muted small cr-dvn">' + (s.byDrv[0].how === 'дні' ? 'кругорейс по Україні — ділиться за днями кожного (' + s.byDrv.map(x => x.days + ' ' + plural(x.days, 'день', 'дні', 'днів')).join(' і ') + ')' : 'кожному — за рейсами, які він віз, за його ставкою') +
+        (s.byDrv[0].mgr != null ? '; суму керівника поділено в тій самій пропорції' : '') + '</span>' + (s.check ? '<span class="cr-diff small cr-dvn">в одному з рейсів водій змінився посеред рейсу — перевірте поділ</span>' : '')) : '') +
       '<p class="muted small">Поки зарплату затверджують в «Аналітиці»; програма рахує поруч для звірки. Кнопку «Затвердити» додамо, коли суми збігатимуться.</p>';
     const RS = { 'надіслано': 'надіслано, на перевірці', 'прийнято': 'прийнято', 'питання': 'питання водію' };
     const cash = o => crMoney(o) || '—';
