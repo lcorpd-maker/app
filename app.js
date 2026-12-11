@@ -8031,13 +8031,13 @@
       done: r => { if (r && r.skip && r.skip.length) { back(); f.g.chk = gChk; c2Draw(); toast(esc(r.skip[0].why), 'err'); } else toast(off ? 'Позначку «справді винні» знято' : 'Борг підтверджено · керівник побачить його, якщо за 3 дні після нагадування оплати не буде'); c2Reload(); } });
   }
   /* 11.12 (власниця: «допомогти логістам зробити звірки автоматично»): певні оплати BAS сервер закриває сам; тут — решта, де BAS бачить повну оплату, одним натиском, кожному рейсу своя дата з BAS */
-  const c2BasT = g => c2Can() && g ? g.trips.filter(t => t.late > 0 && t.bas && !t.bas.part && t.bas.date) : [];
+  const c2BasT = g => c2Can() && g ? g.trips.filter(t => t.late > 0 && !t.ok && t.bas && !t.bas.part && !t.bas.other && t.bas.date).slice(0, 30) : [];   // «справді винні» — лише вручну; сервер приймає ≤ 30 за раз і сам перевіряє BAS
   async function c2BasAll(i) {
     const g = c2.debts.clients[i], L = c2BasT(g); if (!L.length) return;
     const v = await askForm('Оплачено за BAS: ' + L.length + ' ' + plural(L.length, 'рейс', 'рейси', 'рейсів'), [], 'Позначити оплаченими', L.map(t => t.trip + ' — ' + String(t.bas.date).split('-').reverse().join('.') + (t.bas.guess ? ' (за сумою)' : '')).join(' · ') + '. Дата кожного — з оплати в BAS; у «Журналі змін» буде видно, хто позначив.'); if (!v) return;
     const ids = L.map(t => t.trip), dates = {}, snap = JSON.stringify(c2.debts); L.forEach(t => { dates[t.trip] = t.bas.date; });
     bgDo('debt.check', { trips: ids, kind: 'paid', dates, opId: newId() }, { what: 'оплата ' + ids.length + ' ' + plural(ids.length, 'рейсу', 'рейсів', 'рейсів'),
-      apply: () => { const n = g.trips.filter(t => ids.includes(t.trip) && t.chk).length; g.trips = g.trips.filter(t => !ids.includes(t.trip)); g.chk = Math.max(0, (g.chk || 0) - n); c2Draw(); },
+      apply: () => {},
       undo: () => { c2.debts = JSON.parse(snap); debts = c2.debts; c2Draw(); },
       done: r => { const k = r && r.skip ? r.skip.length : 0; toast(k ? 'Позначено ' + (ids.length - k) + ', не вдалося ' + k + ': ' + esc(r.skip[0].why) : 'Позначено оплаченими: ' + ids.length, k ? 'err' : ''); c2Reload(); } });
   }
