@@ -4986,7 +4986,7 @@
   const tvPl = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дні' : 'днів'; };
   const tvKm = l => { const v = Number(String(l.km == null ? '' : l.km).replace(/\s/g, '').replace(',', '.')); return String(l.km == null ? '' : l.km).trim() === '' || !isFinite(v) ? null : v; };
   /** Списання: переїзди накопичуються й ідуть в акт наступного рейсу; повернення на базу — окремо. */
-  function tvCalc(L, norm) { let carry = 0; L.forEach(l => { const km = tvKm(l) || 0; l._fu = km * norm; l._off = null; if (l.rel) carry += km; else { l._off = (carry + km) * norm; carry = 0; } }); return carry; }
+  function tvCalc(L, norm) { let carry = 0; L.forEach(l => { const km = tvKm(l) || 0, fx = tvNum(l.fux), ox = tvNum(l.offx); l._fu = fx != null ? fx : km * norm; l._off = null; if (ox != null) { l._off = ox; carry = 0; } else if (l.rel) carry += km; else { l._off = (carry + km) * norm; carry = 0; } }); return carry; }
   function tvAbroad(e, L) { let n = 0, out = (e.splitFrom || (e.start && String(e.start).toLowerCase() !== String(trv.cfg.base).toLowerCase())) && L.length && !L.some(l => l.x === 'out' && l.bd && l.bd <= (L.find(m => m.x === 'in') || {}).bd) ? e.from : null; L.filter(l => l.x && l.bd).forEach(l => { if (l.x === 'out') out = l.bd; else if (out) { n += tvDays(out, l.bd) - 1; out = null; } }); if (out && e.to) n += tvDays(out, e.to); return n; }
   async function openTrv(force) {
     show('trv'); if (!trv || force) $('trvBody').innerHTML = '<p class="muted">Завантажую виїзди водіїв…</p>';
@@ -5002,7 +5002,10 @@
       parts: x.parts || [], odoA: x.odoA, odoB: x.odoB, odoAs: x.odoAs, odoBs: x.odoBs, open: x.open, drv: (x.parts || []).map(p => p.drv).join(' → ') || '—' }));
     t.exits = t.exits.filter(x => x.status !== 'sug' && !A.some(a => a.id === x.id)).concat(A);
   }
-  function tvPrep(e) { const c = JSON.parse(JSON.stringify(e)); if (c.saved && Array.isArray(c.saved.L)) c.L = c.saved.L; c.no = (c.saved && c.saved.no) || (c.from ? c.from.slice(8, 10) + '/' + c.from.slice(5, 7) : ''); c.gen = (c.saved && c.saved.gen) || ''; c.dirty = false; return c; }
+  function tvPrep(e) { const c = JSON.parse(JSON.stringify(e)); if (c.saved && Array.isArray(c.saved.L)) c.L = c.saved.L; c.no = (c.saved && c.saved.no) || (c.from ? c.from.slice(8, 10) + '/' + c.from.slice(5, 7) : ''); c.gen = (c.saved && c.saved.gen) || ''; c.ov = Object.assign({}, (c.saved && c.saved.ov) || {}); c.dirty = false; return c; }
+  const tvNorm = e => { const n = tvNum(tvOv(e, 'norm', '')); return n != null && n > 0 ? n : trv.cfg.norm; };
+  const tvOv = (e, k, d) => e && e.ov && e.ov[k] != null && String(e.ov[k]).trim() !== '' ? e.ov[k] : d;   // власниця 11.12: правка бухгалтера поверх порахованого
+  const tvNum = v => { const n = Number(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.')); return String(v == null ? '' : v).trim() === '' || !isFinite(n) ? null : n; };
   var tvPendAll = false, tvGOpen = {};
   // 2-ге коло: пропозиції — групами за машиною («1303 · 3 пропозиції ›»); група з вибраним виїздом розгорнута
   function tvList(list, rowF) {
@@ -5050,7 +5053,7 @@
       if (e.odoBs !== 'Freetrack' && e.odoBs !== 'оформлено') e.odoB = Math.round(e.odoA + sum);
       else if (e.odoB && Math.round(e.odoB - e.odoA) !== Math.round(sum)) C.push('Сума км рядків (' + tvI(Math.round(sum)) + ') не дорівнює різниці спідометра (' + tvI(Math.round(e.odoB - e.odoA)) + ')');
     }
-    const tail = tvCalc(L, trv.cfg.norm); if (tail) C.push('Переїзд у кінці без рейсу (' + tvI(tail) + ' км) — позначте як «на базу» або додайте рейс');
+    const tail = tvCalc(L, tvNorm(e)); if (tail) C.push('Переїзд у кінці без рейсу (' + tvI(tail) + ' км) — позначте як «на базу» або додайте рейс');
     return { C, sum };
   }
   function tvRight() {
@@ -5058,13 +5061,14 @@
     if (!e) { box.innerHTML = '<p class="muted">Виберіть виїзд ліворуч.</p>'; return; }
     const { C, sum } = tvChecks(e), cfg = trv.cfg, ed = trv.canEdit && e.status === 'todo';
     box.innerHTML = '<div class="tv-h"><div><h2>' + esc(e.drv) + ' · ' + esc(e.make + ' ' + e.plate) + '</h2><p class="muted small">' + esc(tvDY(e.from)) + ' → ' + (e.to ? esc(tvDY(e.to)) + ' · ' + tvDays(e.from, e.to) + ' дн' : 'у дорозі') +
-        ' · ' + tvI(sum) + ' км · ' + tvF2(sum * cfg.norm) + ' л' + (e.tr.length ? ' · причепи: ' + esc(e.tr.map(t => t[0]).join(', ')) : '') + (e.split ? ' · далі машину веде ' + esc(e.split) : '') + (e.auto && e.odoA ? ' · спідометр ' + tvI(Math.round(e.odoA)) + (e.odoAs === 'попередній лист' ? ' (з попереднього листа)' : '') + ' → ' + (e.odoB ? tvI(Math.round(e.odoB)) : '…') : '') + (e.auto && e.parts.length > 1 ? ' · водії: ' + esc(e.parts.map(p => p.drv + (p.d0 ? ' з ' + tvD(p.d0) : '')).join(', ')) : '') + (e.splitFrom ? ' · перебрав машину від ' + esc(e.splitFrom) : '') + '</p></div>' +
+        ' · ' + tvI(sum) + ' км · ' + tvF2(sum * tvNorm(e)) + ' л' + (e.tr.length ? ' · причепи: ' + esc(e.tr.map(t => t[0]).join(', ')) : '') + (e.split ? ' · далі машину веде ' + esc(e.split) : '') + (e.auto && e.odoA ? ' · спідометр ' + tvI(Math.round(e.odoA)) + (e.odoAs === 'попередній лист' ? ' (з попереднього листа)' : '') + ' → ' + (e.odoB ? tvI(Math.round(e.odoB)) : '…') : '') + (e.auto && e.parts.length > 1 ? ' · водії: ' + esc(e.parts.map(p => p.drv + (p.d0 ? ' з ' + tvD(p.d0) : '')).join(', ')) : '') + (e.splitFrom ? ' · перебрав машину від ' + esc(e.splitFrom) : '') + '</p></div>' +
       (e.status === 'sug' && trv.canEdit ? '<button type="button" class="btn small primary" id="tvTake">Взяти в роботу</button>' : e.status === 'todo' && trv.canEdit ? '<button type="button" class="btn small" id="tvPer">' + (e.auto ? 'Період, водії, спідометр' : 'Період і водій') + '</button>' : '') + '</div>' +
       (e.auto && e.status === 'sug' ? '<div class="tv-iss neu"><span>Поїздка від стоянки до стоянки за треком Freetrack. Км кожного рядка — за спідометром машини в момент точки.</span></div>' : '') +
       (e.status === 'sug' && !e.auto ? '<div class="tv-iss neu"><span>Пропозиція з рейсів «Маршрутів»' + (e.long ? ' — <b>понад 45 днів</b>, схоже, водій між рейсами їздив додому' : '') + '. Перевірте період і візьміть у роботу.</span></div>' : '') +
       (C.length && trvView !== 'rows' ? '<div class="tv-iss"><span><b>' + C.length + ' ' + (C.length === 1 ? 'питання' : C.length < 5 ? 'питання' : 'питань') + '</b> · ' + esc(C[0]) + (C.length > 1 ? ' …' : '') + '</span>' + (ed ? '<button type="button" class="btn small" data-tvv="rows">Виправити</button>' : '') + '</div>' : '') +
       '<div class="tv-bar"><button type="button" class="chip" data-tvv="fuel" aria-pressed="' + (trvView === 'fuel') + '">Розрахунок пального</button><button type="button" class="chip" data-tvv="ord" aria-pressed="' + (trvView === 'ord') + '">Наказ</button>' +
         (ed && trvView !== 'rows' && !C.length ? '<button type="button" class="btn small" data-tvv="rows">Виправити</button>' : '') +
+        (ed ? '<button type="button" class="btn small" id="tvOvB" title="Машина, номер, норма, пальне, дата й місто наказу, маршрут, строк, добові, директор">Інше в документах</button>' : '') +
         '<span class="tv-sp"></span>' + (e.dirty ? '<button type="button" class="btn small primary" id="tvSave">Зберегти правки</button>' : '') +
         '<button type="button" class="btn small" id="tvPrint"' + (C.length ? ' disabled title="спершу закрийте питання"' : '') + '>Друкувати / PDF</button>' +
         (ed ? '<button type="button" class="btn small' + (e.status === 'done' ? '' : ' primary') + '" id="tvDone"' + (C.length && e.status !== 'done' ? ' disabled' : '') + '>' + (e.status === 'done' ? 'Повернути в «Оформити»' : 'Оформлено') + '</button>' : '') + '</div>' +
@@ -5072,7 +5076,7 @@
     box.querySelectorAll('[data-tvv]').forEach(b => b.onclick = () => { trvView = b.dataset.tvv; tvRight(); });
     if ($('tvTake')) $('tvTake').onclick = () => e.auto ? tvTakeFt(e) : tvPeriod(e); if ($('tvPer')) $('tvPer').onclick = () => e.auto ? tvEditFt(e) : tvPeriod(e, true);
     if ($('tvSave')) $('tvSave').onclick = () => tvSave({});
-    $('tvPrint').onclick = tvPrint;
+    $('tvPrint').onclick = tvPrint; if ($('tvOvB')) $('tvOvB').onclick = () => tvOvEdit(e);
     if ($('tvDone')) $('tvDone').onclick = () => tvSave({ done: e.status !== 'done' }, true);
     const doc = $('tvDoc');
     if (trvView === 'rows') tvRows(doc, C); else doc.innerHTML = (trvView === 'ord' && e.auto && e.parts.length > 1 ? '<div class="tv-tabs tv-drv" role="group" aria-label="Наказ — на якого водія">' + e.parts.map((p, i) => '<button type="button" class="chip" data-tvpi="' + i + '" aria-pressed="' + ((e.pi || 0) === i) + '" title="' + esc(p.drv + (p.d0 ? ' · з ' + tvDY(p.d0) : '') + (p.d1 ? ' по ' + tvDY(p.d1) : '')) + '">' + esc(p.drv) + '</button>').join('') + '</div>' : '') + (trvView === 'ord' ? '' : '<p class="muted small tv-swipe" aria-hidden="true">гортайте вбік →</p>') + '<div class="tv-a4">' + (trvView === 'ord' ? tvOrd(e) : tvFuel(e)) + '</div>';
@@ -5080,25 +5084,27 @@
     if (trvView === 'ord' && ed) { const no = $('tvNo'), gen = $('tvGen'); if (no) no.oninput = () => { e.no = no.value; e.dirty = true; }; if (gen) gen.oninput = () => { e.gen = gen.value; e.dirty = true; }; }
   }
   function tvFuel(e) {
-    const L = e.L, cfg = trv.cfg; tvCalc(L, cfg.norm); const km = L.reduce((a, l) => a + (tvKm(l) || 0), 0), miss = L.some(l => tvKm(l) == null), pl = [e.plate].concat(e.tr.map(t => t[0])).join('/');
+    const L = e.L, cfg = Object.assign({}, trv.cfg, { norm: tvNorm(e) }); tvCalc(L, cfg.norm); const km = L.reduce((a, l) => a + (tvKm(l) || 0), 0), miss = L.some(l => tvKm(l) == null), pl = tvOv(e, 'plate', [e.plate].concat(e.tr.map(t => t[0])).join('/')), fuT = L.reduce((a, l) => a + (l._fu || 0), 0);
     return '<h4>ТОВ "Л-КОРП"</h4><h4>Розрахунок</h4><h4>Використання пального за ' + esc(tvDY(e.from)) + ' – ' + esc(tvDY(e.to || '')) + '</h4>' +
-      '<div class="tv-hd"><table><tr><td>Водій</td><td colspan="3">' + esc(e.drv) + '</td></tr><tr><td>№ 1</td><td>Дата</td><td>Спідометр</td><td>Паливо</td></tr><tr><td>Виїзд</td><td>' + esc(tvDY(e.from)) + '</td><td class="n">' + (e.odoA ? tvI(Math.round(e.odoA)) : '') + '</td><td></td></tr><tr><td>Заїзд</td><td>' + esc(tvDY(e.to || '')) + '</td><td class="n">' + (e.odoB ? tvI(Math.round(e.odoB)) : '') + '</td><td></td></tr><tr><td>Разом:</td><td></td><td class="n">пробіг ' + tvI(km) + ' км' + (miss ? ' (неповне)' : '') + '</td><td class="n">' + tvF2(km * cfg.norm) + '</td></tr></table>' +
-      '<table><tr><td>Марка авто</td><td>Реєстраційний номер</td></tr><tr><td>' + esc(e.make) + '</td><td>' + esc(pl) + '</td></tr></table></div>' +
+      '<div class="tv-hd"><table><tr><td>Водій</td><td colspan="3">' + esc(tvOv(e, 'drv', e.drv)) + '</td></tr><tr><td>№ 1</td><td>Дата</td><td>Спідометр</td><td>Паливо</td></tr><tr><td>Виїзд</td><td>' + esc(tvDY(e.from)) + '</td><td class="n">' + (e.odoA ? tvI(Math.round(e.odoA)) : '') + '</td><td class="n">' + esc(tvOv(e, 'fuelA', '')) + '</td></tr><tr><td>Заїзд</td><td>' + esc(tvDY(e.to || '')) + '</td><td class="n">' + (e.odoB ? tvI(Math.round(e.odoB)) : '') + '</td><td class="n">' + esc(tvOv(e, 'fuelB', '')) + '</td></tr><tr><td>Разом:</td><td></td><td class="n">пробіг ' + tvI(km) + ' км' + (miss ? ' (неповне)' : '') + '</td><td class="n">' + tvF2(fuT) + '</td></tr></table>' +
+      '<table><tr><td>Марка авто</td><td>Реєстраційний номер</td></tr><tr><td>' + esc(tvOv(e, 'make', e.make)) + '</td><td>' + esc(pl) + '</td></tr></table></div>' +
       '<table class="tv-ft"><tr><th>Дата</th><th>Звідки</th><th>Куди</th><th>Пробіг</th><th>Акт</th><th>Норма витрат</th><th>Витрати ДП</th><th>Назва контрагента</th><th>Списано за актом</th></tr>' +
       L.map(l => '<tr><td>' + esc(tvD(l.d)) + '</td><td>' + esc(tvM(l.f)) + '</td><td>' + esc(tvM(l.t)) + (l.act && !l.rel && !l.base ? ' ' + esc(tvYY(l.act)) : '') + (l.x && l.bd ? ' (паспорт ' + esc(tvYY(l.bd)) + ')' : '') + '</td><td class="n">' + (tvKm(l) == null ? '<span class="tv-nokm">немає км</span>' : tvI(tvKm(l))) + '</td><td>' + (l.rel || l.base ? '' : esc(tvD(l.act))) + '</td><td class="n">' + String(cfg.norm).replace('.', ',') + '</td><td class="n">' + tvF2(l._fu) + '</td><td>' + (l.rel ? '' : l.base ? 'повернення на базу' : esc(l.who || '')) + '</td><td class="n">' + (l._off == null ? '' : tvF2(l._off)) + '</td></tr>').join('') +
-      '<tr><td colspan="3" class="n">Разом' + (miss ? ' (неповне)' : '') + '</td><td class="n">' + tvI(km) + '</td><td></td><td></td><td class="n">' + tvF2(km * cfg.norm) + '</td><td></td><td class="n">' + tvF2(L.reduce((a, l) => a + (l._off || 0), 0)) + '</td></tr></table>';
+      '<tr><td colspan="3" class="n">Разом' + (miss ? ' (неповне)' : '') + '</td><td class="n">' + tvI(km) + '</td><td></td><td></td><td class="n">' + tvF2(fuT) + '</td><td></td><td class="n">' + tvF2(L.reduce((a, l) => a + (l._off || 0), 0)) + '</td></tr></table>';
   }
   function tvOrd(e0) {
-    const e = tvPart(e0), cfg = trv.cfg, all = e.to ? tvDays(e.from, e.to) : 0, ab = tvAbroad(e, e.L), pl = [e.plate].concat(e.tr.map(t => t[0])).join('/'), ed = trv.canEdit && e.status !== 'road';
+    // власниця 11.12: бухгалтер може переписати будь-що в наказі (tvOv: дата, місто, маршрут, мета, строк, дні за кордоном, добові, директор, машина)
+    const e = tvPart(e0), cfg = Object.assign({}, trv.cfg, { city: tvOv(e0, 'city', trv.cfg.city), director: tvOv(e0, 'director', trv.cfg.director), dobUa: tvNum(tvOv(e0, 'dobUa', '')) ?? trv.cfg.dobUa, dobAb: tvNum(tvOv(e0, 'dobAb', '')) ?? trv.cfg.dobAb });
+    const all = tvNum(tvOv(e0, 'days', '')) ?? (e.to ? tvDays(e.from, e.to) : 0), ab = tvNum(tvOv(e0, 'abDays', '')) ?? tvAbroad(e, e.L), pl = tvOv(e0, 'plate', [e.plate].concat(e.tr.map(t => t[0])).join('/')), ed = trv.canEdit && e.status !== 'road';
     const P = []; e.L.forEach((l, i) => { if (i === 0 && l.rel && l.f.toLowerCase() === String(cfg.base).toLowerCase()) return; if (!P.length) P.push(tvM(l.f).replace(/ \((.*)\)$/, '($1)')); if (l.base) return; P.push(tvM(l.t).replace(/ \((.*)\)$/, '($1)') + (l.rel ? '' : '(' + (l.who || '') + ')')); });
-    const gen = e.gen || String(e.drv || '').toUpperCase();
+    const gen = e.gen || String(e.drv || '').toUpperCase(), dt = tvOv(e0, 'ordDate', e.from), drv = e0.parts && e0.parts.length > 1 ? e.drv : tvOv(e0, 'drv', e.drv);
     return '<h4 class="tv-big">' + esc(cfg.company) + '</h4><h4>(ЄДРПОУ ' + esc(cfg.edrpou) + ')</h4><p class="tv-c">адреса: ' + esc(cfg.address) + '</p><h4 class="tv-nk">Н А К А З</h4>' +
-      '<div class="tv-row"><span>' + esc(tvDY(e.from)) + '</span><span>' + esc(cfg.city) + '</span><span>№' + (ed ? '<input id="tvNo" class="tv-in" value="' + esc(e.no) + '" aria-label="Номер наказу">' : esc(e.no)) + '</span></div>' +
-      '<p><b>Про направлення у відрядження<br>' + esc(e.drv) + '</b></p><p>НАКАЗУЮ:</p>' +
-      '<p>1. Відрядити водія ' + (ed ? '<input id="tvGen" class="tv-in tv-gen" value="' + esc(gen) + '" aria-label="Водій у родовому відмінку" title="ПІБ у родовому відмінку — запам’ятається">' : esc(gen)) + ' у відрядження автомобілем ' + esc(e.make + ' ' + pl) + ' до ' + esc(P.join('-')) + ' для виконання умов договору, для перевезення вантажу.</p>' +
+      '<div class="tv-row"><span>' + esc(tvDY(dt)) + '</span><span>' + esc(cfg.city) + '</span><span>№' + (ed ? '<input id="tvNo" class="tv-in" value="' + esc(e.no) + '" aria-label="Номер наказу">' : esc(e.no)) + '</span></div>' +
+      '<p><b>Про направлення у відрядження<br>' + esc(drv) + '</b></p><p>НАКАЗУЮ:</p>' +
+      '<p>1. Відрядити водія ' + (ed ? '<input id="tvGen" class="tv-in tv-gen" value="' + esc(gen) + '" aria-label="Водій у родовому відмінку" title="ПІБ у родовому відмінку — запам’ятається">' : esc(gen)) + ' у відрядження автомобілем ' + esc(tvOv(e0, 'make', e.make) + ' ' + pl) + ' до ' + esc(tvOv(e0, 'route', P.join('-'))) + ' ' + esc(tvOv(e0, 'purpose', 'для виконання умов договору, для перевезення вантажу.')) + '</p>' +
       '<p>2. Строк відрядження на ' + all + ' ' + tvPl(all) + ', з ' + esc(tvLong(e.from)) + ' по ' + esc(e.to ? tvLong(e.to) : '…') + ' з урахуванням часу перебування у дорозі.</p>' +
       '<p>3. Встановити добові — ' + cfg.dobUa + ' грн за кожен день відрядження по Україні.<br>4. Встановити добові — ' + cfg.dobAb + ' грн за кожен день відрядження за кордоном.<br>5. Остаточний розрахунок — після повернення з відрядження.</p>' +
-      '<div class="tv-row tv-sig"><span>Директор</span><span>____________________ ' + esc(cfg.director) + '</span></div><div class="tv-row tv-sig"><span>З наказом ознайомлений</span><span>____________________ ' + esc(e.drv) + '</span></div>' +
+      '<div class="tv-row tv-sig"><span>Директор</span><span>____________________ ' + esc(cfg.director) + '</span></div><div class="tv-row tv-sig"><span>З наказом ознайомлений</span><span>____________________ ' + esc(drv) + '</span></div>' +
       '<p class="tv-np">Добові (не друкується): за кордоном ' + ab + ' дн · по Україні ' + (all - ab) + ' дн · разом ' + tvI((all - ab) * cfg.dobUa + ab * cfg.dobAb) + ' грн. День в’їзду — український. ПІБ у родовому відмінку перевірте — запам’ятається.</p>';
   }
   /** Наказ — на кожного водія свій: для поїздки з кількома частинами — вибрана частина (дати й рядки частини). */
@@ -5108,15 +5114,17 @@
     return Object.assign({}, e, { drv: p.drv, from: p.d0 || e.from, to: p.d1 || e.to, L: e.L.filter(l => l.m0 == null || (l.m0 >= a && l.m0 < b)) });
   }
   function tvRows(box, C) {
-    const e = trvCur, L = e.L; tvCalc(L, trv.cfg.norm);
+    const e = trvCur, L = e.L; tvCalc(L, tvNorm(e));
     const inp = (i, k, w, v) => '<input data-tvi="' + i + '" data-tvk="' + k + '" value="' + esc(v == null ? '' : v) + '" style="width:' + w + '">';
-    box.innerHTML = '<div class="tv-ed"><table class="tv-et"><thead><tr><th>Дата</th><th>Звідки</th><th>Куди</th><th>Тип</th><th>Кордон</th><th class="n">Км</th><th>Акт</th><th>Контрагент</th><th class="n">Списано</th><th></th></tr></thead><tbody>' +
+    box.innerHTML = '<div class="tv-ed"><table class="tv-et"><thead><tr><th>Дата</th><th>Звідки</th><th>Куди</th><th>Тип</th><th>Кордон</th><th class="n">Км</th><th>Акт</th><th>Контрагент</th><th class="n">Витрати ДП</th><th class="n">Списано</th><th></th></tr></thead><tbody>' +
       L.map((l, i) => '<tr class="' + (l.rel || l.base ? 'rel' : '') + '"><td><input type="date" data-tvi="' + i + '" data-tvk="d" value="' + esc(l.d || '') + '" style="width:136px"></td><td>' + inp(i, 'f', '100%', l.f) + '</td><td>' + inp(i, 't', '100%', l.t) + '</td>' +
         '<td><select data-tvi="' + i + '" data-tvty="1"><option value="trip"' + (!l.rel && !l.base ? ' selected' : '') + '>рейс</option><option value="rel"' + (l.rel ? ' selected' : '') + '>переїзд</option><option value="base"' + (l.base ? ' selected' : '') + '>на базу</option></select></td>' +
         '<td>' + (l.rel || l.base ? '<select data-tvi="' + i + '" data-tvk="x"><option value=""' + (!l.x ? ' selected' : '') + '>—</option><option value="out"' + (l.x === 'out' ? ' selected' : '') + '>виїзд</option><option value="in"' + (l.x === 'in' ? ' selected' : '') + '>в’їзд</option></select>' : '<select data-tvi="' + i + '" data-tvk="x"><option value=""' + (!l.x ? ' selected' : '') + '>—</option><option value="out"' + (l.x === 'out' ? ' selected' : '') + '>виїзд</option><option value="in"' + (l.x === 'in' ? ' selected' : '') + '>в’їзд</option></select>') +
           (l.x ? ' <input type="date" data-tvi="' + i + '" data-tvk="bd" value="' + esc(l.bd || '') + '" class="' + (l.bq || !l.bd ? 'tv-q' : '') + '">' + (l.bs ? '<small class="muted">' + esc(l.bs) + '</small>' : '') : '') + '</td>' +
         '<td class="n">' + inp(i, 'km', '70px', l.km) + '</td><td>' + (l.rel || l.base ? '' : '<input type="date" data-tvi="' + i + '" data-tvk="act" value="' + esc(l.act || '') + '">') + '</td>' +
-        '<td>' + (l.rel ? '' : l.base ? '<span class="muted small">на базу</span>' : inp(i, 'who', '100%', l.who)) + '</td><td class="n">' + (l._off == null ? '' : tvF2(l._off)) + '</td>' +
+        '<td>' + (l.rel ? '' : l.base ? '<span class="muted small">на базу</span>' : inp(i, 'who', '100%', l.who)) + '</td>' +
+        '<td class="n"><input data-tvi="' + i + '" data-tvk="fux" value="' + esc(l.fux == null ? '' : l.fux) + '" placeholder="' + esc(tvF2(l._fu || 0)) + '" style="width:70px" title="Порожньо — км × норма"></td>' +
+        '<td class="n"><input data-tvi="' + i + '" data-tvk="offx" value="' + esc(l.offx == null ? '' : l.offx) + '" placeholder="' + esc(l._off == null ? '' : tvF2(l._off)) + '" style="width:70px" title="Порожньо — як пораховано"></td>' +
         '<td class="tv-a"><button type="button" class="link" data-tvins="' + i + '" title="Вставити рядок нижче">＋</button><button type="button" class="link" data-tvdel="' + i + '" title="Прибрати рядок">×</button></td></tr>').join('') +
       '</tbody></table><div class="tv-eb"><button type="button" class="btn small" data-tvins="' + (L.length - 1) + '">+ рядок</button><button type="button" class="btn small primary" id="tvEdOk">Готово</button></div>' +
       (C.length ? '<ul class="tv-chk">' + C.map(c => '<li>' + esc(c) + '</li>').join('') + '</ul>' : '<p class="muted small">Усе знайдено.</p>') + '</div>';
@@ -5159,6 +5167,17 @@
     if (parts.slice(1).some(p => !p.d0)) return toast('Вкажіть дату передачі машини наступному водію', 'err');
     busy(true); try { await api('trv.save', { id: e.id, from: v.from, to: v.to || '', odoA: v.odoA, odoB: v.odoB, parts }); toast('✔ Збережено'); trvCur = { id: e.id }; await openTrv(true); }
     catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); }
+  }
+  /** Власниця 11.12: «буквально все бухгалтер має право змінювати» — поля документів поверх порахованого; порожньо — як пораховано. */
+  async function tvOvEdit(e) {
+    const c = trv.cfg, o = e.ov || {}, F = [['drv', 'Водій (як у документах)', e.drv], ['make', 'Марка авто', e.make], ['plate', 'Реєстраційний номер (машина / причіп)', [e.plate].concat(e.tr.map(t => t[0])).join('/')],
+      ['norm', 'Норма пального для цього листа, л/км', String(c.norm)], ['fuelA', 'Пальне на виїзді, л', ''], ['fuelB', 'Пальне на заїзді, л', ''],
+      ['ordDate', 'Дата наказу', e.from, 'date'], ['city', 'Місто в наказі', c.city], ['route', 'Маршрут у наказі (після «до»)', ''], ['purpose', 'Мета відрядження', 'для виконання умов договору, для перевезення вантажу.'],
+      ['days', 'Строк відрядження, днів', ''], ['abDays', 'Днів за кордоном (для добових)', ''], ['dobUa', 'Добові по Україні, грн', String(c.dobUa)], ['dobAb', 'Добові за кордоном, грн', String(c.dobAb)], ['director', 'Директор (підпис)', c.director]];
+    const v = await askForm('Інше в документах', F.map(([id, label, ph, type]) => ({ id, label: label + (ph ? ' — зараз: ' + ph : ''), value: o[id] || '', type })), 'Зберегти', 'Порожнє поле — як порахувала програма. Те, що впишете, піде в розрахунок пального й наказ лише цього листа.');
+    if (!v) return;
+    e.ov = {}; Object.keys(v).forEach(k => { if (v[k]) e.ov[k] = v[k]; });
+    busy(true); try { await api('trv.save', { id: e.id, ov: e.ov }); toast('✔ Збережено'); tvRight(); } catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); }
   }
   async function tvSave(extra, reload) {
     const e = trvCur; busy(true);
