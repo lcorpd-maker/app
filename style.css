@@ -5952,3 +5952,6 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .trcc .trc-again { display: inline-block; margin-top: 6px; padding: 0; font-size: 14px; }
 .trc-more summary { cursor: pointer; font-weight: 600; color: var(--ink-2); padding: 4px 0; min-height: 32px; }
 .trc-more .trc-ev { margin-top: 2px; }
+
+/* З-047 (11.12): чипи водіїв у наказі поїздки — переносяться, не обрізаються */
+#trvBody .tv-tabs.tv-drv { flex-wrap: wrap; margin-bottom: 8px; } #trvBody .tv-tabs.tv-drv .chip { flex: 0 1 auto; white-space: normal; }

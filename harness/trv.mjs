@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+// Знімки «Виїздів» бухгалтера — лист поїздки від стоянки до стоянки (З-047, 11.12): WIDTHS=1440,390 THEMES=light,dark node harness/trv.mjs
+// Штучний сервер (fixtures.json, вигадані дані): поїздка з двома водіями (розрахунок і наказ) і поїздка, що ще триває. Знімки — harness/out/trv_*.png.
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { join, dirname, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = join(root, 'harness', 'out');
+const FX = JSON.parse(await readFile(join(root, 'harness', 'fixtures.json'), 'utf8'));
+const SIZES = { 390: 844, 1280: 600, 1440: 790, 1536: 730, 1920: 950 };
+const widths = (process.env.WIDTHS || '1440').split(',').map(Number), themes = (process.env.THEMES || 'light').split(',');
+const role = 'бухгалтер';
+const M = 'https://maps.google.com/?q=';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const srv = await new Promise(res => { const s = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]);
+  try { const b = await readFile(join(root, p === '/' ? 'index.html' : p.slice(1))); r.writeHead(200, { 'content-type': TYPES[extname(p)] || 'text/html' }); r.end(b); } catch { r.writeHead(404); r.end(); } })
+  .listen(0, '127.0.0.1', () => res({ url: 'http://127.0.0.1:' + s.address().port, close: () => s.close() })); });
+await mkdir(out, { recursive: true });
+const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}); let errs = 0;
+const VIEWS = [['two-fuel', 0, 'fuel'], ['two-ord', 0, 'ord'], ['two-ord2', 0, 'ord', 1], ['open', 1, 'fuel']];
+for (const theme of themes) for (const w of widths) for (const [nm, k, view, pi] of VIEWS) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: SIZES[w] || 800 }, serviceWorkers: 'block' });
+  await ctx.addInitScript(t => { try { localStorage.setItem('theme', t); localStorage.setItem('navhint_v47', '1'); const o = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^news|^tour/i.test(k) ? '1' : o.call(this, k); }; } catch (e) {} }, theme);
+  const R = FX.roles[role];
+  const ans = d => {
+    if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me);
+    if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(ans) };
+    return R[d.action === 'list' ? 'list:' + d.sheet : d.action] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
+  await ctx.route(/script\.google\.com/, rt => { let d = {}; try { d = JSON.parse(rt.request().postData() || '{}'); } catch (e) {} rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ans(d)) }); });
+  const page = await ctx.newPage(); const E = []; page.on('pageerror', e => E.push(e.message)); page.on('console', m => { if (m.type() === 'error') E.push('console: ' + m.text().slice(0, 300)); });
+  await page.goto(srv.url + '/', { waitUntil: 'domcontentloaded' }); await page.fill('#code', '1234567890'); await page.press('#code', 'Enter');
+  await page.waitForFunction(() => !!document.body.dataset.role); await page.waitForTimeout(800);
+  await page.evaluate(() => { location.hash = '#trv'; }); await page.waitForSelector('#tvR', { timeout: 8000 }).catch(() => E.push('немає #tvR'));
+  const T2 = R['trv.list'].trips2 || [], id = (k ? T2.find(x => x.open) : T2.find(x => (x.parts || []).length > 1) || {}).id;
+  await page.click('[data-tvx="' + id + '"]').catch(() => E.push('немає ' + id));
+  if (view !== 'fuel') await page.click('[data-tvv="' + view + '"]');
+  if (pi) await page.click('[data-tvpi="' + pi + '"]').catch(() => E.push('немає чипа водія'));
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { const t = document.getElementById('tvR'); if (t) t.scrollIntoView({ block: 'start' }); });
+  const hs = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth); if (hs) E.push('горизонтальна прокрутка');
+  const f = join(out, ['trv', nm, w, theme].join('_') + '.png'); await page.screenshot({ path: f });
+  console.log(f, E.length ? 'JS: ' + E.join('; ') : ''); errs += E.length; await ctx.close();
+}
+await browser.close(); srv.close(); process.exit(errs ? 1 : 0);
