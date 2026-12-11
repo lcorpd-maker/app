@@ -5059,7 +5059,7 @@
     const { C, sum } = tvChecks(e), cfg = trv.cfg, ed = trv.canEdit && e.status === 'todo';
     box.innerHTML = '<div class="tv-h"><div><h2>' + esc(e.drv) + ' · ' + esc(e.make + ' ' + e.plate) + '</h2><p class="muted small">' + esc(tvDY(e.from)) + ' → ' + (e.to ? esc(tvDY(e.to)) + ' · ' + tvDays(e.from, e.to) + ' дн' : 'у дорозі') +
         ' · ' + tvI(sum) + ' км · ' + tvF2(sum * cfg.norm) + ' л' + (e.tr.length ? ' · причепи: ' + esc(e.tr.map(t => t[0]).join(', ')) : '') + (e.split ? ' · далі машину веде ' + esc(e.split) : '') + (e.auto && e.odoA ? ' · спідометр ' + tvI(Math.round(e.odoA)) + (e.odoAs === 'попередній лист' ? ' (з попереднього листа)' : '') + ' → ' + (e.odoB ? tvI(Math.round(e.odoB)) : '…') : '') + (e.auto && e.parts.length > 1 ? ' · водії: ' + esc(e.parts.map(p => p.drv + (p.d0 ? ' з ' + tvD(p.d0) : '')).join(', ')) : '') + (e.splitFrom ? ' · перебрав машину від ' + esc(e.splitFrom) : '') + '</p></div>' +
-      (e.status === 'sug' && trv.canEdit ? '<button type="button" class="btn small primary" id="tvTake">Взяти в роботу</button>' : e.status === 'todo' && trv.canEdit && !e.auto ? '<button type="button" class="btn small" id="tvPer">Період і водій</button>' : '') + '</div>' +
+      (e.status === 'sug' && trv.canEdit ? '<button type="button" class="btn small primary" id="tvTake">Взяти в роботу</button>' : e.status === 'todo' && trv.canEdit ? '<button type="button" class="btn small" id="tvPer">' + (e.auto ? 'Період, водії, спідометр' : 'Період і водій') + '</button>' : '') + '</div>' +
       (e.auto && e.status === 'sug' ? '<div class="tv-iss neu"><span>Поїздка від стоянки до стоянки за треком Freetrack. Км кожного рядка — за спідометром машини в момент точки.</span></div>' : '') +
       (e.status === 'sug' && !e.auto ? '<div class="tv-iss neu"><span>Пропозиція з рейсів «Маршрутів»' + (e.long ? ' — <b>понад 45 днів</b>, схоже, водій між рейсами їздив додому' : '') + '. Перевірте період і візьміть у роботу.</span></div>' : '') +
       (C.length && trvView !== 'rows' ? '<div class="tv-iss"><span><b>' + C.length + ' ' + (C.length === 1 ? 'питання' : C.length < 5 ? 'питання' : 'питань') + '</b> · ' + esc(C[0]) + (C.length > 1 ? ' …' : '') + '</span>' + (ed ? '<button type="button" class="btn small" data-tvv="rows">Виправити</button>' : '') + '</div>' : '') +
@@ -5070,7 +5070,7 @@
         (ed ? '<button type="button" class="btn small' + (e.status === 'done' ? '' : ' primary') + '" id="tvDone"' + (C.length && e.status !== 'done' ? ' disabled' : '') + '>' + (e.status === 'done' ? 'Повернути в «Оформити»' : 'Оформлено') + '</button>' : '') + '</div>' +
       '<div id="tvDoc"></div>';
     box.querySelectorAll('[data-tvv]').forEach(b => b.onclick = () => { trvView = b.dataset.tvv; tvRight(); });
-    if ($('tvTake')) $('tvTake').onclick = () => e.auto ? tvTakeFt(e) : tvPeriod(e); if ($('tvPer')) $('tvPer').onclick = () => tvPeriod(e, true);
+    if ($('tvTake')) $('tvTake').onclick = () => e.auto ? tvTakeFt(e) : tvPeriod(e); if ($('tvPer')) $('tvPer').onclick = () => e.auto ? tvEditFt(e) : tvPeriod(e, true);
     if ($('tvSave')) $('tvSave').onclick = () => tvSave({});
     $('tvPrint').onclick = tvPrint;
     if ($('tvDone')) $('tvDone').onclick = () => tvSave({ done: e.status !== 'done' }, true);
@@ -5144,6 +5144,20 @@
   /** Лист поїздки в роботу: період і водії — з Freetrack і «Прийому машин», форма не потрібна. */
   async function tvTakeFt(e) {
     busy(true); try { await api('trv.save', { id: e.id, from: e.from, to: e.to || '', L: e.L }); toast('✔ У роботі — «Чернетки»'); trvTab = 'todo'; trvCur = { id: e.id }; await openTrv(true); }
+    catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); }
+  }
+  /** Власниця 11.12: бухгалтер може змінити в листі поїздки будь-що — період, водіїв з датою передачі, спідометр на початок і кінець. Рядки — «Виправити». */
+  async function tvEditFt(e) {
+    const D = [['', '—']].concat(trv.drivers || []), P = e.parts || [];
+    const f = [{ id: 'from', label: 'Виїзд (з)', type: 'date', value: e.from, req: true }, { id: 'to', label: 'Повернення (по)', type: 'date', value: e.to || '' },
+      { id: 'odoA', label: 'Спідометр на початок, км', value: e.odoA ? String(Math.round(e.odoA)) : '' }, { id: 'odoB', label: 'Спідометр на кінець, км', value: e.odoB ? String(Math.round(e.odoB)) : '' }];
+    for (let i = 0; i < 3; i++) { const p = P[i] || {}; f.push({ id: 'w' + i, label: i ? 'Далі машину веде (водій ' + (i + 1) + ')' : 'Водій', opts: D, value: p.worker || '', req: !i });
+      if (i) f.push({ id: 'd' + i, label: 'Дата передачі водію ' + (i + 1), type: 'date', value: p.d0 || '' }); }
+    const v = await askForm('Період, водії, спідометр', f, 'Зберегти', 'Програма порахувала це з Freetrack і «Прийому машин». Те, що ви зміните, матиме перевагу. Наступний лист почнеться зі спідометра на кінець.');
+    if (!v) return; if (v.to && v.to < v.from) return toast('«По» раніше за «з»', 'err');
+    const parts = [0, 1, 2].map(i => ({ worker: v['w' + i], d0: i ? v['d' + i] : v.from })).filter(p => p.worker);
+    if (parts.slice(1).some(p => !p.d0)) return toast('Вкажіть дату передачі машини наступному водію', 'err');
+    busy(true); try { await api('trv.save', { id: e.id, from: v.from, to: v.to || '', odoA: v.odoA, odoB: v.odoB, parts }); toast('✔ Збережено'); trvCur = { id: e.id }; await openTrv(true); }
     catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); }
   }
   async function tvSave(extra, reload) {
