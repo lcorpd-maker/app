@@ -134,7 +134,7 @@ async function settle(page) {
 const main = async () => {
   await mkdir(out, { recursive: true });
   const srv = process.env.SITE ? { url: process.env.SITE, close() {} } : await serve();
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const rows = []; let fails = 0;
   const roles = codes.length ? codes : FX ? Object.keys(FX.roles).filter(r => !ONLY_ROLES || ONLY_ROLES.includes(r)).map(r => [r, r === 'водій' ? '123456' : '1234567890']) : [['без входу', '']];
   for (const [role, code] of roles) {

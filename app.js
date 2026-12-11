@@ -7287,8 +7287,9 @@
         '</table></div><p class="muted small">Дія — будь-яке звернення до сервера (відкрити екран, зберегти). Зміна — запис у базі через програму. Хто є в довіднику, але не заходив, — у рядках вище «з N».</p></section>';
       h += '</div><h2 class="hl-sec">Підключення</h2><div class="hl-grid hl-keys"><section class="card hl-group" id="hlNp"><h2>Нова пошта</h2><p class="muted small">Перевіряю ключ…</p></section>';
       if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlSw"><h2>Митниця · Єдине вікно</h2><p class="muted small">Перевіряю…</p></section>';
+      if (me.role === 'адмін' && !me.viewAs) h += '<section class="card hl-group" id="hlBk"><h2>Копія бази в інший акаунт</h2><p class="muted small">Перевіряю…</p></section>';
       h += '</div><button class="btn" id="hlAgain">Перевірити ще раз</button>';
-      $('hlBody').classList.remove('narrow'); $('hlBody').classList.add('hl-wide'); $('hlBody').innerHTML = h; $('hlAgain').onclick = openHealth; hlNpDraw(); hlSwDraw();
+      $('hlBody').classList.remove('narrow'); $('hlBody').classList.add('hl-wide'); $('hlBody').innerHTML = h; $('hlAgain').onclick = openHealth; hlNpDraw(); hlSwDraw(); hlBkDraw();
     } catch (e) { if (nav === navSeq) $('hlBody').innerHTML = errBox(e); }
   }
 
@@ -7301,6 +7302,22 @@
       (info.set ? '<button class="btn" id="hlNpRec">Що є в кабінеті Нової пошти</button><div id="hlNpOut"></div>' : '');
     $('hlNpSave').onclick = async () => { const k = $('hlNpKey').value.trim(); if (!k) return toast('Вставте ключ', 'err'); busy(true); try { await api('np.key', { key: k }); $('hlNpKey').value = ''; toast('✔ Ключ збережено'); hlNpDraw(); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
     if ($('hlNpRec')) $('hlNpRec').onclick = hlNpRec;
+  }
+  /* ── 11.12 (З-054): щоденна копія бази листом на пошту ІНШОГО акаунта Google — лише адмін; адресу сервер назад віддає скорочено ── */
+  async function hlBkDraw() {
+    const box = $('hlBk'); if (!box) return;
+    let i = null; try { i = await api('backup.info', {}); } catch (e) { box.innerHTML = '<h2>Копія бази в інший акаунт</h2><p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    const bad = /ПОМИЛКА/.test(i.last), when = i.last ? tkTime(i.last.split(' ')[0]) : '';
+    const sub = !i.set ? 'щодня о ' + i.hour + ':00 копія бази без паспортів водіїв піде листом на пошту іншого акаунта — вона вціліє, навіть якщо з цим акаунтом щось трапиться'
+      : i.pending ? 'пробна копія піде за хвилину — перевірте пошту ' + i.to
+      : bad ? 'остання спроба ' + when + ': ' + i.last.replace(/^\S+\s*/, '')
+      : i.last ? 'остання копія ' + when + ' · далі щодня о ' + i.hour + ':00' : 'щодня о ' + i.hour + ':00';
+    box.innerHTML = '<h2>Копія бази в інший акаунт</h2><div class="hl-row lv-' + (!i.set ? 'warn' : bad ? 'bad' : 'ok') + '"><span class="hl-dot">' + (!i.set ? '▲' : bad ? '✕' : '●') + '</span><div><b>' + (i.set ? 'Пошта для копії: ' + esc(i.to) : 'Пошту для копії не вказано') + '</b><small>' + esc(sub) + '</small></div></div>' +
+      '<div class="hl-npf"><input id="hlBkTo" type="email" autocomplete="off" placeholder="' + (i.set ? 'інша пошта — щоб замінити' : 'пошта іншого акаунта Google') + '" aria-label="Пошта іншого акаунта для копії бази"><button class="primary" id="hlBkSave">Зберегти</button></div>' +
+      (i.set ? '<button class="btn" id="hlBkOff">Вимкнути копію в інший акаунт</button>' : '');
+    const put = async to => { busy(true); try { await api('backup.to', { to }); $('hlBkTo').value = ''; toast(to ? '✔ Збережено · пробна копія за хвилину' : '✔ Вимкнено'); hlBkDraw(); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
+    $('hlBkSave').onclick = () => { const v = $('hlBkTo').value.trim(); if (!v) return toast('Вставте пошту', 'err'); put(v); };
+    if ($('hlBkOff')) $('hlBkOff').onclick = () => put('');
   }
   /* ── 04.12: «Єдине вікно» митниці — токен API (сервер тримає у властивостях, назад не віддає) + перевірка, чи бачимо МД наших рейсів ── */
   async function hlSwDraw() {
