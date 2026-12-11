@@ -45,7 +45,7 @@ async function mockRoute(ctx, role) {
   const answer = d => {
     if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me);
     if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(c => answer(c)) };
-    const key = d.action === 'list' ? 'list:' + d.sheet : d.action;
+    const key = d.action === 'list' ? 'list:' + d.sheet : d.action === 'hist' ? 'hist:' + (d.kind || 'truck') : d.action;
     if (R[key]) return R[key];
     miss.add(key); return d.action === 'list' ? { ok: true, rows: [] } : { ok: true };
   };

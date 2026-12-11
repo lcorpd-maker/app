@@ -9,7 +9,7 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="style.css?v=58.77">
+  <link rel="stylesheet" href="style.css?v=58.80">
   <script src="config.js"></script>
   <script>/* тема ще до малювання сторінки — без «блимання» */try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
   <script>try{var z=localStorage.getItem("fontScale");if(z&&z!=="1")document.documentElement.style.setProperty("--zoom",z),document.documentElement.dataset.zoom=z}catch(e){}</script>
@@ -285,6 +285,13 @@
       <div id="crBody"></div>
     </section>
 
+    <!-- З-018: картки історії машини й водія -->
+    <section id="hist" hidden>
+      <button class="link back" id="hzBack" type="button">← Назад</button>
+      <h1 id="hzH">Історія</h1>
+      <div id="hzBody"></div>
+    </section>
+
     <!-- Здоров'я програми (ADR-061) -->
     <section id="health" hidden>
       <button class="link back" data-back>← Назад</button>
@@ -326,7 +333,7 @@
   </main>
 
   <div id="busy" class="busy" hidden><div class="spinner"></div></div>
-  <script src="drive.js?v=58.77"></script>
-  <script src="app.js?v=58.77"></script>
+  <script src="drive.js?v=58.80"></script>
+  <script src="app.js?v=58.80"></script>
 </body>
 </html>
