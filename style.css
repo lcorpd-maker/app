@@ -6037,8 +6037,13 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .hv-form { margin-top: 8px; }
 .hv-sec .btn.primary, .hv .btn.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
 .hv-sec .btn, .hv .btn { width: auto; margin-top: 0; min-height: 36px; padding: 0 12px; }
-.hv-form textarea, .hv-form input { width: 100%; }
-.hv-fg { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px 10px; margin-bottom: 6px; }
-.hv-fg label { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--ink-2); }
+.hv-form textarea, .hv-form input, .hv-form select { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 8px; padding: 6px 8px; min-height: 36px; }
+.hv-form label { display: block; font-size: 14px; color: var(--ink-2); margin: 4px 0 2px; }
+.hv-form > div:last-child { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.hv-fg { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 10px; margin-bottom: 6px; }
+.hv-fg label { display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--ink-2); margin: 0; }
+.hv-sec.card { margin: 12px 0; }
 .hvalert { display: block; width: 100%; text-align: left; cursor: pointer; font-weight: 600; }
 .cr-hv { text-align: left; }
+.cr-hv + .tb-st { white-space: nowrap; }
+.cr-dvx { margin-top: 2px; } .cr-dvx summary { cursor: pointer; width: max-content; }
