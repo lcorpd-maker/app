@@ -1,3 +1,4 @@
 harness/out/
 node_modules/
 .DS_Store
+harness/out-extra/

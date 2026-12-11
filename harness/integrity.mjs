@@ -54,6 +54,10 @@ for (const role of roles) {
     const before = await state(page); const e0 = errs.length;
     const clicked = await page.evaluate(([sel, it]) => { const L = [...document.querySelectorAll(sel)].filter(e => e.offsetParent && !e.closest('[hidden]')); const e = L.find(x => (x.getAttribute('aria-label') || x.title || x.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 50) === it.t && [...x.attributes].filter(a => a.name.startsWith('data-')).map(a => a.name + '=' + a.value.slice(0, 20)).join(' ') === it.a) || L[it.i]; if (!e) return false; e.click(); return true; }, [sel, it]);
     if (!clicked) continue; await page.waitForTimeout(900);
+    // 11.12: не «мертві» — зовнішнє посилання (нова вкладка), уже вибране (вкладка, фільтр, рядок), системний вибір дати
+    const benign = await page.evaluate(([sel, it]) => { const L = [...document.querySelectorAll(sel)]; const e = L.find(x => (x.getAttribute('aria-label') || x.title || x.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 50) === it.t); if (!e) return false;
+      return e.matches('a[target="_blank"], [aria-pressed="true"], [aria-selected="true"], [aria-current], .on, .sel') || /змінити/i.test(it.t) && !!e.closest('label, .bz-date, [data-date]') || !!(e.parentElement && e.parentElement.querySelector('input[type="date"]')); }, [sel, it]).catch(() => false);
+    if (benign) { ok++; continue; }
     const after = await state(page);
     const changed = JSON.stringify(before) !== JSON.stringify(after);
     if (!changed || errs.length > e0) dead.push(it.t + ' {' + it.a + '}' + (errs.length > e0 ? ' JS: ' + errs.slice(e0).join(' / ') : '')); else ok++;
