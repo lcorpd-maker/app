@@ -7403,6 +7403,7 @@
     $('pkSeg').innerHTML = seg.map(k => '<button type="button" data-pkk="' + k[0] + '" aria-pressed="' + (pkKind === k[0]) + '">' + esc(k[1]) + '</button>').join(''); $('pkSeg').hidden = !seg.length;
     $('pkFlt').hidden = true; $('pkFoot').innerHTML = ''; if ($('pkRefresh')) { $('pkRefresh').hidden = false; $('pkRefresh').onclick = () => openPark(pkMode, true); }
     if (!pk) return;
+    pkB = pkBoard(); pkBoardBg();   // 11.12: «де зараз» — з дошки на пристрої, без очікування
     const all = pkList(), tirMode = pkMode === 'park' && pkKind === 'tir';
     const sig = all.map(pkSig), x = sig.filter(s => s[0] && s[0].lvl === 'x').length, r = sig.filter(s => s[0] && s[0].lvl === 'r').length, a30 = sig.filter(s => s[0] && s[0].lvl === 'a' && !s[0].odd).length, oddN = sig.filter(s => s[0] && s[0].odd).length;
     const ago = Math.round((Date.now() - pk._at) / 60000), what = pkMode === 'drivers' ? [all.length, 'водій', 'водії', 'водіїв'] : tirMode ? [all.length, 'карнет', 'карнети', 'карнетів'] : pkKind === 'trailers' ? [all.length, 'причіп', 'причепи', 'причепів'] : [all.length, 'тягач', 'тягачі', 'тягачів'];
@@ -7436,13 +7437,39 @@
   const pkDims = p => [p.len && p.wid && p.hgt ? p.len + '×' + p.wid + '×' + p.hgt + ' м' : '', p.cap ? p.cap + ' т' : '', p.vol ? p.vol + ' м³' : '', p.pal ? p.pal + ' пал' : ''].filter(Boolean).join(' · ');
   const pkWho = it => pkMode === 'drivers' ? 'Працівник ' + it.id + ' ' + it.name : pkKind === 'trailers' ? 'Причіп ' + it.id : 'Авто ' + it.id;
   const pkLabel = it => pkMode === 'drivers' ? it.name : pkKind === 'trailers' ? (it.plate || it.id) : it.id;
-  // 3-тє коло: «де зараз» — лише з уже завантаженої дошки (без нового запиту); інакше в картці — посилання «на дошці ›»
-  const pkWhere = id => { const x = board && board.trucks && board.trucks.find(y => String(y.id) === String(id)); if (!x) return '';
-    return x.status === 'trip' && x.trip ? 'в рейсі · ' + (x.trip.from || '?') + ' → ' + (x.trip.to || '?') : x.status === 'free' ? 'вільна' + (x.since ? ' з ' + dd(x.since) : '') : 'без рейсу'; };
+  /* 11.12 «Парк, де зараз»: стан машини — той самий, що на Дошці (етап рейсу від сервера, «вільна з…»), без нового запиту при відкритті.
+     Дошка береться з того, що вже є на пристрої: відкрита Дошка → фонова синхронізація (syncMem) → копія boardCache за сьогодні.
+     Немає жодної — Парк показується одразу, а дошка тихо підтягується у фоні й рядки доповнюються. Ремонт/техогляд машини
+     й відпустка водія — з відповіді «park» (it.off, «Відсутності»), бо на Дошці їх немає. */
+  let pkB = null, pkBAt = 0;
+  const PK_BRD = ['адмін', 'керівник', 'логіст', 'механік'];
+  function pkBoard() {
+    if (board && board.trucks) { pkBAt = boardAt || Date.now(); return board; }
+    const lg = syncWho(); let best = null;
+    Object.keys(syncMem).forEach(k => { const x = syncMem[k]; if (/^board\|/.test(k) && x && x.login === lg && x.r && x.r.trucks && (!best || x.at > best.at)) best = x; });
+    if (best) { pkBAt = best.at; return best.r; }
+    try { const c = JSON.parse(store.get('boardCache') || 'null'); if (c && me && c.login === me.login && c.b && c.b.trucks && c.b.today === isoDay(new Date())) { pkBAt = c.stale ? 0 : (c.at || 0); return c.b; } } catch (e) {}
+    pkBAt = 0; return null;
+  }
+  /** Дошки на пристрої немає або вона старша за 5 хв — підтягнути у фоні (api() сам віддасть свіже з синхронізації або склеїть з уже відправленим запитом). */
+  function pkBoardBg() {
+    if (!me || PK_BRD.indexOf(me.role) < 0 || (pkB && Date.now() - pkBAt < 5 * 60000) || pkBoardBg.busy || Date.now() - (pkBoardBg.at || 0) < 60000) return;
+    pkBoardBg.busy = 1; pkBoardBg.at = Date.now();   // не частіше ніж раз на хвилину (пошук перемальовує список на кожну літеру) const login = me.login;
+    api('board').then(b => { if (!me || me.login !== login || !b || !b.trucks) return; rmpdNorm(b); board = b; boardAt = Date.now(); boardDirty = false;
+      try { store.set('boardCache', JSON.stringify({ login, b, at: boardAt })); } catch (e) {} if (!$('park').hidden) pkDraw(); })
+      .catch(() => {}).finally(() => { pkBoardBg.busy = 0; });
+  }
+  const pkOffTxt = o => o ? (o.t === 'відпустка' ? 'у відпустці' : o.t) + (o.to ? ' до ' + dd(o.to) : '') : '';
+  const pkWhere = id => {
+    const x = pkB && pkB.trucks && pkB.trucks.find(y => String(y.id) === String(id)), it = pk && (pk.trucks || []).find(y => String(y.id) === String(id)), off = it && it.off;
+    if (x && x.status === 'trip' && x.trip) { const sg = bStage(x); return (x.trip.from || '?') + ' → ' + (x.trip.to || '?') + '\u00a0· ' + (sg ? stgLab(sg) : 'в рейсі'); }   // маршрут, потім етап — як «де зараз» на Дошці
+    if (off) return pkOffTxt(off);
+    if (!x) return '';
+    return x.status === 'free' ? 'вільна' + (x.since ? ' з ' + dd(x.since) : '') : 'без рейсу'; };
   function pkRow(it) {
     const s = pkSig(it), w = s[0], miss = (it.docs || []).filter(d => d.missing).length, on = pkOpen === it.id;
     let who, sub;
-    if (pkMode === 'drivers') { who = '<b>' + esc(it.name) + '</b>'; sub = it.truck ? 'на ' + mPlate(it.truck, 'pl-s') + (pkWhere(it.truck) ? ' · ' + esc(pkWhere(it.truck)) : '') : 'без машини'; }   // 08.12: машина — фішкою, як на головних
+    if (pkMode === 'drivers') { who = '<b>' + esc(it.name) + '</b>'; sub = it.off ? esc(pkOffTxt(it.off)) + (it.truck ? ' · ' + mPlate(it.truck, 'pl-s') : '') : it.truck ? 'на ' + mPlate(it.truck, 'pl-s') + (pkWhere(it.truck) ? ' · ' + esc(pkWhere(it.truck)) : '') : 'без машини'; }   // 11.12: відпустка водія — першою   // 08.12: машина — фішкою, як на головних
     else if (pkKind === 'trailers') { who = '<b>' + esc(it.plate || it.id) + '</b> <span class="pk-sm">' + esc([it.type, it.mega ? 'мега' : ''].filter(Boolean).join(', ')) + '</span>'; sub = esc(pkDims(it) || 'характеристики не внесено'); }
     else { who = '<span class="pk-l1">' + mPlate(it.id) + ' <b>' + esc((it.drivers || []).join(', ') || '—') + '</b>' + (it.svc && (it.svc.lvl === 'over' || it.svc.lvl === 'soon') ? ' <span class="pk-svc ' + it.svc.lvl + '">' + esc(svcTxt(it.svc)) + '</span>' : '') + '</span>'; sub = esc([pkWhere(it.id) || [it.model, it.year].filter(Boolean).join(' · ') || it.plate].join('')); }
     const okUntil = (it.docs || []).filter(d => d.until && (!d.lvl || d.lvl === 'y')).map(d => d.until).sort()[0];
