@@ -181,7 +181,7 @@
     if (has('home.boss3') && $('k3')) k3Load();
     if (hHome && hRole()) { const live = hLive(nav, login); if (has('board')) hBoardFetch(false, live); if (has('home.logist')) hHomeFetch(false, live); }
   }
-  setInterval(() => { if (me && !document.hidden && Date.now() - syncLast >= SYNC_EVERY) syncRun(); if (me && syncLast && Date.now() - syncLast > 8000) shcWarm().catch(() => {}); }, 5000);
+  setInterval(() => { if (me && !document.hidden && Date.now() - syncLast >= SYNC_EVERY) syncRun(); if (me && syncLast && Date.now() - syncLast > 8000) { shcWarm().catch(() => {}); shcTripsFill().catch(() => {}); } }, 5000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && me && Date.now() - syncLast >= SYNC_EVERY) syncSoon(300); });
   /* ── Помилки на телефоні → сервер («Здоров'я програми» → «Найчастіші помилки»), ADR-086. Не більше 5 за сеанс, лише після входу ── */
   let errSent = 0;
@@ -2335,6 +2335,18 @@
   /** 11.12: «Рейси» — найбільша таблиця (3 МБ, 4–20 с із сервера). Якщо копії на пристрої ще немає — підтягнути її у фоні раз за сеанс,
       щоб перше відкриття вкладки теж було миттєвим. */
   let shcWarmed = '';
+  /** 11.12 (З-052 ч.5): рейси з Дошки, яких ще немає в копії «Рейсів» на пристрої (щойно створені на іншому пристрої), — дотягнути по одному рядку,
+      щоб картка будь-якого рейсу з Дошки відкривалась одразу. Раз на 5 хв, до 15 рейсів за раз, одним запитом. */
+  let shcFillAt = 0;
+  async function shcTripsFill() {
+    if (!me || me.viewAs || document.hidden || !board || !board.trucks || Date.now() - shcFillAt < 5 * 60000) return; shcFillAt = Date.now();
+    const T = SHC && SHC.m['Рейси']; if (!T || !Array.isArray(T.rows)) return;
+    const have = new Set(T.rows.map(r => String(r['Рейс ID']))), want = [];
+    board.trucks.forEach(x => [x.trip, x.next].forEach(t => { const id = t && t.id && String(t.id); if (id && !have.has(id) && want.indexOf(id) < 0) want.push(id); }));
+    if (!want.length) return;
+    let res; try { res = await apiBatch(want.slice(0, 15).map(id => ({ action: 'list', sheet: 'Рейси', filter: { 'Рейс ID': id } }))); } catch (e) { return; }
+    (res || []).forEach((o, i) => { const r = o && !(o instanceof Error) && o.rows && o.rows.find(z => String(z['Рейс ID']) === want[i]); if (r) shcPatch('Рейси', r); });
+  }
   async function shcWarm() {
     if (!me || me.viewAs || document.hidden || !navigator.onLine) return;
     const who = me.login + '|' + me.role; if (shcWarmed === who) return; shcWarmed = who;
@@ -2347,6 +2359,7 @@
     nav.forEach(n => { if (n.sheet && n.sheet !== 'Рейси' && have.has(n.sheet) && SHC_NO.indexOf(n.sheet) < 0 && n.sheet !== 'Журнал змін' && !L.some(x => x[0] === n.sheet)) L.push([n.sheet]); });
     if (['адмін', 'керівник', 'логіст', 'механік'].indexOf(me.role) >= 0) L.push(['§park', 'park']);
     if (['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0) L.push(['§calc', 'calc.init']);
+    if (['адмін', 'керівник'].indexOf(me.role) >= 0 && nav.some(n => n.sheet === 'Кругорейси')) L.push(['§circ', 'circles.boss']);   // 11.12: «Кругорейси» готуються наперед (перерахунок на сервері до 80 с — людина його не чекає)
     for (const [k, act] of L) {
       if (!same()) return; if (m[k]) continue;
       try { const out = act ? await api(act, {}) : await api('list', { sheet: k }); if (!same() || (SHC && SHC.m[k])) continue; shcPut(k, act === 'park' ? pkNorm(out) : out); } catch (e) {}
