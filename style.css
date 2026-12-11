@@ -5920,6 +5920,18 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .l2-wd.emp > b { padding-right: 0; }
 @media (max-width: 760px) { .l2-wadd { width: 44px; height: 44px; top: 0; right: 0; opacity: 1; } }
 
+/* 10.12: «Ч» — машина в єЧерзі (фішка Конвеєра, легенда); готуйтесь — бурштинове, викликано — найсильніше */
+.l2-eq { display: inline-block; font-size: 10px; font-weight: 700; line-height: 1; padding: 1px 2px; margin-left: 3px; border-radius: 3px; border: 1px solid var(--line); color: var(--ink-2); vertical-align: 1px; }
+.l2-eq.prep { color: var(--warn-fg); border-color: var(--warn-bd); background: var(--warn-bg); }
+.l2-eq.call { color: var(--bad-fg); border-color: var(--bad-bd); background: var(--bad-bg); }
+/* 10.12: шоста група («Простріли треку») на 1280 × 600 — заголовки груп нижчі, щоб головна лишалась на один екран */
+@media (max-height: 700px) and (min-width: 1200px) {
+  .k3.k3-tight2 .k3-g { padding-top: 1px; padding-bottom: 1px; min-height: 0; }
+  .k3.k3-tight2 .k3-g .l2-b { min-height: 0; height: 20px; padding-top: 0; padding-bottom: 0; line-height: 18px; }
+  .k3.k3-tight2 .k3-g .k3-rt { min-height: 0; padding-top: 0; padding-bottom: 0; line-height: 18px; }
+  .k3.k3-tight2 .k3-g .k3-tx, .k3.k3-tight2 .k3-g .k3-tx > * { line-height: 18px; }
+  .k3.k3-tight2 .k3-rs { gap: 1px; }
+}
 /* 10.12: «N перевірити ›» у рядку групи «Ціни за км» — рейси з помилками в даних */
 .k3-pgh .k3-chk { margin-left: auto; background: none; border: 0; padding: 0; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; color: var(--warn-fg); white-space: nowrap; }
 .k3-pgh .k3-chk:hover { text-decoration: underline; }
