@@ -41,9 +41,9 @@
   /* ── Сервер ── */
   const perfQ = [];
   // скільки чекати відповіді (ADR-019, Водій.md §9): довше — вважаємо, що зв'язку немає, і запис лишається в черзі на телефоні
-  const WAIT = { 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000 };
+  const WAIT = { 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000, 'ft.trip': 60000 };
   /* «Подивитися як…» (v48): лише читання; ті самі дії, що в білому списку сервера (VIEW.READ) */
-  const VIEW_RO = ['trv.list', 'trv.cfg', 'np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
+  const VIEW_RO = ['ft.trip', 'trv.list', 'trv.cfg', 'np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
     'tripdoc', 'tripdoc.photo', 'rmpd.file', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'km.price', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra', 'notes', 'sync'];
   function viewErr() { const e = new Error('Режим перегляду — зміни вимкнено. Щоб змінювати, поверніться до свого входу.'); e.code = 'viewonly'; return e; }
   /* 02.12 (швидкість): однакові запити на читання, надіслані одночасно, йдуть на сервер один раз.
@@ -6486,6 +6486,25 @@
       (office && r.issues ? '<p class="cnote">' + esc(r.issues) + '</p>' : '') +
       (r.file ? '<button class="' + (office ? 'btn' : 'primary') + ' rmpdgo" data-rmpd="' + esc(tripId) + '" data-ver="' + esc(r.ver) + '">' + (office ? '' : '📄 ') + 'Відкрити RMPD</button>' : (r.state !== 'none' && !office ? '<p class="muted small">Файл з\'явиться тут, щойно логіст надішле його боту.</p>' : '')) + '</section>';
   }
+  /** 11.12 (власниця): «Цілісність треку» Freetrack — простріли й розриви треку в Польщі (за них штрафують: SENT/RMPD).
+      Усе рахує сервер (ftTripTrace_): стан, підписи, межі рейсу. Поточний рейс — з фонової перевірки, інший — кнопкою (дія ft.trip). */
+  const TRC_MARK = { ok: '✓', bad: '⚠', err: '!' };
+  function traceCard(t) {
+    if (!t) return '';
+    const li = e => '<li>' + (e.map ? '<a target="_blank" rel="noopener" href="' + esc(e.map) + '" title="Показати місце на карті">' : '<span>') + '<b>' + esc(e.when) + '</b> — ' + esc(e.what) + (e.map ? ' <span class="trc-map">карта ›</span></a>' : '</span>') + '</li>', E = t.ev || [], SHOW = 4;
+    const ev = E.slice(0, SHOW).map(li).join('') + (E.length > SHOW ? '<li><details class="trc-more"><summary>ще ' + (E.length - SHOW) + ' ›</summary><ul class="trc-ev">' + E.slice(SHOW).map(li).join('') + '</ul></details></li>' : '');
+    const btn = t.state === 'ask' ? '<button type="button" class="btn trc-go" data-trc="1">Перевірити трек у Freetrack</button>' : t.again && t.state !== 'off' && t.state !== 'wait' ? '<button type="button" class="linkbtn trc-again" data-trc="1">Перевірити ще раз</button>' : '';
+    return '<section class="card trcc trc-' + esc(t.state) + '" aria-label="Цілісність треку в Польщі"><div class="trch"><b>Цілісність треку</b><span>' + (TRC_MARK[t.state] ? TRC_MARK[t.state] + ' ' : '') + esc(t.label) + '</span></div>' +
+      (t.sub ? '<p class="muted small">' + esc(t.sub) + '</p>' : '') + (ev ? '<ul class="trc-ev">' + ev + '</ul>' : '') + (t.more ? '<p class="muted small">ще ' + t.more + ' давніших — у Freetrack (звіт «Рівень GPS-сигналу»)</p>' : '') + btn + '</section>';
+  }
+  function bindTrace(box, tripId) {
+    const b = box.querySelector('[data-trc]'); if (!b) return;
+    b.onclick = async () => {
+      const D = tripD; b.disabled = true; b.textContent = 'Перевіряю трек у Freetrack… до 1 хв';
+      try { const r = await api('ft.trip', { tripId }); if (D && D.docs && tripD === D) { D.docs.trace = r.trace; box.innerHTML = traceCard(r.trace); bindTrace(box, tripId); } }
+      catch (e) { toast(esc(errT(e)), 'err'); if (b.isConnected) { b.disabled = false; b.textContent = 'Перевірити трек у Freetrack'; } }
+    };
+  }
   const bindRmpd = box => box.querySelectorAll('[data-rmpd]').forEach(b => b.onclick = () => rmpdOpen(b.dataset.rmpd, b.dataset.ver));
   /** Логіст: адреси рейсу (з заявки — бот; немає — вписати). */
   function addrCard(a, tripId, canEdit, need) {
@@ -6642,8 +6661,8 @@
     const D = tripD, id = D.id, r = D.r, v = D.docs;
     const edit = ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0;
     const shut = !!(r['Дата розвантаження'] || trEnded(r)), need = shut ? [] : v.need, hasA = v.addr && Object.keys(v.addr).some(k => v.addr[k]);
-    $('tripDocs').innerHTML = rmpdCard(v.rmpd, id, true) + (shut && !hasA ? '' : '<div id="tripAddr">' + addrCard(v.addr, id, edit, need) + '</div>') + (shut && !(v.list || []).length ? '' : tdocCard(v.list, true));
-    bindTdocList($('tripDocs')); bindRmpd($('tripDocs')); if ($('tripAddr')) { $('tripAddr')._need = need; bindAddr($('tripAddr')); }   // адреси для закритого рейсу — без «бракує»
+    $('tripDocs').innerHTML = rmpdCard(v.rmpd, id, true) + (v.trace ? '<div id="tripTrace">' + traceCard(v.trace) + '</div>' : '') + (shut && !hasA ? '' : '<div id="tripAddr">' + addrCard(v.addr, id, edit, need) + '</div>') + (shut && !(v.list || []).length ? '' : tdocCard(v.list, true));
+    bindTdocList($('tripDocs')); bindRmpd($('tripDocs')); if ($('tripTrace')) bindTrace($('tripTrace'), id); if ($('tripAddr')) { $('tripAddr')._need = need; bindAddr($('tripAddr')); }   // адреси для закритого рейсу — без «бракує»
   }  /** v57.1 (коло 1, 01.12): ланцюжок документів після розвантаження в картці рейсу — передано → акт і рахунок → [перевірка] → надіслано (ТТН) → отримано. */
   function trPackCard(r) {
     const u = trDay(r['Дата розвантаження']), P = trPack(r), lg = ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0 && !me.viewAs, bh = ['адмін', 'керівник', 'бухгалтер'].indexOf(me.role) >= 0 && !me.viewAs;
