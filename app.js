@@ -7028,7 +7028,13 @@
   }
   async function openHealth() {
     show('health'); const nav = navSeq; $('hlBody').innerHTML = '<p class="muted">Перевіряю…</p>';
-    try { const r = await api('health'); if (nav !== navSeq) return;
+    // 11.12 (З-052): спершу остання перевірка з пристрою (6 с запиту), свіжа — одразу слідом
+    try { const m = await shcAll(); if (nav === navSeq && m['§health'] && m['§health'].items && /Перевіряю/.test($('hlBody').textContent)) hlDraw(m['§health'], nav); } catch (e) {}
+    try { const r = await api('health'); if (nav !== navSeq) return; shcAll().then(() => shcPut('§health', r)).catch(() => {}); hlDraw(r, nav); }
+    catch (e) { if (nav === navSeq && /Перевіряю/.test($('hlBody').textContent)) $('hlBody').innerHTML = errBox(e); }
+  }
+  function hlDraw(r, nav) {
+    try {
       const ico = { ok: '●', warn: '▲', bad: '■' }, word = { ok: 'гаразд', warn: 'подивитись', bad: 'потрібна дія' }, groups = {};
       r.items.forEach(x => (groups[x.group] = groups[x.group] || []).push(x));
       const hlNoun = g => /запуск/i.test(g) ? ['запуск', 'запуски', 'запусків'] : /нічні роботи/i.test(g) ? ['робота', 'роботи', 'робіт'] : /використання/i.test(g) ? ['група', 'групи', 'груп'] : ['пункт', 'пункти', 'пунктів'];
@@ -7671,11 +7677,13 @@
     if (!force) { pkOpen = ''; pkEd = ''; pkChar = false; pkMore = false; pkDraw._closed = false; }
     show('park'); $('pkH').textContent = pkMode === 'drivers' ? 'Водії' : 'Парк';
     if (!pk || force) $('pkList').innerHTML = hSk(5);
+    // 11.12 (З-052): перше відкриття за сеанс — з копії на пристрої (стирається при виході), свіже — у фоні; раніше 8 с скелета
+    if (!pk && !force) { try { const m = await shcAll(); if (!pk && m['§park'] && m['§park'].trucks) { pk = m['§park']; pkDraw(); } } catch (e) {} }
     pkDraw();
     if (!pk || force || Date.now() - (pk._at || 0) > 120000) await pkLoad(force);
   }
   async function pkLoad(force) {
-    try { const r = pkNorm(await api('park', force ? { force: true } : {})); r._at = Date.now(); pk = r; pkDraw(); navBadges(); }
+    try { const raw = await api('park', force ? { force: true } : {}); const r = pkNorm(raw); r._at = Date.now(); pk = r; shcAll().then(() => shcPut('§park', r)).catch(() => {}); pkDraw(); navBadges(); }
     catch (e) { if (!pk) $('pkList').innerHTML = errBox(e); else toast(esc(errT(e)), 'err'); }
   }
   function pkDraw() {
