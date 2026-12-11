@@ -2534,7 +2534,6 @@ body.nav-on #bChips .chip, body.nav-on .bs, body.nav-on #board .btn { border-rad
 .bp-qf input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; margin: 0; flex: none; }
 /* v53: кругорейс у панелі рейсу — тихо */
 .bp-kv #bpCircEd { font-size: 12px; min-height: 0; margin-left: 6px; font-weight: 400; }
-.bp-circf { display: inline-flex; gap: 6px; align-items: center; margin-left: 6px; }
 .bp-circf input { width: 9em; padding: 4px 6px; }
 /* v53.1: «Парк» і «Водії», версія 2 — рядок = один сигнал, групи, панель праворуч. Терміни: ≤45 ледь жовтий · ≤30 бурштиновий · ≤15 майже червоний · прострочено */
 .pk-c { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; line-height: 1.5; white-space: nowrap; }
@@ -5992,7 +5991,11 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .cr-x .tb-act { border-top: 0; padding: 8px 0 0; }
 .cr-noc { margin: 0 0 10px; padding: 10px 14px; }
 .cr-noc h3 { margin: 0 0 4px; font: 700 14px var(--font); }
-.cr-nr { display: grid; grid-template-columns: 90px minmax(0, 420px) 70px minmax(0, 140px) auto; gap: 10px; align-items: center; padding: 4px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.cr-nr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); align-items: center; gap: 4px 16px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.cr-nr .circo { justify-content: flex-end; }
+@media (max-width: 1100px) { .cr-nr { grid-template-columns: minmax(0, 1fr); } .cr-nr .circo { justify-content: flex-start; } }
+.cr-nrh { min-width: 0; display: grid; grid-template-columns: 90px minmax(0, 1fr) 50px minmax(0, 170px) auto; gap: 10px; align-items: center; }
+.cr-nr .circo { margin: 0; }
 .cr-nr .btn.small { width: auto; min-height: 32px; padding: 0 10px; }
 @media (max-width: 1279px) and (min-width: 700px) {
   .cr-h, .cr-r { grid-template-columns: minmax(130px, 1fr) minmax(150px, 1.5fr) 96px 100px 104px minmax(110px, .9fr); }
@@ -6011,7 +6014,7 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
   .cr-xg { grid-template-columns: minmax(0, 1fr); }
   .cr-ti { grid-template-columns: minmax(0, 1fr) auto; }
   .cr-ti > span:nth-child(1) { display: none; } .cr-ti > span:nth-child(3) { grid-column: 1; color: var(--ink-2); font-size: 13px; } .cr-ti > span:nth-child(4) { grid-row: 1; grid-column: 2; } .cr-ti > span:nth-child(5) { grid-column: 2; }
-  .cr-nr { grid-template-columns: 80px minmax(0, 1fr) auto; } .cr-nr > :nth-child(3), .cr-nr > :nth-child(4) { display: none; }
+  .cr-nrh { grid-template-columns: 80px minmax(0, 1fr) auto; } .cr-nrh > :nth-child(3), .cr-nrh > :nth-child(4) { display: none; }
 }
 .cr-x .tb-act .btn { width: auto; min-height: 40px; padding: 0 14px; margin-top: 0; }
 .cr-x .tb-act .btn.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
@@ -6049,3 +6052,15 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .cr-hv { text-align: left; }
 .cr-hv + .tb-st { white-space: nowrap; }
 .cr-dvx { margin-top: 2px; } .cr-dvx summary { cursor: pointer; width: max-content; }
+
+/* 11.12 вибір кругорейсу кнопками (картка рейсу на Дошці, «Рейси без кругорейсу») */
+.circo { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+.circo-b { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; font: inherit; font-size: 13px; color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 8px; padding: 5px 10px; cursor: pointer; max-width: 100%; }
+.circo-b span { overflow-wrap: anywhere; }
+.circo-b:hover, .circo-b:focus-visible { border-color: var(--primary); }
+.circo-b.new { border-style: dashed; }
+.bp-circf { display: block; margin-top: 4px; text-align: left; font-weight: 400; }
+.bp-circf .circo-b { font-weight: 400; }
+.bp-kv #bpCircMan { font-size: 12px; min-height: 0; font-weight: 400; }
+.bp-circm { display: inline-flex; gap: 6px; align-items: center; margin-left: 6px; }
+.bp-circf p { font-size: 13px; margin: 0 0 2px; color: var(--ink-2); }

@@ -3382,10 +3382,11 @@
       '<div class="cr-xg"><div class="cr-xs"><h3>Водії</h3><p>' + drv + '</p><h3>Гроші</h3>' + money + '</div><div class="cr-xs"><h3>Зарплата водія</h3>' + sal + '</div><div class="cr-xs"><h3>Звіт водія</h3>' + rep + '</div></div>' + act + '</div>';
   }
   function crNoCirc(D) {
-    const L = D.nocircle || [];
-    return '<section class="card cr-noc"><h3>Рейси без номера кругорейсу за ' + (D.nocircleDays || 60) + ' днів · ' + L.length + '</h3><p class="muted small">Номер ставить логіст (рейси по Україні) — без нього зарплата не порахується правильно.</p>' +
-      L.slice(0, 30).map(t => { const lg = D.logist && D.logist[t.truck]; return '<div class="cr-nr"><button type="button" class="linkbtn" data-crtrip="' + esc(t.id) + '">' + esc(t.id) + '</button><span>' + esc((t.from || '?') + ' → ' + (t.to || '?')) + '</span><span class="muted tnum">' + crD8(t.L) + '</span><span class="muted">' + esc(t.driver || '') + '</span>' +
-        (me.viewAs ? '' : '<button type="button" class="btn small" data-crnasg="' + esc(t.id) + '"' + (lg ? '' : ' disabled') + ' title="Доручити логісту поставити номер кругорейсу">Доручити номер</button>') + '</div>'; }).join('') + (L.length > 30 ? '<p class="muted small">ще ' + (L.length - 30) + ' — знайдіть у «Рейсах»</p>' : '') + '</section>';
+    const L = D.nocircle || [], KIND = { I: 'імпорт', E: 'експорт', P: 'переїзд', D: 'по Україні' };
+    return '<section class="card cr-noc"><h3>Рейси без кругорейсу за ' + (D.nocircleDays || 60) + ' днів · ' + L.length + '</h3><p class="muted small">Зазвичай програма ставить кругорейс сама: імпорт іде в кругорейс експорту цієї машини. Тут — рейси, де цього не вийшло (експорт не внесено або рейс по Україні). Оберіть кругорейс — без нього зарплата не порахується.</p>' +
+      L.slice(0, 30).map(t => { const lg = D.logist && D.logist[t.truck]; return '<div class="cr-nr"><div class="cr-nrh"><button type="button" class="linkbtn" data-crtrip="' + esc(t.id) + '">' + esc(t.id) + '</button><span>' + esc((t.from || '?') + ' → ' + (t.to || '?')) + '</span><span class="muted tnum">' + crD8(t.L) + '</span><span class="muted">' + esc([KIND[t.kind], t.driver].filter(Boolean).join(' · ')) + '</span>' +
+        (me.viewAs || !lg ? '' : '<button type="button" class="linkbtn" data-crnasg="' + esc(t.id) + '" title="Доручити логісту поставити номер кругорейсу">доручити логісту</button>') + '</div>' +
+        (!me.viewAs && t.opts && t.opts.length ? circOptBtns(t.opts, 'crnset="' + esc(t.id) + '" data-crnc') : '') + '</div>'; }).join('') + (L.length > 30 ? '<p class="muted small">ще ' + (L.length - 30) + ' — знайдіть у «Рейсах»</p>' : '') + '</section>';
   }
   async function crAssign(truck, what) {
     const lg = crD && crD.logist && crD.logist[truck]; if (!lg) return;
@@ -3410,6 +3411,9 @@
     const ok = e.target.closest('[data-crok]'); if (ok) return crRep(ok.dataset.crok, 'прийнято');
     const qq = e.target.closest('[data-crq]'); if (qq) return crRep(qq.dataset.crq, 'питання');
     const as = e.target.closest('[data-crasg]'); if (as) { const c = crD.circles.find(x => x.id === as.dataset.crasg); return c && crAssign(c.truck, 'кругорейс ' + c.id); }
+    const ns = e.target.closest('[data-crnset]'); if (ns) { const id = ns.dataset.crnset, c = ns.dataset.crnc; ns.disabled = true;
+      api('save', { sheet: 'Рейси', row: { 'Рейс ID': id, 'Кругорейс ID': c } }).then(() => { toast('✔ Рейс ' + id + ' → кругорейс ' + c); crD.nocircle = (crD.nocircle || []).filter(x => x.id !== id); if (crD.counts) crD.counts.nocircle = crD.nocircle.length; crPaint(); })
+        .catch(err => { ns.disabled = false; toast(esc(errT(err)), 'err'); }); return; }
     const na = e.target.closest('[data-crnasg]'); if (na) { const t = (crD.nocircle || []).find(x => x.id === na.dataset.crnasg); return t && crAssign(t.truck, 'вкажіть кругорейс рейсу ' + t.id); }
     const row = e.target.closest('[data-crid]'); if (row) { const id = row.dataset.crid; crSt.open[id] = !crSt.open[id]; return crPaint(); }
   });
@@ -5625,11 +5629,21 @@
       (d.conflict ? '<span class="bp-dirw">' + esc(d.conflict) + '</span>' + btns : ''));
   }
   /** v53: кругорейс рейсу — тихо; номер ставить сервер (експорт — новий, імпорт/переїзд — поточний), по Україні — логіст сам. */
+  /** Кнопки вибору кругорейсу (сервер circOpts_): номер, маршрут, дати, підказка; останній — «новий». */
+  function circOptBtns(L, key) {
+    const d8 = v => v ? String(v).slice(8, 10) + '.' + String(v).slice(5, 7) : '';
+    return '<div class="circo">' + L.map(o => '<button type="button" class="circo-b' + (o.isNew ? ' new' : '') + '" data-' + key + '="' + esc(o.id) + '"><b>' + (o.isNew ? 'Новий ' : '') + esc(o.id) + '</b>' +
+      (o.route ? '<span>' + esc(o.route) + '</span>' : '') + (o.L ? '<span class="muted tnum">' + d8(o.L) + (o.U ? ' → ' + d8(o.U) : '') + '</span>' : '') + (o.hint && !o.isNew ? '<span class="muted small">' + esc(o.hint) + '</span>' : '') + '</button>').join('') + '</div>';
+  }
   function bpCircKv(t, wr, truck) {
     if (!t || t.order) return '';
-    const c = t.circle || '', f = wr ? '<span class="bp-circf" hidden><input id="bpCirc" value="' + esc(c) + '" placeholder="напр. ' + esc((truck || '0000') + '-…') + '" size="10"> <button type="button" class="btn small" id="bpCircSave">Зберегти</button></span>' : '';
+    const c = t.circle || '', imp = t.dir && t.dir.v === 'імпорт';
     if (!c && !wr) return '';
-    return bpKv('Кругорейс', (c ? esc(c) : '<span class="muted">' + (t.dir && t.dir.v === 'імпорт' ? 'чекає експорт — з\'явиться, коли його внесуть' : 'не вказано') + '</span>') + (wr ? ' <button type="button" class="linkbtn" id="bpCircEd">' + (c ? 'змінити' : 'вказати') + '</button>' + f : ''));
+    // 11.12 (власниця): не вписувати номер, а обрати кнопкою — кругорейси цієї машини й «новий» (circ.opts); вписати вручну — лише «інший номер»
+    const f = wr ? '<div class="bp-circf" hidden><p class="muted small">' + (imp ? 'Імпорт зазвичай іде в кругорейс експорту цієї машини. Оберіть його:' : 'Оберіть кругорейс цієї машини:') + '</p><div class="bp-circo"></div>' +
+      '<button type="button" class="linkbtn" id="bpCircMan">інший номер…</button><span class="bp-circm" hidden><input id="bpCirc" value="' + esc(c) + '" placeholder="напр. ' + esc((truck || '0000') + '-…') + '" size="10"> <button type="button" class="btn small" id="bpCircSave">Зберегти</button></span></div>' : '';
+    return bpKv('Кругорейс', (c ? esc(c) : '<span class="muted">' + (imp ? 'не прив\'язано — експорту цієї машини в програмі немає' : 'не вказано') + '</span>') +
+      (wr ? ' <button type="button" class="linkbtn" id="bpCircEd">' + (c ? 'змінити' : 'обрати кругорейс') + '</button>' + f : ''));
   }
   function bpQueueSec(t, wr) {
     if (!t || !t.dir || t.dir.v !== 'експорт' || !t.qh) return '';
@@ -6071,7 +6085,12 @@
     { const p = $('bPanel');   // v52: напрям при розбіжності; «Черга на експорт»
       p.querySelectorAll('[data-bpdir]').forEach(b => b.onclick = () => bpTripSave(tid, { 'Напрям': b.dataset.bpdir }, '✔ Напрям: ' + b.dataset.bpdir));
       bpPackBind(p, tid);   // v55: пакет документів
-      const ce = p.querySelector('#bpCircEd'); if (ce) ce.onclick = () => { const f = p.querySelector('.bp-circf'); f.hidden = !f.hidden; if (!f.hidden) p.querySelector('#bpCirc').focus(); };
+      const ce = p.querySelector('#bpCircEd'); if (ce) ce.onclick = async () => { const f = p.querySelector('.bp-circf'); f.hidden = !f.hidden; if (f.hidden) return;
+        const box = f.querySelector('.bp-circo'); box.innerHTML = '<span class="muted small">Шукаю кругорейси машини…</span>';
+        try { const r = await api('circ.opts', { trip: tid }); box.innerHTML = circOptBtns(r.opts || [], 'bpcirc');
+          box.onclick = e => { const b = e.target.closest('[data-bpcirc]'); if (b) bpTripSave(tid, { 'Кругорейс ID': b.dataset.bpcirc }, '✔ Кругорейс: ' + b.dataset.bpcirc); }; }
+        catch (e) { box.innerHTML = '<span class="muted small">' + esc(errT(e)) + '</span>'; } };
+      const cm = p.querySelector('#bpCircMan'); if (cm) cm.onclick = () => { const m = p.querySelector('.bp-circm'); m.hidden = !m.hidden; if (!m.hidden) p.querySelector('#bpCirc').focus(); };
       const cs = p.querySelector('#bpCircSave'); if (cs) cs.onclick = () => { const v = p.querySelector('#bpCirc').value.trim(); bpTripSave(tid, { 'Кругорейс ID': v }, v ? '✔ Кругорейс: ' + v : '✔ Кругорейс прибрано'); };
       if ($('bpQSt')) $('bpQSt').onchange = () => { $('bpQAtL').hidden = !$('bpQSt').value; if ($('bpQSt').value && !$('bpQAt').value) $('bpQAt').value = isoDay(new Date()); };
       if ($('bpQSave')) $('bpQSave').onclick = () => bpTripSave(tid, { 'Дата виїзду': $('bpQPlan').value, 'Виїзд погоджено': $('bpQAgr').checked ? 'так' : '', 'Черга': $('bpQSt').value, 'Дата реєстрації в черзі': $('bpQSt').value ? $('bpQAt').value : '' }, '✔ Чергу збережено'); }
