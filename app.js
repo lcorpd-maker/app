@@ -6443,7 +6443,7 @@
       const done = v => { w.remove(); res(v); };
       w.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a !== '1') return done(null); const v = val(); const miss = fields.find(f => f.req && !v[f.id]); if (miss) { w.querySelector('#afMsg').textContent = 'Заповніть: ' + miss.label; return; } done(v); };
       w.querySelectorAll('input').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); w.querySelector('[data-a="1"]').click(); } });
-      dlgOpener = document.activeElement; document.body.appendChild(w); w.querySelector('input,select').focus();
+      dlgOpener = document.activeElement; document.body.appendChild(w); (w.querySelector('input,select') || w.querySelector('[data-a="1"]')).focus();
     });
   }
   /** Завантажити текст файлом на пристрій (CSV для BAS). */
@@ -8003,6 +8003,17 @@
       undo: () => { back(); f.g.chk = gChk; c2Draw(); },
       done: r => { if (r && r.skip && r.skip.length) { back(); f.g.chk = gChk; c2Draw(); toast(esc(r.skip[0].why), 'err'); } else toast(off ? 'Позначку «справді винні» знято' : 'Борг підтверджено · керівник побачить його, якщо за 3 дні після нагадування оплати не буде'); c2Reload(); } });
   }
+  /* 11.12 (власниця: «допомогти логістам зробити звірки автоматично»): певні оплати BAS сервер закриває сам; тут — решта, де BAS бачить повну оплату, одним натиском, кожному рейсу своя дата з BAS */
+  const c2BasT = g => c2Can() && g ? g.trips.filter(t => t.late > 0 && t.bas && !t.bas.part && t.bas.date) : [];
+  async function c2BasAll(i) {
+    const g = c2.debts.clients[i], L = c2BasT(g); if (!L.length) return;
+    const v = await askForm('Оплачено за BAS: ' + L.length + ' ' + plural(L.length, 'рейс', 'рейси', 'рейсів'), [], 'Позначити оплаченими', L.map(t => t.trip + ' — ' + String(t.bas.date).split('-').reverse().join('.') + (t.bas.guess ? ' (за сумою)' : '')).join(' · ') + '. Дата кожного — з оплати в BAS; у «Журналі змін» буде видно, хто позначив.'); if (!v) return;
+    const ids = L.map(t => t.trip), dates = {}, snap = JSON.stringify(c2.debts); L.forEach(t => { dates[t.trip] = t.bas.date; });
+    bgDo('debt.check', { trips: ids, kind: 'paid', dates, opId: newId() }, { what: 'оплата ' + ids.length + ' ' + plural(ids.length, 'рейсу', 'рейсів', 'рейсів'),
+      apply: () => { const n = g.trips.filter(t => ids.includes(t.trip) && t.chk).length; g.trips = g.trips.filter(t => !ids.includes(t.trip)); g.chk = Math.max(0, (g.chk || 0) - n); c2Draw(); },
+      undo: () => { c2.debts = JSON.parse(snap); debts = c2.debts; c2Draw(); },
+      done: r => { const k = r && r.skip ? r.skip.length : 0; toast(k ? 'Позначено ' + (ids.length - k) + ', не вдалося ' + k + ': ' + esc(r.skip[0].why) : 'Позначено оплаченими: ' + ids.length, k ? 'err' : ''); c2Reload(); } });
+  }
   async function c2Reload() { try { const db = await api('debts', { force: true }); if (c2) { c2.debts = db; debts = db; c2Draw(); } } catch (e) {} }
   function c2Draw() {
     if (!c2 || $('clients2').hidden) return;
@@ -8024,7 +8035,7 @@
         '<dt>Борг</dt><dd>' + (g && Object.keys(g.recent || {}).length && n ? '<b class="l2-red">' + esc(dbSums(g.recent)) + '</b> прострочено' : 'прострочки немає') + (g && Object.keys(g.soon || {}).length ? ' · скоро строк ' + esc(dbSums(g.soon)) : '') + (g && g.chk && Object.keys(g.old || {}).length ? '<br><span class="c2-oldsum">ще ' + esc(dbSums(g.old)) + ' — давні, звірити</span>' : '') + '</dd>' +
         (st ? '<dt>За 90 дн</dt><dd>' + st.trips90 + ' ' + plural(st.trips90, 'рейс', 'рейси', 'рейсів') + (st.last ? ' · останній ' + esc(dd(st.last)) : '') + '</dd>' : '') +
         (st && st.avgPayDays != null ? '<dt>Платить</dt><dd title="Дні від розвантаження до позначки «Оплачено»; для неоплачених прострочених — скільки вже чекаємо, тому «≥»">' + (st.atLeast ? '≥ ' : '≈ ') + st.avgPayDays + ' дн <span class="muted small">від розвантаження · ' + (st.paidN ? st.paidN + ' ' + plural(st.paidN, 'оплачений', 'оплачені', 'оплачених') : 'оплачених ще немає') + (st.openLate > 0 ? ', ' + st.openLate + ' ще чекаємо' : '') + '</span></dd>' : '') + '</dl>' +
-          (g ? (g.chk ? '<p class="c2-chkh">Звірте ' + g.chk + ' ' + plural(g.chk, 'давній рейс', 'давні рейси', 'давніх рейсів') + ': оплачено — «Оплачено» з датою; не оплачено — «Справді винні» (тоді борг побачить керівник, якщо 3 дні після нагадування оплати не буде).</p>' : '') + g.trips.slice().sort((a, b) => (!!b.chk - !!a.chk)).map(t => c2Trip(t, g)).join('') + (n ? '<button type="button" class="btn small" data-c2rem="' + g._i + '">Копіювати нагадування</button>' : '') : '<p class="muted small">Боргів немає.</p>') +
+          (g ? (g.chk ? '<p class="c2-chkh">Звірте ' + g.chk + ' ' + plural(g.chk, 'давній рейс', 'давні рейси', 'давніх рейсів') + ': оплачено — «Оплачено» з датою; не оплачено — «Справді винні» (тоді борг побачить керівник, якщо 3 дні після нагадування оплати не буде).</p>' : '') + (c2BasT(g).length ? '<p class="c2-basall small">BAS бачить оплату ' + c2BasT(g).length + ' ' + plural(c2BasT(g).length, 'рейсу', 'рейсів', 'рейсів') + ' <button type="button" class="btn small" data-c2bas="' + g._i + '" title="Позначити оплаченими — дата кожного з BAS">Оплачено за BAS</button></p>' : '') + g.trips.slice().sort((a, b) => (!!b.chk - !!a.chk)).map(t => c2Trip(t, g)).join('') + (n ? '<button type="button" class="btn small" data-c2rem="' + g._i + '">Копіювати нагадування</button>' : '') : '<p class="muted small">Боргів немає.</p>') +
         ((rr => rr && rr.code && x.code && String(rr.code).trim() !== String(x.code).trim() ? '<p class="c2-codewarn">Код у «Клієнтах» ' + esc(x.code) + ' не збігається з реквізитами ' + esc(rr.code) + ' — звірте, який правильний.</p>' : '')(c2R(x))) + c2Req(x) + c2NpBlock(x) + (x.note || x.delay ? '<p class="muted small">' + esc([x.delay ? 'відстрочка ' + x.delay + ' дн' : '', x.note].filter(Boolean).join(' · ')) + '</p>' : ''); };   // 3-тє коло: жодного контакту — колонки немає
     const openX = wide ? rows.find(x => String(x.id || x.name) === c2Open) : null;
     $('c2Body').innerHTML = rows.length ? (openX ? '<div class="c2-wrap">' : '') + '<div class="c2-l' + (hasCt ? '' : ' noct') + '"><div class="c2-r th"><span>Клієнт</span>' + (hasCt ? '<span>Контакт</span>' : '') + '<span>Прострочено</span><span>Найбільша прострочка</span><span></span></div>' + rows.map(x => { const g = x.g, n = late(x), k = String(x.id || x.name), op = c2Open === k;
@@ -8037,6 +8048,7 @@
   $('c2Seg') && $('c2Seg').addEventListener('click', e => { const b = e.target.closest('[data-c2f]'); if (b) { c2F = b.dataset.c2f; store.set('c2F', c2F); c2Draw(); } });
   $('c2Search') && $('c2Search').addEventListener('input', c2Draw);
   $('c2Body') && $('c2Body').addEventListener('click', async e => {
+    const cb1 = e.target.closest('[data-c2bas]'); if (cb1) { e.stopPropagation(); return c2BasAll(+cb1.dataset.c2bas); }
     const cp1 = e.target.closest('[data-c2paid]'); if (cp1) { e.stopPropagation(); return c2Paid(cp1.dataset.c2paid); }
     const co1 = e.target.closest('[data-c2owe]'); if (co1) { e.stopPropagation(); return c2Owe(co1.dataset.c2owe); }
     const cu1 = e.target.closest('[data-c2unowe]'); if (cu1) { e.stopPropagation(); return c2Owe(cu1.dataset.c2unowe, true); }

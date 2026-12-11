@@ -5943,6 +5943,7 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .c2-act { display: flex; gap: 8px; margin-left: auto; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .c2-act .btn.small { min-height: 34px; }
 .c2-bas { color: var(--ok-fg); margin-top: 2px; }
+.c2-basall { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin: 6px 0; }
 .c2-chkh { margin: 8px 0 6px; padding: 8px 10px; border-radius: 10px; background: var(--warn-bg); color: var(--warn-fg); font-size: 13px; line-height: 1.35; }
 .c2-tr .tag { font-size: 11px; padding: 1px 7px; vertical-align: 1px; }
 .l2-hl.l2-chk { color: var(--warn-fg); font-weight: 700; }
