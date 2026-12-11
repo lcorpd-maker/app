@@ -6097,3 +6097,18 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .msg.msg-flash { animation: msg-flash 1.2s ease-out 1; }
 @keyframes msg-flash { 0%, 50% { box-shadow: 0 0 0 4px var(--bad-bd); } 100% { box-shadow: 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { .msg.msg-flash { animation: none; } }
+/* 11.12 вечір: передача машини простіше — водію речення, частка й дві великі кнопки; логісту — частка кожного */
+.hv-drv { padding: 12px 14px; }
+.hv-say { margin: 0 0 4px; font-size: 16px; line-height: 1.4; }
+.hv-pct { margin: 0 0 6px; font-size: 16px; } .hv-pct b { font-size: 20px; }
+.hv-how { margin: 4px 0; font-size: 14px; color: var(--ink-2); } .hv-how summary { cursor: pointer; width: max-content; color: var(--link, var(--primary)); } .hv-how p { margin: 6px 0 0; }
+.hv-big { width: 100%; min-height: 54px; margin-top: 10px; font-size: 16px; }
+.hv-err { display: flex; align-items: center; justify-content: center; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--card); color: var(--ink); font-weight: 600; }
+.hv-done { margin: 8px 0 0; font-weight: 600; color: var(--ok-fg); }
+.hv-drv .hv-form .hv-send { width: 100%; min-height: 54px; font-size: 16px; }
+.hv-ps { display: grid; gap: 4px; margin: 8px 0 4px; }
+.hv-p { display: grid; grid-template-columns: minmax(90px, max-content) 56px minmax(0, 1fr) max-content; gap: 4px 12px; align-items: baseline; padding: 4px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.hv-ok { color: var(--ok-fg); } .hv-bad { color: var(--bad-fg); font-weight: 600; }
+.hv-q { color: var(--warn-fg); }
+.hv-del { color: var(--bad-fg); }
+@media (max-width: 600px) { .hv-p { grid-template-columns: minmax(0, 1fr) max-content; } .hv-p > :nth-child(3) { grid-column: 1 / -1; } }

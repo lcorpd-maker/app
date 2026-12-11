@@ -16,7 +16,7 @@ const srv = await new Promise(res => { const s = createServer(async (q, r) => { 
   .listen(0, '127.0.0.1', () => res({ url: 'http://127.0.0.1:' + s.address().port, close: () => s.close() })); });
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}); let errs = 0;
-const SCENES = [{ name: 'рейс-логіст', role: 'логіст', trip: '1606-100' }, { name: 'водій-головна', role: 'водій' }, { name: 'водій-машина', role: 'водій', truck: true }];
+const SCENES = [{ name: 'рейс-логіст', role: 'логіст', trip: '1606-100' }, { name: 'водій-головна', role: 'водій' }, { name: 'водій-машина', role: 'водій', truck: true }, { name: 'водій-помилка', role: 'водій', truck: true, no: true }];
 for (const theme of themes) for (const w of widths) for (const sc of SCENES) {
   const ctx = await browser.newContext({ viewport: { width: w, height: SIZES[w] || 800 }, serviceWorkers: 'block' });
   await ctx.addInitScript(t => { try { localStorage.setItem('theme', t); localStorage.setItem('navhint_v47', '1'); const o = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^news|^tour/i.test(k) ? '1' : o.call(this, k); }; } catch (e) {} }, theme);
@@ -41,7 +41,7 @@ for (const theme of themes) for (const w of widths) for (const sc of SCENES) {
     await page.evaluate(() => { const t = document.getElementById('tripHov'); if (t) t.scrollIntoView({ block: 'start' }); });
   } else if (sc.truck) {
     await page.click('[data-q="truck"]').catch(() => E.push('немає стрічки водія')); await page.waitForSelector('#tkHov', { timeout: 8000 }).catch(() => E.push('немає #tkHov'));
-    await page.click('[data-hvno]').catch(() => {}); await page.waitForTimeout(300);
+    if (sc.no) { await page.click('[data-hvno]').catch(() => {}); await page.waitForTimeout(300); }
     await page.evaluate(() => { const t = document.getElementById('tkHov'); if (t) t.scrollIntoView({ block: 'start' }); });
   } else await page.waitForSelector('.hvalert', { timeout: 8000 }).catch(() => E.push('немає .hvalert'));
   const a = await page.evaluate(() => ({ h: document.documentElement.scrollWidth - innerWidth, over: [...document.querySelectorAll('.hv, .hv *')].filter(e => { const r = e.getBoundingClientRect(), p = e.closest('.hv').getBoundingClientRect(); return r.width && (r.right > p.right + 1 || r.left < p.left - 1); }).length }));
