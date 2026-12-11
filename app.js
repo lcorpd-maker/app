@@ -41,7 +41,7 @@
   /* ── Сервер ── */
   const perfQ = [];
   // скільки чекати відповіді (ADR-019, Водій.md §9): довше — вважаємо, що зв'язку немає, і запис лишається в черзі на телефоні
-  const WAIT = { 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000 };
+  const WAIT = { 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000, 'circles.boss': 150000 };   // 11.12: перерахунок «Кругорейсів» після зміни рейсів — до 80 с, раніше обривався на 20 с
   /* «Подивитися як…» (v48): лише читання; ті самі дії, що в білому списку сервера (VIEW.READ) */
   const VIEW_RO = ['ft.trip', 'trv.list', 'trv.cfg', 'np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
     'tripdoc', 'tripdoc.photo', 'rmpd.file', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'km.price', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra', 'notes', 'sync'];
@@ -3342,8 +3342,11 @@
   const crStOf = c => CR_ST[c.stage || c.state];
   async function openCirc(q) {
     show('circ'); navMark('circ'); if (q != null) { $('crSearch').value = q; crSt.tag = ''; crSt.truck = ''; crSt.drv = ''; crSt.nocirc = false; if (q) crSt.open = {}; }
-    const my = ++crLoad; if (!crD) crPaint(); else crPaint();
-    try { const r = await api('circles.boss', {}); if (my !== crLoad) return; crD = r; crPaint(); if (q) { const c = crD.circles.find(x => x.id === q); if (c) { crSt.open[c.id] = true; crPaint(); const el = document.querySelector('[data-crid="' + CSS.escape(c.id) + '"]'); if (el) el.scrollIntoView({ block: 'center' }); } } }
+    const my = ++crLoad; crPaint();
+    // 11.12 (З-052): остання відповідь лежить у копії на пристрої (разом з копіями таблиць, стирається при виході) — вкладка відкривається одразу,
+    // а перерахунок на сервері (після зміни рейсів буває до 80 с) іде у фоні й тихо підміняє картину
+    if (!crD) { try { const m = await shcAll(); if (my === crLoad && !crD && m['§circ'] && m['§circ'].circles) { crD = m['§circ']; crPaint(); } } catch (e) {} }
+    try { const r = await api('circles.boss', {}); if (my !== crLoad) return; crD = r; shcAll().then(() => shcPut('§circ', r)).catch(() => {}); crPaint(); if (q) { const c = crD.circles.find(x => x.id === q); if (c) { crSt.open[c.id] = true; crPaint(); const el = document.querySelector('[data-crid="' + CSS.escape(c.id) + '"]'); if (el) el.scrollIntoView({ block: 'center' }); } } }
     catch (e) { if (my !== crLoad) return; if (!crD) $('crBody').innerHTML = '<p class="muted">' + esc(errT(e)) + '</p>'; else toast('Показано попередні дані — свіжі не завантажились: ' + esc(errT(e)), 'err'); }
   }
   function crPaint() {
@@ -6824,8 +6827,16 @@
     tripD = { id, nav, can, r: pre ? Object.assign({}, pre) : null, cols: pre ? current.columns : null, zv: null, mv: null, jr: null, st: null, docs: null, tel: '', part: !!pre };
     if (pre) tripPaint(); else $('tripBody').innerHTML = '<p class="muted">Завантажую рейс ' + esc(id) + '…</p>';
     const keys = [], calls = [], add = (k, c) => { keys.push(k); calls.push(c); };
-    [['tr', 'Рейси', 'Рейс ID'], ['zv', 'Заявки', 'Рейс ID'], ['mv', 'Рухи коштів', 'Рейс ID'], ['jr', 'Журнал змін', 'Запис ID']].forEach(([k, sheet, col]) => { if (can.has(sheet)) add(k, { action: 'list', sheet, filter: { [col]: id } }); });
+    [['tr', 'Рейси', 'Рейс ID'], ['zv', 'Заявки', 'Рейс ID'], ['mv', 'Рухи коштів', 'Рейс ID']].forEach(([k, sheet, col]) => { if (can.has(sheet)) add(k, { action: 'list', sheet, filter: { [col]: id } }); });
     add('st', { action: 'trip.status', tripId: id }); add('docs', { action: 'tripdoc', tripId: id });
+    // 11.12 (З-052): «Журнал змін» — найбільший аркуш і читається цілком; окремим паралельним запитом, щоб картка не чекала його.
+    // Блок «Хто що змінював» згорнутий унизу картки — з'являється, коли журнал прийде.
+    if (can.has('Журнал змін')) api('list', { sheet: 'Журнал змін', filter: { 'Запис ID': id } }).then(j => {
+      if (!tripD || tripD.id !== id || tripD.nav !== navSeq) return;
+      const rows = j && j.rows ? j.rows.filter(z => String(z['Запис ID'] == null ? '' : z['Запис ID']).trim() === id) : null;
+      if (!tripD.main) { tripD.jr0 = rows; return; }   // основне ще не прийшло — покладемо разом з ним
+      tripD.jr = rows; tripRepaintKeep();
+    }).catch(() => {});
     let res;
     try { res = await apiBatch(calls); }
     catch (e) { if (nav !== navSeq) return; if (!tripD.r) $('tripBody').innerHTML = errBox(e); else toast(esc(errT(e)), 'err', { label: 'Спробувати ще раз', run: () => openTrip(id, tripFrom) }); return; }
@@ -6834,11 +6845,19 @@
     const tr = got.tr, r = tr && tr.rows && tr.rows[0];
     if (!r) { $('tripBody').innerHTML = '<p class="msg">Рейс ' + esc(id) + ' не знайдено.</p>'; return; }
     const own = (x, k) => x && x.rows ? x.rows.filter(z => String(z[k] == null ? '' : z[k]).trim() === id) : null;
-    Object.assign(tripD, { part: false, r, cols: tr.columns, zv: own(got.zv, 'Рейс ID'), mv: own(got.mv, 'Рейс ID'), jr: own(got.jr, 'Запис ID'), st: got.st && got.st.trip ? got.st : null, docs: got.docs || null });
+    Object.assign(tripD, { part: false, main: true, r, cols: tr.columns, zv: own(got.zv, 'Рейс ID'), mv: own(got.mv, 'Рейс ID'), jr: tripD.jr0 !== undefined ? tripD.jr0 : null, st: got.st && got.st.trip ? got.st : null, docs: got.docs || null });
     tripPaint();
     if (r['Водій ID'] && can.has('Працівники') && me.role !== 'водій') api('list', { sheet: 'Працівники', filter: { 'Працівник ID': r['Водій ID'] } }).then(p => {   // телефон водія — одним натиском (логіст №5)
       const tel = p && p.rows[0] && String(p.rows[0]['Телефон'] || '').trim(); if (!tel || nav !== navSeq || !tripD || tripD.id !== id) return;
       tripD.tel = tel; tripCallPut(); }).catch(() => {});
+  }
+  /** Перемалювати картку, не збиваючи прокрутку й розгорнуті блоки (журнал прийшов пізніше за основне). */
+  function tripRepaintKeep() {
+    if (!tripOn()) return;
+    const y = window.scrollY, open = [...$('tripBody').querySelectorAll('details')].map(d => d.open);
+    tripPaint();
+    $('tripBody').querySelectorAll('details').forEach((d, i) => { if (open[i] !== undefined && d.className.indexOf('tjour') < 0) d.open = open[i]; });
+    window.scrollTo(0, y);
   }
   function tripCallPut() { const tel = tripD && tripD.tel; if (tel && $('tripCall')) $('tripCall').innerHTML = '<a class="btn calldrv" href="tel:' + esc(tel.replace(/[^\d+]/g, '')) + '">📞 Водій: ' + esc(tel) + '</a>'; }
   const tripOn = () => !!tripD && tripD.nav === navSeq && !!tripD.r && !$('trip').hidden;
