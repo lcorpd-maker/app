@@ -1555,7 +1555,9 @@
     const w = $('homeWork'), old = document.querySelector('.navhint'); if (old) old.remove();
     if (!store.get('navhint_v47')) {
       const c = document.createElement('div'); c.className = 'navhint'; c.setAttribute('role', 'note');
-      c.innerHTML = '<span class="nh-ar" aria-hidden="true">' + ico(window.innerWidth >= 768 ? 'left' : 'menu') + '</span><p><b>Розділи тепер у меню ' + (window.innerWidth >= 1280 ? 'ліворуч' : window.innerWidth >= 768 ? 'ліворуч (значки) — ☰ відкриває весь список' : '☰ угорі') + '.</b> Зірочкою закріпіть до 4 найпотрібніших. Пошук угорі (клавіша /) знайде машину, рейс, водія чи розділ.</p><button type="button" class="btn small" id="navHintOk">Зрозуміло</button>';
+      // один рядок: підказка не має забирати головній місце першого екрана (звірка 11.12 — на 1280 × 600 через неї гортання), повний текст — у підказці
+      const nhT = 'Розділи тепер у меню ' + (window.innerWidth >= 1280 ? 'ліворуч' : window.innerWidth >= 768 ? 'ліворуч (значки) — ☰ відкриває весь список' : '☰ угорі') + '. Зірочкою закріпіть до 4 найпотрібніших. Пошук угорі (клавіша /) знайде машину, рейс, водія чи розділ.';
+      c.title = nhT; c.innerHTML = '<span class="nh-ar" aria-hidden="true">' + ico(window.innerWidth >= 768 ? 'left' : 'menu') + '</span><p><b>Розділи — у меню ' + (window.innerWidth >= 768 ? 'ліворуч' : '☰') + '.</b> ' + (window.innerWidth >= 768 ? 'Зірочкою закріпіть до 4 найпотрібніших, пошук — клавіша /.' : '') + '</p><button type="button" class="btn small" id="navHintOk">Зрозуміло</button>';
       w.before(c); $('navHintOk').onclick = () => { store.set('navhint_v47', '1'); c.remove(); };
     }
     if (me.role === 'бухгалтер') { w.onclick = null; bzLoad(); return; }   // v59: «Зробити» бухгалтера
@@ -1564,7 +1566,7 @@
       // 3-тє коло: «Закріплене» дублювало меню — прибрано, місце віддано документам
       w.innerHTML = '<div id="mechBox"><section class="card"><p class="muted">Завантажую строки документів…</p></section></div>';
       w.onclick = e => { const a = e.target.closest('a[data-nav]'); if (a && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); navGo(a.dataset.nav); return; }
-        const b = e.target.closest('[data-hgo]'); if (b) { e.preventDefault(); if (b.dataset.grp) { d2K = b.dataset.grp; store.set('d2K', d2K); } navGo(b.dataset.hgo); } };   // рядок відкриває «Документи» на своїй групі
+        const b = e.target.closest('[data-hgo]'); if (b) { e.preventDefault(); if (b.dataset.grp) { d2K = b.dataset.grp; store.set('d2K', d2K); } if (b.dataset.pkg) pkKind = b.dataset.pkg; navGo(b.dataset.hgo); if (b.dataset.pkg && pkKind !== b.dataset.pkg) { pkKind = b.dataset.pkg; pkDraw(); } } };   // рядок відкриває «Документи» на своїй групі
       mechLoad();
     }
   }
@@ -1606,29 +1608,27 @@
       (B.length ? '<ul class="b2rl">' + B.map(b => '<li><button type="button" class="b2rb ms-b" data-brk="' + esc(b.truck) + '" title="' + esc(b.text + (navItems().some(n => n.id === 'probs') ? ' — у «Проблемах водіїв»' : ' — машина на дошці')) + '"><span>' + mPlate(b.truck, 'pl-s') + ' ' + esc(b.text) + '</span><span class="muted">' + esc(agoH(b.at)) + ' ›</span></button></li>').join('') + '</ul>' : '<p class="hcalm">' + svgI(ST_ICO.ok) + ' Відкритих поломок немає</p>') + '</div></section>';
     return brkH + svcH;
   }
+  /** 11.12 (власниця): «документи, окрім техпаспортів, механіку не треба» — головна механіка показує лише техпаспорти тягачів і причепів:
+   *  яких не внесено і до яких немає скану. Рядок відкриває «Парк» на тягачах чи причепах. */
   function mechDraw(pk) {
-    const L = [].concat(
-      (pk.trucks || []).filter(t => t.active).flatMap(t => (t.docs || []).map(d => Object.assign({}, d, { who: t.id, kind: 'truck', go: 'docs', grp: 'trucks' }))),
-      (pk.trailers || []).filter(t => t.active).flatMap(t => (t.docs || []).map(d => Object.assign({}, d, { who: t.plate || t.id, kind: 'trailer', go: 'docs', grp: 'trailers' }))),
-      (pk.drivers || []).flatMap(w => (w.docs || []).map(d => Object.assign({}, d, { who: w.name, kind: 'driver', go: 'docs', grp: 'drivers' }))));
-    docNorm(L);
-    const live = L.filter(d => !d.missing && !d.abroad && d.left != null);
-    // правило 1: стан — від сервера (docState_); «16–30 днів» — лише ширший коридор механіка поверх стану «ok» (шкала власниці 30.11)
-    const st = d => { const s0 = d.state || (d.odd ? 'odd' : d.left < 0 ? 'over' : d.left <= 15 ? 'soon' : 'ok'); return s0 === 'ok' && d.left <= 30 ? 'near' : s0; };
-    const cnt = k => live.filter(d => st(d) === k).length, miss = L.filter(d => d.missing).length;
-    const RK = { over: 0, soon: 1, near: 2, odd: 3 }, list = live.filter(d => st(d) !== 'ok').sort((a, b) => RK[st(a)] - RK[st(b)] || a.left - b.left);
-    const MAX = innerWidth < 1100 ? 5 : Math.max(3, Math.min(12, Math.floor((innerHeight - 330) / 37))), top = list.slice(0, MAX), KIND = { truck: 'тягач', trailer: 'причіп', driver: 'водій' };   // крок 3: головна механіка — в один екран (1536×730 → 6 рядків)
-    const PK = { over: 'pk-x', soon: 'pk-r', near: 'pk-a', odd: 'pk-a' };
-    const when = d => st(d) === 'odd' ? 'перевірте дату' : d.left < 0 ? 'прострочено ' + (-d.left) + ' дн' : d.left === 0 ? 'сьогодні' : d.left + ' дн';
-    const chip = (n, t, cls, go) => '<button type="button" class="b2r ' + (n ? cls : 'zero') + '" data-hgo="' + (go || 'docs') + '"><b class="tnum">' + n + '</b> ' + t + '</button>';
-    const head = '<p class="b2rn">' + chip(cnt('over'), 'прострочено', 'bad') + chip(cnt('soon'), 'до 15 дн', 'soonr') + chip(cnt('near'), '16–30 дн', 'near') +
-      (cnt('odd') ? chip(cnt('odd'), 'перевірте дату', '') : '') + '</p>';
-    const rows = top.length ? '<ul class="b2rl">' + top.map(d => '<li><button type="button" class="b2rb" data-hgo="' + d.go + '" data-grp="' + d.grp + '" title="' + esc(d.who + ' (' + KIND[d.kind] + ') · ' + d.type) + '"><span>' + (d.kind === 'truck' ? mPlate(d.who, 'pl-s') : '<b>' + esc(d.who) + '</b> <span class="muted">' + KIND[d.kind] + '</span>') + ' · ' + esc(d.type) + '</span><span class="pk-c ' + PK[st(d)] + '">' + esc(when(d)) + '</span></button></li>').join('') + '</ul>'
-      : '<p class="hcalm">' + svgI(ST_ICO.ok) + ' Документи — нічого не спливає за 30 днів</p>';
-    const more = list.length > MAX || miss ? '<p class="mech-more">' + (list.length > MAX ? '<button type="button" class="link" data-hgo="docs">ще ' + (list.length - MAX) + ' — у «Документах» ›</button>' : '') + (miss ? '<button type="button" class="b2q" data-hgo="docs" title="документи без дати «дійсний до»">' + miss + ' без дати ›</button>' : '') + '</p>' : '';
-    $('mechBox').innerHTML = '<section class="hw bw mech' + (cnt('over') ? ' bw-alert' : '') + '" aria-labelledby="mechT"><div class="hw-h"><h2 id="mechT"><span class="hw-ttl">' + svgI(PROB.doc) + 'Документи · 30 днів</span></h2>' +
-      '<span class="hw-meta" title="тягачі, причепи, водії">тягачі, причепи, водії</span></div><div class="hw-b">' + head + rows + more + '</div></section>';
-    $('mechBox').innerHTML = '<div class="mech-g"><div class="mech-l">' + $('mechBox').innerHTML + '</div><div class="mech-r">' + mechSide(pk) + '</div></div>';
+    const tp = x => (x.docs || []).find(d => d.type === 'Техпаспорт');
+    const A = [].concat(
+      (pk.trucks || []).filter(t => t.active).map(t => ({ who: t.id, kind: 'truck', grp: 'trucks', d: tp(t) })),
+      (pk.trailers || []).filter(t => t.active).map(t => ({ who: t.plate || t.id, kind: 'trailer', grp: 'trailers', d: tp(t) })));
+    const st = x => !x.d || x.d.missing ? 'miss' : !x.d.file ? 'nofile' : 'ok';
+    const list = A.filter(x => st(x) !== 'ok').sort((a, b) => (st(a) === 'miss' ? 0 : 1) - (st(b) === 'miss' ? 0 : 1) || (a.kind === b.kind ? 0 : a.kind === 'truck' ? -1 : 1));
+    const nMiss = A.filter(x => st(x) === 'miss').length, nNo = A.filter(x => st(x) === 'nofile').length, nOk = A.length - nMiss - nNo;
+    const MAX = innerWidth < 1100 ? 5 : 12, top = list.slice(0, MAX), KIND = { truck: 'тягач', trailer: 'причіп' };
+    const chip = (n, t, cls, grp) => '<button type="button" class="b2r ' + (n ? cls : 'zero') + '" data-hgo="park"' + (grp ? ' data-pkg="' + grp + '"' : '') + '><b class="tnum">' + n + '</b> ' + t + '</button>';
+    const head = '<p class="b2rn">' + chip(nMiss, 'не внесено', 'bad') + chip(nNo, 'без скану', 'near') + chip(nOk, 'у порядку', 'ok') + '</p>';
+    const rows = top.length ? '<ul class="b2rl">' + top.map(x => '<li><button type="button" class="b2rb" data-hgo="park" data-pkg="' + x.grp + '" title="' + esc(x.who + ' (' + KIND[x.kind] + ') · техпаспорт ' + (st(x) === 'miss' ? 'не внесено' : 'без скану') + ' — відкрити в «Парку»') + '"><span>' + (x.kind === 'truck' ? mPlate(x.who, 'pl-s') : '<b>' + esc(x.who) + '</b>') + ' <span class="muted">' + KIND[x.kind] + '</span></span><span class="pk-c ' + (st(x) === 'miss' ? 'pk-r' : 'pk-a') + '">' + (st(x) === 'miss' ? 'не внесено' : 'без скану') + '</span></button></li>').join('') + '</ul>'
+      : '<p class="hcalm">' + svgI(ST_ICO.ok) + ' Техпаспорти внесено на всі ' + A.length + ' ' + plural(A.length, 'машину', 'машини', 'машин') + ', зі сканами</p>';
+    const moreH = n => list.length > n ? '<p class="mech-more"><button type="button" class="link" data-hgo="park">ще ' + (list.length - n) + ' — у «Парку» ›</button></p>' : '';
+    $('mechBox').innerHTML = '<div class="mech-g"><div class="mech-l"><section class="hw bw mech' + (nMiss ? ' bw-alert' : '') + '" aria-labelledby="mechT"><div class="hw-h"><h2 id="mechT"><span class="hw-ttl">' + svgI(PROB.doc) + 'Техпаспорти</span></h2>' +
+      '<span class="hw-meta">тягачі й причепи</span></div><div class="hw-b">' + head + rows + moreH(top.length) + '</div></section></div><div class="mech-r">' + mechSide(pk) + '</div></div>';
+    // головна механіка — в один екран за фактом: прибираємо нижні рядки, доки сторінка гортається (звірка 11.12)
+    if (innerWidth >= 1100) { const ul = $('mechBox').querySelector('.mech .b2rl'); let n = ul ? ul.children.length : 0; const over = () => document.documentElement.scrollHeight - innerHeight;
+      while (ul && n > 3 && over() > 0) { ul.lastElementChild.remove(); n--; const m = $('mechBox').querySelector('.mech .mech-more'), h = moreH(n); if (m) m.outerHTML = h; else if (h) ul.insertAdjacentHTML('afterend', h); } }
     $('mechBox').querySelectorAll('[data-brk]').forEach(b => b.onclick = e => { e.stopPropagation(); if (navItems().some(n => n.id === 'probs')) navGo('probs'); else { navMark('board'); boardTruck(b.dataset.brk); } });   // механік без «Проблем водіїв» — панель машини на дошці
     $('mechBox').querySelectorAll('[data-svc]').forEach(b => b.onclick = e => { e.stopPropagation(); const t = (pk.trucks || []).find(x => x.id === b.dataset.svc); if (t) svcAdd(t, () => mechLoad()); });
   }
@@ -3337,7 +3337,7 @@
     { id: 'trv', t: 'Виїзди', g: 0, ico: 'route', roles: ['адмін', 'бухгалтер'] },   // v58.12: маршрутні листи й накази (власниця 04.12)
     { id: 'probs', t: 'Проблеми водіїв', g: 1, ico: 'alert', roles: LKA, hideFor: ['логіст'] },   // v57.1 (власниця 30.11): у логіста — не в меню, архів (пошук); проблеми — на дошці й у панелі
     { id: 'exp', t: 'Витрати водіїв', g: 1, ico: 'receipt', roles: ['адмін', 'керівник'] },   // v54: у логіста поки сховано (рішення 28.11)
-    { id: 'drivers', t: 'Водії', g: 1, gL: 1, ico: 'user', roles: ['адмін', 'керівник', 'логіст', 'механік'] },   // v53: документи водіїв, дні за кордоном 90/180
+    { id: 'drivers', t: 'Водії', g: 1, gL: 1, ico: 'user', roles: ['адмін', 'керівник', 'логіст', 'механік'], hideFor: ['механік'] },   // 11.12 (власниця): «Водії» — це документи водіїв, механіку не потрібні   // v53: документи водіїв, дні за кордоном 90/180
     { id: 'sheet:Водій на авто', t: 'Водій на авто', g: 1, sheet: 'Водій на авто', ico: 'user', roles: ['логіст'], hideFor: ['логіст'] },   // v57.1: історія «хто на якій машині» — у картці водія / машини
     { id: 'clients', t: 'Клієнти', g: 4, gL: 2, ico: 'money', roles: ['логіст'] },   // v57.1: Клієнти + фільтр «з боргом» замість окремих «Боржників»
     { id: 'result', t: 'Результат', g: 2, ico: 'chart', roles: KA },   // З-027 (11.12, власниця: «вкладки результат нема»): вкладка була лише через «Результат ›» на головній — тепер і в меню «Гроші»
@@ -3348,9 +3348,9 @@
     { id: 'sheet:Виплати й доплати', t: 'Виплати й доплати', g: 2, sub: 'w', sheet: 'Виплати й доплати', ico: 'table', roles: ['адмін', 'керівник', 'бухгалтер'], hideFor: ['бухгалтер'] },
     { id: 'sheet:Рухи коштів', t: 'Рухи коштів', g: 2, sub: 'k', sheet: 'Рухи коштів', ico: 'table', roles: ['адмін', 'керівник', 'бухгалтер'], hideFor: ['бухгалтер'] },
     { id: 'park', t: 'Парк', g: 3, gL: 1, ico: 'truck', roles: ['адмін', 'керівник', 'логіст', 'механік'] },   // v53: тягачі й причепи — характеристики й документи
-    { id: 'docs', t: 'Документи', g: 3, gL: 1, ico: 'doc', roles: ['адмін', 'керівник', 'механік', 'логіст'] },   // v57.1: і в логіста — матриця як «зелена карта» (власниця 30.11)   // v53: у логіста — «Парк» і «Водії»
-    { id: 'sheet:Авто', t: 'Авто', g: 3, sheet: 'Авто', ico: 'truck', roles: ['адмін', 'механік'] },
-    { id: 'sheet:Причепи', t: 'Причепи', g: 3, sheet: 'Причепи', ico: 'table', roles: ['механік'] },
+    { id: 'docs', t: 'Документи', g: 3, gL: 1, ico: 'doc', roles: ['адмін', 'керівник', 'механік', 'логіст'], hideFor: ['механік'] },   // 11.12 (власниця): механіку документи, крім техпаспортів, не потрібні — техпаспорти в «Парку»   // v57.1: і в логіста — матриця як «зелена карта» (власниця 30.11)   // v53: у логіста — «Парк» і «Водії»
+    { id: 'sheet:Авто', t: 'Авто', g: 3, sheet: 'Авто', ico: 'truck', roles: ['адмін', 'механік'], hideFor: ['механік'] },   // 11.12 (власниця, звірка цілісності): механіку замість сирих таблиць — картки «Парку» (Тягачі / Причепи: ТО, документи, характеристики, редагування)
+    { id: 'sheet:Причепи', t: 'Причепи', g: 3, sheet: 'Причепи', ico: 'table', roles: ['механік'], hideFor: ['механік'] },
     { id: 'sheet:Спідометр і пальне', t: 'Спідометр і пальне', g: 3, sheet: 'Спідометр і пальне', ico: 'table', roles: ['механік'] },
     { id: 'sheet:Клієнти', t: 'Клієнти', g: 4, gL: 2, ordL: -1, hideFor: ['логіст', 'бухгалтер'], sheet: 'Клієнти', ico: 'table', roles: ['адмін', 'керівник', 'логіст', 'бухгалтер'] },
 
@@ -3415,8 +3415,11 @@
       h += '<div class="nav-g" data-g="' + gi + '"><h2 class="nav-gh"><button type="button" class="nav-gb" id="navG' + gi + '" aria-expanded="' + open + '" aria-controls="navGL' + gi + '" aria-label="' + esc(g[0]) + '">' + ico(g[1]) + '<span aria-hidden="true">' + esc(g[0].toLocaleUpperCase('uk')) + '</span><svg class="nav-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h2>' +
         '<ul class="nav-ul" id="navGL' + gi + '" aria-labelledby="navG' + gi + '"' + (open ? '' : ' hidden') + '>' + lis + '</ul></div>';
     });
+    // разова підказка на широкому екрані — у самому меню, а не над головною: не забирає перший екран (звірка 11.12)
+    if (!store.get('navhint_v47')) h += '</div><div class="nav-hint" role="note"><p>Зірочкою ★ закріпіть до 4 найпотрібніших розділів. Пошук угорі — клавіша /.</p><button type="button" class="btn small" id="navHintSideOk">Зрозуміло</button>';
     h += '</div><button type="button" class="nav-mini-b" id="navMiniB" aria-label="Згорнути меню до значків">' + ico('left') + '<span>Згорнути меню</span></button>';
     $('nav').innerHTML = h;
+    if ($('navHintSideOk')) $('navHintSideOk').onclick = () => { store.set('navhint_v47', '1'); const t = document.querySelector('.navhint'); if (t) t.remove(); navRender(); };
     // смуга значків: Головна, закріплене, групи
     let r = '<button type="button" class="rail-b rail-open" id="railOpen" aria-label="Усі розділи" title="Усі розділи" aria-expanded="false" aria-controls="nav">' + ico('menu') + '</button>';
     r += [home].concat(pins.map(id => items.find(n => n.id === id))).map(n => '<a class="rail-b' + (navCur === n.id ? ' on' : '') + '" href="' + navHref(n.id) + '" data-nav="' + esc(n.id) + '"' + (navCur === n.id ? ' aria-current="page"' : '') + ' aria-label="' + esc(navLabel(n)) + '" title="' + esc(n.t) + '">' + ico(n.ico) + navBadgeHtml(n.id, true) + '</a>').join('');
@@ -7927,7 +7930,9 @@
   /** v57.1 (01.12): дні рахуємо в браузері від дати (сервер рахує вночі — на день «відставав»); прострочено понад рік у працюючого — майже напевно стара дата в аркуші: бурштин «перевірте дату», не червоний. */
   const docOdd = d => d && d.left != null && d.left < -365;
   function docNorm(list) { const t0 = new Date(new Date().toDateString()); (list || []).forEach(d => { if (!d || d.missing) return; if (d.until) d.left = Math.round((new Date(String(d.until).slice(0, 10) + 'T00:00:00') - t0) / 864e5); if (d.left != null) d.lvl = d.left < 0 ? 'x' : d.left <= 15 ? 'r' : d.left <= 30 ? 'a' : (d.lvl === 'y' ? 'y' : '');   /* шкала власниці 30.11: прострочено / ≤15 / 16–30 — однаково скрізь */ if (docOdd(d)) { d.odd = true; d.lvl = 'a'; } }); return list; }
-  function pkNorm(r) { if (!r) return r; [].concat(r.trucks || [], r.drivers || [], r.trailers || []).forEach(x => docNorm(x.docs)); docNorm(r.tir); return r; }
+  function pkNorm(r) { if (!r) return r;
+    if (me && me.role === 'механік') { [].concat(r.trucks || [], r.trailers || []).forEach(x => { x.docs = (x.docs || []).filter(d => d.type === 'Техпаспорт'); }); (r.drivers || []).forEach(w => { w.docs = []; }); r.tir = []; }   // 11.12 (власниця): механіку з документів — лише техпаспорти
+    [].concat(r.trucks || [], r.drivers || [], r.trailers || []).forEach(x => docNorm(x.docs)); docNorm(r.tir); return r; }
   /** v57.1 (01.12): одне правило для всіх вкладок — документ «прострочений» понад рік тому в працюючого = стара дата в аркуші → «перевірте дату» (бурштин), не рахується як прострочений. */
   function apiNorm(action, out) {
     if (action === 'park') pkNorm(out);
@@ -7967,7 +7972,9 @@
   function pkDraw() {
     if ($('park').hidden) return;
     $('pkSearch').placeholder = pkMode === 'drivers' ? 'Прізвище, машина, документ' : pkKind === 'tir' ? 'Номер карнета, водій, машина' : 'Машина, держномер, водій, документ';
-    const seg = pkMode === 'park' ? [['trucks', 'Тягачі'], ['trailers', 'Причепи'], ['tir', 'Дозволи']] : [];
+    const mech = me && me.role === 'механік';   // 11.12 (власниця): механіку з документів — лише техпаспорти; «Дозволи» й групування за строками йому не потрібні
+    if (mech && pkKind === 'tir') pkKind = 'trucks';
+    const seg = pkMode === 'park' ? [['trucks', 'Тягачі'], ['trailers', 'Причепи']].concat(mech ? [] : [['tir', 'Дозволи']]) : [];
     $('pkSeg').innerHTML = seg.map(k => '<button type="button" data-pkk="' + k[0] + '" aria-pressed="' + (pkKind === k[0]) + '">' + esc(k[1]) + '</button>').join(''); $('pkSeg').hidden = !seg.length;
     $('pkFlt').hidden = true; $('pkFoot').innerHTML = ''; if ($('pkRefresh')) { $('pkRefresh').hidden = false; $('pkRefresh').onclick = () => openPark(pkMode, true); }
     if (!pk) return;
@@ -7990,10 +7997,10 @@
       const srt = a => a.sort((p, q2) => { const s1 = pkSig(p)[0], s2 = pkSig(q2)[0]; return s1 && s2 ? (PK_RANK[s1.lvl] - PK_RANK[s2.lvl]) || (s1.left - s2.left) : String(p.name || p.plate || p.id).localeCompare(String(q2.name || q2.plate || q2.id), 'uk'); });
       // 08.12 (крок 2 вкладок): у «Без термінових» ті, де жодного терміну не внесено, — одним рядком «ще N без даних ›», що розгортається
       const pkNone = it => !pkSig(it).length && !(it.docs || []).some(d => d.until);
-      const emp = q ? [] : G.ok.filter(pkNone); if (emp.length) G.ok = G.ok.filter(it => !pkNone(it));
+      const emp = q || mech ? [] : G.ok.filter(pkNone); if (emp.length) G.ok = G.ok.filter(it => !pkNone(it));
       const empW = pkMode === 'drivers' ? ['водій', 'водії', 'водіїв'] : pkKind === 'trailers' ? ['причіп', 'причепи', 'причепів'] : ['машина', 'машини', 'машин'];
       const empH = emp.length ? (pkEmpty ? srt(emp).map(pkRow).join('') : '') + '<button type="button" class="pk-emp" data-pkemp aria-expanded="' + pkEmpty + '">' + (pkEmpty ? 'згорнути ' + emp.length + ' без даних ⌃' : 'ще ' + emp.length + ' ' + plural(emp.length, empW[0], empW[1], empW[2]) + ' без даних ›') + '<small>' + esc(pkEmpty ? '' : 'строків не внесено — ' + emp.map(pkLabel).join(', ')) + '</small></button>' : '';
-      list = [['bad', 'Потрібна дія'], ['warn', 'Скоро строк'], ['ok', 'Строки не скоро']].filter(g => G[g[0]].length || (g[0] === 'ok' && emp.length)).map(g => '<h2 class="pk-g">' + g[1] + ' · ' + (G[g[0]].length + (g[0] === 'ok' ? emp.length : 0)) + '</h2><div class="pk-list">' + srt(G[g[0]]).map(pkRow).join('') + (g[0] === 'ok' ? empH : '') + '</div>').join('') || '<p class="hcalm">Нічого не знайдено.</p>';
+      list = [['bad', 'Потрібна дія'], ['warn', 'Скоро строк'], ['ok', mech ? 'Решта' : 'Строки не скоро']].filter(g => G[g[0]].length || (g[0] === 'ok' && emp.length)).map(g => '<h2 class="pk-g">' + g[1] + ' · ' + (G[g[0]].length + (g[0] === 'ok' ? emp.length : 0)) + '</h2><div class="pk-list">' + srt(G[g[0]]).map(pkRow).join('') + (g[0] === 'ok' ? empH : '') + '</div>').join('') || '<p class="hcalm">Нічого не знайдено.</p>';
     }
     const ae = document.activeElement, fk = ae && ae.dataset && ae.dataset.pko ? '[data-pko="' + ae.dataset.pko + '"]' : '';
     if (open && !tirMode) {

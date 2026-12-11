@@ -1498,15 +1498,21 @@ body.nav-on main > #board { max-width: none; }
   body.nav-on:not(.nav-mini) .nav { top: calc(52px + max(8px, env(safe-area-inset-top))); z-index: 4; width: 256px; transform: none; visibility: visible; box-shadow: none; transition: none; }
   body.nav-on:not(.nav-mini) .nav-dh { display: none; }
   body.nav-on:not(.nav-mini) .nav-mini-b { display: flex; }
+  body.nav-on:not(.nav-mini) .nav-hint { display: flex; }
+  body.nav-on:not(.nav-mini) .navhint { display: none; }   /* на широкому екрані підказка — у меню (звірка 11.12) */
 }
+.nav-hint { display: none; flex-direction: column; align-items: flex-start; gap: 6px; flex: none; margin: 6px 10px; padding: 8px 10px; border: 1px solid var(--act-bd); border-radius: 10px; background: var(--act-bg); }
+.nav-hint p { margin: 0; font-size: 12.5px; line-height: 1.35; color: var(--ink); }
+.nav-hint .btn { min-height: 30px; }
 @media (min-width: 1024px) { body.nav-on [data-back], body.nav-on #back { display: none; } }   /* «Назад» на комп'ютері — це меню; вкладені екрани (рейс, виписка) свою кнопку лишають */
 @media (prefers-reduced-motion: reduce) { .nav, .nav-chev { transition: none; } .hsk i { animation: none; } }
 html[data-zoom] .nav { width: min(86vw, 300px); }
 
 /* разова підказка й закріплене на головній */
-.navhint { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--act-bd); border-radius: 12px; background: var(--act-bg); }
-.navhint p { margin: 0; flex: 1; font-size: 14px; }
-.navhint .btn { flex: none; min-height: 40px; }
+.navhint { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 6px 12px; border: 1px solid var(--act-bd); border-radius: 12px; background: var(--act-bg); }
+.navhint p { margin: 0; flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* один рядок (звірка 11.12) */
+
+.navhint .btn { flex: none; min-height: 36px; }
 .nh-ar .nico { width: 26px; height: 26px; color: var(--accent-text); }
 .hq { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
 .hq-a { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--ink); font-weight: 700; text-decoration: none; }
@@ -6118,6 +6124,9 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .hv-q { color: var(--warn-fg); }
 .hv-del { color: var(--bad-fg); }
 @media (max-width: 600px) { .hv-p { grid-template-columns: minmax(0, 1fr) max-content; } .hv-p > :nth-child(3) { grid-column: 1 / -1; } }
+/* головна механіка на комп'ютері: привітання й дата одним рядком — місце першого екрана документам (звірка 11.12) */
+@media (min-width: 1100px) { body[data-role="механік"] #homeTitle { display: inline-block; font-size: 22px; margin: 0 12px 10px 0; } body[data-role="механік"] #homeHint { display: inline; margin: 0; } }
+@media (min-width: 1100px) { .mech-g { align-items: stretch; } .mech-r > .hw:last-child { flex: 1; } }   /* права колонка до низу лівої — без порожнечі під «ТО» */
 
 /* 11.12 (пілот): «Від логіста» в «Мій рейс» водія і частини рейсу в «Мої рейси» */
 .drvinstr h2 { margin: 0 0 6px; font-size: 16px; }
