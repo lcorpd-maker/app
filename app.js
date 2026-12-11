@@ -1549,7 +1549,9 @@
     const w = $('homeWork'), old = document.querySelector('.navhint'); if (old) old.remove();
     if (!store.get('navhint_v47')) {
       const c = document.createElement('div'); c.className = 'navhint'; c.setAttribute('role', 'note');
-      c.innerHTML = '<span class="nh-ar" aria-hidden="true">' + ico(window.innerWidth >= 768 ? 'left' : 'menu') + '</span><p><b>Розділи тепер у меню ' + (window.innerWidth >= 1280 ? 'ліворуч' : window.innerWidth >= 768 ? 'ліворуч (значки) — ☰ відкриває весь список' : '☰ угорі') + '.</b> Зірочкою закріпіть до 4 найпотрібніших. Пошук угорі (клавіша /) знайде машину, рейс, водія чи розділ.</p><button type="button" class="btn small" id="navHintOk">Зрозуміло</button>';
+      // один рядок: підказка не має забирати головній місце першого екрана (звірка 11.12 — на 1280 × 600 через неї гортання), повний текст — у підказці
+      const nhT = 'Розділи тепер у меню ' + (window.innerWidth >= 1280 ? 'ліворуч' : window.innerWidth >= 768 ? 'ліворуч (значки) — ☰ відкриває весь список' : '☰ угорі') + '. Зірочкою закріпіть до 4 найпотрібніших. Пошук угорі (клавіша /) знайде машину, рейс, водія чи розділ.';
+      c.title = nhT; c.innerHTML = '<span class="nh-ar" aria-hidden="true">' + ico(window.innerWidth >= 768 ? 'left' : 'menu') + '</span><p><b>Розділи — у меню ' + (window.innerWidth >= 768 ? 'ліворуч' : '☰') + '.</b> ' + (window.innerWidth >= 768 ? 'Зірочкою закріпіть до 4 найпотрібніших, пошук — клавіша /.' : '') + '</p><button type="button" class="btn small" id="navHintOk">Зрозуміло</button>';
       w.before(c); $('navHintOk').onclick = () => { store.set('navhint_v47', '1'); c.remove(); };
     }
     if (me.role === 'бухгалтер') { w.onclick = null; bzLoad(); return; }   // v59: «Зробити» бухгалтера
@@ -1619,10 +1621,14 @@
       (cnt('odd') ? chip(cnt('odd'), 'перевірте дату', '') : '') + '</p>';
     const rows = top.length ? '<ul class="b2rl">' + top.map(d => '<li><button type="button" class="b2rb" data-hgo="' + d.go + '" data-grp="' + d.grp + '" title="' + esc(d.who + ' (' + KIND[d.kind] + ') · ' + d.type) + '"><span>' + (d.kind === 'truck' ? mPlate(d.who, 'pl-s') : '<b>' + esc(d.who) + '</b> <span class="muted">' + KIND[d.kind] + '</span>') + ' · ' + esc(d.type) + '</span><span class="pk-c ' + PK[st(d)] + '">' + esc(when(d)) + '</span></button></li>').join('') + '</ul>'
       : '<p class="hcalm">' + svgI(ST_ICO.ok) + ' Документи — нічого не спливає за 30 днів</p>';
-    const more = list.length > MAX || miss ? '<p class="mech-more">' + (list.length > MAX ? '<button type="button" class="link" data-hgo="docs">ще ' + (list.length - MAX) + ' — у «Документах» ›</button>' : '') + (miss ? '<button type="button" class="b2q" data-hgo="docs" title="документи без дати «дійсний до»">' + miss + ' без дати ›</button>' : '') + '</p>' : '';
+    const moreH = n => list.length > n || miss ? '<p class="mech-more">' + (list.length > n ? '<button type="button" class="link" data-hgo="docs">ще ' + (list.length - n) + ' — у «Документах» ›</button>' : '') + (miss ? '<button type="button" class="b2q" data-hgo="docs" title="документи без дати «дійсний до»">' + miss + ' без дати ›</button>' : '') + '</p>' : '';
+    const more = moreH(Math.min(MAX, list.length));
     $('mechBox').innerHTML = '<section class="hw bw mech' + (cnt('over') ? ' bw-alert' : '') + '" aria-labelledby="mechT"><div class="hw-h"><h2 id="mechT"><span class="hw-ttl">' + svgI(PROB.doc) + 'Документи · 30 днів</span></h2>' +
       '<span class="hw-meta" title="тягачі, причепи, водії">тягачі, причепи, водії</span></div><div class="hw-b">' + head + rows + more + '</div></section>';
     $('mechBox').innerHTML = '<div class="mech-g"><div class="mech-l">' + $('mechBox').innerHTML + '</div><div class="mech-r">' + mechSide(pk) + '</div></div>';
+    // головна механіка — в один екран за фактом, а не за формулою: прибираємо нижні рядки, доки сторінка гортається (звірка 11.12: на 1280 × 600 гортання на 119 px)
+    if (innerWidth >= 1100) { const ul = $('mechBox').querySelector('.mech .b2rl'); let n = ul ? ul.children.length : 0; const over = () => document.documentElement.scrollHeight - innerHeight;
+      if (ul && over() > 0) { while (n > 3 && over() > 0) { ul.lastElementChild.remove(); n--; const m = $('mechBox').querySelector('.mech .mech-more'), h = moreH(n); if (m) m.outerHTML = h; else if (h) ul.insertAdjacentHTML('afterend', h); } } }
     $('mechBox').querySelectorAll('[data-brk]').forEach(b => b.onclick = e => { e.stopPropagation(); if (navItems().some(n => n.id === 'probs')) navGo('probs'); else { navMark('board'); boardTruck(b.dataset.brk); } });   // механік без «Проблем водіїв» — панель машини на дошці
     $('mechBox').querySelectorAll('[data-svc]').forEach(b => b.onclick = e => { e.stopPropagation(); const t = (pk.trucks || []).find(x => x.id === b.dataset.svc); if (t) svcAdd(t, () => mechLoad()); });
   }
@@ -3272,8 +3278,8 @@
     { id: 'sheet:Рухи коштів', t: 'Рухи коштів', g: 2, sub: 'k', sheet: 'Рухи коштів', ico: 'table', roles: ['адмін', 'керівник', 'бухгалтер'], hideFor: ['бухгалтер'] },
     { id: 'park', t: 'Парк', g: 3, gL: 1, ico: 'truck', roles: ['адмін', 'керівник', 'логіст', 'механік'] },   // v53: тягачі й причепи — характеристики й документи
     { id: 'docs', t: 'Документи', g: 3, gL: 1, ico: 'doc', roles: ['адмін', 'керівник', 'механік', 'логіст'] },   // v57.1: і в логіста — матриця як «зелена карта» (власниця 30.11)   // v53: у логіста — «Парк» і «Водії»
-    { id: 'sheet:Авто', t: 'Авто', g: 3, sheet: 'Авто', ico: 'truck', roles: ['адмін', 'механік'] },
-    { id: 'sheet:Причепи', t: 'Причепи', g: 3, sheet: 'Причепи', ico: 'table', roles: ['механік'] },
+    { id: 'sheet:Авто', t: 'Авто', g: 3, sheet: 'Авто', ico: 'truck', roles: ['адмін', 'механік'], hideFor: ['механік'] },   // 11.12 (власниця, звірка цілісності): механіку замість сирих таблиць — картки «Парку» (Тягачі / Причепи: ТО, документи, характеристики, редагування)
+    { id: 'sheet:Причепи', t: 'Причепи', g: 3, sheet: 'Причепи', ico: 'table', roles: ['механік'], hideFor: ['механік'] },
     { id: 'sheet:Спідометр і пальне', t: 'Спідометр і пальне', g: 3, sheet: 'Спідометр і пальне', ico: 'table', roles: ['механік'] },
     { id: 'sheet:Клієнти', t: 'Клієнти', g: 4, gL: 2, ordL: -1, hideFor: ['логіст', 'бухгалтер'], sheet: 'Клієнти', ico: 'table', roles: ['адмін', 'керівник', 'логіст', 'бухгалтер'] },
 
@@ -3338,8 +3344,11 @@
       h += '<div class="nav-g" data-g="' + gi + '"><h2 class="nav-gh"><button type="button" class="nav-gb" id="navG' + gi + '" aria-expanded="' + open + '" aria-controls="navGL' + gi + '" aria-label="' + esc(g[0]) + '">' + ico(g[1]) + '<span aria-hidden="true">' + esc(g[0].toLocaleUpperCase('uk')) + '</span><svg class="nav-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h2>' +
         '<ul class="nav-ul" id="navGL' + gi + '" aria-labelledby="navG' + gi + '"' + (open ? '' : ' hidden') + '>' + lis + '</ul></div>';
     });
+    // разова підказка на широкому екрані — у самому меню, а не над головною: не забирає перший екран (звірка 11.12)
+    if (!store.get('navhint_v47')) h += '</div><div class="nav-hint" role="note"><p>Зірочкою ★ закріпіть до 4 найпотрібніших розділів. Пошук угорі — клавіша /.</p><button type="button" class="btn small" id="navHintSideOk">Зрозуміло</button>';
     h += '</div><button type="button" class="nav-mini-b" id="navMiniB" aria-label="Згорнути меню до значків">' + ico('left') + '<span>Згорнути меню</span></button>';
     $('nav').innerHTML = h;
+    if ($('navHintSideOk')) $('navHintSideOk').onclick = () => { store.set('navhint_v47', '1'); const t = document.querySelector('.navhint'); if (t) t.remove(); navRender(); };
     // смуга значків: Головна, закріплене, групи
     let r = '<button type="button" class="rail-b rail-open" id="railOpen" aria-label="Усі розділи" title="Усі розділи" aria-expanded="false" aria-controls="nav">' + ico('menu') + '</button>';
     r += [home].concat(pins.map(id => items.find(n => n.id === id))).map(n => '<a class="rail-b' + (navCur === n.id ? ' on' : '') + '" href="' + navHref(n.id) + '" data-nav="' + esc(n.id) + '"' + (navCur === n.id ? ' aria-current="page"' : '') + ' aria-label="' + esc(navLabel(n)) + '" title="' + esc(n.t) + '">' + ico(n.ico) + navBadgeHtml(n.id, true) + '</a>').join('');
