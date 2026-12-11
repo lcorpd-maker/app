@@ -1949,19 +1949,20 @@
   // ADR-065: на головній — лише 4 кнопки (за звітами водіїв-тестувальників і побажанням власниці): заправки йдуть картками UTA, «Спідометр» — у «Моя машина»
   // «Подзвонити логісту»: номер задають адмін або керівник у «Здоров'ї програми» (приходить з «Моя машина», є на телефоні й без зв'язку); немає — з config.js (11.12, пілот)
   const logTel = () => (tk && tk.logistTel) || CFG.LOGIST_TEL || '';
-  /** 11.12 (рішення власниці): суми зарплати водію — лише коли сервер дозволить (після звірки з «Аналітикою»). */
-  const drvSums = () => !!(SCR.pay && SCR.pay.sums === true);
+  /** 11.12 (власниця): зарплату водію показуємо; сервер скаже sums: false, коли адмін або керівник сховав її перемикачем у «Здоров'ї». */
+  const drvSums = () => !(SCR.pay && SCR.pay.sums === false);
   const QUICK = [['Машина', 'truck', 'M3 16V7a1 1 0 011-1h10v10M14 9h4l3 3v4h-7M6.5 18.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm11 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z'],
     ['Гроші', 'exp', 'M3 7h18v10H3zM12 15a3 3 0 100-6 3 3 0 000 6zM6 10v4M18 10v4'], ['Фото', 'tdoc', 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7'], ['Рейси', 'pay', 'M4 19V5M4 19h16M8 15l3-4 3 2 5-6'], ['Проблема', 'problem', 'M12 4l9 16H3zM12 10v4M12 17h.01']];
   // етап 1 дизайну (23.11): розділи водія — у закріпленій нижній стрічці; на кнопці — коротке слово, у aria-label — повна назва (містить видиме слово)
-  const QUICK_ARIA = { truck: 'Моя машина', exp: 'Гроші', tdoc: 'Фото документів', pay: 'Мої рейси', problem: 'Проблема — повідомити логіста' };
+  const QUICK_ARIA = { truck: 'Моя машина', exp: 'Гроші', tdoc: 'Фото документів', pay: 'Рейси й зарплата', problem: 'Проблема — повідомити логіста' };
   const svgI = d => '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
   /** Нижня стрічка водія (етап 1 дизайну, 23.11): 5 розділів з підписами, видно на головній і з рейсом, і без нього. */
   function drvBar(on) {
     const n = $('drvBar'); if (!n) return;
     if (!on) { n.hidden = true; return; }
     if (!n.dataset.ready) {
-      n.innerHTML = QUICK.map(q => '<button type="button" class="q' + (q[1] === 'problem' ? ' problem' : '') + '" data-q="' + q[1] + '" aria-label="' + esc(QUICK_ARIA[q[1]] || q[0]) + '">' + svgI(q[2]) + '<span>' + esc(q[0]) + '</span></button>').join('');
+      n.innerHTML = QUICK.map(q => { const lb = q[1] === 'pay' && drvSums() ? 'Зарплата' : q[0], ar = q[1] === 'pay' && !drvSums() ? 'Мої рейси' : (QUICK_ARIA[q[1]] || q[0]);   // зарплату сховано перемикачем — кнопка «Рейси»
+        return '<button type="button" class="q' + (q[1] === 'problem' ? ' problem' : '') + '" data-q="' + q[1] + '" aria-label="' + esc(ar) + '">' + svgI(q[2]) + '<span>' + esc(lb) + '</span></button>'; }).join('');
       n.onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; const q = b.dataset.q;
         if (q === 'truck') openTruck(); else if (q === 'exp') openExp(); else if (q === 'tdoc') openTdoc(); else if (q === 'pay') openPay(drvSums() ? 'pay' : 'trips'); else if (q === 'problem') drvProblem(); };
       n.dataset.ready = '1';
@@ -7314,9 +7315,10 @@
         '</table></div><p class="muted small">Дія — будь-яке звернення до сервера (відкрити екран, зберегти). Зміна — запис у базі через програму. Хто є в довіднику, але не заходив, — у рядках вище «з N».</p></section>';
       h += '</div><h2 class="hl-sec">Підключення</h2><div class="hl-grid hl-keys"><section class="card hl-group" id="hlNp"><h2>Нова пошта</h2><p class="muted small">Перевіряю ключ…</p></section>';
       if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlSw"><h2>Митниця · Єдине вікно</h2><p class="muted small">Перевіряю…</p></section>';
-      if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlLog"><h2>Кнопка «Логіст» у водіїв</h2><p class="muted small">Перевіряю…</p></section>';   // 11.12 (пілот)
+      if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlLog"><h2>Кнопка «Логіст» у водіїв</h2><p class="muted small">Перевіряю…</p></section>' +   // 11.12 (пілот)
+        '<section class="card hl-group" id="hlPay"><h2>Зарплата в кабінеті водія</h2><p class="muted small">Перевіряю…</p></section>';
       h += '</div><button class="btn" id="hlAgain">Перевірити ще раз</button>';
-      $('hlBody').classList.remove('narrow'); $('hlBody').classList.add('hl-wide'); $('hlBody').innerHTML = h; $('hlAgain').onclick = openHealth; hlNpDraw(); hlSwDraw(); hlLogDraw();
+      $('hlBody').classList.remove('narrow'); $('hlBody').classList.add('hl-wide'); $('hlBody').innerHTML = h; $('hlAgain').onclick = openHealth; hlNpDraw(); hlSwDraw(); hlLogDraw(); hlPayDraw();
     } catch (e) { if (nav === navSeq) $('hlBody').innerHTML = errBox(e); }
   }
 
@@ -7331,6 +7333,15 @@
     if ($('hlNpRec')) $('hlNpRec').onclick = hlNpRec;
   }
   /* ── 11.12 (пілот): номер на кнопці «Логіст» / «Подзвонити логісту» у водіїв — змінюється тут, без викладки сайту ── */
+  /* ── 11.12 (власниця): зарплату водіям показуємо; якщо на пілоті будуть сумніви — сховати тут одним перемикачем, без викладки ── */
+  async function hlPayDraw() {
+    const box = $('hlPay'); if (!box) return;
+    let i = null; try { i = await api('cfg.drvpay', {}); } catch (e) { box.innerHTML = '<h2>Зарплата в кабінеті водія</h2><p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    box.innerHTML = '<h2>Зарплата в кабінеті водія</h2><div class="hl-row lv-' + (i.hidden ? 'warn' : 'ok') + '"><span class="hl-dot">' + (i.hidden ? '▲' : '●') + '</span><div><b>' + (i.hidden ? 'Сховано від водіїв' : 'Водії бачать свою зарплату') + '</b><small>' +
+      (i.hidden ? 'водії бачать лише свої рейси; ви в кабінеті водія бачите все' : 'нараховано за рейси, кругорейси, виплати й «до виплати»') + '</small></div></div>' +
+      (i.canSet ? '<button class="btn" id="hlPayT">' + (i.hidden ? 'Показати водіям зарплату' : 'Сховати зарплату від водіїв') + '</button>' : '');
+    if ($('hlPayT')) $('hlPayT').onclick = async () => { busy(true); try { const r = await api('cfg.drvpay', { hide: !i.hidden }); toast(r.hidden ? '✔ Зарплату сховано від водіїв' : '✔ Водії знову бачать зарплату'); hlPayDraw(); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
+  }
   async function hlLogDraw() {
     const box = $('hlLog'); if (!box) return;
     let i = null; try { i = await api('cfg.logist', {}); } catch (e) { box.innerHTML = '<h2>Кнопка «Логіст» у водіїв</h2><p class="msg">' + esc(errT(e)) + '</p>'; return; }
@@ -8810,7 +8821,7 @@
     catch (e) { if (pay) { renderPay(); toast(isNet(e) ? 'Немає зв\'язку — показано збережене на телефоні.' : esc(errT(e)), isNet(e) ? '' : 'err'); } else $('pyBody').innerHTML = errBox(e); }
   }
   function renderPay() {
-    const d = pay, S = d.summary, noSums = d.sums === false || (me.role === 'водій' && d.sums !== true);   // стара копія на телефоні без позначки — теж без сум
+    const d = pay, S = d.summary, noSums = d.sums === false;   // перемикач «сховати зарплату від водіїв» у «Здоров'ї»
     $('pyTabs').innerHTML = ''; $('pyTabs').hidden = noSums;
     if (noSums) { payTab = 'trips'; $('pyTitle').textContent = 'Мої рейси'; }
     if (!noSums) [['pay', 'Зарплата'], ['trips', 'Рейси · ' + S.trips]].forEach(([k, l]) => { const b = document.createElement('button'); b.className = 'chip'; b.setAttribute('aria-pressed', String(payTab === k)); b.textContent = l; b.onclick = () => { payTab = k; $('pyTitle').textContent = k === 'trips' ? 'Мої рейси' : 'Моя зарплата'; renderPay(); }; $('pyTabs').appendChild(b); });
