@@ -6055,3 +6055,8 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .msg.msg-flash { animation: msg-flash 1.2s ease-out 1; }
 @keyframes msg-flash { 0%, 50% { box-shadow: 0 0 0 4px var(--bad-bd); } 100% { box-shadow: 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { .msg.msg-flash { animation: none; } }
+
+/* 11.12 (цілісність): посилання в шапці головної («N справ потребують вас», «прострочені завдання») підсвічують свій блок */
+.k3-flash { animation: k3-flash 1.4s ease-out 1; }
+@keyframes k3-flash { 0%, 45% { box-shadow: 0 0 0 3px var(--focus); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .k3-flash { animation: none; } }
