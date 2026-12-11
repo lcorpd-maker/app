@@ -6112,3 +6112,6 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .hv-q { color: var(--warn-fg); }
 .hv-del { color: var(--bad-fg); }
 @media (max-width: 600px) { .hv-p { grid-template-columns: minmax(0, 1fr) max-content; } .hv-p > :nth-child(3) { grid-column: 1 / -1; } }
+
+/* 11.12 (цілісність): «Здоров'я» → «Швидкість на телефоні» — довгі назви дій переносяться, таблиця не виходить за картку */
+.hl-spd td:first-child { overflow-wrap: anywhere; } .hl-spd th, .hl-spd td { white-space: normal; }
