@@ -24,6 +24,14 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
   const miss = ["store.del('boss2_' + lg)", "store.del('k3_' + lg)", "store.del('l2_' + lg)", "store.del('homeL_' + lg)", "store.del('calcHist')", "boss2 = null", "board = null", "store.del('panel_' + lg)", "store.del('buh_' + lg)", "debts = null", "inv = null", "c2 = null", "pay = null", "bz = null", "trv = null", "ex = null", "bk = null", "cMktR = null", "calcInit = null"].filter(x => !code.includes(x));
   if (miss.length) { console.error('❌ logout(): не виконується стирання — ' + miss.join(', ')); process.exit(1); }
 }
+// 11.12 (оцінка кабінетів): кожен фільтр Дошки, на який веде кнопка (data-lact, openBoardF), є в BF — інакше Дошка мовчки показує всі машини
+{
+  const src = await readFile(join(root, 'app.js'), 'utf8'), i = src.indexOf('const BF = {'), blk = src.slice(i, src.indexOf('] };', i) + 4);
+  const keys = new Set([...blk.matchAll(/(?:^|[\s,{])([a-z]\w*): \[/g)].map(m => m[1]));
+  const want = new Set([...src.matchAll(/data-lact="([a-z]+)"/g), ...src.matchAll(/openBoardF\('([a-z]+)'/g)].map(m => m[1]).filter(k => k !== 'dups'));
+  const miss = [...want].filter(k => !keys.has(k));
+  if (i < 0 || miss.length) { console.error('❌ фільтри Дошки без опису в BF: ' + (miss.join(', ') || 'не знайдено BF')); process.exit(1); }
+}
 const out = join(root, 'harness', 'out');
 const SIZES = { 390: 844, 1280: 600, 1440: 790, 1441: 1000, 1536: 730, 1920: 950 };   // 1441 — це 1440×1000: високе вікно, де вмісту менше за екран (10.12, сірі зони)
 const widths = (process.env.WIDTHS || Object.keys(SIZES).join(',')).split(',').map(Number);
