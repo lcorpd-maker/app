@@ -5761,7 +5761,7 @@
     let I, P; try { [I, P] = await Promise.all([api('inv'), api('pack.list').catch(() => ({ list: [] }))]); } catch (e) { $('bzTl').innerHTML = errBox(e); return; }
     if (nav !== navSeq || $('home').hidden) return;
     const pk = {}; (P.list || []).forEach(t => pk[t.id] = t);
-    bz = { todo: I.todo || [], work: I.work || [], closed: I.closed || [], cert: I.cert || { todo: [], done: [] }, from: I.accFrom || '', pk, canMark: !!I.canMark };
+    bz = { todo: I.todo || [], work: I.work || [], closed: I.closed || [], cert: I.cert || { todo: [], done: [] }, from: I.accFrom || '', pk, canMark: !!I.canMark, bas: I.bas || null };   // З-039: стан чернеток у BAS
     if (!bzSel || !bz.todo.find(t => t.id === bzSel)) { const h = bz.todo.filter(t => pk[t.id]); bzSel = (h[0] || bz.todo[0] || {}).id || ''; }
     bzRender();
   }
@@ -5794,6 +5794,36 @@
     if (n < it.length) { const m = document.createElement('div'); m.className = 'bz-more muted small'; m.textContent = 'ще ' + (it.length - n) + ' ' + plural(it.length - n, 'строк', 'строки', 'строків') + ' ›';
       m.title = it.slice(n).map(e => e.textContent.replace(/\s+/g, ' ').trim()).join('\n'); it[n - 1].after(m); if (de.scrollHeight > de.clientHeight + 2 && n > min) { it[n - 1].hidden = true; m.textContent = 'ще ' + (it.length - n + 1) + ' ' + plural(it.length - n + 1, 'строк', 'строки', 'строків') + ' ›'; } }
   }
+  /** З-039: стан чернетки в BAS для рейсу (сервер BasDraft.gs). Немає даних або вимкнено — блок не показуємо, картка як була. */
+  function bzBas(t) { const B = bz.bas; return B && B.mode && B.mode !== 'off' && B.by ? B.by[t.id] || null : null; }
+  /** 12.12: поки чернетка готується в BAS, ручний № / дата / «Готово» не потрібні (№ прийде з BAS) — ховаємо, щоб «Зробити» лишалась на один екран (1280×600). */
+  function bzManHide(t) { const B = bzBas(t); return !!B && (B.st === 'queued' || B.st === 'draft' || ((B.st === '' || B.st === 'gone' || B.st === 'error') && B.can)); }
+  /** Рядок під «Рахунок з BAS»: проведено (№ і дата підставлені) або чому чернетку не зробити — без окремого блока (один екран на 1280×600). */
+  function bzManNote(t) {
+    const B = bzBas(t); if (!B) return '';
+    if (B.st === 'posted') { const x = 'Проведено в BAS: ' + [B.inv && 'рахунок № ' + B.inv.num, B.act && 'акт № ' + B.act.num].filter(Boolean).join(', ') + (B.inv && B.inv.date ? ' від ' + ddmm(B.inv.date) : ''); return '<p class="bz-chk1" title="' + esc(x + ' — № і дату підставлено') + '"><span aria-hidden="true">✓</span> ' + esc(x) + '</p>'; }
+    const no = (B.checks || []).filter(c => !c.ok);
+    if (no.length && !B.can && B.st !== 'error') return '<p class="bz-chk1 no" title="' + esc(no.map(c => c.t).join('; ') + ' — чернетку в BAS програма зробить, коли це виправити') + '"><b>Чернетка в BAS — ні:</b> ' + esc(no.map(c => c.t).join('; ')) + '</p>';
+    return '';
+  }
+  function bzBasHtml(t) {
+    const B = bzBas(t); if (!B) return '';
+    const doc = (k, d) => d ? '<div class="bz-doc"><span>' + k + ' <b>№ ' + esc(d.num) + '</b>' + (d.date ? ' від ' + esc(ddmm(d.date)) : '') + '</span><span class="bz-st ' + (d.posted ? 'ok' : 'wait') + '">' + (d.posted ? '✓ проведено' : 'не проведено') + '</span></div>' : '';
+    // 12.12: компактно, щоб «Зробити» лишалась на один екран — у кожному стані 1–3 рядки
+    const man = bzManHide(t) ? ' <button type="button" class="btn small" id="bzManOn">вписати № вручну</button>' : '';
+    if (B.st === 'queued') return '<div class="bz-sec"><h3>BAS' + man + '</h3><p class="bz-note">Чернетки рахунку й акта — у черзі: програма на ноутбуці з BAS створить їх за ~15 хв (одразу — ярлик «Оновити з програмою»).</p></div>';
+    if (B.st === 'draft') return '<div class="bz-sec"><h3>Чернетки в BAS' + man + '</h3>' + doc('Рахунок', B.inv) + doc('Акт', B.act) +
+      '<p class="bz-note" title="Чернетка не потрібна — видаліть її в BAS, тут з\'явиться «Створити ще раз».">Перевірте їх у BAS і проведіть. Податкова накладна — як завжди.</p></div>';
+    if (B.st === 'posted') return '';   // рядок «✓ проведено» — під «Рахунок з BAS» (bzManNote), без окремого блока
+    const no = (B.checks || []).filter(c => !c.ok), tpl = (B.checks || []).find(c => c.ok && /^зразок/.test(c.t));
+    const err = B.st === 'error' ? '<div class="bz-red">Не вдалося створити: ' + esc(B.err || 'помилка BAS') + '</div>' : '';
+    const can = B.can && bz.canMark;
+    if (no.length && !B.can && B.st !== 'error') return '';   // причина — одним рядком під «Рахунок з BAS» (bzManNote)
+    return '<div class="bz-sec"><h3>Чернетки в BAS' + man + '</h3>' + err +
+      (no.length ? '<ul class="bz-chk">' + no.map(c => '<li class="no"><span aria-hidden="true">✗</span> ' + esc(c.t) + '</li>').join('') + '</ul>'
+        : '<p class="bz-chk1" title="' + esc((B.checks || []).map(c => '✓ ' + c.t).join('\n')) + '"><span aria-hidden="true">✓</span> Готово до BAS' + (tpl ? ' · ' + esc(tpl.t) : '') + '</p>') +
+      (no.length && !B.can ? '' : '<div class="bz-acts"><button type="button" class="btn" id="bzDraft"' + (can ? '' : ' disabled') + '>' + (B.st === 'error' || B.st === 'gone' ? 'Створити ще раз' : 'Створити рахунок і акт у BAS') + '</button><span class="muted small">нічого не проводить — лише чернетки</span></div>') + '</div>';
+  }
   function bzCard() {
     const box = $('bzRc'), t = bz.todo.find(x => x.id === bzSel); if (!t) { box.innerHTML = '<p class="muted">Виберіть рейс ліворуч.</p>'; return; }
     const P = bz.pk[t.id], files = (P && P.files) || [], hasPdf = files.length > 0, block = /ЄДРПОУ|код/i.test(t.check || '');
@@ -5802,12 +5832,19 @@
       '<div class="bz-sec"><h3>Клієнт <button type="button" class="btn small" id="bzReq">виправити реквізити</button></h3><dl class="bz-kv"><dt>Назва</dt><dd>' + esc(t.full || t.client || '—') + '</dd><dt>Код</dt><dd>' + (t.code ? esc(t.code) : '<b class="bad-t">немає — рахунок не виставити</b>') + '</dd></dl></div>' +
       '<div class="bz-sec"><h3>Послуга <button type="button" class="btn small" id="bzCopy">копіювати</button></h3><div class="bz-tx">' + esc(t.text || '') + '</div>' +
       '<p class="bz-sum">' + esc(ddmm(t.day)) + (t.rate ? ' · ПДВ ' + esc(String(t.rate).replace(/(\d)%/, '$1 %')) : '') + (typeof t.net === 'number' ? ' · ' + esc(money(t.net)) + ' + ' + esc(money(t.vat || 0)) + ' = ' : ' · ') + '<b>' + esc(bzSum(t)) + '</b></p></div>' +
-      '<div class="bz-sec"><h3>Рахунок з BAS</h3><div class="bz-bas"><input id="bzNo" placeholder="№ рахунку" aria-label="№ рахунку з BAS"' + (bz.canMark ? '' : ' disabled') + '><span class="bz-dtw"><button type="button" class="btn bz-dtb" id="bzDtB" aria-label="Дата рахунку — змінити">' + esc(dd(isoDay(new Date())) + '.' + new Date().getFullYear()) + '</button><input id="bzDt" type="date" value="' + isoDay(new Date()) + '" tabindex="-1" aria-hidden="true" class="bz-dtin"></span><label class="btn small">' + (hasPdf ? '✓ ' + esc(files[files.length - 1].name) : '+ PDF акта й рахунку') + '<input type="file" accept="application/pdf,image/*" id="bzUp" hidden></label></div></div>' +
-      '<div class="bz-acts"><button type="button" class="btn primary" id="bzDone">Готово → логісту</button><span class="muted small" id="bzGh"></span></div>';
+      bzBasHtml(t) +
+      '<div id="bzMan"' + (bzManHide(t) ? ' hidden' : '') + '><div class="bz-sec"><h3>Рахунок з BAS</h3>' + bzManNote(t) + '<div class="bz-bas"><input id="bzNo" placeholder="№ рахунку" aria-label="№ рахунку з BAS"' + (bz.canMark ? '' : ' disabled') + '><span class="bz-dtw"><button type="button" class="btn bz-dtb" id="bzDtB" aria-label="Дата рахунку — змінити">' + esc(dd(isoDay(new Date())) + '.' + new Date().getFullYear()) + '</button><input id="bzDt" type="date" value="' + isoDay(new Date()) + '" tabindex="-1" aria-hidden="true" class="bz-dtin"></span><label class="btn small">' + (hasPdf ? '✓ ' + esc(files[files.length - 1].name) : '+ PDF акта й рахунку') + '<input type="file" accept="application/pdf,image/*" id="bzUp" hidden></label></div></div>' +
+      '<div class="bz-acts"><button type="button" class="btn primary" id="bzDone">Готово → логісту</button><span class="muted small" id="bzGh"></span></div></div>';
     const gate = () => { const n = $('bzNo').value.trim(), miss = [block && 'код клієнта', !n && '№ з BAS', !hasPdf && 'PDF'].filter(Boolean); $('bzDone').disabled = !!miss.length || !bz.canMark; $('bzGh').textContent = miss.length ? 'бракує: ' + miss.join(' · ') : (P ? 'логіст побачить акт і рахунок у рейсі' : 'рейс позначиться виставленим'); };
+    { const B = bzBas(t); if (B && B.st === 'posted' && B.inv && B.inv.num && !$('bzNo').value) { $('bzNo').value = B.inv.num; if (B.inv.date) { $('bzDt').value = B.inv.date; $('bzDtB').textContent = B.inv.date.slice(8, 10) + '.' + B.inv.date.slice(5, 7) + '.' + B.inv.date.slice(0, 4); } } }   // З-039: № і дата — з BAS
     $('bzNo').oninput = gate; gate();
     { const di = $('bzDt'), db = $('bzDtB'), show = () => { const v = di.value || ''; db.textContent = v ? v.slice(8, 10) + '.' + v.slice(5, 7) + '.' + v.slice(0, 4) : 'дата'; };
       db.onclick = () => { try { di.showPicker(); } catch (er) { di.removeAttribute('tabindex'); di.focus(); } }; di.onchange = show; di.oninput = show; }
+    { const m = $('bzManOn'); if (m) m.onclick = () => { $('bzMan').hidden = false; m.remove(); $('bzNo').focus(); }; }
+    { const b = $('bzDraft'); if (b) b.onclick = async () => {   // З-039: у чергу мосту; сама чернетка з'явиться в BAS за ~15 хв
+        b.disabled = true; b.textContent = 'Ставлю в чергу…';
+        try { await api('bas.draft', { tripId: t.id }); toast('✔ ' + esc(t.id) + ': чернетки рахунку й акта — у черзі для BAS'); await bzLoad(); }
+        catch (er) { toast(esc(er.message), 'err'); b.disabled = false; b.textContent = 'Створити рахунок і акт у BAS'; } }; }
     $('bzTrip').onclick = e => { e.preventDefault(); openTrip(t.id, 'home'); };
     $('bzReq').onclick = () => openSheetQ('Клієнти', t.client || t.code || '');
     $('bzCopy').onclick = async () => { try { await navigator.clipboard.writeText(t.text || ''); toast('Текст послуги скопійовано.'); } catch (er) { toast('Не вдалося скопіювати — виділіть текст вручну', 'err'); } };
