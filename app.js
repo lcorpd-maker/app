@@ -5504,7 +5504,7 @@
   function tvMergeFt(t) {
     const F = (t && t.trips2) || []; if (!F.length) return;
     const A = F.map(x => ({ id: x.id, auto: 1, worker: 'auto', truckId: x.truckId, plate: x.plate, make: x.make, tr: [], from: x.from, to: x.to, status: x.status, saved: x.saved, L: x.L,
-      parts: x.parts || [], odoA: x.odoA, odoB: x.odoB, odoAs: x.odoAs, odoBs: x.odoBs, open: x.open, drv: (x.parts || []).map(p => p.drv).join(' → ') || '—' }));
+      parts: x.parts || [], odoA: x.odoA, odoB: x.odoB, odoAs: x.odoAs, odoBs: x.odoBs, open: x.open, fuel: x.fuel || null, drv: (x.parts || []).map(p => p.drv).join(' → ') || '—' }));
     t.exits = t.exits.filter(x => x.status !== 'sug' && !A.some(a => a.id === x.id)).concat(A);
   }
   function tvPrep(e) { const c = JSON.parse(JSON.stringify(e)); if (c.saved && Array.isArray(c.saved.L)) c.L = c.saved.L; c.no = (c.saved && c.saved.no) || (c.from ? c.from.slice(8, 10) + '/' + c.from.slice(5, 7) : ''); c.gen = (c.saved && c.saved.gen) || ''; c.ov = Object.assign({}, (c.saved && c.saved.ov) || {}); c.dirty = false; return c; }
@@ -5590,12 +5590,31 @@
   }
   function tvFuel(e) {
     const L = e.L, cfg = Object.assign({}, trv.cfg, { norm: tvNorm(e) }); tvCalc(L, cfg.norm); const km = L.reduce((a, l) => a + (tvKm(l) || 0), 0), miss = L.some(l => tvKm(l) == null), pl = tvOv(e, 'plate', [e.plate].concat(e.tr.map(t => t[0])).join('/')), fuT = L.reduce((a, l) => a + (l._fu || 0), 0);
+    const fb = tvFuBal(e, fuT), fA = tvOv(e, 'fuelA', fb ? tvI(fb.a) : ''), fB = tvOv(e, 'fuelB', fb && fb.b != null ? tvI(fb.b) : '');   // З-039 (12.12): пальне з датчика Freetrack, якщо бухгалтер не вписала своє
     return '<h4>ТОВ "Л-КОРП"</h4><h4>Розрахунок</h4><h4>Використання пального за ' + esc(tvDY(e.from)) + ' – ' + esc(tvDY(e.to || '')) + '</h4>' +
-      '<div class="tv-hd"><table><tr><td>Водій</td><td colspan="3">' + esc(tvOv(e, 'drv', e.drv)) + '</td></tr><tr><td>№ 1</td><td>Дата</td><td>Спідометр</td><td>Паливо</td></tr><tr><td>Виїзд</td><td>' + esc(tvDY(e.from)) + '</td><td class="n">' + (e.odoA ? tvI(Math.round(e.odoA)) : '') + '</td><td class="n">' + esc(tvOv(e, 'fuelA', '')) + '</td></tr><tr><td>Заїзд</td><td>' + esc(tvDY(e.to || '')) + '</td><td class="n">' + (e.odoB ? tvI(Math.round(e.odoB)) : '') + '</td><td class="n">' + esc(tvOv(e, 'fuelB', '')) + '</td></tr><tr><td>Разом:</td><td></td><td class="n">пробіг ' + tvI(km) + ' км' + (miss ? ' (неповне)' : '') + '</td><td class="n">' + tvF2(fuT) + '</td></tr></table>' +
+      '<div class="tv-hd"><table><tr><td>Водій</td><td colspan="3">' + esc(tvOv(e, 'drv', e.drv)) + '</td></tr><tr><td>№ 1</td><td>Дата</td><td>Спідометр</td><td>Паливо</td></tr><tr><td>Виїзд</td><td>' + esc(tvDY(e.from)) + '</td><td class="n">' + (e.odoA ? tvI(Math.round(e.odoA)) : '') + '</td><td class="n">' + esc(fA) + '</td></tr><tr><td>Заїзд</td><td>' + esc(tvDY(e.to || '')) + '</td><td class="n">' + (e.odoB ? tvI(Math.round(e.odoB)) : '') + '</td><td class="n">' + esc(fB) + '</td></tr><tr><td>Разом:</td><td></td><td class="n">пробіг ' + tvI(km) + ' км' + (miss ? ' (неповне)' : '') + '</td><td class="n">' + tvF2(fuT) + '</td></tr></table>' +
       '<table><tr><td>Марка авто</td><td>Реєстраційний номер</td></tr><tr><td>' + esc(tvOv(e, 'make', e.make)) + '</td><td>' + esc(pl) + '</td></tr></table></div>' +
       '<table class="tv-ft"><tr><th>Дата</th><th>Звідки</th><th>Куди</th><th>Пробіг</th><th>Акт</th><th>Норма витрат</th><th>Витрати ДП</th><th>Назва контрагента</th><th>Списано за актом</th></tr>' +
       L.map(l => '<tr><td>' + esc(tvD(l.d)) + '</td><td>' + esc(tvM(l.f)) + '</td><td>' + esc(tvM(l.t)) + (l.act && !l.rel && !l.base ? ' ' + esc(tvYY(l.act)) : '') + (l.x && l.bd ? ' (паспорт ' + esc(tvYY(l.bd)) + ')' : '') + '</td><td class="n">' + (tvKm(l) == null ? '<span class="tv-nokm">немає км</span>' : tvI(tvKm(l))) + '</td><td>' + (l.rel || l.base ? '' : esc(tvD(l.act))) + '</td><td class="n">' + String(cfg.norm).replace('.', ',') + '</td><td class="n">' + tvF2(l._fu) + '</td><td>' + (l.rel ? '' : l.base ? 'повернення на базу' : esc(l.who || '')) + '</td><td class="n">' + (l._off == null ? '' : tvF2(l._off)) + '</td></tr>').join('') +
-      '<tr><td colspan="3" class="n">Разом' + (miss ? ' (неповне)' : '') + '</td><td class="n">' + tvI(km) + '</td><td></td><td></td><td class="n">' + tvF2(fuT) + '</td><td></td><td class="n">' + tvF2(L.reduce((a, l) => a + (l._off || 0), 0)) + '</td></tr></table>';
+      '<tr><td colspan="3" class="n">Разом' + (miss ? ' (неповне)' : '') + '</td><td class="n">' + tvI(km) + '</td><td></td><td></td><td class="n">' + tvF2(fuT) + '</td><td></td><td class="n">' + tvF2(L.reduce((a, l) => a + (l._off || 0), 0)) + '</td></tr></table>' + tvFuHtml(e, fb, km, cfg.norm);
+  }
+  /** З-039 (власниця 12.12: «заправки зараз із Freetrack»): баланс пального за лист. У баку на виїзді — датчик (або правка бухгалтера),
+   *  + заправлено (датчик) − списано за нормою = у баку на заїзді; поруч — що показує датчик на заїзді. null — даних датчика немає. */
+  function tvFuBal(e, fuT) {
+    const f = e.fuel; if (!f) return null;
+    const a = tvNum(String(tvOv(e, 'fuelA', '')).replace(/\s/g, '')) ?? f.f0; if (a == null) return { a: '', rf: f.rf, off: fuT, b: null, s: f.f1, f };
+    return { a, rf: f.rf, off: fuT, b: Math.round(a + (f.rf || 0) - fuT), s: f.f1, f };
+  }
+  function tvFuHtml(e, fb, km, norm) {
+    if (!fb) return '<p class="tv-np">Заправки (не друкується): датчик Freetrack за ці дні нічого не передав — пальне на виїзді й заїзді впишіть в «Інше в документах».</p>';
+    const f = fb.f, d = fb.b != null && fb.s != null ? fb.s - fb.b : null, big = d != null && Math.abs(d) > Math.max(30, (fb.rf || 0) * 0.05);
+    const row = (t, v, c) => '<tr' + (c ? ' class="' + c + '"' : '') + '><td>' + t + '</td><td class="n">' + v + '</td></tr>';
+    return '<div class="tv-np tv-fu"><div><b>Заправки за лист</b> <span class="muted">· датчик Freetrack' + (f.n < f.of ? ', даних за ' + f.n + ' з ' + f.of + ' дн' : '') + '</span>' +
+      (f.days.length ? '<table>' + f.days.map(x => row(esc(tvD(x[0])), tvI(x[1]) + ' л')).join('') + row('Разом заправлено', tvI(f.rf) + ' л', 'tot') + '</table>' : '<p>Заправок датчик не бачив.</p>') + '</div>' +
+      '<div><b>Баланс пального</b><table>' + row('У баку на виїзді', fb.a === '' ? '—' : tvI(fb.a) + ' л') + row('+ заправлено', tvI(fb.rf || 0) + ' л') + row('− списано за нормою (' + tvI(km) + ' км × ' + String(norm).replace('.', ',') + ')', tvI(Math.round(fb.off)) + ' л') +
+        row('= у баку на заїзді', fb.b == null ? '—' : tvI(fb.b) + ' л', 'tot') + '</table>' +
+        '<p>' + (fb.s == null ? 'Датчик на заїзді нічого не показав.' : 'Датчик на заїзді: ' + tvI(fb.s) + ' л' + (d == null ? '' : ' · різниця ' + tvI(Math.abs(d)) + ' л' + (big ? ' — <b>перевірте</b> (норма, злив або заправка поза датчиком)' : ' — у межах'))) +
+        (f.dr ? ' · датчик бачив злив ' + tvI(f.dr) + ' л.' : '') + '</p><p class="muted">Не друкується. Чернетки переміщення й списання в BAS — після відповідей бухгалтера про склади.</p></div></div>';
   }
   function tvOrd(e0) {
     // власниця 11.12: бухгалтер може переписати будь-що в наказі (tvOv: дата, місто, маршрут, мета, строк, дні за кордоном, добові, директор, машина)

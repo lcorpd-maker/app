@@ -6335,3 +6335,11 @@ span.hz-b { cursor: default; }
 .bz-chk1 { margin: 0; font-size: 13.5px; } .bz-chk1 span { color: var(--ok-fg); font-weight: 700; } .bz-chk1.no { color: var(--ink-2); } .bz-sec h3 + .bz-chk1 { margin: -3px 0 3px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bz-chk1.no b { color: var(--bad-fg); }
 #bzDraft { flex: none; max-width: 100%; } .bz-sec .bz-acts { margin-top: 8px; flex-wrap: wrap; }
 @media (max-width: 900px) { .bz-wk { grid-template-columns: minmax(0, 1fr); } .bz-rc { min-width: 0; } }   /* 12.12 З-039: довгий рядок «Готово до BAS» не розпирає телефон */
+/* 12.12 З-039: заправки з датчика Freetrack під розрахунком пального (не друкується) */
+.tv-fu { display: flex; flex-wrap: wrap; gap: 12px 32px; color: var(--ink); font-size: 13px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+.tv-fu > div { flex: 1 1 240px; min-width: 0; }
+.tv-fu table { width: 100%; border-collapse: collapse; margin-top: 4px; font-family: var(--font); font-size: 13px; }
+.tv-fu td { border: 0; border-bottom: 1px solid var(--line); padding: 3px 0; }
+.tv-fu td.n { text-align: right; white-space: nowrap; padding-left: 12px; }
+.tv-fu tr.tot td { font-weight: 600; border-bottom: 0; border-top: 1px solid var(--ink-2); }
+.tv-fu p { margin: 6px 0 0; }
