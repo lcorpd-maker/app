@@ -91,7 +91,8 @@
     }
     try { syncSaw(action, data, out); } catch (e) {}
     try { apiNorm(action, out); } catch (e) {}
-    if (action === 'save' && data.sheet) { try { shcPatch(data.sheet, out.row); } catch (e) {} }   // 11.12: копія таблиці на пристрої — з цим рядком (раніше скидалась, і наступне відкриття «Рейсів» чекало 4–20 с)
+    if (action === 'save' && data.sheet) { try { shcPatch(data.sheet, out.row); } catch (e) {} }
+    if (action === 'save' && data.sheet === 'Рейси' && out.routes) { try { rsSaved(out.row, out.routes); } catch (e) {} }   // 12.12 (З-058): чи дійшла зміна до «Маршрутів»   // 11.12: копія таблиці на пристрої — з цим рядком (раніше скидалась, і наступне відкриття «Рейсів» чекало 4–20 с)
     return out;
   }
 
@@ -7139,10 +7140,10 @@
     if ($('tripEch')) $('tripEch').onclick = () => echPrepOpen(id);
     if (D.part && !(r && r._h)) $('tripBody').querySelectorAll('[data-tpa], #tripEdit, #tripRep').forEach(b => { b.disabled = true; b.title = 'Хвилинку — дочитую рейс'; });   // поки не прийшов свіжий рядок, кнопки дії неактивні (інакше зміна загубиться)
     // 11.12: рядок зі списку «Рейсів» має відбиток (_h) — кнопки працюють одразу: якщо рядок тим часом змінив хтось інший, сервер не запише і скаже про це (ifHash)
-    tripCallPut(); tripStPaint(); tripDocsPaint(); tripHovPaint(); tfWarm();   // «Виправити» — без очікування довідників
+    tripCallPut(); tripStPaint(); tripRsPaint(); tripDocsPaint(); tripHovPaint(); tfWarm();   // «Виправити» — без очікування довідників
   }
   /** Тихо перечитати кроки рейсу після зміни (сервер міг дописати своє — хто, коли). */
-  function tripStRefresh() { const D = tripD; if (!D) return; api('trip.status', { tripId: D.id }).then(v => { if (tripD === D && v && v.trip) { D.st = v; tripStPaint(); } }).catch(() => {}); }
+  function tripStRefresh() { const D = tripD; if (!D) return; api('trip.status', { tripId: D.id }).then(v => { if (tripD === D && v && v.trip) { D.st = v; tripStPaint(); tripRsPaint(); } }).catch(() => {}); }
   /** Рядок рейсу в уже завантаженому списку «Рейсів» — щоб після «назад» там було те саме. */
   function tripRowSync(id, row) { const c = current && current.sheet === 'Рейси' && current.rows ? current.rows.find(x => String(x['Рейс ID']) === String(id)) : null; if (c) Object.assign(c, row); }
   function tripStPaint() {
@@ -7182,6 +7183,24 @@
       bgDo('trip.status.add', { tripId: id, event: ev, opId: 'OM-' + newId().slice(0, 16) }, { what: 'крок «' + (ST_LABEL[ev] || ev) + '»', ok: '✔ Відмічено за водія: «' + esc(ST_LABEL[ev] || ev) + '»',
         apply: () => { s0.at = new Date().toISOString(); const li = v.steps.reduce((m, x, i) => x.at ? i : m, -1); v.next = (v.steps[li + 1] || {}).step || ''; tripStPaint(); },
         undo: () => { s0.at = ''; v.next = ev; tripStPaint(); }, done: () => { boardStale(); tripStRefresh(); } }); };
+  }
+  /* 12.12 (З-058): стан запису рейсу в «Маршрути» (сервер, trip.status → routes). Показуємо, лише коли програма пише для цієї машини
+     (пілот / усі) і рейс змінювали в програмі. «Не записано» — у «Що зробити»: логісту треба внести в таблицю вручну або перевірити клітинку. */
+  function rsHtml(x) {
+    if (!x || !x.s) return '';
+    if (x.s === 'not') { const why = String(x.why || ''), hint = /вручну|перевірте/.test(why) ? '' : ' Внесіть зміну в таблицю вручну' + (x.sheet ? ' (аркуш ' + x.sheet + (x.row ? ', рядок ' + x.row : '') + ')' : '') + '.';
+      return '<div class="ttodo trs"><b>У «Маршрути» не записано</b><small>' + esc(cap(why)) + (/[.;]$/.test(why) ? '' : '.') + esc(hint) + '</small></div>'; }
+    if (x.s === 'wait') return '<p class="muted small trs">«Маршрути»: ще не записано — ' + esc(x.why || 'допише нічна звірка') + '</p>';
+    return '<p class="muted small trs">✔ «Маршрути» збігаються з програмою' + (x.at ? ' · ' + esc(tkTime(x.at)) : '') + '</p>';
+  }
+  function tripRsPaint() { const b = tripOn() && $('tripRs'); if (!b) return; const x = tripD.st && tripD.st.routes, h = rsHtml(x);
+    b.innerHTML = x && x.s === 'not' && !b.closest('section') ? '<section class="card"><h2>Що зробити</h2>' + h + '</section>' : h; }   // «не записано» — у «Що зробити» (є він чи ні)
+  /** Після збереження рейсу: «не записано» — підказка одразу; відкрита картка цього рейсу — новий стан. */
+  function rsSaved(row, w) {
+    const st = w && (w.state || (w.error ? { s: 'wait', why: 'збій запису — допише нічна звірка о 03:00' } : null)); if (!st) return;
+    const id = row && row['Рейс ID'] != null ? String(row['Рейс ID']) : '';
+    if (tripD && tripD.id === id && tripD.st) { tripD.st.routes = Object.assign({ at: new Date().toISOString(), sheet: String(row['Авто ID'] || ''), row: w.row || '' }, st); tripRsPaint(); }
+    if (st.s === 'not') setTimeout(() => toast('Рейс ' + esc(id) + ' збережено в програмі, але в «Маршрути» не записано: ' + esc(st.why || '') + '. Внесіть у таблицю вручну.', 'warn'), 1800);
   }
   function tripDocsPaint() {
     if (!tripOn() || !$('tripDocs') || !tripD.docs) return;
@@ -7254,7 +7273,7 @@
     const sal = [f('Зарплата (Аналітика)', 'Зарплата (Аналітика)'), f('Зарплата (нова)', 'Зарплата (нова)'), f('Особлива ставка', 'Особлива ставка'), f('Як порахована', 'Як порахована')].join('');
     const todo = [late && '<div class="ttodo bad"><b>Оплату не відмічено</b><small>Строк був ' + esc(fmt(due)) + ', позначки «Оплачено» немає' + (r['Коментар оплати'] ? ' · ' + esc(r['Коментар оплати']) : '') + '</small></div>',
       !unl && '<div class="ttodo warn"><b>Немає дати розвантаження</b><small>Поставте, щойно водій розвантажиться</small></div>'].filter(Boolean).join('');
-    const side = '<aside class="tside">' + trPackCard(r) + (todo ? '<section class="card"><h2>Що зробити</h2>' + todo + '</section>' : '') + '<div id="tripDocs"></div></aside>';
+    const side = '<aside class="tside">' + trPackCard(r) + (todo ? '<section class="card"><h2>Що зробити</h2>' + todo + '<div id="tripRs"></div></section>' : '<div id="tripRs"></div>') + '<div id="tripDocs"></div></aside>';
     h += '<div class="tgrid">';
     if (cargo) h += '<section class="card"><h2>Вантаж і дорога</h2>' + cargo + '</section>';
     const forDrv = [f('Час завантаження', 'Час завантаження'), f('Референс', 'Референс'), f('Контакт складу', 'Контакт складу'), f('Примітка водію', 'Примітка водію')].join('');   // 11.12: те, що водій бачить у «Мій рейс»
