@@ -3504,8 +3504,8 @@
   function crRow(c) {
     const st = crStOf(c), T = c.trips || [], open = !!crSt.open[c.id], m = c.money, s = c.sal || {};
     const chain = T.length ? [T[0].from].concat(T.map(t => t.to)).filter(Boolean).map(x => esc(String(x).split(',')[0])).join(' → ') : '—';
-    const salMain = c.state === 'go' ? '<span class="muted" title="порахується, коли кругорейс розвантажать">—</span>' : s.mgr !== '' && s.mgr != null ? '<b title="порахував керівник (текст в «Аналітиці»)">' + crUah(s.mgr) + '</b><small>порахував керівник</small>' : s.prog === 0 && s.open ? '<span class="muted" title="частину рейсів ще не порахувати">—</span>' : s.prog != null ? '<b' + (s.status === 'неповний' ? ' title="частину рейсів ще не порахувати"' : '') + '>' + crUah(s.prog) + (s.status === 'неповний' ? '*' : '') + '</b>' : '<span class="muted">—</span>';
-    const salAn = s.mgr !== '' && s.mgr != null ? '' : s.an !== '' && s.an != null ? '<small class="' + (c.saldiff ? 'cr-diff' : '') + '" title="' + (c.saldiff ? 'не збігається з програмою: різниця ' + esc(crUah(s.diff)) : 'збігається з програмою') + '">в «Аналітиці» ' + money0(s.an) + (c.saldiff ? ' ≠' : '') + '</small>' : '';
+    const salMain = s.appr ? '<b title="затверджено в програмі: ' + esc(s.appr.by) + '">' + crUah(s.appr.total) + '</b><small>затверджено</small>' : c.state === 'go' ? '<span class="muted" title="порахується, коли кругорейс розвантажать">—</span>' : s.mgr !== '' && s.mgr != null ? '<b title="порахував керівник (текст в «Аналітиці»)">' + crUah(s.mgr) + '</b><small>порахував керівник</small>' : s.prog === 0 && s.open ? '<span class="muted" title="частину рейсів ще не порахувати">—</span>' : s.prog != null ? '<b' + (s.status === 'неповний' ? ' title="частину рейсів ще не порахувати"' : '') + '>' + crUah(s.prog) + (s.status === 'неповний' ? '*' : '') + '</b>' : '<span class="muted">—</span>';
+    const salAn = s.appr || (s.mgr !== '' && s.mgr != null) ? '' : s.an !== '' && s.an != null ? '<small class="' + (c.saldiff ? 'cr-diff' : '') + '" title="' + (c.saldiff ? 'не збігається з програмою: різниця ' + esc(crUah(s.diff)) : 'збігається з програмою') + '">в «Аналітиці» ' + money0(s.an) + (c.saldiff ? ' ≠' : '') + '</small>' : '';
     return '<div class="cr-r' + (open ? ' on' : '') + '" data-crid="' + esc(c.id) + '" role="row" tabindex="0" aria-expanded="' + open + '">' +
       '<span class="cr-c"><b title="кругорейс ' + esc(c.id) + ' · машина ' + esc(c.truck) + '">' + esc(c.id) + '</b><small>' + esc(c.drivers.map(x => x.name).join(', ') || '—') + (c.kind === 'd' ? ' · Україна' : '') + '</small></span>' +
       '<span class="cr-t"><b title="' + esc(chain.replace(/&[^;]+;/g, '')) + '">' + chain + '</b><small class="tnum">' + T.length + ' ' + plural(T.length, 'рейс', 'рейси', 'рейсів') + ' · ' + (crD8(c.start) || '—') + ' → ' + (c.end ? crD8(c.end) : '…') + '</small></span>' +
@@ -3514,6 +3514,19 @@
       '<span class="cr-p tnum' + (m && m.prof != null ? '' : ' cr-e') + '" data-l="прибуток ≈">' + (m && m.prof != null ? '<b class="' + (m.prof < 0 ? 'cr-loss' : '') + '"' + (m.partial ? ' title="частина рейсів поза розрахунком (немає км чи фрахту)"' : '') + '>' + crM(m.prof, m.cur) + (m.partial ? '*' : '') + '</b>' : '<span class="muted" title="прибуток — коли кругорейс розвантажать">—</span>') + '</span>' +
       '<span class="cr-s tnum' + (c.state === 'go' ? ' cr-e' : '') + '" data-l="зарплата">' + salMain + salAn + '</span>' +
       '<span class="cr-st"><span class="tb-st ' + st[0] + '"' + (st[2] ? ' title="' + esc(st[2]) + '"' : '') + '>' + esc(st[1]) + '</span></span></div>' + (open ? crExp(c) : '');
+  }
+  /** «Зарплата водія» → затвердження (12.12): затверджено в програмі / кнопка «Затвердити…» / чому ще не можна. */
+  function crApprBlock(c) {
+    const s = c.sal || {}, A = s.appr, kv = (k, v) => '<div class="tb-kv"><span>' + k + '</span><b>' + v + '</b></div>';
+    const nm = id => c.drivers.length > 1 ? ' <span class="muted small">(' + esc((c.drivers.find(d => d.id === id) || {}).name || '') + ')</span>' : '';
+    if (A) return '<div class="tb-kv"><span>Затверджено</span><span><b class="tnum">' + crUah(A.total) + '</b> <span class="muted small nowrap">' + esc(A.by) + ' · ' + esc(crD8(A.at)) + '</span></span></div>' +
+      (A.adj && A.adj.length ? '<ul class="mg-l ap-adj">' + A.adj.map(a => '<li class="mg-r"><b class="tnum">' + (a.sum > 0 ? '+' : '−') + esc(crUah(Math.abs(a.sum))) + '</b><span>' + esc(a.why) + nm(a.worker) + '</span></li>').join('') + '</ul>' : '') +
+      '<p class="muted small">' + (/^записано/.test(A.an) ? 'Записано в «Аналітику»: ' + esc(A.an.replace(/^записано: /, '')) : '<span class="cr-diff">В «Аналітику» не записано</span> — ' + esc(String(A.an || '').replace(/^не записано: /, ''))) + '</p>' +
+      (apprCan() ? '<div class="tb-act"><button type="button" class="btn" data-crap="' + esc(c.id) + '">Змінити…</button><button type="button" class="linkbtn" data-crapx="' + esc(c.id) + '">скасувати затвердження</button></div>' : '');
+    if (s.mgr !== '' && s.mgr != null) return '<p class="muted small">Затверджено в «Аналітиці» (текст керівника).</p>';
+    if (c.state === 'go') return '<p class="muted small">Затвердити можна, коли кругорейс розвантажать.</p>';
+    if (s.prog == null || s.open) return '<p class="muted small">Затвердити в програмі можна, коли порахуються всі рейси' + (s.open ? ' (бракує даних у ' + s.open + ' ' + plural(s.open, 'рейсі', 'рейсах', 'рейсах') + ')' : '') + '. Або затвердіть в «Аналітиці», як раніше.</p>';
+    return apprCan() ? '<div class="tb-act"><button type="button" class="btn primary" data-crap="' + esc(c.id) + '">Затвердити…</button></div><p class="muted small">Програма підставить свою суму, ви додасте доплату чи утримання з причиною.</p>' : '<p class="muted small">Ще не затверджено.</p>';
   }
   function crExp(c) {
     const T = c.trips || [], m = c.money, s = c.sal || {}, r = c.rep, lg = crD.logist && crD.logist[c.truck], lgN = lg ? ((crD.people || []).find(p => p.login === lg) || {}).name || lg : '';
@@ -3524,7 +3537,7 @@
     const money = (m ? kv('Км разом із порожніми', money0(m.km) + (m.est ? ' ≈' : '')) + kv('Ціна за км', m.perKm != null ? crKm(m.perKm, m.cur) + (m.conv ? ' <span class="muted small">(рейс по Україні — за курсом)</span>' : '') : '—') +
       kv('Прибуток ≈', '<span class="' + (m.prof < 0 ? 'cr-loss' : '') + '">' + crM(m.prof, m.cur) + '</span> <span class="muted small">калькулятор з фактом палива й зарплати, де є; дороги — оцінка</span>' + (m.partial ? ' <span class="muted small">* частина рейсів поза розрахунком (немає км чи фрахту)</span>' : '')) : kv('Гроші', '<span class="muted">прибуток і ціна за км — коли кругорейс розвантажать</span>')) + kv('Фрахт', crMoney(c.fr) || '—');
     const sal = kv('Порахувала програма', s.prog === 0 && s.open ? '<span class="muted">ще не порахувати — бракує даних у ' + s.open + ' ' + plural(s.open, 'рейсі', 'рейсах', 'рейсах') + ' (км, курс, ставка)</span>' : s.prog != null ? crUah(s.prog) + (s.status === 'неповний' ? ' <span class="muted small">— не всі рейси порахувались (' + (s.open || 0) + ')</span>' : '') : '—') +
-      kv('«Аналітика»', s.an !== '' && s.an != null ? crUah(s.an) + (c.saldiff ? ' <b class="cr-diff">≠ різниця ' + crUah(s.diff) + '</b>' : s.status === 'збіг' ? ' <span class="muted small">збігається</span>' : '') : '<span class="muted">немає</span>') +
+      (s.appr && (s.an === '' || s.an == null) ? '' : kv('«Аналітика»', s.an !== '' && s.an != null ? crUah(s.an) + (c.saldiff ? ' <b class="cr-diff">≠ різниця ' + crUah(s.diff) + '</b>' : s.status === 'збіг' ? ' <span class="muted small">збігається</span>' : '') : '<span class="muted">немає</span>')) +
       (s.mgr !== '' && s.mgr != null ? kv('Керівник', crUah(s.mgr) + (s.text ? ' <span class="muted small">' + esc(s.text) + '</span>' : '')) : '') +
       (s.byDrv && s.byDrv.length > 1 ? kv('Зарплата по водіях' + (s.prelim ? ' <span class="tb-st warn">орієнтовно</span>' : ''), s.byDrv.map(x => '<span class="cr-dv">' + esc(x.name) + ' — <b class="tnum">' + crUah(x.mgr != null ? x.mgr : x.prog) + '</b>' +
         ' <span class="muted small">' + [x.km ? money0(x.km) + '\u00a0км' : '', x.stages ? 'етапи: ' + x.stages.join(', ') : '', x.days ? String(x.days).replace('.', ',') + '\u00a0' + (Number.isInteger(x.days) ? plural(x.days, 'день', 'дні', 'днів') : 'дня') + ' за кермом' : '',
@@ -3534,7 +3547,7 @@
         (s.byDrv[0].mgr != null ? '; суму керівника поділено в тій самій пропорції' : '') + (s.prelim ? '. Орієнтовно, поки передачу не погодили всі або не все поділено' : '') + '</details>') :
         s.splitOpen && c.hovs && c.hovs.length ? kv('По водіях', '<span class="muted">поділимо, коли кругорейс закриють</span>') : '') +
       (c.hovs && c.hovs.length ? kv('Зміна водія', c.hovs.map(h => '<button type="button" class="linkbtn cr-hv" data-crtrip="' + esc(h.trip) + '">' + 'передав ' + esc(h.from) + ', прийняв ' + esc(h.to) + ' · ' + crD8(h.at) + ' · рейс ' + esc(h.trip) + '</button> <span class="tb-st ' + ((HV_ST[h.status] || ['neu'])[0]) + '">' + esc((HV_ST[h.status] || [0, h.status])[1]) + (h.late ? ' понад 2\u00a0дні' : '') + '</span>').join('<br>')) : '') +
-      '<p class="muted small">Поки зарплату затверджують в «Аналітиці»; програма рахує поруч для звірки. Кнопку «Затвердити» додамо, коли суми збігатимуться.</p>' +
+      crApprBlock(c) +
       // 12.12: «Видали гроші водію» — аванси, під звіт, виплати цього кругорейсу (Money.js)
       '<h3>Видані гроші</h3>' + ((c.given || []).length ? '<ul class="mg-l">' + c.given.map(m => moneyRow(Object.assign({}, m, { note: [c.drivers.length > 1 ? ((c.drivers.find(d => d.id === m.worker) || {}).name || '') : '', m.note].filter(Boolean).join(' · ') }), moneyCan())).join('') + '</ul>' : '<p class="muted small">Авансів і грошей під звіт у цьому кругорейсі ще не записано.</p>') +
       (moneyCan() && c.drivers.some(d => d.id) ? '<div class="tb-act"><button type="button" class="btn" data-crmg="' + esc(c.id) + '">Записати видані гроші…</button></div>' : '');
@@ -3577,6 +3590,8 @@
     const tp = e.target.closest('[data-crtrip]'); if (tp) { crY = window.scrollY; return openTrip(tp.dataset.crtrip, 'circ'); }
     const ok = e.target.closest('[data-crok]'); if (ok) return crRep(ok.dataset.crok, 'прийнято');
     const qq = e.target.closest('[data-crq]'); if (qq) return crRep(qq.dataset.crq, 'питання');
+    const ap = e.target.closest('[data-crap]'); if (ap) { const c = crD.circles.find(x => x.id === ap.dataset.crap); return c && apprDlg(c, r => { c.sal = Object.assign({}, c.sal, { appr: { id: r.id, prog: c.sal.prog, adj: r.adj || [], drv: r.drv || {}, total: r.total, by: me.name || '', at: new Date().toISOString(), an: r.analytics || '' } }); crPaint(); }); }   // без перезавантаження — перерахунок кругорейсів довгий
+    const apx = e.target.closest('[data-crapx]'); if (apx) { const c = crD.circles.find(x => x.id === apx.dataset.crapx); return c && apprCancel(c, () => { c.sal = Object.assign({}, c.sal); delete c.sal.appr; crPaint(); }); }
     const mg = e.target.closest('[data-crmg]'); if (mg) { const c = crD.circles.find(x => x.id === mg.dataset.crmg); return c && moneyGive(c.drivers.filter(d => d.id).map(d => ({ id: d.id, name: d.name })), c.id, () => { crD = null; openCirc(); }); }
     const mx = e.target.closest('[data-mgx]'); if (mx) return moneyCancel(mx.dataset.mgx, () => { crD = null; openCirc(); });
     const as = e.target.closest('[data-crasg]'); if (as) { const c = crD.circles.find(x => x.id === as.dataset.crasg); return c && crAssign(c.truck, 'кругорейс ' + c.id); }
@@ -6894,6 +6909,60 @@
       w.remove(); if (b.dataset.a === '1') moneyGive([{ id, name }], '', () => moneyDriver(id, name)); };
     dlgOpener = document.activeElement; document.body.appendChild(w);
   }
+  /* ── «Затвердити» зарплату за кругорейс (12.12, гроші водіїв ч.2; власниця: «Сума програми + виправити»).
+     Програма підставляє свою суму, керівник додає доплати чи утримання з причиною → pay.approve. Текст сам дописується в «Аналітику» (AY). */
+  const apprCan = () => ['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs;
+  const apprNum = v => { const t = String(v == null ? '' : v).replace(/[\s ]/g, '').replace(',', '.').replace(/^[−–]/, '-'); return t === '' || t === '-' || t === '+' ? null : /^[+-]?\d+(\.\d{1,2})?$/.test(t) ? +t : NaN; };
+  function apprDlg(c, after) {
+    if (!apprCan()) return;
+    const s = c.sal || {}, D = c.drivers.filter(d => d.id), prev = s.appr;
+    let rows = prev && prev.adj && prev.adj.length ? prev.adj.map(a => ({ sum: (a.sum > 0 ? '+' : '−') + String(Math.abs(a.sum)).replace('.', ','), why: a.why, worker: a.worker })) : [];
+    const w = document.createElement('div'); w.className = 'ask-wrap';
+    const drvSel = (r, i) => D.length > 1 ? '<select data-ap="w" data-i="' + i + '" aria-label="Водій">' + D.map(d => '<option value="' + esc(d.id) + '"' + (d.id === r.worker ? ' selected' : '') + '>' + esc(d.name) + '</option>').join('') + '</select>' : '';
+    const total = () => { let t = s.prog || 0, bad = false; rows.forEach(r => { const n = apprNum(r.sum); if (n == null) return; if (isNaN(n)) bad = true; else t += n; }); return bad ? null : Math.round(t * 100) / 100; };
+    const paintTotal = () => { const t = total(); w.querySelector('#apTot').innerHTML = t == null ? '<span class="cr-diff">сума — цифрами, з «−» для утримання</span>' : '<b class="tnum">' + crUah(t) + '</b>'; };
+    const paint = () => {
+      w.innerHTML = '<div class="ask ask-f ap-dlg" role="dialog" aria-modal="true" aria-labelledby="apH"><h2 id="apH">Затвердити зарплату · ' + esc(c.id) + '</h2>' +
+        '<div class="tb-kv"><span>Порахувала програма</span><b class="tnum">' + crUah(s.prog) + '</b></div>' +
+        (s.byDrv && s.byDrv.length > 1 ? '<p class="muted small">' + s.byDrv.map(x => '<span class="nowrap">' + esc(x.name) + ' — ' + crUah(x.prog) + '</span>').join(' · ') + '</p>' : '') +
+        '<h3>Доплати й утримання</h3>' +
+        (rows.length ? '<div class="ap-l">' + rows.map((r, i) => '<div class="ap-r">' + drvSel(r, i) + '<input data-ap="s" data-i="' + i + '" inputmode="decimal" placeholder="+1000 / −500" aria-label="Сума (з «−» для утримання)" value="' + esc(r.sum) + '">' +
+          '<input data-ap="y" data-i="' + i + '" placeholder="причина (бачить водій)" aria-label="Причина" value="' + esc(r.why) + '"><button type="button" class="linkbtn small" data-apx="' + i + '" aria-label="Прибрати рядок">прибрати</button></div>').join('') + '</div>' : '<p class="muted small">Немає — затвердиться сума програми.</p>') +
+        (rows.length < 10 ? '<button type="button" class="linkbtn" data-apadd>+ доплата чи утримання</button>' : '') +
+        '<div class="tb-kv ap-tot"><span>Разом до нарахування</span><span id="apTot"></span></div>' +
+        '<p class="muted small">Водій побачить затверджену суму й причини в «Моїй зарплаті». Текст сам допишеться в «Аналітику» (стовпець AY кругорейсу).' + (prev ? ' Попереднє затвердження ' + esc(crD8(prev.at)) + ' буде замінено.' : '') + '</p>' +
+        '<p class="msg" id="apMsg"></p><div class="ask-btns"><button class="btn" data-a="0">Скасувати</button><button class="primary" data-a="1">Затвердити</button></div></div>';
+      paintTotal();
+    };
+    paint();
+    const close = () => w.remove();
+    w.oninput = e => { const x = e.target.closest('[data-ap]'); if (!x) return; const r = rows[+x.dataset.i]; if (!r) return; r[{ s: 'sum', y: 'why', w: 'worker' }[x.dataset.ap]] = x.value; if (x.dataset.ap === 's') paintTotal(); };
+    w.onchange = w.oninput;
+    w.onclick = async e => {
+      if (e.target.closest('[data-apadd]')) { rows.push({ sum: '', why: '', worker: D.length === 1 ? D[0].id : (D[0] || {}).id || '' }); paint(); const L = w.querySelectorAll('[data-ap="s"]'); if (L.length) L[L.length - 1].focus(); return; }
+      const x = e.target.closest('[data-apx]'); if (x) { rows.splice(+x.dataset.apx, 1); paint(); return; }
+      const b = e.target.closest('[data-a]'); if (!b) { if (e.target === w) close(); return; }
+      if (b.dataset.a !== '1') return close();
+      const msg = w.querySelector('#apMsg'), adj = [];
+      for (let i = 0; i < rows.length; i++) { const r = rows[i], n = apprNum(r.sum), why = String(r.why || '').trim();
+        if (n == null && !why) continue;
+        if (n == null || isNaN(n) || !n) { msg.textContent = 'Рядок ' + (i + 1) + ': сума цифрами, з «−» для утримання'; return; }
+        if (why.length < 2) { msg.textContent = 'Рядок ' + (i + 1) + ': напишіть причину'; return; }
+        adj.push({ sum: n, why, worker: r.worker || (D[0] || {}).id || '' }); }
+      const t = total(); if (t == null || t < 0) { msg.textContent = 'Разом не може бути менше нуля'; return; }
+      busy(true);
+      try { const r = await api('pay.approve', { circle: c.id, adj, opId: 'AP-' + newId().slice(0, 16) });
+        close(); toast('✔ Затверджено ' + esc(crUah(r.total)) + (/^записано/.test(r.analytics || '') ? ' · записано в «Аналітику»' : ''));
+        if (!/^записано/.test(r.analytics || '')) await ask('Затверджено, але в «Аналітику» не записано', String(r.analytics || '').replace(/^не записано: /, 'Причина: ') + '. Допишіть текст у «Аналітиці» вручну, якщо там він потрібен.', 'Зрозуміло');
+        if (after) after(Object.assign({}, r, { adj })); }
+      catch (er) { msg.textContent = 'Не затверджено: ' + errT(er); } finally { busy(false); }
+    };
+    dlgOpener = document.activeElement; document.body.appendChild(w); (w.querySelector('[data-apadd]') || w.querySelector('[data-a="1"]')).focus();
+  }
+  async function apprCancel(c, after) {
+    if (!apprCan() || !await ask('Скасувати затвердження ' + c.id + '?', 'Зарплата знову стане «не затверджено», доплати й утримання з цього затвердження приберуться. Текст в «Аналітиці» лишиться — приберіть його там, якщо треба.', 'Скасувати затвердження', true)) return;
+    busy(true); try { const r = await api('pay.unapprove', { circle: c.id }); toast('✔ Затвердження скасовано' + (r.analytics ? ' · ' + esc(r.analytics) : '')); if (after) after(r); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
+  }
   /** Віконце з кількома полями: fields — [{id, label, type, value, ph, req}]. Повертає {id: значення} або null. */
   function askForm(title, fields, okText, note) {
     return new Promise(res => {
@@ -8945,7 +9014,9 @@
       if (d.circles.length) h += '<h2 class="pyh">Кругорейси</h2>' + d.circles.map((c, i) => {
         const ts = d.trips.filter(t => c.trips.indexOf(t.id) >= 0);
         return '<details class="card pyc"' + (i === 0 ? ' open' : '') + '><summary><div><b>' + esc(pyD(c.from)) + (c.to ? ' – ' + esc(pyD(c.to)) : ' – триває') + '</b> <span class="muted small">· ' + esc(c.id) + ' · ' + pyN(ts.length) + '</span></div>' +
-          '<div class="pycr"><b>' + esc(pyUah(c.salary)) + '</b>' + (c.settled ? '<span class="pill st-ok">розраховано</span>' : '') + '<span class="pill ' + (c.approved ? 'st-ok' : c.salary != null ? 'st-idle' : 'st-none') + '">' + (c.approved ? 'затверджено' : c.salary != null ? esc(c.status || 'пораховано') : 'ще не пораховано') + '</span></div></summary>' +
+          '<div class="pycr"><b>' + esc(pyUah(c.approvedTotal != null ? c.approvedTotal : c.salary)) + '</b>' + (c.settled ? '<span class="pill st-ok">розраховано</span>' : '') + '<span class="pill ' + (c.approved ? 'st-ok' : c.salary != null ? 'st-idle' : 'st-none') + '">' + (c.approved ? 'затверджено' : c.salary != null ? esc(c.status || 'пораховано') : 'ще не пораховано') + '</span></div></summary>' +
+          (c.approvedTotal != null ? '<div class="kv"><span>Затвердив ' + esc(c.approvedBy || 'керівник') + (c.approvedAt ? ' · ' + esc(pyD(String(c.approvedAt).slice(0, 10))) : '') + '</span><b></b></div>' +
+            '<div class="kv"><span>За рейси (порахувала програма)</span><b>' + esc(pyUah(c.salary)) + '</b></div>' + (c.approvedTotal !== c.salary ? '<div class="kv"><span>Разом з доплатами й утриманнями</span><b>' + esc(pyUah(c.approvedTotal)) + '</b></div>' : '') : '') +
           (c.due ? '<div class="kv"><span>До виплати після кругорейсу (' + esc(pyD(c.due.date)) + ')</span><b>' + esc(pyUah(c.due.sum)) + '</b></div>' : '') +
           (ts.length ? ts.map(tripRow).join('') : '') +
           (c.pays.length ? '<h3>Виплати й утримання</h3>' + c.pays.map(p => '<div class="kv"><span>' + esc(pyD(p.date)) + ' · ' + esc(p.type) + (p.note ? ' — ' + esc(p.note) : '') + '</span><b>' + esc(money(p.sum)) + ' ' + esc(p.cur) + '</b></div>').join('') : '') +
