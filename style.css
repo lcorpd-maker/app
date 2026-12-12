@@ -6149,3 +6149,29 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 /* Гроші водія: чотири вкладки — сітка 2 × 2 на всю ширину з переносом, а не рядок, що вилазить за екран 390 (звірка 11.12) */
 .seg.seg-em { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; box-sizing: border-box; }
 .seg.seg-em button { white-space: normal; min-height: 44px; padding: 4px 8px; }
+/* 11.12 (оцінка кабінетів): етап у плашці — «…» з підказкою, коли колонка вузька (Дошка на 1280) */
+.badge { max-width: 100%; } .badge .bt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 11.12 (оцінка кабінетів): «Тиждень» на 1280 — день з однією подією не стискається до «чт 1…»; дата цілою, слова не рвуться */
+.l2-wk .l2-wd:not(.emp) { min-width: 98px; } .l2-wk .l2-wd:not(.emp) > b { white-space: nowrap; }
+.l2-wk .l2-wi { overflow-wrap: normal; word-break: normal; hyphens: manual; }
+/* 11.12 (оцінка кабінетів): «Прибуток» без порожнечі під цифрами — блоки рівномірно на всю висоту картки */
+.k3-prof .k3-pfs { flex: 1 1 auto; justify-content: space-evenly; }
+.res-eq { white-space: nowrap; } .res-eq b { margin-left: 4px; }
+/* 11.12 (оцінка кабінетів): механік — техпаспорти не внесено = бурштин (дані, а не «не може їхати»); наступні ТО — тихо */
+.hw.mech.bw-warn { border-left: 4px solid var(--bar-warn); }
+.ms-nh { margin: 10px 0 4px; font-size: 12px; color: var(--muted); } .ms-next .ms-ok { color: var(--ink-2); font-size: 13px; margin-left: 6px; }
+/* 11.12 (оцінка кабінетів): «в рейсі» в «Рейсах» — у темній темі світле тло з білим текстом давало контраст 1,1 */
+:root[data-theme="dark"] .tt-stp.go { color: var(--card); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tt-stp.go { color: var(--card); } }
+/* 11.12 (оцінка кабінетів, критик): у «Не в рейсі» Конвеєра довгий підпис скорочується «…», повний — у title кнопки */
+.l2-cvf > .l2-fr .l2-s { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* 11.12 (критик): на вужчих екранах «· сьогодні» біля дати не вміщалось («пт 11.12 ·…») — день і так виділено рамкою «now» */
+@media (max-width: 1799px) { .l2-wd.now > b > .l2-tdy, .k3 .l2-wd.now > b > .l2-tdy { display: none; } }
+/* 11.12 (критик): заголовки карток бухгалтера одного стилю — як «Строки за календарем» і «Тиждень» (звичайні літери, 13 px) */
+.bz-tl h3 { font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--ink); align-items: baseline; }
+/* 11.12 (дизайнер): «N неповні» у картці прибутку — окремим рядком, а не обрізаним хвостом */
+.k3-part { display: block; }
+.bz-np { white-space: nowrap; }
+/* 11.12 (критик): у «Чого бракує» на Дошці 1280 «…» клітинки висіло поруч із плашкою — плашка сама скорочує текст, клітинка не малює «…» */
+.bcompact td.c-prob { text-overflow: clip; }
+.bcompact td.c-prob .sg:last-child { margin-right: 0; }
