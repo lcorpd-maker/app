@@ -3487,7 +3487,8 @@
       (wait.length || ncB ? '<span class="cr-cl">Чекаємо від інших:</span>' + wait.map(btn).join('') + ncB : '') + '</div>';
     const sel = (id, lab, opts, cur) => '<label class="tb-sel"><span>' + lab + '</span><select id="' + id + '">' + opts.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>';
     const bar = '<div class="tb-bar">' + sel('crTk', 'Машина', [['', 'усі']].concat(trucks.map(t => [t, t])), crSt.truck) + sel('crDr', 'Водій', [['', 'усі']].concat(drvs.map(n => [n, n])), crSt.drv) +
-      (crSt.tag || crSt.truck || crSt.drv || q ? '<button type="button" class="linkbtn" data-crclr>скинути відбір</button>' : '') + '</div>';
+      (crSt.tag || crSt.truck || crSt.drv || q ? '<button type="button" class="linkbtn" data-crclr>скинути відбір</button>' : '') +
+      (apprCan() ? '<button type="button" class="btn cr-bal" data-crbal>Залишки водіїв на 1-ше…</button>' : '') + '</div>';   // 12.12 гроші водіїв ч.4
     const noc = crSt.nocirc ? crNoCirc(D) : '';
     const byM = []; L.forEach(c => { let g = byM.find(x => x.m === c.month); if (!g) byM.push(g = { m: c.month, rows: [] }); g.rows.push(c); });
     byM.sort((a, b) => a.m === 'now' ? -1 : b.m === 'now' ? 1 : b.m.localeCompare(a.m));
@@ -3602,7 +3603,7 @@
     const row = e.target.closest('[data-crid]'); if (row) { const id = row.dataset.crid; crSt.open[id] = !crSt.open[id]; return crPaint(); }
   });
   $('crBody') && $('crBody').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-crid]')) { e.preventDefault(); e.target.click(); } });
-  $('crBar') && $('crBar').addEventListener('click', e => { if (e.target.closest('[data-crclr]')) { crSt.tag = crSt.truck = crSt.drv = ''; $('crSearch').value = ''; crPaint(); } });
+  $('crBar') && $('crBar').addEventListener('click', e => { if (e.target.closest('[data-crbal]')) return balDlg(); if (e.target.closest('[data-crclr]')) { crSt.tag = crSt.truck = crSt.drv = ''; $('crSearch').value = ''; crPaint(); } });
   $('crBar') && $('crBar').addEventListener('change', e => { if (e.target.id === 'crTk') { crSt.truck = e.target.value; crPaint(); } if (e.target.id === 'crDr') { crSt.drv = e.target.value; crPaint(); } });
   $('crSearch') && $('crSearch').addEventListener('input', () => crD && crPaint());
   function navGo(id) {
@@ -6962,6 +6963,42 @@
   async function apprCancel(c, after) {
     if (!apprCan() || !await ask('Скасувати затвердження ' + c.id + '?', 'Зарплата знову стане «не затверджено», доплати й утримання з цього затвердження приберуться. Текст в «Аналітиці» лишиться — приберіть його там, якщо треба.', 'Скасувати затвердження', true)) return;
     busy(true); try { const r = await api('pay.unapprove', { circle: c.id }); toast('✔ Затвердження скасовано' + (r.analytics ? ' · ' + esc(r.analytics) : '')); if (after) after(r); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
+  }
+  /* ── Залишки водіїв на 1-ше число (12.12, гроші водіїв ч.4; власниця: «З «Аналітики» + перевірка»).
+     Програма бере залишок з «Аналітики», офіс тисне «Так» або виправляє з причиною (balance.set). Звірене — початок першого звіту кругорейсу в програмі. */
+  async function balDlg() {
+    let D = null; busy(true); try { D = await api('balance.list', {}); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } if (!D) return;
+    const cashT = m => Object.keys(m || {}).length ? Object.keys(m).map(c => fmtSum(m[c], c)).join(' · ') : '0';
+    const w = document.createElement('div'); w.className = 'ask-wrap';
+    const row = x => '<li class="bl-r' + (x.done ? ' bl-ok' : '') + '"><div class="bl-n"><b>' + esc(x.name) + '</b><span class="muted small">' + esc(x.circle ? 'кругорейс ' + x.circle : 'кругорейсу на цю дату немає') + '</span></div>' +
+      '<div class="bl-v tnum"><span>Під звіт: <b>' + esc(cashT(x.done ? x.done.cash : x.cash)) + '</b></span><span>Зарплата до виплати: <b>' + esc((x.done ? x.done.salary : x.salary) == null ? '—' : fmtSum(x.done ? x.done.salary : x.salary, 'UAH')) + '</b>' +
+        (!x.done && x.salaryAt ? ' <span class="muted small">на ' + esc(dd(x.salaryAt)) + '</span>' : '') + '</span>' +
+        (x.done ? '<span class="muted small">✔ звірив ' + esc(x.done.by) + (x.done.note ? ' · змінено: ' + esc(x.done.note) : '') + '</span>' : '') + '</div>' +
+      (x.done ? '<div class="bl-a"><button type="button" class="linkbtn small" data-blfix="' + esc(x.worker) + '">виправити</button></div>' :
+        '<div class="bl-a"><button type="button" class="btn primary" data-blok="' + esc(x.worker) + '">Так</button><button type="button" class="btn" data-blfix="' + esc(x.worker) + '">Виправити…</button></div>') + '</li>';
+    const paint = () => { w.innerHTML = '<div class="ask ask-f bl-dlg" role="dialog" aria-modal="true" aria-labelledby="blH"><h2 id="blH">Залишки водіїв на ' + esc(dd(D.date)) + '</h2>' +
+      '<p class="muted small">З «Аналітики»: готівка під звіт у кругорейсі, що тривав на цю дату, і остання «до виплати» з тексту керівника. Перевірте кожного: «Так» або виправте. ' +
+      (D.left ? 'Ще не звірено: ' + D.left + ' з ' + D.list.length + '.' : 'Усіх звірено.') + '</p>' +
+      (D.list.length ? '<ul class="bl-l">' + D.list.map(row).join('') + '</ul>' : '<p class="muted">Водіїв з рейсами за 60 днів немає.</p>') +
+      '<div class="ask-btns"><button class="btn" data-a="0">Закрити</button></div></div>'; };
+    paint();
+    const save = async (x, cash, salary, note) => { busy(true);
+      try { D = await api('balance.set', { date: D.date, worker: x.worker, cash, salary, note, opId: 'BL-' + newId().slice(0, 16) }); toast('✔ ' + esc(x.name) + ': звірено'); paint(); }
+      catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
+    w.onclick = async e => {
+      const ok = e.target.closest('[data-blok]'); if (ok) { const x = D.list.find(y => y.worker === ok.dataset.blok); return x && save(x, x.cash, x.salary, ''); }
+      const fx = e.target.closest('[data-blfix]'); if (fx) { const x = D.list.find(y => y.worker === fx.dataset.blfix); if (!x) return;
+        const b = x.done || x, c = b.cash || {}, cur = ['UAH', 'EUR', 'PLN', 'USD'];
+        w.hidden = true;
+        const v = await askForm('Залишок ' + x.name + ' на ' + dd(D.date), cur.map(k => ({ id: k, label: 'Під звіт, ' + ({ UAH: 'гривні', EUR: 'євро', PLN: 'злоті', USD: 'долари' })[k], value: c[k] != null ? String(c[k]) : '', mode: 'decimal', ph: '0' }))
+          .concat([{ id: 's', label: 'Зарплата до виплати, грн', value: b.salary == null ? '' : String(b.salary), mode: 'decimal', ph: 'немає' }, { id: 'n', label: 'Чому змінено (звідки інша сума)', ph: 'напр. ще 20 € видали в офісі' }]),
+          'Зберегти', 'Програма порахувала: під звіт ' + cashT(x.cash) + '; зарплата ' + (x.salary == null ? '—' : fmtSum(x.salary, 'UAH')) + '.');
+        w.hidden = false; if (!v) return;
+        const cash = {}; for (const k of cur) { const t = String(v[k] || '').replace(/\s/g, '').replace(',', '.'); if (t === '') continue; if (!/^-?\d+(\.\d{1,2})?$/.test(t)) return toast('Сума — лише цифрами', 'err'); if (+t) cash[k] = +t; }
+        const st = String(v.s || '').replace(/\s/g, '').replace(',', '.'); if (st && !/^-?\d+(\.\d{1,2})?$/.test(st)) return toast('Зарплата — лише цифрами', 'err');
+        return save(x, cash, st === '' ? null : +st, v.n); }
+      const b = e.target.closest('[data-a]'); if (b || e.target === w) w.remove(); };
+    dlgOpener = document.activeElement; document.body.appendChild(w); (w.querySelector('[data-blok]') || w.querySelector('[data-a]')).focus();
   }
   /** Віконце з кількома полями: fields — [{id, label, type, value, ph, req}]. Повертає {id: значення} або null. */
   function askForm(title, fields, okText, note) {
