@@ -6198,3 +6198,13 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .ap-r input[data-ap="y"] { flex: 1 1 10em; min-width: 0; }
 .ap-dlg .ap-tot { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
 .ap-dlg .nowrap { white-space: nowrap; }
+.ap-dlg #apMsg:empty { min-height: 0; margin: 0; }
+.ap-dlg p.muted.small { font-size: 13px; line-height: 1.4; margin: 0 0 8px; color: var(--muted); }
+.ap-dlg .tb-kv { grid-template-columns: minmax(128px, auto) 1fr; }
+.ap-dlg .linkbtn { color: var(--accent-text); font-size: 14px; min-height: 32px; }
+.ap-l { gap: 12px; }
+.ap-r { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.cr-x .ap-adj .mg-r { font-size: 14px; }
+.cr-x .ap-adj .mg-r b { font-weight: 600; }
+.cr-x .tb-act + h3 { margin-top: 14px; }
+.nowrap { white-space: nowrap; }

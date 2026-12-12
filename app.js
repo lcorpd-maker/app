@@ -3519,8 +3519,8 @@
   function crApprBlock(c) {
     const s = c.sal || {}, A = s.appr, kv = (k, v) => '<div class="tb-kv"><span>' + k + '</span><b>' + v + '</b></div>';
     const nm = id => c.drivers.length > 1 ? ' <span class="muted small">(' + esc((c.drivers.find(d => d.id === id) || {}).name || '') + ')</span>' : '';
-    if (A) return kv('Затверджено', crUah(A.total) + ' <span class="muted small">' + esc(A.by) + ' · ' + esc(crD8(A.at)) + '</span>') +
-      (A.adj && A.adj.length ? '<ul class="mg-l">' + A.adj.map(a => '<li class="mg-r"><b class="tnum">' + (a.sum > 0 ? '+' : '−') + esc(crUah(Math.abs(a.sum))) + '</b><span>' + esc(a.why) + nm(a.worker) + '</span></li>').join('') + '</ul>' : '') +
+    if (A) return '<div class="tb-kv"><span>Затверджено</span><span><b class="tnum">' + crUah(A.total) + '</b> <span class="muted small nowrap">' + esc(A.by) + ' · ' + esc(crD8(A.at)) + '</span></span></div>' +
+      (A.adj && A.adj.length ? '<ul class="mg-l ap-adj">' + A.adj.map(a => '<li class="mg-r"><b class="tnum">' + (a.sum > 0 ? '+' : '−') + esc(crUah(Math.abs(a.sum))) + '</b><span>' + esc(a.why) + nm(a.worker) + '</span></li>').join('') + '</ul>' : '') +
       '<p class="muted small">' + (/^записано/.test(A.an) ? 'Записано в «Аналітику»: ' + esc(A.an.replace(/^записано: /, '')) : '<span class="cr-diff">В «Аналітику» не записано</span> — ' + esc(String(A.an || '').replace(/^не записано: /, ''))) + '</p>' +
       (apprCan() ? '<div class="tb-act"><button type="button" class="btn" data-crap="' + esc(c.id) + '">Змінити…</button><button type="button" class="linkbtn" data-crapx="' + esc(c.id) + '">скасувати затвердження</button></div>' : '');
     if (s.mgr !== '' && s.mgr != null) return '<p class="muted small">Затверджено в «Аналітиці» (текст керівника).</p>';
@@ -3537,7 +3537,7 @@
     const money = (m ? kv('Км разом із порожніми', money0(m.km) + (m.est ? ' ≈' : '')) + kv('Ціна за км', m.perKm != null ? crKm(m.perKm, m.cur) + (m.conv ? ' <span class="muted small">(рейс по Україні — за курсом)</span>' : '') : '—') +
       kv('Прибуток ≈', '<span class="' + (m.prof < 0 ? 'cr-loss' : '') + '">' + crM(m.prof, m.cur) + '</span> <span class="muted small">калькулятор з фактом палива й зарплати, де є; дороги — оцінка</span>' + (m.partial ? ' <span class="muted small">* частина рейсів поза розрахунком (немає км чи фрахту)</span>' : '')) : kv('Гроші', '<span class="muted">прибуток і ціна за км — коли кругорейс розвантажать</span>')) + kv('Фрахт', crMoney(c.fr) || '—');
     const sal = kv('Порахувала програма', s.prog === 0 && s.open ? '<span class="muted">ще не порахувати — бракує даних у ' + s.open + ' ' + plural(s.open, 'рейсі', 'рейсах', 'рейсах') + ' (км, курс, ставка)</span>' : s.prog != null ? crUah(s.prog) + (s.status === 'неповний' ? ' <span class="muted small">— не всі рейси порахувались (' + (s.open || 0) + ')</span>' : '') : '—') +
-      kv('«Аналітика»', s.an !== '' && s.an != null ? crUah(s.an) + (c.saldiff ? ' <b class="cr-diff">≠ різниця ' + crUah(s.diff) + '</b>' : s.status === 'збіг' ? ' <span class="muted small">збігається</span>' : '') : '<span class="muted">немає</span>') +
+      (s.appr && (s.an === '' || s.an == null) ? '' : kv('«Аналітика»', s.an !== '' && s.an != null ? crUah(s.an) + (c.saldiff ? ' <b class="cr-diff">≠ різниця ' + crUah(s.diff) + '</b>' : s.status === 'збіг' ? ' <span class="muted small">збігається</span>' : '') : '<span class="muted">немає</span>')) +
       (s.mgr !== '' && s.mgr != null ? kv('Керівник', crUah(s.mgr) + (s.text ? ' <span class="muted small">' + esc(s.text) + '</span>' : '')) : '') +
       (s.byDrv && s.byDrv.length > 1 ? kv('Зарплата по водіях' + (s.prelim ? ' <span class="tb-st warn">орієнтовно</span>' : ''), s.byDrv.map(x => '<span class="cr-dv">' + esc(x.name) + ' — <b class="tnum">' + crUah(x.mgr != null ? x.mgr : x.prog) + '</b>' +
         ' <span class="muted small">' + [x.km ? money0(x.km) + '\u00a0км' : '', x.stages ? 'етапи: ' + x.stages.join(', ') : '', x.days ? String(x.days).replace('.', ',') + '\u00a0' + (Number.isInteger(x.days) ? plural(x.days, 'день', 'дні', 'днів') : 'дня') + ' за кермом' : '',
@@ -3590,7 +3590,7 @@
     const tp = e.target.closest('[data-crtrip]'); if (tp) { crY = window.scrollY; return openTrip(tp.dataset.crtrip, 'circ'); }
     const ok = e.target.closest('[data-crok]'); if (ok) return crRep(ok.dataset.crok, 'прийнято');
     const qq = e.target.closest('[data-crq]'); if (qq) return crRep(qq.dataset.crq, 'питання');
-    const ap = e.target.closest('[data-crap]'); if (ap) { const c = crD.circles.find(x => x.id === ap.dataset.crap); return c && apprDlg(c, r => { c.sal = Object.assign({}, c.sal, { appr: { id: r.id, prog: c.sal.prog, adj: r.adj || [], total: r.total, by: me.name || '', at: new Date().toISOString(), an: r.analytics || '' } }); crPaint(); }); }   // без перезавантаження — перерахунок кругорейсів довгий
+    const ap = e.target.closest('[data-crap]'); if (ap) { const c = crD.circles.find(x => x.id === ap.dataset.crap); return c && apprDlg(c, r => { c.sal = Object.assign({}, c.sal, { appr: { id: r.id, prog: c.sal.prog, adj: r.adj || [], drv: r.drv || {}, total: r.total, by: me.name || '', at: new Date().toISOString(), an: r.analytics || '' } }); crPaint(); }); }   // без перезавантаження — перерахунок кругорейсів довгий
     const apx = e.target.closest('[data-crapx]'); if (apx) { const c = crD.circles.find(x => x.id === apx.dataset.crapx); return c && apprCancel(c, () => { c.sal = Object.assign({}, c.sal); delete c.sal.appr; crPaint(); }); }
     const mg = e.target.closest('[data-crmg]'); if (mg) { const c = crD.circles.find(x => x.id === mg.dataset.crmg); return c && moneyGive(c.drivers.filter(d => d.id).map(d => ({ id: d.id, name: d.name })), c.id, () => { crD = null; openCirc(); }); }
     const mx = e.target.closest('[data-mgx]'); if (mx) return moneyCancel(mx.dataset.mgx, () => { crD = null; openCirc(); });
@@ -6927,7 +6927,7 @@
         (s.byDrv && s.byDrv.length > 1 ? '<p class="muted small">' + s.byDrv.map(x => '<span class="nowrap">' + esc(x.name) + ' — ' + crUah(x.prog) + '</span>').join(' · ') + '</p>' : '') +
         '<h3>Доплати й утримання</h3>' +
         (rows.length ? '<div class="ap-l">' + rows.map((r, i) => '<div class="ap-r">' + drvSel(r, i) + '<input data-ap="s" data-i="' + i + '" inputmode="decimal" placeholder="+1000 / −500" aria-label="Сума (з «−» для утримання)" value="' + esc(r.sum) + '">' +
-          '<input data-ap="y" data-i="' + i + '" placeholder="причина — водій її побачить" aria-label="Причина" value="' + esc(r.why) + '"><button type="button" class="linkbtn small" data-apx="' + i + '" aria-label="Прибрати рядок">прибрати</button></div>').join('') + '</div>' : '<p class="muted small">Немає — затвердиться сума програми.</p>') +
+          '<input data-ap="y" data-i="' + i + '" placeholder="причина (бачить водій)" aria-label="Причина" value="' + esc(r.why) + '"><button type="button" class="linkbtn small" data-apx="' + i + '" aria-label="Прибрати рядок">прибрати</button></div>').join('') + '</div>' : '<p class="muted small">Немає — затвердиться сума програми.</p>') +
         (rows.length < 10 ? '<button type="button" class="linkbtn" data-apadd>+ доплата чи утримання</button>' : '') +
         '<div class="tb-kv ap-tot"><span>Разом до нарахування</span><span id="apTot"></span></div>' +
         '<p class="muted small">Водій побачить затверджену суму й причини в «Моїй зарплаті». Текст сам допишеться в «Аналітику» (стовпець AY кругорейсу).' + (prev ? ' Попереднє затвердження ' + esc(crD8(prev.at)) + ' буде замінено.' : '') + '</p>' +
@@ -6961,7 +6961,7 @@
   }
   async function apprCancel(c, after) {
     if (!apprCan() || !await ask('Скасувати затвердження ' + c.id + '?', 'Зарплата знову стане «не затверджено», доплати й утримання з цього затвердження приберуться. Текст в «Аналітиці» лишиться — приберіть його там, якщо треба.', 'Скасувати затвердження', true)) return;
-    busy(true); try { const r = await api('pay.unapprove', { circle: c.id }); toast('✔ Затвердження скасовано'); if (after) after(r); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
+    busy(true); try { const r = await api('pay.unapprove', { circle: c.id }); toast('✔ Затвердження скасовано' + (r.analytics ? ' · ' + esc(r.analytics) : '')); if (after) after(r); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
   }
   /** Віконце з кількома полями: fields — [{id, label, type, value, ph, req}]. Повертає {id: значення} або null. */
   function askForm(title, fields, okText, note) {
@@ -9014,7 +9014,9 @@
       if (d.circles.length) h += '<h2 class="pyh">Кругорейси</h2>' + d.circles.map((c, i) => {
         const ts = d.trips.filter(t => c.trips.indexOf(t.id) >= 0);
         return '<details class="card pyc"' + (i === 0 ? ' open' : '') + '><summary><div><b>' + esc(pyD(c.from)) + (c.to ? ' – ' + esc(pyD(c.to)) : ' – триває') + '</b> <span class="muted small">· ' + esc(c.id) + ' · ' + pyN(ts.length) + '</span></div>' +
-          '<div class="pycr"><b>' + esc(pyUah(c.salary)) + '</b>' + (c.settled ? '<span class="pill st-ok">розраховано</span>' : '') + '<span class="pill ' + (c.approved ? 'st-ok' : c.salary != null ? 'st-idle' : 'st-none') + '">' + (c.approved ? 'затверджено' : c.salary != null ? esc(c.status || 'пораховано') : 'ще не пораховано') + '</span></div></summary>' +
+          '<div class="pycr"><b>' + esc(pyUah(c.approvedTotal != null ? c.approvedTotal : c.salary)) + '</b>' + (c.settled ? '<span class="pill st-ok">розраховано</span>' : '') + '<span class="pill ' + (c.approved ? 'st-ok' : c.salary != null ? 'st-idle' : 'st-none') + '">' + (c.approved ? 'затверджено' : c.salary != null ? esc(c.status || 'пораховано') : 'ще не пораховано') + '</span></div></summary>' +
+          (c.approvedTotal != null ? '<div class="kv"><span>Затвердив ' + esc(c.approvedBy || 'керівник') + (c.approvedAt ? ' · ' + esc(pyD(String(c.approvedAt).slice(0, 10))) : '') + '</span><b></b></div>' +
+            '<div class="kv"><span>За рейси (порахувала програма)</span><b>' + esc(pyUah(c.salary)) + '</b></div>' + (c.approvedTotal !== c.salary ? '<div class="kv"><span>Разом з доплатами й утриманнями</span><b>' + esc(pyUah(c.approvedTotal)) + '</b></div>' : '') : '') +
           (c.due ? '<div class="kv"><span>До виплати після кругорейсу (' + esc(pyD(c.due.date)) + ')</span><b>' + esc(pyUah(c.due.sum)) + '</b></div>' : '') +
           (ts.length ? ts.map(tripRow).join('') : '') +
           (c.pays.length ? '<h3>Виплати й утримання</h3>' + c.pays.map(p => '<div class="kv"><span>' + esc(pyD(p.date)) + ' · ' + esc(p.type) + (p.note ? ' — ' + esc(p.note) : '') + '</span><b>' + esc(money(p.sum)) + ' ' + esc(p.cur) + '</b></div>').join('') : '') +

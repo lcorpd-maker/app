@@ -39,9 +39,9 @@ const openAll = async page => { await page.evaluate(() => document.querySelector
   for (let k = 0; k < 6; k++) { const n = await page.evaluate(() => { const b = [...document.querySelectorAll('.tb-mh[aria-expanded="false"]')][0]; if (b) { b.click(); return 1; } return 0; }); if (!n) break; await page.waitForTimeout(150); } };
 const circ = async (page, shot) => {
   await openAll(page);
-  await page.click('.cr-r[data-crid="C1404-1"]'); await page.waitForSelector('[data-crapx]');
+  await page.click('.cr-r[data-crid="C1101-1"]'); await page.waitForSelector('[data-crapx]');
   await page.evaluate(() => document.querySelector('[data-crapx]').scrollIntoView({ block: 'center' })); await shot('затверджено');
-  await page.click('.cr-r[data-crid="C1404-1"]');
+  await page.click('.cr-r[data-crid="C1101-1"]');
   await page.click('.cr-r[data-crid="C1303-1"]'); await page.waitForSelector('[data-crap]');
   await page.evaluate(() => document.querySelector('[data-crap]').scrollIntoView({ block: 'center' })); await shot('кнопка');
   await page.click('[data-crap]'); await page.waitForSelector('.ap-dlg'); await shot('вікно-порожнє');
@@ -55,4 +55,7 @@ const pair = async (page, shot) => { await openAll(page); await page.click('.cr-
   await page.click('[data-crap]'); await page.waitForSelector('.ap-dlg'); await page.click('[data-apadd]'); await shot('вікно-пара'); };
 for (const [w, h, t] of [[1280, 600, 'light'], [1440, 790, 'dark'], [1536, 730, 'light'], [390, 844, 'light']]) await run('керівник', w, h, t, circ);
 for (const [w, h, t] of [[1440, 790, 'light'], [390, 844, 'dark']]) await run('керівник', w, h, t, pair);
+const drvPay = async (page, shot) => { await page.evaluate(() => { const b = document.querySelector('[data-q="pay"]'); if (b) b.click(); });
+  await page.waitForSelector('.pyc', { timeout: 10000 }); await page.evaluate(() => { const d = [...document.querySelectorAll('.pyc')].find(x => /C1101-1/.test(x.textContent)); if (d) { d.open = true; d.scrollIntoView(); } }); await shot('водій'); };
+for (const [w, h, t] of [[390, 844, 'light'], [390, 844, 'dark']]) await run('водій', w, h, t, drvPay);
 await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
