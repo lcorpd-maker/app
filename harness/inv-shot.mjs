@@ -37,8 +37,8 @@ async function run(name, w, h, theme) {
   await page.waitForFunction(() => !!document.body.dataset.role, null, { timeout: 30000 });
   try {
     await page.waitForSelector('#bzRc .bz-sec', { timeout: 15000 }); await page.waitForTimeout(600);
-    await page.evaluate(() => { const e = document.querySelector('#bzRc .bz-chk, #bzRc .bz-chk1, #bzRc .bz-doc, #bzRc .bz-note'); if (e) e.scrollIntoView({ block: 'center' }); });
-    const a = await page.evaluate(() => ({ h: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth), v: Math.max(0, document.documentElement.scrollHeight - document.documentElement.clientHeight), has: !!document.querySelector('#bzRc .bz-chk, #bzRc .bz-chk1, #bzRc .bz-doc, #bzRc .bz-note') }));
+    await page.evaluate(() => { const e = document.querySelector('#bzRc .bz-chk, #bzRc .bz-chk1, #bzRc .bz-doc, #bzRc .bz-note, #bzRc #bzDraft'); if (e) e.scrollIntoView({ block: 'center' }); });
+    const a = await page.evaluate(() => ({ h: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth), v: Math.max(0, document.documentElement.scrollHeight - document.documentElement.clientHeight), has: !!document.querySelector('#bzRc .bz-chk, #bzRc .bz-chk1, #bzRc .bz-doc, #bzRc .bz-note, #bzRc #bzDraft') }));
     const f = join(out, 'bas-' + name + '-' + w + '-' + theme + '.png'); await page.screenshot({ path: f });
     const fail = a.h > 0 || errs.length || !a.has; if (fail) bad++; console.log((fail ? '✗ ' : '✓ ') + f.split('/').pop(), JSON.stringify({ hScroll: a.h, vScroll: a.v, block: a.has, errs }));
   } catch (e) { bad++; console.log('✗ ' + name + ' ' + w + ': ' + e.message); }

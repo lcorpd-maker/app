@@ -6343,3 +6343,6 @@ span.hz-b { cursor: default; }
 .tv-fu td.n { text-align: right; white-space: nowrap; padding-left: 12px; }
 .tv-fu tr.tot td { font-weight: 600; border-bottom: 0; border-top: 1px solid var(--ink-2); }
 .tv-fu p { margin: 6px 0 0; }
+.tv-fu { margin-top: 12px; } .tv-fu td small { display: block; color: var(--ink-2); font-size: 12px; } .tv-fu td:first-child { overflow-wrap: anywhere; } .tv-fu0 { margin: 10px 0 0; }
+@media (max-width: 900px) { .bz-sec h3 + .bz-chk1 { white-space: normal; } }   /* 12.12 З-039: на телефоні підказку не відкрити — показуємо весь рядок */
+:root[data-theme="dark"] .tv-a4 .tv-np, :root:not([data-theme="light"]) .tv-a4 .tv-np { color: #5A4A9E; }   /* аркуш завжди білий — колір паперу, не теми */
