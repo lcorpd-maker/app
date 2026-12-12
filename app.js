@@ -6848,7 +6848,6 @@
     });
   }
 
-  /** Віконце з кількома полями: fields — [{id, label, type, value, ph, req}]. Повертає {id: значення} або null. */
   /* ── «Видали гроші водію» (12.12, гроші водіїв ч.1; власниця: вносить будь-хто з офісу) — аванс, під звіт, виплата зарплати.
      Запис іде в «Рухи коштів» (money.give); водій бачить у «Моїй зарплаті» і у звіті кругорейсу. drivers — [{id, name}] (кілька — вибір). */
   const MONEY_K = [['аванс', 'Аванс'], ['під звіт', 'Під звіт (на дорогу)'], ['виплата', 'Виплата зарплати']];
@@ -6895,10 +6894,11 @@
       w.remove(); if (b.dataset.a === '1') moneyGive([{ id, name }], '', () => moneyDriver(id, name)); };
     dlgOpener = document.activeElement; document.body.appendChild(w);
   }
+  /** Віконце з кількома полями: fields — [{id, label, type, value, ph, req}]. Повертає {id: значення} або null. */
   function askForm(title, fields, okText, note) {
     return new Promise(res => {
       const w = document.createElement('div'); w.className = 'ask-wrap';
-      w.innerHTML = '<div class="ask" role="dialog" aria-modal="true"><h2></h2>' + (note ? '<p class="muted small">' + esc(note) + '</p>' : '') + fields.map(f => '<label for="af_' + f.id + '">' + esc(f.label) + '</label>' + (f.opts ? '<select id="af_' + f.id + '">' + f.opts.map(o => '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(f.value || '') ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>' : '<input id="af_' + f.id + '" type="' + (f.type || 'text') + '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.ph || '') + '"' + (f.mode ? ' inputmode="' + f.mode + '"' : '') + '>')).join('') +
+      w.innerHTML = '<div class="ask ask-f" role="dialog" aria-modal="true"><h2></h2>' + (note ? '<p class="muted small">' + esc(note) + '</p>' : '') + fields.map(f => '<label for="af_' + f.id + '">' + esc(f.label) + '</label>' + (f.opts ? '<select id="af_' + f.id + '">' + f.opts.map(o => '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(f.value || '') ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>' : '<input id="af_' + f.id + '" type="' + (f.type || 'text') + '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.ph || '') + '"' + (f.mode ? ' inputmode="' + f.mode + '"' : '') + '>')).join('') +
         '<p class="msg" id="afMsg"></p><div class="ask-btns"><button class="btn" data-a="0">Скасувати</button><button class="primary" data-a="1"></button></div></div>';
       w.querySelector('h2').textContent = title; w.querySelector('[data-a="1"]').textContent = okText || 'Зберегти';
       const val = () => fields.reduce((o, f) => (o[f.id] = w.querySelector('#af_' + f.id).value.trim(), o), {});
@@ -7604,7 +7604,7 @@
     h += '<section class="card exlist">' + (office ? '' : '<h2>Мої гроші за 31 день</h2>') + (Object.keys(sums).length ? '<p class="muted">' + (office ? 'Готівкою — ' + sumL.length + ' ' + (fltW ? fltW + ' ' : '') + plural(sumL.length, 'витрата', 'витрати', 'витрат') + (eq ? ' за фільтром' : '') + ': ' : 'Витрачено готівкою за 7 днів: ') + Object.keys(sums).map(c => fmtSum(sums[c], c)).join(' · ') + '</p>' : '') +
       (shown.length ? shown.map(x => {
         const gotT = x.type === 'Отримав під звіт' || x.type === 'Отримав аванс';
-        const st = x.pending ? '<span class="exst pend">ще на телефоні</span>' : x.status === 'перевірено' ? '<span class="exst ok">✓ ' + (gotT ? 'затверджено' : 'перевірено') + '</span>' : gotT && x.status === 'нова' ? '<span class="exst new">чекає затвердження</span>' : x.status === 'питання' ? '<span class="exst q">? питання' + (x.statusNote ? ': ' + esc(x.statusNote) : '') + '</span>' : (office && flt === 'нова' ? '' : '<span class="exst new">нова</span>');
+        const st = x.pending ? '<span class="exst pend">ще на телефоні</span>' : x.status === 'перевірено' ? '<span class="exst ok">✓ ' + (gotT ? 'затверджено' : 'перевірено') + '</span>' : gotT && x.status === 'нова' ? '<span class="exst new">записано</span>' : x.status === 'питання' ? '<span class="exst q">? питання' + (x.statusNote ? ': ' + esc(x.statusNote) : '') + '</span>' : (office && flt === 'нова' ? '' : '<span class="exst new">нова</span>');
         const canUndo = !office && (x.pending || (x.status === 'нова' && Date.now() - (x.saved || x.at) < (ex.undoMin || 15) * 60000));   // у черзі — теж можна скасувати (UX Д3)
         return '<div class="exitem"><div class="exmain">' + svgI(EX_ICO[x.type] || EX_ICO['Інше']) + '<div><b>' + esc(fmtSum(x.sum, x.cur)) + '</b> · ' + esc(x.type === 'Обмін валюти' ? 'купив валюту' + (x.uah ? ' за ' + fmtSum(x.uah, 'UAH') : '') : EX_LBL[x.type] || x.type) + (x.liters ? ' · ' + x.liters + ' л' : '') + ' ' + st +
           '<small>' + (office ? esc(x.name || x.worker) + ' · ' : '') + new Date(x.at).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + (x.truck ? ' · ' + (office ? mPlate(x.truck, 'pl-s') : esc(x.truck)) : '') + (x.pay && x.pay !== 'Готівка' ? ' · ' + esc(x.pay) : '') + (x.note ? ' · ' + esc(x.note) : '') + '</small></div></div>' +
