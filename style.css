@@ -6312,6 +6312,17 @@ span.hz-b { cursor: default; }
 .cr-x .ap-adj .mg-r b { font-weight: 600; }
 .cr-x .tb-act + h3 { margin-top: 14px; }
 .nowrap { white-space: nowrap; }
+/* 12.12 залишки водіїв на 1-ше (гроші водіїв ч.4) */
+.ask.ask-f.bl-dlg { max-width: min(720px, calc(100vw - 24px)); }
+.bl-l { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.bl-r { display: grid; grid-template-columns: minmax(140px, 1fr) 2fr auto; gap: 8px 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.bl-n, .bl-v { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bl-v { font-size: 14px; }
+.bl-a { display: flex; gap: 6px; align-items: center; }
+.bl-a .btn { margin: 0; min-height: 36px; padding: 6px 14px; }
+.bl-dlg p.muted.small { font-size: 13px; color: var(--muted); }
+.cr-bal { margin-left: auto; }
+@media (max-width: 600px) { .bl-r { grid-template-columns: 1fr; } }
 /* 12.12 (З-058): стан запису рейсу в «Маршрути» — у бічній колонці картки рейсу; «не записано» — пункт «Що зробити», решта — тихий рядок */
 #trip p.trs { margin: 0 0 12px; padding: 0 4px; } #trip .trs .nw { white-space: nowrap; }
 #trip .ttodo.trs .trs-go { margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--warn-fg); } #trip .ttodo.trs a.trs-go { text-decoration: underline; }
