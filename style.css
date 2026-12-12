@@ -6188,3 +6188,13 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .ask.ask-f, .ask.mg-dlg { max-width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; }
 .ask.ask-f .ask-btns, .ask.mg-dlg .ask-btns { position: sticky; bottom: -18px; background: var(--card); padding: 8px 0 2px; align-items: stretch; }
 .ask.ask-f .ask-btns > button, .ask.mg-dlg .ask-btns > button { margin: 0; }
+/* 12.12 «Затвердити» зарплату за кругорейс (гроші водіїв ч.2) */
+.ap-dlg h3 { margin: 12px 0 6px; font-size: 1rem; }
+.ap-l { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.ap-r { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ap-r select { flex: 1 1 100%; }
+.ap-r input[data-ap="s"] { flex: 0 0 9em; min-width: 0; }
+@media (max-width: 520px) { .ap-r input[data-ap="y"] { order: 3; flex-basis: 100%; } .ap-r [data-apx] { margin-left: auto; } }
+.ap-r input[data-ap="y"] { flex: 1 1 10em; min-width: 0; }
+.ap-dlg .ap-tot { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.ap-dlg .nowrap { white-space: nowrap; }
