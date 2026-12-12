@@ -6175,3 +6175,12 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 /* 11.12 (критик): у «Чого бракує» на Дошці 1280 «…» клітинки висіло поруч із плашкою — плашка сама скорочує текст, клітинка не малює «…» */
 .bcompact td.c-prob { text-overflow: clip; }
 .bcompact td.c-prob .sg:last-child { margin-right: 0; }
+
+/* 12.12 «Видали гроші водію» (гроші водіїв у програмі, ч.1) */
+.mg-l { list-style: none; margin: 4px 0 8px; padding: 0; }
+.mg-r { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.mg-r:last-child { border-bottom: 0; }
+.mg-r > .muted { flex: 1 1 100%; min-width: 0; overflow-wrap: break-word; }
+.mg-r > .linkbtn { margin-left: auto; }
+.mg-dlg .mg-l { max-height: 50vh; overflow-y: auto; }
+.pk-mg { margin: 6px 0; }
