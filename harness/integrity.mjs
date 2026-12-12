@@ -17,7 +17,7 @@ const roles = (process.env.ROLES || Object.keys(FX.roles).join(',')).split(',');
 async function login(role) {
   const R = FX.roles[role];
   const answer = d => { if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me, (R.me.sheets || []).length ? {} : { sheets: Object.keys(R).filter(k => k.startsWith('list:')).map(k => ({ name: k.slice(5) })) }); if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(answer) };
-    const k = d.action === 'list' ? 'list:' + d.sheet : d.action; return R[k] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
+    const k = d.action === 'list' ? 'list:' + d.sheet : d.action === 'hist' ? 'hist:' + (d.kind || 'truck') : d.action; return R[k] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, serviceWorkers: 'block' });
   await ctx.addInitScript(r => { localStorage.setItem('navhint_v47', '1'); for (const t of ['tour1_', 'tour2_']) localStorage.setItem(t + r, '1');
     const o = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^news/i.test(k) ? '1' : o.call(this, k); }; }, role);
