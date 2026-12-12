@@ -27,7 +27,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // 11.12 (оцінка кабінетів): кожен фільтр Дошки, на який веде кнопка (data-lact, openBoardF), є в BF — інакше Дошка мовчки показує всі машини
 {
   const src = await readFile(join(root, 'app.js'), 'utf8'), i = src.indexOf('const BF = {'), blk = src.slice(i, src.indexOf('] };', i) + 4);
-  const keys = new Set([...blk.matchAll(/(?:^|[\s,{])([a-z]\w*): \[/g)].map(m => m[1]));
+  const keys = new Set([...blk.matchAll(/(?:^|[\s,{])([a-z]\w*): \[/g)].map(m => m[1]).concat([...src.matchAll(/\bBF\.([a-z]\w*) = \[/g)].map(m => m[1])));   // і ті, що дописуються пізніше (BF.rmpd = …)
   const want = new Set([...src.matchAll(/data-lact="([a-z]+)"/g), ...src.matchAll(/openBoardF\('([a-z]+)'/g)].map(m => m[1]).filter(k => k !== 'dups'));
   const miss = [...want].filter(k => !keys.has(k));
   if (i < 0 || miss.length) { console.error('❌ фільтри Дошки без опису в BF: ' + (miss.join(', ') || 'не знайдено BF')); process.exit(1); }

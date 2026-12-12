@@ -2996,7 +2996,6 @@
     can: ['Можуть їхати зараз', x => !!(x.drive && x.drive.canNow && !x.drive.moving)],
     soon: ['Скоро перерва', x => !!(x.drive && (x.drive.tone === 'soon' || x.drive.tone === 'red'))],
     rest: ['Перерва / відпочинок', x => !!(x.drive && x.drive.tone === 'rest' && !x.drive.canNow)],
-    rmpd: ['RMPD перед кордоном', x => x.status === 'trip' && !!x.trip && !!x.trip.rmpd && !x.trip.order && tKind(x) === 'i'],   // 11.12: віджети «Кордон»/«RMPD» керівника вели на неіснуючий фільтр
     ids: ['вибрані', x => bIds.has(x.id)] };   // 08.12: з шапки головної керівника — ті самі машини, що в Конвеєрі
   const BF_TOP = ['urg', 'att', 'trip', 'free', 'all'];
   const bRank = x => x.rank != null ? x.rank : bDrv(x) && bUrg(x) ? 0 : bUrg(x) ? 1 : x.status === 'trip' ? 2 : bIdle(x) ? 3 : x.status === 'free' ? 4 : 5;
