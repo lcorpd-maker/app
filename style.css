@@ -6176,6 +6176,6 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .bcompact td.c-prob { text-overflow: clip; }
 .bcompact td.c-prob .sg:last-child { margin-right: 0; }
 /* 12.12 (З-058): стан запису рейсу в «Маршрути» — у бічній колонці картки рейсу; «не записано» — пункт «Що зробити», решта — тихий рядок */
-#trip p.trs { margin: 0 0 10px; padding: 0 4px; }
-#trip section #tripRs p.trs { margin: 4px 0 0; padding: 0; }
+#trip p.trs { margin: 0 0 12px; padding: 0 4px; } #trip .trs .nw { white-space: nowrap; }
+#trip .ttodo.trs .trs-go { margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--warn-fg); } #trip .ttodo.trs a.trs-go { text-decoration: underline; }
 .toast.warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }

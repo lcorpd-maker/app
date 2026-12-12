@@ -13,9 +13,9 @@ const trip = process.env.TRIP || '1101-101', widths = (process.env.WIDTHS || '14
 const role = process.env.ROLE || 'логіст';
 const M = 'https://maps.google.com/?q=';
 const STATES = {
-  not: { s: 'not', why: 'фрахт — змінено і в програмі, і в таблиці; перевірте клітинку (рядок 14)', at: '2026-12-12T08:10:00Z', row: 14, sheet: '1101' },
-  formula: { s: 'not', why: 'валюта — у клітинці таблиці формула, програма її не змінює', at: '2026-12-12T08:10:00Z', row: 9, sheet: '1101' },
-  wait: { s: 'wait', why: 'допише нічна звірка о 03:00', at: '2026-12-12T08:10:00Z', sheet: '1101' },
+  not: { s: 'not', why: 'фрахт: у програмі 1200, у таблиці 1100 — змінено в обох місцях; перевірте, яке правильне, і виправте там, де помилка', url: 'https://docs.google.com/spreadsheets/d/x/edit#gid=1&range=A14:Z14', at: '2026-12-12T08:10:00Z', row: 14, sheet: '1101' },
+  formula: { s: 'not', why: 'валюта: у клітинці таблиці формула — не вписуйте поверх неї; перевірте, чи вона показує PLN, якщо ні — скажіть керівнику', at: '2026-12-12T08:10:00Z', row: 9, sheet: '1101' },
+  wait: { s: 'wait', why: 'допише нічна звірка о 03:00, робити нічого не треба', at: '2026-12-12T08:10:00Z', sheet: '1101' },
   ok: { s: 'ok', why: '', at: '2026-12-12T08:10:00Z', row: 14, sheet: '1101' } };
 const pick = (process.env.STATES || Object.keys(STATES).join(',')).split(',');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -43,7 +43,7 @@ for (const theme of themes) for (const w of widths) for (const st of pick) {
   await page.goto(srv.url + '/', { waitUntil: 'domcontentloaded' }); await page.fill('#code', '1234567890'); await page.press('#code', 'Enter');
   await page.waitForFunction(() => !!document.body.dataset.role); await page.waitForTimeout(800);
   await page.evaluate(id => { const a = document.createElement('a'); a.dataset.trip = id; a.href = '#'; document.body.appendChild(a); a.click(); a.remove(); }, trip);
-  await page.waitForSelector('#tripRs .trs', { timeout: 8000 }).catch(() => E.push('немає рядка «Маршрути»'));
+  await page.waitForSelector('#trip .trs', { timeout: 8000 }).catch(() => E.push('немає рядка «Маршрути»'));
   await page.waitForTimeout(300);
   const hs = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth); if (hs) E.push('горизонтальна прокрутка');
   const f = join(out, ['routes', st, w, theme].join('_') + '.png'); await page.screenshot({ path: f });
