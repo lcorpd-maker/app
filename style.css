@@ -6378,3 +6378,9 @@ span.hz-b { cursor: default; }
 .l2-trl { font-size: 11px; font-weight: 400; color: var(--ink-2); margin: 0 2px 0 4px; white-space: nowrap; flex: none; }
 .l2-trl.off, .l2-ico.l2-trlx { display: none; }
 .l2-trl2 { color: var(--ink-2); font-weight: 600; }   /* причіп не влазить перед ▶ — повний номер на початку рядка маршруту (великий Конвеєр керівника) */
+/* 14.12 (власниця): «Кругорейси» логіста — без колонок «Прибуток ≈» і «Зарплата» (сервер їх не віддає); «Передати» в рядку «Рейсів» логіста */
+.cr-lg .cr-h, .cr-lg .cr-r { grid-template-columns: minmax(150px, 1.1fr) minmax(200px, 2fr) 120px 100px minmax(130px, .9fr); }
+.cr-xg.cr-xg2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tb-s .tb-hand { width: auto; min-height: 28px; padding: 0 10px; margin: 0 0 0 6px; }
+@media (max-width: 1279px) and (min-width: 700px) { .cr-lg .cr-h, .cr-lg .cr-r { grid-template-columns: minmax(130px, 1fr) minmax(170px, 1.8fr) 110px minmax(110px, .9fr); } }
+@media (max-width: 699px) { .cr-lg .cr-r { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "c st" "t t" "f f"; } .cr-xg.cr-xg2 { grid-template-columns: minmax(0, 1fr); } }
