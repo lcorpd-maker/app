@@ -7308,51 +7308,50 @@
   const bdcNum = v => esc(v).replace(/\//g, '/<wbr>');   // номер МД переноситься лише після «/»
   function brdCard(b, tripId, office) {
     if (!b) return '';
-    const row = (k, v, cls) => '<div class="bdc-r' + (cls ? ' ' + cls : '') + '"><span class="bdc-k">' + k + '</span><div class="bdc-v">' + v + '</div></div>';
-    const R = [], exp = b.dir === 'експорт';
+    const row = (k, v, cls) => '<div class="tbrd-r' + (cls ? ' ' + cls : '') + '"><span class="tbrd-k">' + k + '</span><div class="tbrd-v">' + v + '</div></div>';
+    const R = [], exp = b.dir === 'експорт', nw = t => '<span class="nw">' + t + '</span>';
     // МД з Єдиного вікна
     const sw = b.sw || {}, swNote = !sw.on ? 'Єдине вікно не підключене' : sw.err ? 'Єдине вікно не відповідає з ' + tkTime(sw.err) : sw.at ? 'Єдине вікно перевірено ' + tkTime(sw.at) : '';
-    const mdL = (b.md || []).map(m => '<div><b class="bdc-n">' + bdcNum(m.num || m.mrn) + '</b>' + (m.at ? ' <span class="muted">від ' + esc(trDd(m.at.slice(0, 10))) + '</span>' : '') + (m.num && m.mrn ? '<br><small class="muted bdc-mrn">' + esc(m.mrn) + '</small>' : '') + '</div>').join('');
-    const freeL = (b.mdFree || []).map(m => '<div class="bdc-free"><span>На цю машину є МД без рейсу: <b class="bdc-n">' + bdcNum(m.num || m.mrn) + '</b> від ' + esc(trDd(String(m.at).slice(0, 10))) + (m.why ? ' · ' + esc(m.why) : '') + '</span>' +
-      (office ? '<button type="button" class="btn small" data-swlink="' + esc(m.mrn) + '" data-swtrip="' + esc(tripId) + '">Це МД цього рейсу</button>' : '') + '</div>').join('');
-    R.push(row('МД', (mdL || '<span class="muted">' + (exp ? 'ще немає' : 'ще немає — імпорт оформлює брокер') + '</span>') + freeL + (swNote ? '<small class="muted bdc-src">' + esc(swNote) + '</small>' : ''), freeL ? 'warn' : sw.err ? 'warn' : ''));
+    const mdL = (b.md || []).map(m => '<div><b class="tbrd-n">' + bdcNum(m.num || m.mrn) + '</b>' + (m.at ? ' ' + nw('від ' + esc(trDd(m.at.slice(0, 10)))) : '') + (m.num && m.mrn ? '<small class="muted">MRN ' + esc(m.mrn) + '</small>' : '') + '</div>').join('');
+    const freeL = (b.mdFree || []).map(m => '<div class="tbrd-free"><span>На цю машину є МД без рейсу: <b class="tbrd-n">' + bdcNum(m.num || m.mrn) + '</b> ' + nw('від ' + esc(trDd(String(m.at).slice(0, 10)))) + (m.why ? ' · ' + esc(m.why) : '') + '</span>' +
+      (office ? '<button type="button" class="btn small" data-swlink="' + esc(m.mrn) + '" data-swnum="' + esc(m.num || m.mrn) + '" data-swat="' + esc(trDd(String(m.at).slice(0, 10))) + '" data-swtrip="' + esc(tripId) + '">Це МД цього рейсу</button>' : '') + '</div>').join('');
+    const mdNone = b.passed ? 'немає в журналі Єдиного вікна' : exp ? 'ще немає' : 'ще немає — імпорт оформлює брокер';
+    R.push(row('МД', (mdL || '<span class="muted">' + mdNone + '</span>') + freeL, freeL || sw.err ? 'warn' : ''));
     // кордон уже позаду
     if (b.crossed) R.push(row('Перетин', '<b>' + esc(tkTime(b.crossed.at)) + '</b>' + (b.crossed.src ? ' <span class="muted">· ' + esc(b.crossed.src) + '</span>' : ''), 'ok'));
-    // єЧерга: стан → позначка логіста → коли реєструвати
-    let lv = b.crossed || b.passed ? 'ok' : (b.mdFree || []).length || sw.err ? 'warn' : '';
     if (!b.passed) {
-      const link = b.ech && b.ech.link ? ' · <a class="bdc-a" target="_blank" rel="noopener" href="' + esc(b.ech.link) + '">Черга ↗</a>' : '';
-      if (b.ech) { R.push(row('єЧерга', esc(echShort(b.ech).replace(/^єЧерга:\s*/, '')) + (b.ech.queue ? ' <span class="muted">№' + esc(b.ech.queue) + '</span>' : '') + link, b.ech.state === 'скасовано' ? 'bad' : 'ok')); lv = b.ech.state === 'скасовано' ? 'bad' : 'ok'; }
+      // єЧерга: стан за листами → позначка логіста → коли реєструвати
+      const link = b.ech && b.ech.link ? ' · <a class="tbrd-a" target="_blank" rel="noopener" href="' + esc(b.ech.link) + '">Черга ↗</a>' : '';
+      if (b.ech) R.push(row('єЧерга', esc(echShort(b.ech).replace(/^єЧерга:\s*/, '')) + (b.ech.queue ? ' <span class="muted nw">№' + esc(b.ech.queue) + '</span>' : '') + link, b.ech.state === 'скасовано' ? 'bad' : 'ok'));
       else if (b.mark) R.push(row('єЧерга', 'зареєстровано' + (b.mark.at ? ' ' + esc(trDd(b.mark.at)) : '') + ' <span class="muted">· позначка логіста, листа єЧерги ще немає</span>'));
       else if (b.reg) {
-        const g = b.reg, plan = 'кордон ' + esc(bdcDay(g.plan)) + (g.planSrc === 'логіст' ? '' : ' ≈'), why = g.why ? ' (' + esc(g.why) + ')' : '';
-        const noMd = !g.md ? ' — щойно буде МД' : '';
-        const T = { late: ['bad', 'Момент минув — реєструвати негайно'], today: ['bad', 'Реєструвати сьогодні' + noMd], later: ['', 'Реєструвати ' + esc(bdcDay(g.day)) + noMd], nodata: ['warn', 'Коли реєструвати — невідомо: немає даних черги на пункті'] }[g.st] || ['', ''];
-        if (T[0] === 'bad' && g.md) lv = 'bad'; else if (T[0] && lv !== 'bad') lv = 'warn';
-        R.push(row('єЧерга', '<b class="' + (T[0] === 'bad' ? 'tb' : T[0] === 'warn' ? 'tw' : '') + '">' + T[1] + '</b><br><small class="muted">не зареєстровано · ' + plan + why + '</small>' +
-          (office && exp ? '<div class="bdc-act"><button type="button" class="btn small" data-bdcech="' + esc(tripId) + '">Підготувати реєстрацію в єЧергу</button></div>' : ''), T[0]));
+        const g = b.reg, plan = 'кордон ' + (g.planSrc === 'логіст' ? nw(esc(bdcDay(g.plan))) + ' (вказав логіст)' : nw('≈ ' + esc(bdcDay(g.plan))) + (g.why ? ' (прогноз: ' + esc(g.why) + ')' : ''));
+        const T = !g.md ? ['warn', g.st === 'nodata' ? 'Спершу потрібна МД' : 'Спершу потрібна МД — реєструвати ' + (g.st === 'later' ? esc(bdcDay(g.day)) : 'одразу, як буде')]
+          : ({ late: ['bad', 'Момент минув — реєструвати негайно'], today: ['bad', 'Реєструвати сьогодні'], later: ['', 'Реєструвати ' + esc(bdcDay(g.day))], nodata: ['warn', 'Коли реєструвати — невідомо: немає даних черги на пункті'] }[g.st] || ['', '']);
+        const st = g.stale && b.wait && b.wait.at && g.st !== 'nodata' ? '<small class="tw">за даними черг на ' + esc(tkTime(b.wait.at)) + ' — оновіть черги</small>' : '';
+        R.push(row('єЧерга', '<b class="' + (T[0] === 'bad' ? 'tb' : T[0] === 'warn' ? 'tw' : '') + '">' + T[1] + '</b>' + st + '<small class="muted">не зареєстровано · ' + plan + '</small>' +
+          (office && exp ? '<div class="tbrd-act"><button type="button" class="btn small" data-bdcech="' + esc(tripId) + '"' + (g.md ? '' : ' title="Без МД єЧерга реєстрацію на експорт не прийме — підготуйте дані заздалегідь"') + '>Реєстрація в єЧергу</button></div>' : ''), T[0]));
       }
-      // черга на пункті зараз і чи не застаріла
+      // черга на пункті (виїзд з України) і чи дані не застарілі
       const w = b.wait;
       if (w) {
-        const upd = '<a class="link" target="_blank" rel="noopener" href="' + esc(b.url || 'https://echerha.gov.ua') + '" title="Черги надсилає розширення «Л-КОРП → єЧерга» зі сторінки «Завантаженість»">оновити з єЧерги ↗</a>';
-        if (w.none) R.push(row('Черга зараз', '<span class="tw">Даних черги на пункті ' + esc(w.name || '') + ' немає</span> · ' + upd, 'warn'));
-        else R.push(row('Черга зараз', esc(w.name) + ': <b class="nw">' + esc(w.txt) + '</b>' + (w.d24 > 0 ? ' <span class="muted">росте</span>' : '') +
-          (w.stale ? '<div class="bdc-stale">⚠ Черги застаріли: станом на ' + esc(tkTime(w.at)) + ' (' + esc(bdcAgo(w.ageMin)) + ') · ' + upd + '</div>' : '<small class="muted bdc-src">станом на ' + esc(hhmm(w.at)) + '</small>'), w.stale ? 'warn' : ''));
-        if (w.stale && lv === '') lv = 'warn';
+        const upd = '<a class="tbrd-a" target="_blank" rel="noopener" href="' + esc(b.url || 'https://echerha.gov.ua') + '" title="Черги надсилає розширення «Л-КОРП → єЧерга» зі сторінки «Завантаженість»">оновити з єЧерги ↗</a>';
+        if (w.none) R.push(row('Черга на пункті', '<span class="tw">Даних черги на пункті ' + esc(w.name || '') + ' немає</span> · ' + upd, 'warn'));
+        else R.push(row('Черга на пункті', esc(w.name) + ': <b class="nw">' + esc(w.txt) + '</b>' + (w.grow ? ' <span class="muted nw">' + esc(w.grow) + '</span>' : '') +
+          (w.stale ? '<div class="tbrd-stale">⚠ Дані черг застарілі: станом на ' + esc(tkTime(w.at)) + ' (' + esc(bdcAgo(w.ageMin)) + ') · ' + upd + '</div>' : '<small class="muted">станом на ' + esc(hhmm(w.at)) + '</small>'), w.stale ? 'warn' : ''));
       }
     }
     const sum = [b.dir, b.cross].filter(Boolean).map(esc).join(' · ');
-    return '<section class="card bdc' + (lv ? ' bdc-' + lv : '') + '" aria-label="Кордон"><div class="bdch"><b>Кордон</b>' + (sum ? '<span>' + sum + '</span>' : '') + '</div>' + R.join('') + '</section>';
+    return '<section class="card tbrd' + (b.lv ? ' tbrd-' + esc(b.lv) : '') + '" aria-label="Кордон"><div class="tbrd-h"><b>Кордон</b>' + (sum ? '<span>' + sum + '</span>' : '') + (swNote ? '<small class="muted">' + esc(swNote) + '</small>' : '') + '</div>' + R.join('') + '</section>';
   }
   function bindBrd(box) {
     box.querySelectorAll('[data-bdcech]').forEach(b => b.onclick = () => echPrepOpen(b.dataset.bdcech));
     box.querySelectorAll('[data-swlink]').forEach(b => b.onclick = async () => {
       const mrn = b.dataset.swlink, trip = b.dataset.swtrip, D = tripD;
-      if (!await ask('Прив\'язати МД до рейсу ' + trip + '?', 'Номер МД запишеться в рейс, і реєстрація в єЧергу підхопить його сама.', 'Прив\'язати')) return;
+      if (!await ask('Прив\'язати МД ' + b.dataset.swnum + ' від ' + b.dataset.swat + ' до рейсу ' + trip + '?', 'Номер МД запишеться в рейс, і реєстрація в єЧергу підхопить його сама.', 'Прив\'язати')) return;
       b.disabled = true; b.textContent = 'Зберігаю…';
       try { await api('sw.link', { trip, mrn, opId: 'SW-' + newId().slice(0, 16) }); toast('✔ МД прив\'язано до рейсу ' + esc(trip), 'ok');
-        if (D && tripD === D && D.docs && D.docs.border) { const B = D.docs.border, m = (B.mdFree || []).find(x => x.mrn === mrn); B.mdFree = (B.mdFree || []).filter(x => x.mrn !== mrn); if (m) (B.md = B.md || []).push({ mrn: m.mrn, num: m.num, at: m.at }); if (B.reg) B.reg.md = true; tripDocsPaint(); tripSave(); }
+        if (D && tripD === D && D.docs && D.docs.border) { const B = D.docs.border, m = (B.mdFree || []).find(x => x.mrn === mrn); B.mdFree = (B.mdFree || []).filter(x => x.mrn !== mrn); if (m) (B.md = B.md || []).push({ mrn: m.mrn, num: m.num, at: m.at }); if (B.reg) B.reg.md = true; if (!B.mdFree.length && B.lv === 'warn') B.lv = ''; tripDocsPaint(); tripSave(); }
         boardStale(); }
       catch (e) { toast(esc(errT(e)), 'err'); if (b.isConnected) { b.disabled = false; b.textContent = 'Це МД цього рейсу'; } }
     });

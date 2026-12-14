@@ -15,8 +15,8 @@ const role = process.env.ROLE || 'логіст';
 const CASES = { reg: '1303-101', inq: '1101-101', free: '1202-101', stale: '1303-101', done: '1101-100' };
 const pick = (process.env.STATES || Object.keys(CASES).join(',')).split(',');
 const docOf = st => { const d = JSON.parse(JSON.stringify(FX.roles[role]['tripdoc:' + CASES[st]] || {}));
-  if (st === 'stale' && d.border && d.border.wait) Object.assign(d.border.wait, { stale: true, ageMin: 310, at: new Date(Date.now() - 310 * 60000).toISOString() });
-  if (st === 'done' && d.border) d.border.crossed = { at: new Date(Date.now() - 9 * 864e5).toISOString(), src: 'МД (імпорт)' };
+  if (st === 'stale' && d.border && d.border.wait) { Object.assign(d.border.wait, { stale: true, ageMin: 310, at: new Date(Date.now() - 310 * 60000).toISOString() }); if (d.border.reg) d.border.reg.stale = true; d.border.lv = 'bad'; }
+  if (st === 'done' && d.border) { d.border.crossed = { at: new Date(Date.now() - 9 * 864e5).toISOString(), src: 'МД (імпорт)' }; d.border.md = [{ mrn: '26UA000000000000F9', num: 'UA000000/2026/0000F9', at: new Date(Date.now() - 9 * 864e5).toISOString() }]; d.border.lv = 'ok'; }
   return d; };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const srv = await new Promise(res => { const s = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]);
