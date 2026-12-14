@@ -6346,3 +6346,9 @@ span.hz-b { cursor: default; }
 .tv-fu { margin-top: 12px; } .tv-fu td small { display: block; color: var(--ink-2); font-size: 12px; } .tv-fu td:first-child { overflow-wrap: anywhere; } .tv-fu0 { margin: 10px 0 0; }
 @media (max-width: 900px) { .bz-sec h3 + .bz-chk1 { white-space: normal; } }   /* 12.12 З-039: на телефоні підказку не відкрити — показуємо весь рядок */
 :root[data-theme="dark"] .tv-a4 .tv-np, :root:not([data-theme="light"]) .tv-a4 .tv-np { color: #5A4A9E; }   /* аркуш завжди білий — колір паперу, не теми */
+
+/* 14.12 (пріоритет 5): «Логіст змінив рейс» — смужка в «Мій рейс» і рядок у роботі водія */
+.chgcard .chgwho { opacity: .85; font-size: 15px; white-space: nowrap; }
+.chgline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 6px; padding: 8px 10px; border-radius: 12px; background: var(--warn-bg); color: var(--warn-fg); font-size: 15px; }
+.chgline span { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.chgline .btn { min-height: 40px; }
