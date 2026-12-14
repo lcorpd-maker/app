@@ -6379,6 +6379,11 @@ span.hz-b { cursor: default; }
 .l2-trl { font-size: 11px; font-weight: 400; color: var(--ink-2); margin: 0 2px 0 4px; white-space: nowrap; flex: none; }
 .l2-trl.off, .l2-ico.l2-trlx { display: none; }
 .l2-trl2 { color: var(--ink-2); font-weight: 600; }   /* причіп не влазить перед ▶ — повний номер на початку рядка маршруту (великий Конвеєр керівника) */
+/* 14.12 З-039: два рядки міжнародного рахунку — суми до кордону й після */
+.bz-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 2px; align-items: end; } .bz-two label { display: block; font-size: 12px; color: var(--ink-2); min-width: 0; overflow-wrap: anywhere; }
+.bz-two input { display: block; width: 100%; margin-top: 2px; text-align: right; font-variant-numeric: tabular-nums; } .bz-two input.bad { border-color: var(--bad-fg); } .bz-note.bad { color: var(--bad-fg); }
+.bz-two + .bz-note { margin: 2px 0 0; }
+.bz-two input { height: 34px; min-height: 0; padding: 4px 10px; font-size: 14px; }
 
 /* 14.12 (власниця: «нічого не згруповано»): групи Термінового й «Шукати вантаж» на головній логіста — той самий вигляд, що «Потребує мене» керівника */
 .l2 .l2-g .k3-rt { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; white-space: normal; min-height: 0; flex: 1; min-width: 0; overflow: hidden; }

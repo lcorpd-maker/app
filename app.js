@@ -5918,12 +5918,13 @@
     if (no.length && !B.can && B.st !== 'error') return '<p class="bz-chk1 no" title="' + esc(no.map(c => c.t).join('; ') + ' — чернетку в BAS програма зробить, коли це виправити') + '"><b>Чернетка в BAS — ні:</b> ' + esc(no.map(c => c.t).join('; ')) + '</p>';
     return '';
   }
+  const bzNum = v => { const n = Number(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.')); return String(v == null ? '' : v).trim() === '' || !isFinite(n) ? NaN : Math.round(n * 100) / 100; };
   function bzBasHtml(t) {
     const B = bzBas(t); if (!B) return '';
     const doc = (k, d) => d ? '<div class="bz-doc"><span>' + k + ' <b>№ ' + esc(d.num) + '</b>' + (d.date ? ' від ' + esc(ddmm(d.date)) : '') + '</span><span class="bz-st ' + (d.posted ? 'ok' : 'wait') + '">' + (d.posted ? '✓ проведено' : 'не проведено') + '</span></div>' : '';
     // 12.12: компактно, щоб «Зробити» лишалась на один екран — у кожному стані 1–3 рядки
     const man = bzManHide(t) ? ' <button type="button" class="btn small" id="bzManOn">вписати № вручну</button>' : '';
-    if (B.st === 'queued') return '<div class="bz-sec"><h3>Чернетки в BAS' + man + '</h3><p class="bz-note">Чернетки рахунку й акта — у черзі: програма на ноутбуці з BAS створить їх за ~15 хв. Щоб швидше — на ноутбуці натисніть ярлик «Оновити з програмою».</p></div>';
+    if (B.st === 'queued') return '<div class="bz-sec"><h3>Чернетки в BAS' + man + '</h3><p class="bz-note">Чернетки рахунку й акта — у черзі: програма на ноутбуці з BAS створить їх за ~15 хв. Щоб швидше — на ноутбуці натисніть ярлик «Оновити з програмою».' + (B.late ? ' <b>Чекає вже понад годину — перевірте, що ноутбук з BAS увімкнено.</b>' : '') + '</p></div>';
     if (B.st === 'draft') return '<div class="bz-sec"><h3>Чернетки в BAS' + man + '</h3>' + doc('Рахунок', B.inv) + doc('Акт', B.act) +
       '<p class="bz-note" title="Чернетка не потрібна — видаліть її в BAS, тут з\'явиться «Створити ще раз».">Перевірте їх у BAS і проведіть. Податкова накладна — як завжди.</p></div>';
     if (B.st === 'posted') return '';   // рядок «✓ проведено» — під «Рахунок з BAS» (bzManNote), без окремого блока
@@ -5934,7 +5935,9 @@
     return '<div class="bz-sec"><h3>Чернетки в BAS' + man + '</h3>' + err +
       (no.length ? '<ul class="bz-chk">' + no.map(c => '<li class="no"><span aria-hidden="true">✗</span> ' + esc(c.t) + '</li>').join('') + '</ul>'
         : B.st === 'error' ? '' : '<p class="bz-chk1" title="' + esc((B.checks || []).map(c => '✓ ' + c.t).join('\n')) + '"><span aria-hidden="true">✓</span> Готово до BAS' + (tpl ? ' · ' + esc(tpl.t) : '') + '</p>') +
-      (no.length && !B.can ? '' : '<div class="bz-acts"><button type="button" class="btn" id="bzDraft"' + (can ? '' : ' disabled') + '>' + (B.st === 'error' || B.st === 'gone' ? 'Створити ще раз' : 'Створити рахунок і акт у BAS') + '</button><span class="muted small">нічого не проводить — лише чернетки</span></div>') + '</div>';
+      // власниця 14.12: міжнародний рахунок — два рядки (до кордону й після); суми можна змінити перед створенням, друга рахується сама
+      (B.two && !no.length && B.st !== 'error' ? '<div class="bz-two"><label title="' + esc(B.two.labels[0]) + '">' + esc(B.two.labels[0]) + ', ' + esc(t.cur === 'EUR' ? '€' : t.cur === 'UAH' || !t.cur ? 'грн' : t.cur) + '<input id="bzP1" inputmode="decimal" autocomplete="off" value="' + esc(String(B.two.parts[0]).replace('.', ',')) + '"' + (can ? '' : ' disabled') + '></label><label title="' + esc(B.two.labels[1]) + '">' + esc(B.two.labels[1]) + ', ' + esc(t.cur === 'EUR' ? '€' : t.cur === 'UAH' || !t.cur ? 'грн' : t.cur) + '<input id="bzP2" inputmode="decimal" autocomplete="off" value="' + esc(String(B.two.parts[1]).replace('.', ',')) + '"' + (can ? '' : ' disabled') + '></label></div><p class="bz-note" id="bzPn">' + esc(B.two.note.charAt(0).toUpperCase() + B.two.note.slice(1)) + '. Є розбивка в заявці клієнта — впишіть її. Створюються лише чернетки.</p>' : '') +
+      (no.length && !B.can ? '' : '<div class="bz-acts"><button type="button" class="btn" id="bzDraft"' + (can ? '' : ' disabled') + '>' + (B.st === 'error' || B.st === 'gone' ? 'Створити ще раз' : 'Створити рахунок і акт у BAS') + '</button>' + (B.two ? '' : '<span class="muted small">нічого не проводить — лише чернетки</span>') + '</div>') + '</div>';
   }
   function bzCard() {
     const box = $('bzRc'), t = bz.todo.find(x => x.id === bzSel); if (!t) { box.innerHTML = '<p class="muted">Виберіть рейс ліворуч.</p>'; return; }
@@ -5954,9 +5957,15 @@
       db.onclick = () => { try { di.showPicker(); } catch (er) { di.removeAttribute('tabindex'); di.focus(); } }; di.onchange = show; di.oninput = show; }
     { const m = $('bzManOn'); if (m) m.onclick = () => { $('bzMan').hidden = false; m.remove(); $('bzNo').focus(); }; }
     { const b = $('bzDraft'); if (b) b.onclick = async () => {   // З-039: у чергу мосту; сама чернетка з'явиться в BAS за ~15 хв
+        const p1 = $('bzP1'), p2 = $('bzP2'), parts = p1 && p2 ? [bzNum(p1.value), bzNum(p2.value)] : null;
+        if (parts && !(parts[0] > 0 && parts[1] > 0 && Math.round(parts[0] * 100) + Math.round(parts[1] * 100) === Math.round(t.sum * 100))) return toast('Суми двох рядків мають бути більші за нуль і разом давати ' + esc(bzSum(t)), 'err');
         b.disabled = true; b.textContent = 'Ставлю в чергу…';
-        try { await api('bas.draft', { tripId: t.id }); toast('✔ ' + esc(t.id) + ': чернетки рахунку й акта — у черзі для BAS'); await bzLoad(); }
+        try { await api('bas.draft', parts ? { tripId: t.id, parts } : { tripId: t.id }); toast('✔ ' + esc(t.id) + ': чернетки рахунку й акта — у черзі для BAS'); await bzLoad(); }
         catch (er) { toast(esc(er.message), 'err'); b.disabled = false; b.textContent = 'Створити рахунок і акт у BAS'; } }; }
+    { const p1 = $('bzP1'), p2 = $('bzP2'), n = $('bzPn');   // змінили одну суму — друга = сума рейсу − перша
+      if (p1 && p2 && typeof t.sum === 'number') { const link = (a, o) => a.addEventListener('input', () => { const v = bzNum(a.value), okV = v > 0 && v < t.sum; a.classList.toggle('bad', !okV);
+        if (okV) { o.value = String(Math.round((t.sum - v) * 100) / 100).replace('.', ','); o.classList.remove('bad'); if (n) { n.textContent = 'Суми змінено вручну · разом ' + bzSum(t) + '. Створюються лише чернетки.'; n.classList.remove('bad'); } } else if (n) { n.textContent = 'Сума рядка — більша за нуль і менша за ' + bzSum(t) + '.'; n.classList.add('bad'); } });
+        link(p1, p2); link(p2, p1); } }
     $('bzTrip').onclick = e => { e.preventDefault(); openTrip(t.id, 'home'); };
     $('bzReq').onclick = () => openSheetQ('Клієнти', t.client || t.code || '');
     $('bzCopy').onclick = async () => { try { await navigator.clipboard.writeText(t.text || ''); toast('Текст послуги скопійовано.'); } catch (er) { toast('Не вдалося скопіювати — виділіть текст вручну', 'err'); } };
