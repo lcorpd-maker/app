@@ -7299,6 +7299,64 @@
       catch (e) { toast(esc(errT(e)), 'err'); if (b.isConnected) { b.disabled = false; b.textContent = 'Перевірити трек у Freetrack'; } }
     };
   }
+  /** 14.12 (пріоритет 4 «Кордон у програмі»): «Кордон» у картці рейсу — МД з Єдиного вікна, єЧерга, коли реєструвати, черга на пункті.
+      Усе рахує сервер (swTripBorder_, той самий день реєстрації, що в «Терміновому» головної — lh2RegPlan_); тут лише показ.
+      Застарілий знімок черг підсвічено бурштиновим і дає дію «оновити з єЧерги». */
+  const BDC_DOW = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+  const bdcDay = iso => iso ? BDC_DOW[new Date(iso + 'T12:00:00').getDay()] + ' ' + trDd(iso) : '';
+  const bdcAgo = m => m == null ? '' : m < 60 ? m + ' хв тому' : m < 48 * 60 ? Math.floor(m / 60) + ' год тому' : Math.floor(m / 1440) + ' дн тому';
+  const bdcNum = v => esc(v).replace(/\//g, '/<wbr>');   // номер МД переноситься лише після «/»
+  function brdCard(b, tripId, office) {
+    if (!b) return '';
+    const row = (k, v, cls) => '<div class="bdc-r' + (cls ? ' ' + cls : '') + '"><span class="bdc-k">' + k + '</span><div class="bdc-v">' + v + '</div></div>';
+    const R = [], exp = b.dir === 'експорт';
+    // МД з Єдиного вікна
+    const sw = b.sw || {}, swNote = !sw.on ? 'Єдине вікно не підключене' : sw.err ? 'Єдине вікно не відповідає з ' + tkTime(sw.err) : sw.at ? 'Єдине вікно перевірено ' + tkTime(sw.at) : '';
+    const mdL = (b.md || []).map(m => '<div><b class="bdc-n">' + bdcNum(m.num || m.mrn) + '</b>' + (m.at ? ' <span class="muted">від ' + esc(trDd(m.at.slice(0, 10))) + '</span>' : '') + (m.num && m.mrn ? '<br><small class="muted bdc-mrn">' + esc(m.mrn) + '</small>' : '') + '</div>').join('');
+    const freeL = (b.mdFree || []).map(m => '<div class="bdc-free"><span>На цю машину є МД без рейсу: <b class="bdc-n">' + bdcNum(m.num || m.mrn) + '</b> від ' + esc(trDd(String(m.at).slice(0, 10))) + (m.why ? ' · ' + esc(m.why) : '') + '</span>' +
+      (office ? '<button type="button" class="btn small" data-swlink="' + esc(m.mrn) + '" data-swtrip="' + esc(tripId) + '">Це МД цього рейсу</button>' : '') + '</div>').join('');
+    R.push(row('МД', (mdL || '<span class="muted">' + (exp ? 'ще немає' : 'ще немає — імпорт оформлює брокер') + '</span>') + freeL + (swNote ? '<small class="muted bdc-src">' + esc(swNote) + '</small>' : ''), freeL ? 'warn' : sw.err ? 'warn' : ''));
+    // кордон уже позаду
+    if (b.crossed) R.push(row('Перетин', '<b>' + esc(tkTime(b.crossed.at)) + '</b>' + (b.crossed.src ? ' <span class="muted">· ' + esc(b.crossed.src) + '</span>' : ''), 'ok'));
+    // єЧерга: стан → позначка логіста → коли реєструвати
+    let lv = b.crossed || b.passed ? 'ok' : (b.mdFree || []).length || sw.err ? 'warn' : '';
+    if (!b.passed) {
+      const link = b.ech && b.ech.link ? ' · <a class="bdc-a" target="_blank" rel="noopener" href="' + esc(b.ech.link) + '">Черга ↗</a>' : '';
+      if (b.ech) { R.push(row('єЧерга', esc(echShort(b.ech).replace(/^єЧерга:\s*/, '')) + (b.ech.queue ? ' <span class="muted">№' + esc(b.ech.queue) + '</span>' : '') + link, b.ech.state === 'скасовано' ? 'bad' : 'ok')); lv = b.ech.state === 'скасовано' ? 'bad' : 'ok'; }
+      else if (b.mark) R.push(row('єЧерга', 'зареєстровано' + (b.mark.at ? ' ' + esc(trDd(b.mark.at)) : '') + ' <span class="muted">· позначка логіста, листа єЧерги ще немає</span>'));
+      else if (b.reg) {
+        const g = b.reg, plan = 'кордон ' + esc(bdcDay(g.plan)) + (g.planSrc === 'логіст' ? '' : ' ≈'), why = g.why ? ' (' + esc(g.why) + ')' : '';
+        const noMd = !g.md ? ' — щойно буде МД' : '';
+        const T = { late: ['bad', 'Момент минув — реєструвати негайно'], today: ['bad', 'Реєструвати сьогодні' + noMd], later: ['', 'Реєструвати ' + esc(bdcDay(g.day)) + noMd], nodata: ['warn', 'Коли реєструвати — невідомо: немає даних черги на пункті'] }[g.st] || ['', ''];
+        if (T[0] === 'bad' && g.md) lv = 'bad'; else if (T[0] && lv !== 'bad') lv = 'warn';
+        R.push(row('єЧерга', '<b class="' + (T[0] === 'bad' ? 'tb' : T[0] === 'warn' ? 'tw' : '') + '">' + T[1] + '</b><br><small class="muted">не зареєстровано · ' + plan + why + '</small>' +
+          (office && exp ? '<div class="bdc-act"><button type="button" class="btn small" data-bdcech="' + esc(tripId) + '">Підготувати реєстрацію в єЧергу</button></div>' : ''), T[0]));
+      }
+      // черга на пункті зараз і чи не застаріла
+      const w = b.wait;
+      if (w) {
+        const upd = '<a class="link" target="_blank" rel="noopener" href="' + esc(b.url || 'https://echerha.gov.ua') + '" title="Черги надсилає розширення «Л-КОРП → єЧерга» зі сторінки «Завантаженість»">оновити з єЧерги ↗</a>';
+        if (w.none) R.push(row('Черга зараз', '<span class="tw">Даних черги на пункті ' + esc(w.name || '') + ' немає</span> · ' + upd, 'warn'));
+        else R.push(row('Черга зараз', esc(w.name) + ': <b class="nw">' + esc(w.txt) + '</b>' + (w.d24 > 0 ? ' <span class="muted">росте</span>' : '') +
+          (w.stale ? '<div class="bdc-stale">⚠ Черги застаріли: станом на ' + esc(tkTime(w.at)) + ' (' + esc(bdcAgo(w.ageMin)) + ') · ' + upd + '</div>' : '<small class="muted bdc-src">станом на ' + esc(hhmm(w.at)) + '</small>'), w.stale ? 'warn' : ''));
+        if (w.stale && lv === '') lv = 'warn';
+      }
+    }
+    const sum = [b.dir, b.cross].filter(Boolean).map(esc).join(' · ');
+    return '<section class="card bdc' + (lv ? ' bdc-' + lv : '') + '" aria-label="Кордон"><div class="bdch"><b>Кордон</b>' + (sum ? '<span>' + sum + '</span>' : '') + '</div>' + R.join('') + '</section>';
+  }
+  function bindBrd(box) {
+    box.querySelectorAll('[data-bdcech]').forEach(b => b.onclick = () => echPrepOpen(b.dataset.bdcech));
+    box.querySelectorAll('[data-swlink]').forEach(b => b.onclick = async () => {
+      const mrn = b.dataset.swlink, trip = b.dataset.swtrip, D = tripD;
+      if (!await ask('Прив\'язати МД до рейсу ' + trip + '?', 'Номер МД запишеться в рейс, і реєстрація в єЧергу підхопить його сама.', 'Прив\'язати')) return;
+      b.disabled = true; b.textContent = 'Зберігаю…';
+      try { await api('sw.link', { trip, mrn, opId: 'SW-' + newId().slice(0, 16) }); toast('✔ МД прив\'язано до рейсу ' + esc(trip), 'ok');
+        if (D && tripD === D && D.docs && D.docs.border) { const B = D.docs.border, m = (B.mdFree || []).find(x => x.mrn === mrn); B.mdFree = (B.mdFree || []).filter(x => x.mrn !== mrn); if (m) (B.md = B.md || []).push({ mrn: m.mrn, num: m.num, at: m.at }); if (B.reg) B.reg.md = true; tripDocsPaint(); tripSave(); }
+        boardStale(); }
+      catch (e) { toast(esc(errT(e)), 'err'); if (b.isConnected) { b.disabled = false; b.textContent = 'Це МД цього рейсу'; } }
+    });
+  }
   const bindRmpd = box => box.querySelectorAll('[data-rmpd]').forEach(b => b.onclick = () => rmpdOpen(b.dataset.rmpd, b.dataset.ver));
   /** Логіст: адреси рейсу (з заявки — бот; немає — вписати). */
   function addrCard(a, tripId, canEdit, need) {
@@ -7597,8 +7655,9 @@
     const D = tripD, id = D.id, r = D.r, v = D.docs;
     const edit = ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0;
     const shut = !!(r['Дата розвантаження'] || trEnded(r)), need = shut ? [] : v.need, hasA = v.addr && Object.keys(v.addr).some(k => v.addr[k]);
-    $('tripDocs').innerHTML = rmpdCard(v.rmpd, id, true) + (v.trace ? '<div id="tripTrace">' + traceCard(v.trace) + '</div>' : '') + (shut && !hasA ? '' : '<div id="tripAddr">' + addrCard(v.addr, id, edit, need) + '</div>') + (shut && !(v.list || []).length ? '' : tdocCard(v.list, true));
-    bindTdocList($('tripDocs')); bindRmpd($('tripDocs')); if ($('tripTrace')) bindTrace($('tripTrace'), id); if ($('tripAddr')) { $('tripAddr')._need = need; bindAddr($('tripAddr')); }   // адреси для закритого рейсу — без «бракує»
+    const office = ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0 && !me.viewAs;
+    $('tripDocs').innerHTML = (v.border ? '<div id="tripBrd">' + brdCard(v.border, id, office) + '</div>' : '') + rmpdCard(v.rmpd, id, true) + (v.trace ? '<div id="tripTrace">' + traceCard(v.trace) + '</div>' : '') + (shut && !hasA ? '' : '<div id="tripAddr">' + addrCard(v.addr, id, edit, need) + '</div>') + (shut && !(v.list || []).length ? '' : tdocCard(v.list, true));
+    bindTdocList($('tripDocs')); bindRmpd($('tripDocs')); if ($('tripBrd')) bindBrd($('tripBrd')); if ($('tripTrace')) bindTrace($('tripTrace'), id); if ($('tripAddr')) { $('tripAddr')._need = need; bindAddr($('tripAddr')); }   // адреси для закритого рейсу — без «бракує»
   }  /** v57.1 (коло 1, 01.12): ланцюжок документів після розвантаження в картці рейсу — передано → акт і рахунок → [перевірка] → надіслано (ТТН) → отримано. */
   function trPackCard(r) {
     const u = trDay(r['Дата розвантаження']), P = trPack(r), lg = ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0 && !me.viewAs, bh = ['адмін', 'керівник', 'бухгалтер'].indexOf(me.role) >= 0 && !me.viewAs;
