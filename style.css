@@ -6395,3 +6395,46 @@ span.hz-b { cursor: default; }
 [data-theme="dark"] #view.trv #viewNewTrip { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
 .tb-go .tb-mh { cursor: default; }
 .cr-kd { color: var(--ink-2); font-weight: 600; }
+/* 14.12 коло 2 (уся команда): «Рейси» логіста — 6 колонок (фрахт і ціна/км разом), без порожньої колонки «Ціна/км» */
+.tb-wrap.tb-lgv .tb-h, .tb-wrap.tb-lgv .tb-r { grid-template-columns: minmax(140px, 1fr) minmax(190px, 1.8fr) 124px 92px 132px minmax(190px, 1.2fr); }
+.tb-f { display: flex; flex-direction: column; align-items: flex-end; }
+.tb-fk { font-weight: 400; color: var(--ink-2); font-size: 12.5px; }
+.tb-lgv .tb-s { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.tb-lgv .tb-s .tb-hand { margin: 0; }
+.tb-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; color: var(--ink-2); font-size: 13px; }
+.tb-foot .linkbtn { color: var(--ink-2); }
+.tb-note { margin: 6px 0 0; }
+.tb-go .tb-s { display: none; }
+.tb-go .tb-r { grid-template-areas: "m rt f" "m d f"; }
+@media (min-width: 1100px) {
+  .tb-wrap.tb-lgv.has-p .tb-h, .tb-wrap.tb-lgv.has-p .tb-r { grid-template-columns: 84px minmax(120px, 1.5fr) 108px minmax(104px, .8fr) minmax(120px, 1fr); }
+  .tb-wrap.tb-lgv.has-p .tb-h > :nth-child(6) { display: revert; }
+}
+@media (min-width: 1600px) {
+  .tb-wrap.tb-lgv.has-p .tb-h, .tb-wrap.tb-lgv.has-p .tb-r { grid-template-columns: minmax(130px, 1fr) minmax(160px, 1.5fr) 112px 88px 120px minmax(150px, 1fr); }
+}
+@media (max-width: 1279px) and (min-width: 700px) {
+  .tb-wrap.tb-lgv .tb-h, .tb-wrap.tb-lgv .tb-r { grid-template-columns: minmax(120px, 1fr) minmax(150px, 1.5fr) 112px 120px minmax(140px, 1fr); }
+  .tb-wrap.tb-lgv .tb-h > :nth-child(6) { display: revert; }
+}
+/* 14.12 коло 2 (уся команда): «Кругорейси» логіста — сітка без пустот, км видно на всіх ширинах, пояснення, «Почати новий» суцільною рамкою */
+.cr-lg .cr-h, .cr-lg .cr-r { grid-template-columns: minmax(180px, 1.2fr) minmax(240px, 2.6fr) 130px 140px 150px; }
+.cr-lg .cr-st { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.cr-hint { margin: 0 0 8px; max-width: 110ch; }
+.cr-kvs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 24px; padding-top: 8px; }
+.cr-kvs .tb-kv { grid-template-columns: minmax(120px, auto) 1fr; }
+.cr-lg .circo-b.new, .cr-noc .circo-b.new { border-style: solid; }
+.cr-noc .cr-nr .circo { display: flex; align-items: center; }
+@media (max-width: 1279px) and (min-width: 700px) {
+  .cr-lg .cr-h, .cr-lg .cr-r { grid-template-columns: minmax(150px, 1fr) minmax(180px, 2fr) 110px 120px 130px; }
+  .cr-lg .cr-k, .cr-lg .cr-h > :nth-child(4) { display: block; }
+}
+@media (max-width: 699px) {
+  .cr-lg .cr-r { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "c st" "t t" "f k"; }
+  .cr-lg .cr-k { display: block; grid-area: k; text-align: right; }
+  .cr-kvs { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 699px) {
+  .tb-wrap.tb-lgv .tb-r, .tb-wrap.tb-lgv.has-p .tb-r { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "m rt f" "m d s"; }
+  .tb-lgv .tb-s { justify-content: flex-end; }
+}

@@ -42,7 +42,7 @@ for (const s of shots) {
   if (await page.$('[data-tbasg]')) { bad++; console.log('✗ у логіста є «Доручити логісту»'); }
   await page.click('.tb-r'); await page.waitForSelector('.tb-p');
   await check('рейси-логіст-панель', '#trips2 .tb-l', w < 760);
-  if (await page.$('[data-tbtag="need"]:not([disabled])')) { await page.evaluate(() => { const x = document.querySelector('[data-tbx]'); if (x) x.click(); }); await page.click('[data-tbtag="need"]'); await check('рейси-логіст-чекають-дії', '#trips2 .tb-l', w < 760); }
+  { await page.evaluate(() => { const x = document.querySelector('[data-tbx]'); if (x) x.click(); }); const ok = await page.evaluate(() => { const x = document.querySelector('#trips2 [data-tbtag]:not([disabled])'); if (x) { x.click(); return true; } }); if (ok) { await page.waitForTimeout(300); await check('рейси-логіст-ваша-дія', '#trips2 .tb-l', w < 760); await page.evaluate(() => { const x = document.querySelector('#trips2 [data-tbtag].on'); if (x) x.click(); }); } }
   // «Кругорейси»
   await page.evaluate(() => { const a = document.querySelector('[data-nav="circ"]'); if (a) a.click(); });
   await page.waitForSelector('.cr-r', { timeout: 20000 });
