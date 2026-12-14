@@ -57,7 +57,7 @@ for (const s of shots) {
   await check('кругорейси-логіст-розгортка', '#circ .tb-l, #circ .card', w < 760);
   const tx2 = await page.evaluate(() => document.getElementById('circ').innerText);
   if (/Прибуток|Зарплата|Звіт водія|Видані гроші|Доручити/.test(tx2)) { bad++; console.log('✗ у розгортці видно гроші керівника'); }
-  if (w === 1536 && theme === 'light' && await page.$('[data-crnoc]')) { await page.click('[data-crnoc]'); await check('кругорейси-логіст-без-номера', '#circ .tb-l, #circ .card', true); }
+  if (w === 1536 && theme === 'light' && await page.$('[data-crnoc]')) { await page.click('.cr-r.on'); await page.click('[data-crnoc]'); await page.evaluate(() => window.scrollTo(0, 0)); await check('кругорейси-логіст-без-номера', '#circ .tb-l, #circ .card', true); }
   await ctx.close();
 }
 await browser.close(); srv.close(); process.exit(bad ? 1 : 0);

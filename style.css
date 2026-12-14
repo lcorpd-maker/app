@@ -6446,7 +6446,7 @@ span.hz-b { cursor: default; }
 .cr-lg .cr-h > :last-child { text-align: right; }
 .cr-chk { color: var(--warn-fg); }
 .cr-kw { display: block; color: var(--muted); font-size: 12.5px; white-space: normal; line-height: 1.25; }
-.cr-ng { border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface-2); padding: 8px 10px; margin-bottom: 8px; }
+.cr-ng { border: 1px solid var(--line-strong); border-radius: 8px; background: none; padding: 0 10px; margin: 8px 0; }
 .cr-ng .cr-nrh b { font-weight: 700; }
 @media (max-width: 699px) {
   #view .tb-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
@@ -6478,7 +6478,6 @@ span.hz-b { cursor: default; }
 .cr-nlg .cr-nr { grid-template-columns: auto minmax(0, 1fr); }
 .cr-nlg .cr-nr .circo { justify-content: flex-start; }
 .cr-nlg .cr-nrh { grid-template-columns: 80px minmax(0, 200px) 44px minmax(0, 170px); }
-.cr-nlg .cr-ng { border: 1px solid var(--line-strong); border-radius: 8px; padding: 0 10px; margin: 8px 0; }
 .cr-nlg .cr-ngh { border-top: 0; background: var(--surface-2); margin: 0 -10px; padding: 8px 10px; border-radius: 8px 8px 0 0; }
 .cr-nlg .cr-ngh .cr-nrh { grid-template-columns: auto minmax(0, 1fr); }
 @media (max-width: 1279px) and (min-width: 700px) { .cr-lg .cr-h, .cr-lg .cr-r { grid-template-columns: minmax(150px, 1fr) minmax(170px, 1.5fr) 110px 120px 120px; } }
@@ -6488,7 +6487,6 @@ span.hz-b { cursor: default; }
 /* 14.12 коло 5: короткий підпис стану на телефоні (правило .tb-sh{display:none} стояло після медіазапиту й ховало «контейнер», «акт готовий» — і в керівника теж) */
 @media (max-width: 699px) { .tb-r .tb-sh { display: inline; } .tb-r .tb-lng { display: none; } #crBar .tb-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; } }
 /* групи рейсів без номера — рамкою і в керівника */
-.cr-ng { border: 1px solid var(--line-strong); border-radius: 8px; padding: 0 10px; margin: 8px 0; }
 .cr-ngh { border-top: 0; background: var(--surface-2); margin: 0 -10px; padding: 8px 10px; border-radius: 8px 8px 0 0; }
 .cr-ngh .cr-nrh { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 /* 14.12 З-039: два рядки міжнародного рахунку — суми до кордону й після */
@@ -6512,18 +6510,29 @@ span.hz-b { cursor: default; }
 .circo-late { color: var(--warn-fg); }
 .tb-foot .muted.small { flex-basis: 100%; }
 .cr-ngh { border-bottom: 1px solid var(--line-strong); }
-@media (max-width: 699px) { .cr-lg .cr-k:has(> .muted:only-child) { display: none; } }
+@media (max-width: 699px) { .cr-lg .cr-go .cr-k:has(> .muted:only-child) { display: none; } }
 /* 14.12 коло 7: «Кругорейси» — рамка машини в «без номера» (шапка виділена), «Почати новий» суцільною рамкою скрізь, «—» у роботі не показуємо, «картка рейсу ›» у розгортці */
-.cr-ng { background: none; }
 .cr-ng > .cr-ngh { background: var(--surface-2); }
 .cr-ngh .circo-late { flex-basis: 100%; }
-.cr-ngc { border-top: 1px dashed var(--line-strong); }
+.cr-ngc { border-top: 1px solid var(--line); }
 .circo-b.new { border-style: solid; }
-.cr-lg .cr-k:has(> .muted:only-child) { visibility: hidden; }
+.cr-lg .cr-go .cr-k:has(> .muted:only-child) { visibility: hidden; }
 .cr-tgo { color: var(--primary); font-size: 12.5px; white-space: nowrap; align-self: center; }
 .cr-latec { color: var(--bad-fg, var(--warn-fg)); font-weight: 700; }
 @media (max-width: 699px) { #crBar:not(.cr-lgb) .tb-bar { display: flex; } }
-.cr-lg .cr-ti { grid-template-columns: 84px minmax(0, 1fr) 118px 100px 110px auto; }
+@media (min-width: 700px) { .cr-lg .cr-ti { grid-template-columns: 84px minmax(0, 1fr) 118px 100px 110px auto; } .cr-lg .cr-ti .cr-tgo { grid-row: 1; grid-column: -2; } }
 @media (max-width: 699px) { .cr-lg .cr-ti .cr-tgo { display: none; } }
 .cr-nlg .cr-ngc .cr-nrh, .cr-ngc .cr-nrh { display: block; font-weight: 600; }
 @media (max-width: 699px) { #crBar.cr-lgb .tb-bar > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* 14.12 коло 8: «Кругорейси» логіста — лічильник зміни водія одним підписом (на телефоні коротко), «≈» приглушене і в «перевірити», одиночний рейс без кругорейсу — одним рядком під номерним знаком, кнопки праворуч */
+.cr-hl { display: inline; }
+@media (max-width: 699px) { .cr-hlx { display: none; } }
+.cr-chk .cr-ax { color: var(--ink-2); font-weight: 400; }
+.cr-ng1 { padding: 0 10px; }
+.cr-ng1 > .cr-nr:first-child, .cr-ng1 > .cr-ngh + .cr-nr { border-top: 0; }
+.cr-nlg .cr-ng1 .cr-nrh { grid-template-columns: 96px 80px minmax(0, 200px) 44px minmax(0, 170px); }
+.cr-npl { display: inline-flex; }
+@media (min-width: 1101px) { .cr-nlg .cr-nr .circo { justify-content: flex-end; } }
+@media (max-width: 699px) { .cr-nlg .cr-ng1 .cr-nrh { grid-template-columns: auto 80px minmax(0, 1fr); } }
+.cr-lg .cr-kvs .tb-kv { grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+.cr-lg .cr-kvs { grid-template-columns: repeat(auto-fit, minmax(220px, max-content)); gap: 0 40px; }
