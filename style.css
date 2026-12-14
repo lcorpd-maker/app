@@ -1795,6 +1795,7 @@ body.viewing .bpanel { top: 100px; }
 @media (max-width: 420px) { .viewbar { font-size: 12.5px; gap: 8px; } .viewbar button { padding: 0 8px; } }
 .va-roles { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 14px; }
 .va-drv { display: flex; gap: 8px; align-items: stretch; }
+.va-log { margin-bottom: 14px; }
 .va-drv select { flex: 1; min-width: 0; }
 .va-drv .primary { width: auto; margin: 0; min-height: 44px; }
 .cal-bar.short .cal-n { display: block; font: 800 10px/1 var(--font); text-align: center; margin-top: -1px; }
@@ -6490,3 +6491,18 @@ span.hz-b { cursor: default; }
 .cr-ng { border: 1px solid var(--line-strong); border-radius: 8px; padding: 0 10px; margin: 8px 0; }
 .cr-ngh { border-top: 0; background: var(--surface-2); margin: 0 -10px; padding: 8px 10px; border-radius: 8px 8px 0 0; }
 .cr-ngh .cr-nrh { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+/* 14.12 З-039: два рядки міжнародного рахунку — суми до кордону й після */
+.bz-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 2px; align-items: end; } .bz-two label { display: block; font-size: 12px; color: var(--ink-2); min-width: 0; overflow-wrap: anywhere; }
+.bz-two input { display: block; width: 100%; margin-top: 2px; text-align: right; font-variant-numeric: tabular-nums; } .bz-two input.bad { border-color: var(--bad-fg); } .bz-note.bad { color: var(--bad-fg); }
+.bz-two + .bz-note { margin: 2px 0 0; }
+.bz-two input { height: 34px; min-height: 0; padding: 4px 10px; font-size: 14px; }
+
+/* 14.12 (власниця: «нічого не згруповано»): групи Термінового й «Шукати вантаж» на головній логіста — той самий вигляд, що «Потребує мене» керівника */
+.l2 .l2-g .k3-rt { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; white-space: normal; min-height: 0; flex: 1; min-width: 0; overflow: hidden; }
+.l2 .l2-g .k3-tx { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 22px; }
+.l2 .l2-g .k3-tx .l2-t1, .l2 .l2-g .k3-tx .l2-t2 { display: inline; white-space: nowrap; overflow: visible; }
+.l2 .l2-g .k3-tx .l2-t2::before { content: ' · '; }
+.l2 .l2-g .l2-b { flex: none; }
+.l2 .l2-gl { margin: 0 0 4px 14px; }
+.l2 .l2-gl .l2-sr { padding: 2px 0; }
+@media (max-width: 760px) { .l2 .l2-g .k3-rt { min-height: 44px; align-items: stretch; } .l2 .l2-g .k3-tx { white-space: normal; line-height: 1.35; text-align: left; flex: 1 1 auto; } .l2 .l2-g .k3-tx .l2-t2 { display: block; white-space: normal; } .l2 .l2-g .k3-tx .l2-t2::before { content: none; } }
