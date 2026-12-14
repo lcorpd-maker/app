@@ -6513,3 +6513,17 @@ span.hz-b { cursor: default; }
 .tb-foot .muted.small { flex-basis: 100%; }
 .cr-ngh { border-bottom: 1px solid var(--line-strong); }
 @media (max-width: 699px) { .cr-lg .cr-k:has(> .muted:only-child) { display: none; } }
+/* 14.12 коло 7: «Кругорейси» — рамка машини в «без номера» (шапка виділена), «Почати новий» суцільною рамкою скрізь, «—» у роботі не показуємо, «картка рейсу ›» у розгортці */
+.cr-ng { background: none; }
+.cr-ng > .cr-ngh { background: var(--surface-2); }
+.cr-ngh .circo-late { flex-basis: 100%; }
+.cr-ngc { border-top: 1px dashed var(--line-strong); }
+.circo-b.new { border-style: solid; }
+.cr-lg .cr-k:has(> .muted:only-child) { visibility: hidden; }
+.cr-tgo { color: var(--primary); font-size: 12.5px; white-space: nowrap; align-self: center; }
+.cr-latec { color: var(--bad-fg, var(--warn-fg)); font-weight: 700; }
+@media (max-width: 699px) { #crBar:not(.cr-lgb) .tb-bar { display: flex; } }
+.cr-lg .cr-ti { grid-template-columns: 84px minmax(0, 1fr) 118px 100px 110px auto; }
+@media (max-width: 699px) { .cr-lg .cr-ti .cr-tgo { display: none; } }
+.cr-nlg .cr-ngc .cr-nrh, .cr-ngc .cr-nrh { display: block; font-weight: 600; }
+@media (max-width: 699px) { #crBar.cr-lgb .tb-bar > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
