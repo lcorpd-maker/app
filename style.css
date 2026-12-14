@@ -6456,3 +6456,31 @@ span.hz-b { cursor: default; }
   .tb-lgv .tb-s { justify-content: flex-start; }
   .tb-lgv .tb-s:empty { display: none; }
 }
+/* 14.12 коло 4 (уся команда): «В дорозі» — зі станом (дата розвантаження, контейнер, без кругорейсу), одним рядком на ПК; з панеллю в логіста лишається «№ рейсу» */
+.tb-go .tb-s { display: flex; }
+@media (min-width: 700px) { .tb-wrap.tb-lgv .tb-go .tb-r { grid-template-areas: none; } }
+@media (min-width: 1440px) {
+  .tb-wrap.tb-lgv.has-p .tb-h, .tb-wrap.tb-lgv.has-p .tb-r { grid-template-columns: 84px minmax(110px, 1.4fr) 100px 92px 104px minmax(104px, 1fr); }
+  .tb-wrap.tb-lgv.has-p .tb-lg, .tb-wrap.tb-lgv.has-p .tb-h > :nth-child(4) { display: revert; }
+}
+@media (min-width: 1600px) {
+  .tb-wrap.tb-lgv.has-p .tb-h, .tb-wrap.tb-lgv.has-p .tb-r { grid-template-columns: minmax(130px, 1fr) minmax(160px, 1.5fr) 112px 96px 120px minmax(150px, 1fr); }
+}
+.cr-cnt2 .cr-grp { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: start; }
+.cr-cnt2 .cr-grp > .cr-cl { padding-top: 8px; }
+.cr-cnt2 .cr-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 699px) { .cr-cnt2 .cr-grp { grid-template-columns: minmax(0, 1fr); } .cr-cnt2 .cr-grp > .cr-cl { padding-top: 0; } }
+/* 14.12 коло 4: «Кругорейси» логіста — колонки пропорційно (без однієї великої пустоти), значення ціни/км праворуч, оцінка «≈» приглушена; список без номера — кнопки одразу за рейсом */
+.cr-lg .cr-h, .cr-lg .cr-r { grid-template-columns: minmax(170px, 1.1fr) minmax(220px, 1.6fr) minmax(110px, .8fr) minmax(130px, .9fr) minmax(130px, .8fr); }
+.cr-lg .cr-k { text-align: right; }
+.cr-est { color: var(--ink-2); font-weight: 500; }
+.cr-nlg .cr-nr { grid-template-columns: auto minmax(0, 1fr); }
+.cr-nlg .cr-nr .circo { justify-content: flex-start; }
+.cr-nlg .cr-nrh { grid-template-columns: 80px minmax(0, 200px) 44px minmax(0, 170px); }
+.cr-nlg .cr-ng { border: 1px solid var(--line-strong); border-radius: 8px; padding: 0 10px; margin: 8px 0; }
+.cr-nlg .cr-ngh { border-top: 0; background: var(--surface-2); margin: 0 -10px; padding: 8px 10px; border-radius: 8px 8px 0 0; }
+.cr-nlg .cr-ngh .cr-nrh { grid-template-columns: auto minmax(0, 1fr); }
+@media (max-width: 1279px) and (min-width: 700px) { .cr-lg .cr-h, .cr-lg .cr-r { grid-template-columns: minmax(150px, 1fr) minmax(170px, 1.5fr) 110px 120px 120px; } }
+@media (max-width: 1100px) { .cr-nlg .cr-nr { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 699px) { .cr-nlg .cr-nrh { grid-template-columns: 80px minmax(0, 1fr) auto; } }
+@media (max-width: 699px) { .cr-lg .cr-h, .cr-lg .cr-r { grid-template-columns: minmax(0, 1fr) auto; } }
