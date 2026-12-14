@@ -9829,17 +9829,22 @@
   function viewClear() { Object.keys(localStorage).filter(k => VIEW_KEYS.test(k)).forEach(k => store.del(k)); }
   function viewBar() {
     const on = !!(me && me.viewAs); document.body.classList.toggle('viewing', on); $('viewBar').hidden = !on;
-    if (on) $('viewBarT').textContent = 'Ви дивитесь як ' + (String(me.name).split(' як ').slice(1).join(' як ') || me.role) + ' · лише перегляд';
+    if (on) $('viewBarT').textContent = 'Ви дивитесь як ' + (me.viewLabel || String(me.name).split(' як ').slice(1).join(' як ') || me.role) + ' · лише перегляд';
   }
   async function viewAsOpen() {
     const w = document.createElement('div'); w.className = 'ask-wrap';
     w.innerHTML = '<div class="ask tsheet" role="dialog" aria-modal="true"><h2>Подивитися як…</h2><p class="muted small">Програма покаже, що бачить ця роль чи водій. Лише перегляд: змінювати нічого не можна. Діє до 12 год; «Повернутись» — до вашого входу без коду. Запис про перегляд іде в «Журнал змін».</p>' +
-      '<div class="zgrid va-roles">' + [['логіст', 'Логіст'], ['керівник', 'Керівник'], ['бухгалтер', 'Бухгалтер'], ['механік', 'Механік']].map(r => '<button type="button" class="zbtn" data-va="' + r[0] + '"><span>' + r[1] + '</span></button>').join('') + '</div>' +
+      '<div class="zgrid va-roles va-r3">' + [['керівник', 'Керівник'], ['бухгалтер', 'Бухгалтер'], ['механік', 'Механік']].map(r => '<button type="button" class="zbtn" data-va="' + r[0] + '"><span>' + r[1] + '</span></button>').join('') + '</div>' +
+      // 14.12 (власниця): «як логіст» — конкретний логіст: машини, нотатки й «Тиждень» закріплені за його іменем (без імені головна порожня)
+      '<label for="vaLog">Логіст</label><div class="va-drv va-log"><select id="vaLog"><option value="">Завантажую логістів…</option></select><button type="button" class="primary" id="vaLogGo" disabled>Як логіст</button></div>' +
       '<label for="vaDrv">Або водій</label><div class="va-drv"><select id="vaDrv"><option value="">Завантажую водіїв…</option></select><button type="button" class="primary" id="vaDrvGo" disabled>Як водій</button></div>' +
       '<p class="msg" role="alert" id="vaMsg"></p><div class="ask-btns"><button class="btn" data-a="0">Скасувати</button></div></div>';
-    const go = async (as, workerId) => { busy(true); try { const out = await api('view.as', { as, workerId }); store.set('tokenAdmin', store.get('token')); viewClear(); store.set('token', out.token); location.reload(); } catch (e) { $('vaMsg').textContent = errT(e); } finally { busy(false); } };
-    w.onclick = e => { if (e.target === w || e.target.closest('[data-a="0"]')) { w.remove(); return; } const r = e.target.closest('[data-va]'); if (r) go(r.dataset.va); if (e.target.closest('#vaDrvGo') && $('vaDrv').value) go('водій', $('vaDrv').value); };
+    const go = async (as, workerId) => { busy(true); try { const out = await api('view.as', as === 'логіст' ? { as, logist: workerId } : { as, workerId }); store.set('tokenAdmin', store.get('token')); viewClear(); store.set('token', out.token); location.reload(); } catch (e) { $('vaMsg').textContent = errT(e); } finally { busy(false); } };
+    w.onclick = e => { if (e.target === w || e.target.closest('[data-a="0"]')) { w.remove(); return; } const r = e.target.closest('[data-va]'); if (r) go(r.dataset.va); if (e.target.closest('#vaDrvGo') && $('vaDrv').value) go('водій', $('vaDrv').value); if (e.target.closest('#vaLogGo') && $('vaLog').value) go('логіст', $('vaLog').value); };
     dlgOpener = document.activeElement; document.body.appendChild(w);
+    api('view.as', { as: 'логіст', pick: 'логіст' }).then(r => { if (!w.isConnected) return; const L = (r && r.logists) || [];
+      $('vaLog').innerHTML = L.length ? '<option value="">— оберіть логіста —</option>' + L.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('') : '<option value="">Логістів не знайдено</option>';
+      $('vaLog').onchange = () => { $('vaLogGo').disabled = !$('vaLog').value; }; }).catch(e => { if (w.isConnected) { $('vaLog').innerHTML = '<option value="">Список логістів недоступний</option>'; $('vaMsg').textContent = errT(e); } });
     try { const l = await api('list', { sheet: 'Працівники' }), ds = (l.rows || []).filter(r => /водій/i.test(String(r['Посада'] || '')) && r['Працює'] !== false).sort((a, b) => String(a['Прізвище']).localeCompare(String(b['Прізвище']), 'uk'));
       if (!w.isConnected) return; $('vaDrv').innerHTML = '<option value="">— оберіть водія —</option>' + ds.map(r => '<option value="' + esc(r['Працівник ID']) + '">' + esc(r['Прізвище'] + ' (' + r['Працівник ID'] + ')') + '</option>').join('');
       $('vaDrv').onchange = () => { $('vaDrvGo').disabled = !$('vaDrv').value; }; }
