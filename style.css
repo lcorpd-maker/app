@@ -6368,3 +6368,8 @@ span.hz-b { cursor: default; }
 .tbrd-act { margin-top: 8px; } .tbrd-act .btn { width: auto; min-height: 40px; }
 @media (max-width: 520px) { .tbrd-r { grid-template-columns: 1fr; gap: 2px; } .tbrd-k { max-width: none; } }
 .tv-fu table { table-layout: fixed; } .tv-fu td.n { width: 84px; vertical-align: top; }   /* 14.12: підпис відрізку переноситься, літри не наїжджають */
+/* 14.12 (пріоритет 5): «Логіст змінив рейс» — смужка в «Мій рейс» і рядок у роботі водія */
+.chgcard .chgwho { opacity: .85; font-size: 15px; white-space: nowrap; }
+.chgline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 6px; padding: 8px 10px; border-radius: 12px; background: var(--warn-bg); color: var(--warn-fg); font-size: 15px; }
+.chgline span { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.chgline .btn { min-height: 48px; }
