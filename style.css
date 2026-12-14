@@ -6378,3 +6378,8 @@ span.hz-b { cursor: default; }
 .l2-trl { font-size: 11px; font-weight: 400; color: var(--ink-2); margin: 0 2px 0 4px; white-space: nowrap; flex: none; }
 .l2-trl.off, .l2-ico.l2-trlx { display: none; }
 .l2-trl2 { color: var(--ink-2); font-weight: 600; }   /* причіп не влазить перед ▶ — повний номер на початку рядка маршруту (великий Конвеєр керівника) */
+/* 14.12 З-039: два рядки міжнародного рахунку — суми до кордону й після */
+.bz-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 2px; } .bz-two label { display: block; font-size: 12px; color: var(--ink-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bz-two input { display: block; width: 100%; margin-top: 2px; text-align: right; font-variant-numeric: tabular-nums; } .bz-two input.bad { border-color: var(--red); }
+.bz-two + .bz-note { margin: 2px 0 0; }
+.bz-two input { height: 34px; min-height: 0; padding: 4px 10px; font-size: 14px; }

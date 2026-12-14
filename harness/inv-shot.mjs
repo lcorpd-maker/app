@@ -12,11 +12,13 @@ const srv = await new Promise(res => { const s = createServer(async (q, r) => { 
   .listen(0, '127.0.0.1', () => res({ url: 'http://127.0.0.1:' + s.address().port, close: () => s.close() })); });
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-const R = FX.roles['бухгалтер'], inv0 = R.inv, id0 = inv0.todo[0].id;
+const R = FX.roles['бухгалтер'], inv0 = R.inv, t0 = inv0.todo.find(t => t.sent) || inv0.todo.find(t => t.id === '1909-100') || t0, id0 = t0.id;   // сайт першим показує переданий логістом рейс
 const ok = t => ({ ok: true, t });
 const STATES = {
-  'перевірка': { st: '', checks: [ok('код клієнта є'), ok('зразок: рахунок № 150 від 20.11.2026, договір як у ньому'), ok('один рядок послуги, як у зразку'), ok('сума ' + inv0.todo[0].sum + ' ' + inv0.todo[0].cur), ok('чернетки на цей рейс у BAS ще немає')], can: true, why: '' },
-  'не-можна': { st: '', checks: [ok('код клієнта є'), { ok: false, t: 'у BAS ще немає рахунків цьому клієнту — перший зробіть вручну' }, ok('сума ' + inv0.todo[0].sum + ' ' + inv0.todo[0].cur), ok('чернетки на цей рейс у BAS ще немає')], can: false, why: 'у BAS ще немає рахунків цьому клієнту — перший зробіть вручну' },
+  'перевірка': { st: '', checks: [ok('код клієнта є'), ok('зразок: рахунок № 150 від 20.11.2026, договір як у ньому'), ok('один рядок послуги, як у зразку'), ok('сума ' + t0.sum + ' ' + t0.cur), ok('чернетки на цей рейс у BAS ще немає')], can: true, why: '' },
+  'не-можна': { st: '', checks: [ok('код клієнта є'), { ok: false, t: 'у BAS ще немає рахунків цьому клієнту — перший зробіть вручну' }, ok('сума ' + t0.sum + ' ' + t0.cur), ok('чернетки на цей рейс у BAS ще немає')], can: false, why: 'у BAS ще немає рахунків цьому клієнту — перший зробіть вручну' },
+  'два-рядки': { st: '', checks: [ok('код клієнта є'), ok('зразок: рахунок № 150 від 20.11.2026, договір як у ньому'), ok('два рядки: до м/п Краківець і після'), ok('сума ' + t0.sum + ' ' + t0.cur)], can: true, why: '',
+    two: { parts: [Math.round(t0.sum * 0.2 * 100) / 100, Math.round(t0.sum * 0.8 * 100) / 100], how: 'tpl', note: 'частки як у рахунку № 150 від 20.11.2026', labels: ['до м/п Краківець', 'після м/п Краківець'] } },   // 14.12: вигадані суми
   'у-черзі': { st: 'queued', checks: [], can: false },
   'чернетка': { st: 'draft', inv: { num: '1012', date: '2026-12-08', posted: false }, act: { num: '1018', date: '2026-12-08', posted: false }, checks: [], can: false },
   'проведено': { st: 'posted', inv: { num: '1012', date: '2026-12-08', posted: true }, act: { num: '1018', date: '2026-12-08', posted: true }, checks: [], can: false },
@@ -46,5 +48,5 @@ async function run(name, w, h, theme) {
 }
 for (const n of Object.keys(STATES)) await run(n, 1536, 730, 'light');
 for (const n of Object.keys(STATES)) await run(n, 1280, 600, 'light');
-for (const n of ['перевірка', 'чернетка']) { await run(n, 1536, 730, 'dark'); await run(n, 390, 844, 'light'); }
+for (const n of ['перевірка', 'два-рядки', 'чернетка']) { await run(n, 1536, 730, 'dark'); await run(n, 390, 844, 'light'); }
 await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
