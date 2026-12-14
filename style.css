@@ -6327,3 +6327,22 @@ span.hz-b { cursor: default; }
 #trip p.trs { margin: 0 0 12px; padding: 0 4px; } #trip .trs .nw { white-space: nowrap; }
 #trip .ttodo.trs .trs-go { margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--warn-fg); } #trip .ttodo.trs a.trs-go { text-decoration: underline; }
 .toast.warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+/* З-039: чернетки рахунку й акта в BAS у картці бухгалтера */
+.bz-chk { list-style: none; margin: 0; padding: 0; font-size: 13.5px; } .bz-chk li { padding: 2px 0; display: flex; gap: 6px; } .bz-chk li.ok span { color: var(--ok-fg); font-weight: 700; } .bz-chk li.no { color: var(--bad-fg); }
+.bz-doc { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--surface-2); border-radius: 8px; padding: 6px 10px; margin-top: 6px; font-size: 13.5px; flex-wrap: wrap; }
+.bz-st { border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 600; } .bz-st.ok { color: var(--ok-fg); border: 1px solid currentColor; } .bz-st.wait { color: var(--warn-fg); background: var(--warn-bg); border: 1px solid var(--warn-bd); }
+.bz-note { margin: 6px 0 0; font-size: 13px; color: var(--ink-2); }
+.bz-chk1 { margin: 0; font-size: 13.5px; } .bz-chk1 span { color: var(--ok-fg); font-weight: 700; } .bz-chk1.no { color: var(--ink-2); } .bz-sec h3 + .bz-chk1 { margin: -3px 0 3px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bz-chk1.no b { color: var(--bad-fg); }
+#bzDraft { flex: none; max-width: 100%; } .bz-sec .bz-acts { margin-top: 8px; flex-wrap: wrap; }
+@media (max-width: 900px) { .bz-wk { grid-template-columns: minmax(0, 1fr); } .bz-rc { min-width: 0; } }   /* 12.12 З-039: довгий рядок «Готово до BAS» не розпирає телефон */
+/* 12.12 З-039: заправки з датчика Freetrack під розрахунком пального (не друкується) */
+.tv-fu { display: flex; flex-wrap: wrap; gap: 12px 32px; color: var(--ink); font-size: 13px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+.tv-fu > div { flex: 1 1 240px; min-width: 0; }
+.tv-fu table { width: 100%; border-collapse: collapse; margin-top: 4px; font-family: var(--font); font-size: 13px; }
+.tv-fu td { border: 0; border-bottom: 1px solid var(--line); padding: 3px 0; }
+.tv-fu td.n { text-align: right; white-space: nowrap; padding-left: 12px; }
+.tv-fu tr.tot td { font-weight: 600; border-bottom: 0; border-top: 1px solid var(--ink-2); }
+.tv-fu p { margin: 6px 0 0; }
+.tv-fu { margin-top: 12px; } .tv-fu td small { display: block; color: var(--ink-2); font-size: 12px; } .tv-fu td:first-child { overflow-wrap: anywhere; } .tv-fu0 { margin: 10px 0 0; }
+@media (max-width: 900px) { .bz-sec h3 + .bz-chk1 { white-space: normal; } }   /* 12.12 З-039: на телефоні підказку не відкрити — показуємо весь рядок */
+:root[data-theme="dark"] .tv-a4 .tv-np, :root:not([data-theme="light"]) .tv-a4 .tv-np { color: #5A4A9E; }   /* аркуш завжди білий — колір паперу, не теми */

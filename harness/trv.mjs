@@ -18,11 +18,12 @@ const srv = await new Promise(res => { const s = createServer(async (q, r) => { 
   .listen(0, '127.0.0.1', () => res({ url: 'http://127.0.0.1:' + s.address().port, close: () => s.close() })); });
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}); let errs = 0;
-const VIEWS = [['two-fuel', 0, 'fuel'], ['two-ord', 0, 'ord'], ['two-ord2', 0, 'ord', 1], ['open', 1, 'fuel']];
+const VIEWS = process.env.ONLY ? [['gps-fuel', 0, 'fuel']] : [['two-fuel', 0, 'fuel'], ['two-ord', 0, 'ord'], ['two-ord2', 0, 'ord', 1], ['open', 1, 'fuel'], ['gps-fuel', 0, 'fuel']];   // gps-fuel — З-039 (12.12): заправки з датчика
 for (const theme of themes) for (const w of widths) for (const [nm, k, view, pi] of VIEWS) {
   const ctx = await browser.newContext({ viewport: { width: w, height: SIZES[w] || 800 }, serviceWorkers: 'block' });
   await ctx.addInitScript(t => { try { localStorage.setItem('theme', t); localStorage.setItem('navhint_v47', '1'); const o = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^news|^tour/i.test(k) ? '1' : o.call(this, k); }; } catch (e) {} }, theme);
-  const R = FX.roles[role];
+  const R = JSON.parse(JSON.stringify(FX.roles[role]));
+  if (nm === 'gps-fuel') { const x = (R['trv.list'].trips2 || []).find(x => (x.parts || []).length > 1); if (x) x.fuel = { days: [[x.from, 604], [x.to || x.from, 418]], rf: 1022, dr: 0, use: 900, f0: 180, f1: 247, n: 5, of: 6 }; }   // вигадані літри датчика
   const ans = d => {
     if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me);
     if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(ans) };
@@ -32,14 +33,14 @@ for (const theme of themes) for (const w of widths) for (const [nm, k, view, pi]
   await page.goto(srv.url + '/', { waitUntil: 'domcontentloaded' }); await page.fill('#code', '1234567890'); await page.press('#code', 'Enter');
   await page.waitForFunction(() => !!document.body.dataset.role); await page.waitForTimeout(800);
   await page.evaluate(() => { location.hash = '#trv'; }); await page.waitForSelector('#tvR', { timeout: 8000 }).catch(() => E.push('немає #tvR'));
-  const T2 = R['trv.list'].trips2 || [], id = (k ? T2.find(x => x.open) : T2.find(x => (x.parts || []).length > 1) || {}).id;
+  const T2 = R['trv.list'].trips2 || [], id = (k === 1 ? T2.find(x => x.open) : T2.find(x => (x.parts || []).length > 1) || {}).id;
   await page.click('[data-tvx="' + id + '"]').catch(() => E.push('немає ' + id));
   if (view !== 'fuel') await page.click('[data-tvv="' + view + '"]');
   if (pi) await page.click('[data-tvpi="' + pi + '"]').catch(() => E.push('немає чипа водія'));
   await page.waitForTimeout(300);
   await page.evaluate(() => { const t = document.getElementById('tvR'); if (t) t.scrollIntoView({ block: 'start' }); });
   const hs = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth); if (hs) E.push('горизонтальна прокрутка');
-  const f = join(out, ['trv', nm, w, theme].join('_') + '.png'); await page.screenshot({ path: f });
+  const f = join(out, ['trv', nm, w, theme].join('_') + '.png'); await page.screenshot({ path: f, fullPage: nm === 'gps-fuel' });
   console.log(f, E.length ? 'JS: ' + E.join('; ') : ''); errs += E.length; await ctx.close();
 }
 await browser.close(); srv.close(); process.exit(errs ? 1 : 0);
