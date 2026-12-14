@@ -2736,7 +2736,7 @@
   const tbName = v => { const p = tbWho(v); if (p && p.name) return p.name; const x = String(v || '').replace(/@.*$/, ''); return cap(x); };
   const tbLogin = v => { const p = tbWho(v); return p ? p.login : /@/.test(String(v || '')) ? String(v).toLowerCase() : ''; };
   // 14.12 коло 3 (фінансист, dataviz): ціна/км — так само, як у «Кругорейсах» (crKm); гривня — без ПДВ; «перевірити дані» — коли сервер позначив
-  const tbKm = r => { const k = (current.boss.km || {})[String(r['Рейс ID'])]; if (!k) return ''; const tt = [k.est ? '≈ — частину км узято з довідника відстаней, не з GPS' : '', k.cur === 'UAH' ? 'гривня — без ПДВ' : '', k.chk ? 'перевірити дані: ціна за км незвична' : ''].filter(Boolean).join('; ');
+  const tbKm = r => { const k = (current.boss.km || {})[String(r['Рейс ID'])]; if (!k) return ''; const tt = [k.est ? '≈ — частину км узято з довідника відстаней, не з GPS' : '', k.cur === 'UAH' ? 'гривня — без ПДВ' : '', k.chk ? 'перевірити дані: ціна за км незвична' : '', k.conv ? 'фрахт у ' + (CUR_S[k.conv] || k.conv) + ' — ціну за км перераховано в ' + (CUR_S[k.cur] || k.cur) + ' за курсом НБУ на день розвантаження' : ''].filter(Boolean).join('; ');
     return '<span' + (tt ? ' title="' + tt + '"' : '') + (k.chk ? ' class="cr-chk"' : '') + '>' + (k.est ? '≈ ' : '') + (k.cur === 'UAH' ? money0(k.v) : Number(k.v).toFixed(2).replace('.', ',')) + '\u00a0' + (CUR_S[k.cur] || k.cur) + (k.chk ? ' ⚠' : '') + '</span>'; };
   /** Стан рядка: проблема — кольоровою позначкою; норма — спокійним текстом. */
   function tbState(r) {
