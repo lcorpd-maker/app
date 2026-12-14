@@ -25,7 +25,7 @@ for (const s of shots) {
   await ctx.addInitScript(t => { localStorage.setItem('theme', t); localStorage.setItem('navhint_v47', '1'); localStorage.setItem('tour1_логіст', '1'); localStorage.setItem('tour2_логіст', '1');
     const o = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^news/i.test(k) ? '1' : o.call(this, k); }; }, theme);
   await ctx.route(/script\.google\.com/, r => { let d = {}; try { d = JSON.parse(r.request().postData() || '{}'); } catch (e) {} r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer(d)) }); });
-  const page = await ctx.newPage(), errs = []; page.on('pageerror', e => errs.push(e.message));
+  const page = await ctx.newPage(), errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 300)); });
   await page.goto(srv.url + '/', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#code', { state: 'visible' }); await page.fill('#code', '1234567890'); await page.press('#code', 'Enter');
   await page.waitForFunction(() => !!document.body.dataset.role, null, { timeout: 30000 });
@@ -36,13 +36,14 @@ for (const s of shots) {
     console.log((fail ? '✗ ' : '✓ ') + f.split('/').pop(), JSON.stringify({ hScroll: a.h, over: a.over, errs })); return a; };
   // «Рейси»
   await page.evaluate(() => { const a = document.querySelector('[data-nav="sheet:Рейси"]'); if (a) a.click(); });
-  await page.waitForSelector('.tb-r', { timeout: 20000 });
+  await page.waitForSelector('.tb-r', { timeout: 20000 }).catch(async e => { console.log('ERRS', JSON.stringify(errs), (await page.evaluate(() => (document.querySelector('#view') || document.body).innerText.slice(0, 400)))); throw e; });
   const a = await check('рейси-логіст', '#trips2 .tb-l', w < 760);
   { const g = await page.$$eval('[data-tbgrp]', x => x.length); console.log((g || w < 760 ? '✓' : '✗') + ' групи однакових рейсів на сторінці: ' + g); if (!g && w >= 760) bad++; if (g && w === 1536) { await page.$eval('[data-tbgrp]', e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(200); await page.screenshot({ path: join(out, 'рейси-логіст-групи-' + w + '-' + theme + '.png') }); await page.evaluate(() => scrollTo(0, 0)); } }
   if (!a.nav.includes('circ')) { bad++; console.log('✗ «Кругорейси» немає в меню логіста', a.nav); }
   if (await page.$('[data-tbasg]')) { bad++; console.log('✗ у логіста є «Доручити логісту»'); }
   await page.click('.tb-r'); await page.waitForSelector('.tb-p');
   await check('рейси-логіст-панель', '#trips2 .tb-l', w < 760);
+  if (w === 1536) { const okc = await page.evaluate(() => { const r = [...document.querySelectorAll('#trips2 .tb-r:not(.tb-g)')].find(x => /без кругорейсу/.test(x.textContent)); if (r) { r.click(); return true; } }); if (okc) { await page.waitForTimeout(300); const b = await page.$('[data-tbcirc]'); if (b) { await b.click(); await page.waitForTimeout(600); await check('рейси-логіст-обрати-кругорейс', '#trips2 .tb-l', false); } else { bad++; console.log('✗ немає «Обрати кругорейс…» у панелі рейсу без кругорейсу'); } } }
   { await page.evaluate(() => { const x = document.querySelector('[data-tbx]'); if (x) x.click(); }); const ok = await page.evaluate(() => { const x = document.querySelector('#trips2 [data-tbtag]:not([disabled])'); if (x) { x.click(); return true; } }); if (ok) { await page.waitForTimeout(300); await check('рейси-логіст-ваша-дія', '#trips2 .tb-l', w < 760); await page.evaluate(() => { const x = document.querySelector('#trips2 [data-tbtag].on'); if (x) x.click(); }); } }
   // «Кругорейси»
   await page.evaluate(() => { const a = document.querySelector('[data-nav="circ"]'); if (a) a.click(); });
