@@ -6376,4 +6376,5 @@ span.hz-b { cursor: default; }
 /* З-062 (власниця 14.12): причіп у Конвеєрі — легкий дрібний сірий підпис одразу після номера машини, перед ▶ і значками (власниця 14.12).
    Не влазить — цифри номера, далі ховається (l2TrlFit); повний номер — у підказці фішки. */
 .l2-trl { font-size: 11px; font-weight: 400; color: var(--ink-2); margin: 0 2px 0 4px; white-space: nowrap; flex: none; }
-.l2-trl.off { display: none; }
+.l2-trl.off, .l2-ico.l2-trlx { display: none; }
+.l2-trl2 { color: var(--ink-2); font-weight: 600; }   /* причіп не влазить перед ▶ — повний номер на початку рядка маршруту (великий Конвеєр керівника) */
