@@ -6539,3 +6539,6 @@ span.hz-b { cursor: default; }
 /* коло 8 (критик): одиночний рейс на телефоні — знак, номер і маршрут (дата й вид сховані); «перевірити дані» в розгортці — другим рядком на всю ширину */
 @media (max-width: 699px) { .cr-nlg .cr-ng1 .cr-nrh > :nth-child(3) { display: block; } .cr-nlg .cr-ng1 .cr-nrh > :nth-child(4), .cr-nlg .cr-ng1 .cr-nrh > :nth-child(5) { display: none; } }
 @media (min-width: 700px) { .cr-lg .cr-ti > .cr-chk { grid-row: 2; grid-column: 2 / -1; } }
+/* коло 8в (критик): на телефоні дата рейсу без кругорейсу видна (від неї залежить «не за порядком»); на ПК рядки груп під знаком — у тих самих колонках, що й одиночні */
+@media (max-width: 699px) { .cr-nlg .cr-nrh > :nth-child(3) { display: block; } .cr-nlg .cr-ng1 .cr-nrh { grid-template-columns: auto 72px minmax(0, 1fr) auto; } .cr-nlg .cr-ng1 .cr-nrh > :nth-child(4) { display: block; } }
+@media (min-width: 700px) { .cr-nlg .cr-ng:not(.cr-ng1) > .cr-nr:not(.cr-ngh):not(.cr-ngc) .cr-nrh { padding-left: 106px; } }
