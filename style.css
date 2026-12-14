@@ -6384,3 +6384,12 @@ span.hz-b { cursor: default; }
 .tb-s .tb-hand { width: auto; min-height: 28px; padding: 0 10px; margin: 0 0 0 6px; }
 @media (max-width: 1279px) and (min-width: 700px) { .cr-lg .cr-h, .cr-lg .cr-r { grid-template-columns: minmax(130px, 1fr) minmax(170px, 1.8fr) 110px minmax(110px, .9fr); } }
 @media (max-width: 699px) { .cr-lg .cr-r { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "c st" "t t" "f f"; } .cr-xg.cr-xg2 { grid-template-columns: minmax(0, 1fr); } }
+/* 14.12, команда логістів: другий рядок дат (перехід / контейнер), однакові рейси одним рядком, номер машини в «Кругорейсах», «+ Новий рейс» у темній темі */
+.tb-d { display: flex; flex-direction: column; min-width: 0; }
+.tb-d small { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tb-g .tb-rt b .garr { color: var(--muted); }
+.tb-r.tb-sub { background: var(--surface-2); }
+.tb-r.tb-sub .tb-m { padding-left: 14px; }
+.cr-pl { display: inline-flex; margin-right: 6px; vertical-align: middle; }
+.cr-c .cr-pl + b { vertical-align: middle; }
+[data-theme="dark"] #view.trv #viewNewTrip { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
