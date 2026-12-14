@@ -6379,3 +6379,13 @@ span.hz-b { cursor: default; }
 .l2-trl { font-size: 11px; font-weight: 400; color: var(--ink-2); margin: 0 2px 0 4px; white-space: nowrap; flex: none; }
 .l2-trl.off, .l2-ico.l2-trlx { display: none; }
 .l2-trl2 { color: var(--ink-2); font-weight: 600; }   /* причіп не влазить перед ▶ — повний номер на початку рядка маршруту (великий Конвеєр керівника) */
+
+/* 14.12 (власниця: «нічого не згруповано»): групи Термінового й «Шукати вантаж» на головній логіста — той самий вигляд, що «Потребує мене» керівника */
+.l2 .l2-g .k3-rt { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; white-space: normal; min-height: 0; flex: 1; min-width: 0; overflow: hidden; }
+.l2 .l2-g .k3-tx { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 22px; }
+.l2 .l2-g .k3-tx .l2-t1, .l2 .l2-g .k3-tx .l2-t2 { display: inline; white-space: nowrap; overflow: visible; }
+.l2 .l2-g .k3-tx .l2-t2::before { content: ' · '; }
+.l2 .l2-g .l2-b { flex: none; }
+.l2 .l2-gl { margin: 0 0 4px 14px; }
+.l2 .l2-gl .l2-sr { padding: 2px 0; }
+@media (max-width: 760px) { .l2 .l2-g .k3-rt { min-height: 44px; align-items: stretch; } .l2 .l2-g .k3-tx { white-space: normal; line-height: 1.35; text-align: left; flex: 1 1 auto; } .l2 .l2-g .k3-tx .l2-t2 { display: block; white-space: normal; } .l2 .l2-g .k3-tx .l2-t2::before { content: none; } }
