@@ -789,7 +789,7 @@
       (bare || o.ico === false || (c.q && o.rt != null) ? '' : l2Body(c))   /* машина в єЧерзі — замість значка кузова «Ч» (кузов — у підказці), щоб «2 дні» не обрізались */ + (c.mega && !bare ? '<span class="l2-mega" title="мега">M</span>' : '') + (lane === 'exp' && !bare ? ' ▶' : '') + (c.done ? ' ✓' : '') +
       (c.stay ? '<span class="l2-stay ' + (c.stayLvl === 'bad' ? 'bad' : 'warn') + '"> ' + esc(c.stay) + '</span>' : '');
     // підпис етапу («· дорога») — перед «≈ ср», щоб на вузькій колонці обрізалось менш важливе
-    const extra = (o.txt ? '<span class="l2-cvx"> · ' + esc(o.txt) + '</span>' : '') + (c.soon && o.hot && !o.soonOff ? '<span class="l2-cvx"> вільна ' + esc(c.soon) + '</span>' : '');
+    const extra = (o.txt ? '<span class="l2-cvx"> · ' + esc(o.txt) + '</span>' : '') + (c.soon && o.hot && !o.soonOff ? '<span class="l2-cvx l2-soonx"> вільна ' + esc(c.soon) + '</span>' : '');
     // o.rt — великий Конвеєр керівника (макет A, 10.12): маршрут другим рядком фішки
     if (o.rt != null) return '<button type="button" class="l2-cv big ' + cls + (c.est ? ' est' : '') + (c.done ? ' done' : '') + '" data-l2truck="' + esc(c.truck) + '" title="' + esc(tip) + '"><span class="l2-cv1">' + lab + extra + '</span>' + (o.rt ? '<span class="l2-cvrt">' + esc(o.rt) + '</span>' : '') + '</button>';
     return '<button type="button" class="l2-cv ' + cls + (c.est ? ' est' : '') + (c.done ? ' done' : '') + '" data-l2truck="' + esc(c.truck) + '" title="' + esc(tip) + '">' + lab + extra + '</button>';
@@ -952,17 +952,30 @@
   /* З-062: причіп на фішці Конвеєра — повний номер, коли влазить; ні — лише цифри номера («0003»); і так ні — підпис ховається (номер, ▶, «2 дні» важливіші).
      Повний номер причепа завжди є в підказці фішки. Міряємо по клітинках: спершу скорочуємо останні фішки клітинки. */
   function l2TrlFit(box) {
-    if (!box) return; const T = [...box.querySelectorAll('.l2-trl')]; if (!T.length) return;
-    T.forEach(e => { e.classList.remove('off'); e.textContent = e.dataset.full; });
-    const over = e => e && e.scrollWidth > e.clientWidth + 1;
-    new Set(T.map(e => e.closest('.l2-cvc, .l2-uac, .l2-cvf, .l2-cvp, .l2-soon') || e.parentNode)).forEach(cell => {
-      const mine = T.filter(e => cell.contains(e)), bad = () => over(cell) || mine.some(e => { const b = e.closest('.l2-cv, .l2-fr'); return over(b) || over(b && b.querySelector('.l2-cv1')); });
-      for (let i = mine.length - 1; i >= 0 && bad(); i--) if (mine[i].dataset.short) mine[i].textContent = mine[i].dataset.short;
-      for (let i = mine.length - 1; i >= 0 && bad(); i--) mine[i].classList.add('off'); });
+    if (!box) return; box.querySelectorAll('.l2-trl2').forEach(e => e.remove()); box.querySelectorAll('.l2-ico.l2-trlx').forEach(e => e.classList.remove('l2-trlx'));
+    const T = [...box.querySelectorAll('.l2-trl')]; if (!T.length) return;
+    // 14.12 (власниця: «не бачу номера причепів»): на справжніх фішках («2 дні», «Ч», значок кузова) місця майже немає, і раніше підпис ховався.
+    // Тепер міряємо «до» (без причепів) і для кожного причепа шукаємо, як показати, не роблячи гірше:
+    // повний номер перед ▶ → цифри перед ▶ → цифри замість значка кузова (тип — у підказці) → повний номер на початку рядка маршруту → лише в підказці.
+    const ow = e => e ? Math.max(0, e.scrollWidth - e.clientWidth) : 0;
+    const chipOf = e => e.closest('.l2-cv, .l2-fr'), lineOf = e => { const b = chipOf(e); return b && (b.querySelector('.l2-cv1') || b); };
+    const cellOf = e => e.closest('.l2-cvc, .l2-uac, .l2-cvf, .l2-cvp, .l2-soon') || e.parentNode;
+    T.forEach(e => { e.textContent = e.dataset.full; e.classList.add('off'); });
+    // підпис етапу / маршрут на фішці (l2-cvx) і так скорочується «…» — причіп важливіший; «вільна ср» (l2-soonx) — ні
+    const rx = [...box.querySelectorAll('.l2-cvx:not(.l2-soonx)')]; rx.forEach(x => x.style.display = 'none');
+    const base = new Map(); T.forEach(e => [chipOf(e), lineOf(e), cellOf(e)].forEach(x => { if (x && !base.has(x)) base.set(x, ow(x)); }));
+    const worse = e => [chipOf(e), lineOf(e), cellOf(e)].some(x => x && ow(x) > base.get(x) + 1);
+    T.forEach(e => { const b = chipOf(e), ico = b && b.querySelector('.l2-ico'), rt = b && b.querySelector('.l2-cvrt');
+      e.classList.remove('off'); if (!worse(e)) return;
+      if (e.dataset.short) { e.textContent = e.dataset.short; if (!worse(e)) return; }
+      if (ico && getComputedStyle(ico).display !== 'none') { ico.classList.add('l2-trlx'); if (!worse(e)) return; ico.classList.remove('l2-trlx'); }
+      e.textContent = e.dataset.full; e.classList.add('off');
+      if (rt && rt.offsetParent) { const t2 = document.createElement('span'); t2.className = 'l2-trl2'; t2.textContent = e.dataset.full + ' · '; rt.prepend(t2); } });
+    rx.forEach(x => x.style.display = '');
   }
   /* «Без прихованого переповнення» (правило 3): на ноутбуці головна — на один екран; що не влізло в блок — «ще N ›» (розгортає, тоді гортання дозволене) */
   function l2Fit() {
-    const box = $('l2'); if (!box) return; l2TrlFit(box);
+    const box = $('l2'); if (!box) return; requestAnimationFrame(() => l2TrlFit(box));   // після розкладки головної (класи l2-fix / k3-tight змінюють ширину фішок)
     const ph = l2Phone(), big = !ph && window.innerWidth >= 1200 && window.innerHeight >= 560 && !box.classList.contains('l2-open');
     box.style.height = big ? Math.max(520, window.innerHeight - box.getBoundingClientRect().top - window.scrollY - 12) + 'px' : '';
     box.classList.toggle('l2-fix', big); box.classList.remove('l2-wk1'); const tp = box.querySelector('.l2-top'); if (tp) tp.style.flex = ''; const wk0 = $('l2Week'); if (wk0) wk0.classList.remove('l2-grow'); const db0 = $('l2Brd'); if (db0) db0.classList.remove('l2-grow');
@@ -1253,7 +1266,7 @@
   }
   /* один екран від 1200 × 600: «Потребує мене» — скільки влізе, решта «ще N ›»; залишок висоти — «Тижню» (без пустот) */
   function k3Fit() {
-    const box = $('k3'); if (!box) return; l2TrlFit(box);
+    const box = $('k3'); if (!box) return; requestAnimationFrame(() => l2TrlFit(box));
     const ph = l2Phone(), big = !ph && window.innerWidth >= 1200 && window.innerHeight >= 560 && !box.classList.contains('l2-open');
     box.style.height = big ? Math.max(520, window.innerHeight - box.getBoundingClientRect().top - window.scrollY - 12) + 'px' : '';
     box.classList.toggle('l2-fix', big); box.classList.remove('k3-tight', 'k3-tight2');
