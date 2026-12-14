@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = process.argv[2] || join(root, 'harness', 'out');
-const FX = JSON.parse(await readFile(join(root, 'harness', 'fixtures.json'), 'utf8')), R = FX.roles['логіст'];
+const FX = JSON.parse(await readFile(join(root, 'harness', 'fixtures.json'), 'utf8')), ROLE = process.env.ROLE || 'логіст', R = FX.roles[ROLE];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const srv = await new Promise(res => { const s = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]);
   try { const b = await readFile(join(root, p === '/' ? 'index.html' : p.slice(1))); r.writeHead(200, { 'content-type': TYPES[extname(p)] || 'text/html' }); r.end(b); } catch { r.writeHead(404); r.end(); } })
@@ -22,7 +22,7 @@ const audit = async (page, sel) => page.evaluate(s => { const de = document.docu
 for (const s of shots) {
   const [wh, theme] = s.split(':'), [w, h] = wh.split('x').map(Number);
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' });
-  await ctx.addInitScript(t => { localStorage.setItem('theme', t); localStorage.setItem('navhint_v47', '1'); localStorage.setItem('tour1_логіст', '1'); localStorage.setItem('tour2_логіст', '1');
+  await ctx.addInitScript(t => { localStorage.setItem('theme', t); localStorage.setItem('navhint_v47', '1'); ['логіст', 'керівник'].forEach(r => { localStorage.setItem('tour1_' + r, '1'); localStorage.setItem('tour2_' + r, '1'); });
     const o = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^news/i.test(k) ? '1' : o.call(this, k); }; }, theme);
   await ctx.route(/script\.google\.com/, r => { let d = {}; try { d = JSON.parse(r.request().postData() || '{}'); } catch (e) {} r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer(d)) }); });
   const page = await ctx.newPage(), errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 300)); });
@@ -31,7 +31,7 @@ for (const s of shots) {
   await page.waitForFunction(() => !!document.body.dataset.role, null, { timeout: 30000 });
   await page.waitForTimeout(800);
   const check = async (name, sel, full) => { await page.waitForTimeout(350); const a = await audit(page, sel);
-    const f = join(out, name + '-' + w + '-' + theme + '.png'); await page.screenshot({ path: f, fullPage: !!full });
+    const f = join(out, (ROLE === 'логіст' ? name : name.replace('логіст', ROLE)) + '-' + w + '-' + theme + '.png'); await page.screenshot({ path: f, fullPage: !!full });
     const fail = a.h > 0 || a.over.length || errs.length; if (fail) bad++;
     console.log((fail ? '✗ ' : '✓ ') + f.split('/').pop(), JSON.stringify({ hScroll: a.h, over: a.over, errs })); return a; };
   // «Рейси»
@@ -57,7 +57,7 @@ for (const s of shots) {
   await check('кругорейси-логіст-розгортка', '#circ .tb-l, #circ .card', w < 760);
   const tx2 = await page.evaluate(() => document.getElementById('circ').innerText);
   if (/Прибуток|Зарплата|Звіт водія|Видані гроші|Доручити/.test(tx2)) { bad++; console.log('✗ у розгортці видно гроші керівника'); }
-  if (w === 1536 && theme === 'light' && await page.$('[data-crnoc]')) { await page.click('.cr-r.on'); await page.click('[data-crnoc]'); await page.evaluate(() => window.scrollTo(0, 0)); await check('кругорейси-логіст-без-номера', '#circ .tb-l, #circ .card', true); }
+  if ((w === 1536 || w === 390) && theme === 'light' && await page.$('[data-crnoc]')) { await page.click('.cr-r.on'); await page.click('[data-crnoc]'); await page.evaluate(() => window.scrollTo(0, 0)); await check('кругорейси-логіст-без-номера', '#circ .tb-l, #circ .card', true); }
   await ctx.close();
 }
 await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
