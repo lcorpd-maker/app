@@ -1959,8 +1959,8 @@
     if (!list || !list.length) return compact ? '' : '<div class="card tkwork"><b>Запланованої роботи поки немає.</b><div class="muted small">Щойно логіст призначить рейс — він з\'явиться тут.</div></div>';
     const one = w => '<div class="wrow"><span class="pill ' + (w.state === 'зараз' ? 'st-trip' : 'st-free') + '">' + (w.state === 'зараз' ? 'зараз' : w.order ? 'заявка' : 'заплановано') + '</span>' +
       '<div><b>' + esc(w.from) + ' → ' + esc(w.to) + '</b><div class="muted small">машина ' + esc(w.truck) + ' · завантаження ' + (dd(w.load) || '?') + (w.unload ? ' · розвантаження ' + dd(w.unload) : '') +
-      (w.cargo ? ' · ' + esc(w.cargo) : '') + (w.crossing ? ' · перехід ' + esc(w.crossing) : '') + (w.adr ? ' · <b>АДР</b>' : '') + '</div></div></div>';
-    return '<div class="card tkwork' + (compact ? ' tkclick' : '') + '"><div class="tkwhead">На вас запланована робота</div>' + (compact ? one(list[0]) + (list.length > 1 ? '<div class="muted small">і ще ' + (list.length - 1) + ' →</div>' : '') : list.map(one).join('')) + '</div>';
+      (w.cargo ? ' · ' + esc(w.cargo) : '') + (w.crossing ? ' · перехід ' + esc(w.crossing) : '') + (w.adr ? ' · <b>АДР</b>' : '') + '</div>' + chgCard(w, true) + '</div></div>';
+    return '<div class="card tkwork' + (compact ? ' tkclick' : '') + '"><div class="tkwhead">На вас запланована робота</div>' + (compact ? one(list[0]) + list.slice(1).map(w => chgCard(w, 'route')).join('') + (list.length > 1 ? '<div class="muted small">і ще ' + (list.length - 1) + ' →</div>' : '') : list.map(one).join('')) + '</div>';
   }
   /* ── Статуси рейсу (етап 3): водій натискає крок — логіст бачить на дошці й у картці рейсу ── */
   let stCur = null, stPending = false, stLock = 0;
@@ -2007,6 +2007,25 @@
     const f = box.querySelector('.probone'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
   }
   /**
+   * 14.12 (пріоритет 5): «Логіст змінив рейс» — що змінено, хто й коли; «Зрозумів» прибирає смужку, логіст у картці рейсу бачить «побачив».
+   * Дані — з «Моя машина» (planned[].chg), тож смужка є й без зв'язку; «Зрозумів» без зв'язку чекає в черзі.
+   */
+  function chgCard(p, line) {
+    const c = p && p.chg; if (!c) return '';
+    const what = (c.what || []).join(', ') || 'дані рейсу', when = [c.by, c.at ? tkTime(c.at) : ''].filter(Boolean).join(', ');
+    if (line) return '<div class="chgline" role="status"><span>🔔 Логіст змінив' + (line === 'route' ? ' рейс ' + esc(p.from) + ' → ' + esc(p.to) : '') + ': ' + esc(what) + '</span><button type="button" class="btn small" data-chgok="' + esc(p.id) + '">Зрозумів</button></div>';
+    return '<section class="hintcard chgcard" role="status"><b>🔔 Логіст змінив рейс</b><span>Змінено: ' + esc(what) + '.' + (when ? ' <span class="chgwho">' + esc(when) + '</span>' : '') + '</span>' +
+      '<div class="ask-btns"><button type="button" class="btn" data-chgok="' + esc(p.id) + '">Зрозумів</button></div></section>';
+  }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest && e.target.closest('[data-chgok]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const id = b.dataset.chgok, p = ((tk && tk.planned) || []).find(x => x.id === id);
+    if (p) delete p.chg;
+    const box = b.closest('.chgcard, .chgline'); if (box) box.remove();
+    try { await apiQ('trip.seen', { trip: id }, 'позначка «Зрозумів»'); } catch (er) { if (er && er.code !== 'viewonly') toast(esc(er.message || 'Не вдалося — спробуйте ще раз'), 'err'); }
+  }, true);
+  /**
    * 11.12 (пілот): інструкції логіста до рейсу — час завантаження, референс, контакт складу, примітка. Дані — з «Моя машина» (є на телефоні й без зв'язку).
    * Тут же — що рейс ведете з моменту прийому машини, і що планова дата розвантаження минула (рейс тримається до «Розвантажився»).
    */
@@ -2038,8 +2057,8 @@
     const facts = ['машина ' + esc(v.trip.truck), p.cargo ? esc(p.cargo) : '', v.trip.crossing ? 'перехід ' + esc(v.trip.crossing) : '', p.adr ? '<b>АДР</b>' : ''].filter(Boolean).join(' · ');
     // підказка за GPS (Hints.gs): «Схоже, ви на кордоні — підтвердіть»; «Ні, ще не там» — ховаємо на 3 год для цього кроку
     const hk = v.hint ? 'hint_' + v.trip.id + '_' + v.hint.step : '', snoozed = hk && +(store.get(hk) || 0) > Date.now();
-    let h = v.hint && !snoozed && !stPending ? '<section class="hintcard" role="status"><b>📍 ' + esc(v.hint.text) + '?</b><span>' + (v.hint.stoppedMin ? 'Машина стоїть тут ' + (v.hint.stoppedMin >= 60 ? Math.floor(v.hint.stoppedMin / 60) + ' год ' : '') + (v.hint.stoppedMin % 60) + ' хв. ' : 'Так показує GPS. ') + 'Якщо так — підтвердіть.</span>' +
-      '<div class="ask-btns"><button class="btn" id="hintNo">Ні, ще не там</button><button class="primary" id="hintYes">Так, підтверджую</button></div></section>' : '';
+    let h = chgCard(p) + (v.hint && !snoozed && !stPending ? '<section class="hintcard" role="status"><b>📍 ' + esc(v.hint.text) + '?</b><span>' + (v.hint.stoppedMin ? 'Машина стоїть тут ' + (v.hint.stoppedMin >= 60 ? Math.floor(v.hint.stoppedMin / 60) + ' год ' : '') + (v.hint.stoppedMin % 60) + ' хв. ' : 'Так показує GPS. ') + 'Якщо так — підтвердіть.</span>' +
+      '<div class="ask-btns"><button class="btn" id="hintNo">Ні, ще не там</button><button class="primary" id="hintYes">Так, підтверджую</button></div></section>' : '');
     h += '<article class="hero">' +
       '<div class="meta"><span>Рейс ' + esc(v.trip.id) + '</span><span class="st">' + esc(chip) + '</span></div>' +
       '<div><div class="to">' + (loaded ? 'Розвантаження' : 'Завантаження') + '</div><div class="city">' + esc(loaded ? v.trip.to : v.trip.from) + '</div>' +
@@ -2063,7 +2082,7 @@
     h += '<details class="card ststeps"><summary>Усі кроки рейсу · ' + doneN + ' з ' + v.steps.length + '</summary><ol class="stlist">' + v.steps.map((x, i) => '<li class="' + (x.at ? 'done' : x.step === v.next ? 'next' : '') + '"><span>' + (x.at ? '✓' : '○') + '</span><b>' + esc(x.step) + '</b>' +
       (x.at ? '<em>' + tkTime(x.at) + '</em>' : (i < lastIdx ? '<button class="link stany" data-st="' + esc(x.step) + '">пропущено — відмітити</button>' : '')) + '</li>').join('') + '</ol></details>';
     const rest = ((tk && tk.planned) || []).filter(x => x.id !== v.trip.id);
-    if (rest.length) h += '<section class="card stnext"><h2>Далі</h2>' + rest.map(w => '<div class="wrow"><span class="pill st-free">' + (w.order ? 'заявка' : 'далі') + '</span><div><b>' + esc(w.from) + ' → ' + esc(w.to) + '</b><div class="muted small">машина ' + esc(w.truck) + ' · завантаження ' + (dd(w.load) || '?') + (w.cargo ? ' · ' + esc(w.cargo) : '') + '</div></div></div>').join('') + '</section>';
+    if (rest.length) h += '<section class="card stnext"><h2>Далі</h2>' + rest.map(w => '<div class="wrow"><span class="pill st-free">' + (w.order ? 'заявка' : 'далі') + '</span><div><b>' + esc(w.from) + ' → ' + esc(w.to) + '</b><div class="muted small">машина ' + esc(w.truck) + ' · завантаження ' + (dd(w.load) || '?') + (w.cargo ? ' · ' + esc(w.cargo) : '') + '</div>' + chgCard(w, true) + '</div></div>').join('') + '</section>';
     h += '<p class="msg" role="alert" id="stMsg"></p>';
     box.innerHTML = h; if (box.querySelector('#tbPre')) renderTimeBox();
     // 07.12 (власниця): кнопка кроку прилипає над нижньою стрічкою, коли нижче екрана; у прилиплому стані — лише кнопка (підказка не закриває адресу)
@@ -6471,6 +6490,8 @@
       else { const pl = planOf(s), g = x.gpsHint && x.gpsHint.step === s.step ? 'GPS: ' + esc(x.gpsHint.text.replace(/^за GPS — /, '')) : '';
         li.push('<li class="todo"><span class="dot"></span>' + nm + '<small>' + (pl || '—') + (g ? '<span class="wh">' + g + '</span>' : '') + '</small></li>'); }
     });
+    // 14.12: чи водій побачив останню зміну рейсу (TripChange.gs) — логіст не дублює у Вайбер
+    if (st.drvChg) { const c = st.drvChg; li.push('<li class="' + (c.seen ? 'done' : 'todo') + ' bp-chg"><span class="dot"></span><span class="nm">Водію повідомлено про зміну</span><small>' + esc(tkTime(c.at)) + '<span class="wh">' + esc((c.what || []).join(', ')) + ' · ' + (c.seen ? '✓ побачив ' + esc(tkTime(c.seen)) : 'ще не відкрив') + '</span></small></li>'); }
     $('bpSteps').innerHTML = li.join(''); $('bpSteps').setAttribute('aria-label', 'Кроки рейсу: ' + (last + 1) + ' з ' + steps.length);
     // «Перед кордоном» (у згортці): RMPD, усі адреси з картою, документи, єЧерга
     const bl = (cls, m, txt, act) => '<li class="' + cls + '"><span class="bp-m" aria-hidden="true">' + m + '</span><span>' + txt + '</span>' + (act || '') + '</li>';
@@ -7613,7 +7634,7 @@
         const done0 = !!r['Дата розвантаження'] || trEnded(r), markBtn = (office && v.next && !done0 ? '<p><button class="btn" id="tripMark">Відмітити за водія: «' + esc(ST_LABEL[v.next] || cap(v.next)) + '»</button></p>' : '') + unlBtn;   // логіст №11
         if (!any && done0) { $('tripSt').innerHTML = ''; return; }   // закритий рейс без кроків — без порожнього блоку
         $('tripSt').innerHTML = '<section class="card tsteps"><h2>Кроки рейсу від водія</h2>' + (any ? '<ol class="tl">' + v.steps.map((x, i) => '<li class="' + (i === last ? 'now' : x.at ? 'done' : 'todo') + '"><span class="dot" aria-hidden="true"></span><span class="tl-t">' + esc(cap(x.step)) + (i === last ? '<span class="sr"> — зараз</span>' : '') + '</span>' + (x.at ? '<small>' + tkTime(x.at) + '</small>' : i < last ? '<small>пропущено</small>' : '') + '</li>').join('') + '</ol>' +
-          (v.problems || []).map(probH).join('') : '<p class="muted">Водій ще нічого не відмітив.</p>') + markBtn + '</section>';
+          (v.problems || []).map(probH).join('') : '<p class="muted">Водій ще нічого не відмітив.</p>') + (office ? chgOffice(v.drvChg) : '') + markBtn + '</section>';
     $('tripSt').querySelectorAll('[data-pa]').forEach(b => b.onclick = async () => {   // логіст №3: відповідь водію
       const state = b.dataset.pa; let text = '';
       if (state === 'вирішено') { text = await askText('Як вирішили?', 'Напр. EX передали, митниця пропустила', 'Вирішено'); if (!text) return; }
@@ -7652,8 +7673,10 @@
     if (!tripOn() || !$('tripRs')) return;
     const x = tripD.st && tripD.st.routes, h = rsHtml(x), todo = $('tripRsT'), not = !!(x && x.s === 'not');
     if (todo) todo.innerHTML = not ? h : '';
-    $('tripRs').innerHTML = not ? (todo ? '' : '<section class="card"><h2>Що зробити</h2>' + h + '</section>') : h;
+    $('tripRs').innerHTML = (not ? (todo ? '' : '<section class="card"><h2>Що зробити</h2>' + h + '</section>') : h);
   }
+  /** 14.12: чи водій побачив останню зміну рейсу — логіст не дублює у Вайбер (trip.status → drvChg, лише офіс). */
+  const chgOffice = c => c && c.at ? '<p class="muted small trchg">🔔 Водію повідомлено про зміну ' + esc(tkTime(c.at)) + ((c.what || []).length ? ' (' + esc(c.what.join(', ')) + ')' : '') + ': ' + (c.seen ? '<b class="trchg-ok">✓ побачив ' + esc(tkTime(c.seen)) + '</b>' : '<b>ще не відкрив</b>') + '</p>' : '';
   /** Після збереження рейсу: «не записано» — коротка підказка з переходом у рейс; відкрита картка цього рейсу — новий стан. */
   function rsSaved(row, w) {
     const st = w && (w.state || (w.error ? { s: 'wait', why: 'збій запису — допише нічна звірка о 03:00' } : null)); if (!st) return;
@@ -8258,7 +8281,7 @@
       '<div class="kv big"><span>Має лишитись (гроші під звіт)</span><b>' + sums(d.calc) + '</b></div>' +
       (Object.keys(d.client).length ? (() => { const all = Object.assign({}, d.calc); Object.keys(d.client).forEach(c => all[c] = Math.round(((all[c] || 0) + d.client[c]) * 100) / 100);
         return '<div class="kv"><span>+ гроші від клієнта (передати в офіс)</span><b>' + sums(d.client) + '</b></div><div class="kv big"><span>Разом на руках має бути</span><b>' + sums(all) + '</b></div>'; })() : '') + '</section>';
-    if (rpSent) { h += '<section class="card"><p><b>' + (outbox().some(x => x.action === 'report.submit') ? '📶 Звіт збережено на телефоні — чекає зв\'язку, потім перевірки офісу.' : '✔ Звіт надіслано — чекає перевірки офісу.') + '</b></p><p class="muted small">Новий звіт почнеться з цих залишків. Якщо офіс матиме питання — побачите тут.</p></section>'; }
+    if (rpSent) { h += '<section class="card"><p><b>' + (outbox().some(x => x.action === 'report.submit') ? '📶 Звіт збережено на телефоні — чекає зв\'язку, потім перевірки офісу.' : '✔ Звіт надіслано — чекає перевірки офісу.') + '</b></p><p class="muted small">Новий звіт почнеться з цих залишків. Якщо офіс матиме питання — побачите тут.</p><p class="muted small">У Google-форму цей звіт вдруге заповнювати не треба: програма передає його туди сама.</p></section>'; }
     else h += '<section class="card exform"><h2>Скільки готівки у вас зараз</h2><p class="muted small">Порахуйте гроші на руках і впишіть по кожній валюті (0 — якщо немає). Під полем — скільки має бути за розрахунком.</p>' +
       curs.map(c => '<label for="rpF_' + c + '">' + c + '</label><input id="rpF_' + c + '" class="exsum" inputmode="decimal" placeholder="порахуйте" value="" aria-describedby="rpH_' + c + '"><p class="muted small" id="rpH_' + c + '">За розрахунком: ' + fmtSum(Math.round(((d.calc[c] || 0) + ((d.client || {})[c] || 0)) * 100) / 100, c) + '</p>').join('') +
       '<h2 style="margin-top:14px">Спідометр</h2><p class="muted small">На початку: <b>' + (d.odoA ? Number(d.odoA).toLocaleString('uk-UA') + ' км' : 'немає даних') + '</b></p>' +
