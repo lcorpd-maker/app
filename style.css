@@ -6393,3 +6393,5 @@ span.hz-b { cursor: default; }
 .cr-pl { display: inline-flex; margin-right: 6px; vertical-align: middle; }
 .cr-c .cr-pl + b { vertical-align: middle; }
 [data-theme="dark"] #view.trv #viewNewTrip { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+.tb-go .tb-mh { cursor: default; }
+.cr-kd { color: var(--ink-2); font-weight: 600; }
