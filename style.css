@@ -6438,3 +6438,21 @@ span.hz-b { cursor: default; }
   .tb-wrap.tb-lgv .tb-r, .tb-wrap.tb-lgv.has-p .tb-r { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "m rt f" "m d s"; }
   .tb-lgv .tb-s { justify-content: flex-end; }
 }
+/* 14.12 коло 3 (уся команда): «Ваша дія» і «Стан» — кожна група своїм рядком; «Стан» у «Кругорейсах» праворуч, як значення; «перевірити дані»; групова дія для рейсів однієї машини */
+.tb-cnt.cr-cnt2 { flex-direction: column; align-items: stretch; gap: 6px; }
+.cr-cnt2 .cr-grp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cr-cnt2 .cr-cl { margin-left: 0; min-width: 78px; }
+.cr-lg .cr-h > :last-child { text-align: right; }
+.cr-chk { color: var(--warn-fg); }
+.cr-kw { display: block; color: var(--muted); font-size: 12.5px; white-space: normal; line-height: 1.25; }
+.cr-ng { border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface-2); padding: 8px 10px; margin-bottom: 8px; }
+.cr-ng .cr-nrh b { font-weight: 700; }
+@media (max-width: 699px) {
+  #view .tb-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
+  .cr-cnt2 .cr-cl { min-width: 0; width: 100%; }
+}
+@media (max-width: 699px) {   /* коло 3: кнопка «Передати» на телефоні — окремим рядком, маршрут не стискається */
+  .tb-wrap.tb-lgv .tb-r, .tb-wrap.tb-lgv.has-p .tb-r { grid-template-areas: "m rt f" "m d d" "m s s"; }
+  .tb-lgv .tb-s { justify-content: flex-start; }
+  .tb-lgv .tb-s:empty { display: none; }
+}

@@ -38,6 +38,7 @@ for (const s of shots) {
   await page.evaluate(() => { const a = document.querySelector('[data-nav="sheet:Рейси"]'); if (a) a.click(); });
   await page.waitForSelector('.tb-r', { timeout: 20000 });
   const a = await check('рейси-логіст', '#trips2 .tb-l', w < 760);
+  { const g = await page.$$eval('[data-tbgrp]', x => x.length); console.log((g || w < 760 ? '✓' : '✗') + ' групи однакових рейсів на сторінці: ' + g); if (!g && w >= 760) bad++; if (g && w === 1536) { await page.$eval('[data-tbgrp]', e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(200); await page.screenshot({ path: join(out, 'рейси-логіст-групи-' + w + '-' + theme + '.png') }); await page.evaluate(() => scrollTo(0, 0)); } }
   if (!a.nav.includes('circ')) { bad++; console.log('✗ «Кругорейси» немає в меню логіста', a.nav); }
   if (await page.$('[data-tbasg]')) { bad++; console.log('✗ у логіста є «Доручити логісту»'); }
   await page.click('.tb-r'); await page.waitForSelector('.tb-p');
