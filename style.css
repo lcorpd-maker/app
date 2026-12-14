@@ -6506,3 +6506,10 @@ span.hz-b { cursor: default; }
 .l2 .l2-gl { margin: 0 0 4px 14px; }
 .l2 .l2-gl .l2-sr { padding: 2px 0; }
 @media (max-width: 760px) { .l2 .l2-g .k3-rt { min-height: 44px; align-items: stretch; } .l2 .l2-g .k3-tx { white-space: normal; line-height: 1.35; text-align: left; flex: 1 1 auto; } .l2 .l2-g .k3-tx .l2-t2 { display: block; white-space: normal; } .l2 .l2-g .k3-tx .l2-t2::before { content: none; } }
+/* 14.12 коло 6: ціна/км у «Рейсах» — факт основним кольором, оцінка «≈» приглушена (як у «Кругорейсах»); «є пізніший кругорейс» — увагою; на телефоні «—» ціни/км у роботі не показуємо */
+.tb-lgv .tb-fk { color: var(--ink); }
+.tb-lgv .tb-fk .cr-est { color: var(--ink-2); font-weight: 400; }
+.circo-late { color: var(--warn-fg); }
+.tb-foot .muted.small { flex-basis: 100%; }
+.cr-ngh { border-bottom: 1px solid var(--line-strong); }
+@media (max-width: 699px) { .cr-lg .cr-k:has(> .muted:only-child) { display: none; } }
