@@ -1947,7 +1947,7 @@
     const one = w => '<div class="wrow"><span class="pill ' + (w.state === 'зараз' ? 'st-trip' : 'st-free') + '">' + (w.state === 'зараз' ? 'зараз' : w.order ? 'заявка' : 'заплановано') + '</span>' +
       '<div><b>' + esc(w.from) + ' → ' + esc(w.to) + '</b><div class="muted small">машина ' + esc(w.truck) + ' · завантаження ' + (dd(w.load) || '?') + (w.unload ? ' · розвантаження ' + dd(w.unload) : '') +
       (w.cargo ? ' · ' + esc(w.cargo) : '') + (w.crossing ? ' · перехід ' + esc(w.crossing) : '') + (w.adr ? ' · <b>АДР</b>' : '') + '</div>' + chgCard(w, true) + '</div></div>';
-    return '<div class="card tkwork' + (compact ? ' tkclick' : '') + '"><div class="tkwhead">На вас запланована робота</div>' + (compact ? one(list[0]) + (list.length > 1 ? '<div class="muted small">і ще ' + (list.length - 1) + ' →</div>' : '') : list.map(one).join('')) + '</div>';
+    return '<div class="card tkwork' + (compact ? ' tkclick' : '') + '"><div class="tkwhead">На вас запланована робота</div>' + (compact ? one(list[0]) + list.slice(1).map(w => chgCard(w, 'route')).join('') + (list.length > 1 ? '<div class="muted small">і ще ' + (list.length - 1) + ' →</div>' : '') : list.map(one).join('')) + '</div>';
   }
   /* ── Статуси рейсу (етап 3): водій натискає крок — логіст бачить на дошці й у картці рейсу ── */
   let stCur = null, stPending = false, stLock = 0;
@@ -2000,9 +2000,9 @@
   function chgCard(p, line) {
     const c = p && p.chg; if (!c) return '';
     const what = (c.what || []).join(', ') || 'дані рейсу', when = [c.by, c.at ? tkTime(c.at) : ''].filter(Boolean).join(', ');
-    if (line) return '<div class="chgline" role="status"><span>🔔 Логіст змінив: ' + esc(what) + '</span><button type="button" class="btn small" data-chgok="' + esc(p.id) + '">Зрозумів</button></div>';
+    if (line) return '<div class="chgline" role="status"><span>🔔 Логіст змінив' + (line === 'route' ? ' рейс ' + esc(p.from) + ' → ' + esc(p.to) : '') + ': ' + esc(what) + '</span><button type="button" class="btn small" data-chgok="' + esc(p.id) + '">Зрозумів</button></div>';
     return '<section class="hintcard chgcard" role="status"><b>🔔 Логіст змінив рейс</b><span>Змінено: ' + esc(what) + '.' + (when ? ' <span class="chgwho">' + esc(when) + '</span>' : '') + '</span>' +
-      '<div class="ask-btns"><button type="button" class="primary" data-chgok="' + esc(p.id) + '">Зрозумів</button></div></section>';
+      '<div class="ask-btns"><button type="button" class="btn" data-chgok="' + esc(p.id) + '">Зрозумів</button></div></section>';
   }
   document.addEventListener('click', async e => {
     const b = e.target.closest && e.target.closest('[data-chgok]'); if (!b) return;
@@ -7564,7 +7564,7 @@
         const done0 = !!r['Дата розвантаження'] || trEnded(r), markBtn = (office && v.next && !done0 ? '<p><button class="btn" id="tripMark">Відмітити за водія: «' + esc(ST_LABEL[v.next] || cap(v.next)) + '»</button></p>' : '') + unlBtn;   // логіст №11
         if (!any && done0) { $('tripSt').innerHTML = ''; return; }   // закритий рейс без кроків — без порожнього блоку
         $('tripSt').innerHTML = '<section class="card tsteps"><h2>Кроки рейсу від водія</h2>' + (any ? '<ol class="tl">' + v.steps.map((x, i) => '<li class="' + (i === last ? 'now' : x.at ? 'done' : 'todo') + '"><span class="dot" aria-hidden="true"></span><span class="tl-t">' + esc(cap(x.step)) + (i === last ? '<span class="sr"> — зараз</span>' : '') + '</span>' + (x.at ? '<small>' + tkTime(x.at) + '</small>' : i < last ? '<small>пропущено</small>' : '') + '</li>').join('') + '</ol>' +
-          (v.problems || []).map(probH).join('') : '<p class="muted">Водій ще нічого не відмітив.</p>') + markBtn + '</section>';
+          (v.problems || []).map(probH).join('') : '<p class="muted">Водій ще нічого не відмітив.</p>') + (office ? chgOffice(v.drvChg) : '') + markBtn + '</section>';
     $('tripSt').querySelectorAll('[data-pa]').forEach(b => b.onclick = async () => {   // логіст №3: відповідь водію
       const state = b.dataset.pa; let text = '';
       if (state === 'вирішено') { text = await askText('Як вирішили?', 'Напр. EX передали, митниця пропустила', 'Вирішено'); if (!text) return; }
@@ -7603,7 +7603,7 @@
     if (!tripOn() || !$('tripRs')) return;
     const x = tripD.st && tripD.st.routes, h = rsHtml(x), todo = $('tripRsT'), not = !!(x && x.s === 'not');
     if (todo) todo.innerHTML = not ? h : '';
-    $('tripRs').innerHTML = (not ? (todo ? '' : '<section class="card"><h2>Що зробити</h2>' + h + '</section>') : h) + chgOffice(tripD.st && tripD.st.drvChg);
+    $('tripRs').innerHTML = (not ? (todo ? '' : '<section class="card"><h2>Що зробити</h2>' + h + '</section>') : h);
   }
   /** 14.12: чи водій побачив останню зміну рейсу — логіст не дублює у Вайбер (trip.status → drvChg, лише офіс). */
   const chgOffice = c => c && c.at ? '<p class="muted small trchg">🔔 Водію повідомлено про зміну ' + esc(tkTime(c.at)) + ((c.what || []).length ? ' (' + esc(c.what.join(', ')) + ')' : '') + ': ' + (c.seen ? '<b class="trchg-ok">✓ побачив ' + esc(tkTime(c.seen)) + '</b>' : '<b>ще не відкрив</b>') + '</p>' : '';
