@@ -6367,3 +6367,7 @@ span.hz-b { cursor: default; }
 .tbrd-stale a { color: inherit; }
 .tbrd-act { margin-top: 8px; } .tbrd-act .btn { width: auto; min-height: 40px; }
 @media (max-width: 520px) { .tbrd-r { grid-template-columns: 1fr; gap: 2px; } .tbrd-k { max-width: none; } }
+/* З-062 (власниця 14.12): причіп у Конвеєрі — легкий дрібний сірий підпис на фішці машини, після номера й позначок.
+   Не влазить — цифри номера, далі ховається (l2TrlFit); повний номер — у підказці фішки. */
+.l2-trl { font-size: 11px; font-weight: 400; color: var(--ink-2); margin-left: 5px; white-space: nowrap; flex: none; }
+.l2-trl.off { display: none; }
