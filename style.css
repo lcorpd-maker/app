@@ -6379,6 +6379,116 @@ span.hz-b { cursor: default; }
 .l2-trl { font-size: 11px; font-weight: 400; color: var(--ink-2); margin: 0 2px 0 4px; white-space: nowrap; flex: none; }
 .l2-trl.off, .l2-ico.l2-trlx { display: none; }
 .l2-trl2 { color: var(--ink-2); font-weight: 600; }   /* причіп не влазить перед ▶ — повний номер на початку рядка маршруту (великий Конвеєр керівника) */
+/* 14.12 (власниця): «Кругорейси» логіста — без колонок «Прибуток ≈» і «Зарплата» (сервер їх не віддає); «Передати» в рядку «Рейсів» логіста */
+.cr-lg .cr-h, .cr-lg .cr-r { grid-template-columns: minmax(150px, 1.1fr) minmax(200px, 2fr) 120px 100px minmax(130px, .9fr); }
+.cr-xg.cr-xg2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tb-s .tb-hand { width: auto; min-height: 28px; padding: 0 10px; margin: 0 0 0 6px; }
+@media (max-width: 1279px) and (min-width: 700px) { .cr-lg .cr-h, .cr-lg .cr-r { grid-template-columns: minmax(130px, 1fr) minmax(170px, 1.8fr) 110px minmax(110px, .9fr); } }
+@media (max-width: 699px) { .cr-lg .cr-r { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "c st" "t t" "f f"; } .cr-xg.cr-xg2 { grid-template-columns: minmax(0, 1fr); } }
+/* 14.12, команда логістів: другий рядок дат (перехід / контейнер), однакові рейси одним рядком, номер машини в «Кругорейсах», «+ Новий рейс» у темній темі */
+.tb-d { display: flex; flex-direction: column; min-width: 0; }
+.tb-d small { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tb-g .tb-rt b .garr { color: var(--muted); }
+.tb-r.tb-sub { background: var(--surface-2); }
+.tb-r.tb-sub .tb-m { padding-left: 14px; }
+.cr-pl { display: inline-flex; margin-right: 6px; vertical-align: middle; }
+.cr-c .cr-pl + b { vertical-align: middle; }
+[data-theme="dark"] #view.trv #viewNewTrip { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+.tb-go .tb-mh { cursor: default; }
+.cr-kd { color: var(--ink-2); font-weight: 600; }
+/* 14.12 коло 2 (уся команда): «Рейси» логіста — 6 колонок (фрахт і ціна/км разом), без порожньої колонки «Ціна/км» */
+.tb-wrap.tb-lgv .tb-h, .tb-wrap.tb-lgv .tb-r { grid-template-columns: minmax(140px, 1fr) minmax(190px, 1.8fr) 124px 92px 132px minmax(190px, 1.2fr); }
+.tb-f { display: flex; flex-direction: column; align-items: flex-end; }
+.tb-fk { font-weight: 400; color: var(--ink-2); font-size: 12.5px; }
+.tb-lgv .tb-s { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.tb-lgv .tb-s .tb-hand { margin: 0; }
+.tb-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; color: var(--ink-2); font-size: 13px; }
+.tb-foot .linkbtn { color: var(--ink-2); }
+.tb-note { margin: 6px 0 0; }
+.tb-go .tb-s { display: none; }
+.tb-go .tb-r { grid-template-areas: "m rt f" "m d f"; }
+@media (min-width: 1100px) {
+  .tb-wrap.tb-lgv.has-p .tb-h, .tb-wrap.tb-lgv.has-p .tb-r { grid-template-columns: 84px minmax(120px, 1.5fr) 108px minmax(104px, .8fr) minmax(120px, 1fr); }
+  .tb-wrap.tb-lgv.has-p .tb-h > :nth-child(6) { display: revert; }
+}
+@media (min-width: 1600px) {
+  .tb-wrap.tb-lgv.has-p .tb-h, .tb-wrap.tb-lgv.has-p .tb-r { grid-template-columns: minmax(130px, 1fr) minmax(160px, 1.5fr) 112px 88px 120px minmax(150px, 1fr); }
+}
+@media (max-width: 1279px) and (min-width: 700px) {
+  .tb-wrap.tb-lgv .tb-h, .tb-wrap.tb-lgv .tb-r { grid-template-columns: minmax(120px, 1fr) minmax(150px, 1.5fr) 112px 120px minmax(140px, 1fr); }
+  .tb-wrap.tb-lgv .tb-h > :nth-child(6) { display: revert; }
+}
+/* 14.12 коло 2 (уся команда): «Кругорейси» логіста — сітка без пустот, км видно на всіх ширинах, пояснення, «Почати новий» суцільною рамкою */
+.cr-lg .cr-h, .cr-lg .cr-r { grid-template-columns: minmax(180px, 1.2fr) minmax(240px, 2.6fr) 130px 140px 150px; }
+.cr-lg .cr-st { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.cr-hint { margin: 0 0 8px; max-width: 110ch; }
+.cr-kvs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 24px; padding-top: 8px; }
+.cr-kvs .tb-kv { grid-template-columns: minmax(120px, auto) 1fr; }
+.cr-lg .circo-b.new, .cr-noc .circo-b.new { border-style: solid; }
+.cr-noc .cr-nr .circo { display: flex; align-items: center; }
+@media (max-width: 1279px) and (min-width: 700px) {
+  .cr-lg .cr-h, .cr-lg .cr-r { grid-template-columns: minmax(150px, 1fr) minmax(180px, 2fr) 110px 120px 130px; }
+  .cr-lg .cr-k, .cr-lg .cr-h > :nth-child(4) { display: block; }
+}
+@media (max-width: 699px) {
+  .cr-lg .cr-r { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "c st" "t t" "f k"; }
+  .cr-lg .cr-k { display: block; grid-area: k; text-align: right; }
+  .cr-kvs { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 699px) {
+  .tb-wrap.tb-lgv .tb-r, .tb-wrap.tb-lgv.has-p .tb-r { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "m rt f" "m d s"; }
+  .tb-lgv .tb-s { justify-content: flex-end; }
+}
+/* 14.12 коло 3 (уся команда): «Ваша дія» і «Стан» — кожна група своїм рядком; «Стан» у «Кругорейсах» праворуч, як значення; «перевірити дані»; групова дія для рейсів однієї машини */
+.tb-cnt.cr-cnt2 { flex-direction: column; align-items: stretch; gap: 6px; }
+.cr-cnt2 .cr-grp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cr-cnt2 .cr-cl { margin-left: 0; min-width: 78px; }
+.cr-lg .cr-h > :last-child { text-align: right; }
+.cr-chk { color: var(--warn-fg); }
+.cr-kw { display: block; color: var(--muted); font-size: 12.5px; white-space: normal; line-height: 1.25; }
+.cr-ng { border: 1px solid var(--line-strong); border-radius: 8px; background: none; padding: 0 10px; margin: 8px 0; }
+.cr-ng .cr-nrh b { font-weight: 700; }
+@media (max-width: 699px) {
+  #view .tb-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
+  .cr-cnt2 .cr-cl { min-width: 0; width: 100%; }
+}
+@media (max-width: 699px) {   /* коло 3: кнопка «Передати» на телефоні — окремим рядком, маршрут не стискається */
+  .tb-wrap.tb-lgv .tb-r, .tb-wrap.tb-lgv.has-p .tb-r { grid-template-areas: "m rt f" "m d d" "m s s"; }
+  .tb-lgv .tb-s { justify-content: flex-start; }
+  .tb-lgv .tb-s:empty { display: none; }
+}
+/* 14.12 коло 4 (уся команда): «В дорозі» — зі станом (дата розвантаження, контейнер, без кругорейсу), одним рядком на ПК; з панеллю в логіста лишається «№ рейсу» */
+.tb-go .tb-s { display: flex; }
+@media (min-width: 700px) { .tb-wrap.tb-lgv .tb-go .tb-r { grid-template-areas: none; } }
+@media (min-width: 1440px) {
+  .tb-wrap.tb-lgv.has-p .tb-h, .tb-wrap.tb-lgv.has-p .tb-r { grid-template-columns: 84px minmax(110px, 1.4fr) 100px 92px 104px minmax(104px, 1fr); }
+  .tb-wrap.tb-lgv.has-p .tb-lg, .tb-wrap.tb-lgv.has-p .tb-h > :nth-child(4) { display: revert; }
+}
+@media (min-width: 1600px) {
+  .tb-wrap.tb-lgv.has-p .tb-h, .tb-wrap.tb-lgv.has-p .tb-r { grid-template-columns: minmax(130px, 1fr) minmax(160px, 1.5fr) 112px 96px 120px minmax(150px, 1fr); }
+}
+.cr-cnt2 .cr-grp { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: start; }
+.cr-cnt2 .cr-grp > .cr-cl { padding-top: 8px; }
+.cr-cnt2 .cr-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 699px) { .cr-cnt2 .cr-grp { grid-template-columns: minmax(0, 1fr); } .cr-cnt2 .cr-grp > .cr-cl { padding-top: 0; } }
+/* 14.12 коло 4: «Кругорейси» логіста — колонки пропорційно (без однієї великої пустоти), значення ціни/км праворуч, оцінка «≈» приглушена; список без номера — кнопки одразу за рейсом */
+.cr-lg .cr-h, .cr-lg .cr-r { grid-template-columns: minmax(170px, 1.1fr) minmax(220px, 1.6fr) minmax(110px, .8fr) minmax(130px, .9fr) minmax(130px, .8fr); }
+.cr-lg .cr-k { text-align: right; }
+.cr-est { color: var(--ink-2); font-weight: 500; }
+.cr-nlg .cr-nr { grid-template-columns: auto minmax(0, 1fr); }
+.cr-nlg .cr-nr .circo { justify-content: flex-start; }
+.cr-nlg .cr-nrh { grid-template-columns: 80px minmax(0, 200px) 44px minmax(0, 170px); }
+.cr-nlg .cr-ngh { border-top: 0; background: var(--surface-2); margin: 0 -10px; padding: 8px 10px; border-radius: 8px 8px 0 0; }
+.cr-nlg .cr-ngh .cr-nrh { grid-template-columns: auto minmax(0, 1fr); }
+@media (max-width: 1279px) and (min-width: 700px) { .cr-lg .cr-h, .cr-lg .cr-r { grid-template-columns: minmax(150px, 1fr) minmax(170px, 1.5fr) 110px 120px 120px; } }
+@media (max-width: 1100px) { .cr-nlg .cr-nr { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 699px) { .cr-nlg .cr-nrh { grid-template-columns: 80px minmax(0, 1fr) auto; } }
+@media (max-width: 699px) { .cr-lg .cr-h, .cr-lg .cr-r { grid-template-columns: minmax(0, 1fr) auto; } }
+/* 14.12 коло 5: короткий підпис стану на телефоні (правило .tb-sh{display:none} стояло після медіазапиту й ховало «контейнер», «акт готовий» — і в керівника теж) */
+@media (max-width: 699px) { .tb-r .tb-sh { display: inline; } .tb-r .tb-lng { display: none; } #crBar .tb-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; } }
+/* групи рейсів без номера — рамкою і в керівника */
+.cr-ngh { border-top: 0; background: var(--surface-2); margin: 0 -10px; padding: 8px 10px; border-radius: 8px 8px 0 0; }
+.cr-ngh .cr-nrh { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 /* 14.12 З-039: два рядки міжнародного рахунку — суми до кордону й після */
 .bz-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 2px; align-items: end; } .bz-two label { display: block; font-size: 12px; color: var(--ink-2); min-width: 0; overflow-wrap: anywhere; }
 .bz-two input { display: block; width: 100%; margin-top: 2px; text-align: right; font-variant-numeric: tabular-nums; } .bz-two input.bad { border-color: var(--bad-fg); } .bz-note.bad { color: var(--bad-fg); }
@@ -6394,3 +6504,41 @@ span.hz-b { cursor: default; }
 .l2 .l2-gl { margin: 0 0 4px 14px; }
 .l2 .l2-gl .l2-sr { padding: 2px 0; }
 @media (max-width: 760px) { .l2 .l2-g .k3-rt { min-height: 44px; align-items: stretch; } .l2 .l2-g .k3-tx { white-space: normal; line-height: 1.35; text-align: left; flex: 1 1 auto; } .l2 .l2-g .k3-tx .l2-t2 { display: block; white-space: normal; } .l2 .l2-g .k3-tx .l2-t2::before { content: none; } }
+/* 14.12 коло 6: ціна/км у «Рейсах» — факт основним кольором, оцінка «≈» приглушена (як у «Кругорейсах»); «є пізніший кругорейс» — увагою; на телефоні «—» ціни/км у роботі не показуємо */
+.tb-lgv .tb-fk { color: var(--ink); }
+.tb-lgv .tb-fk .cr-est { color: var(--ink-2); font-weight: 400; }
+.circo-late { color: var(--warn-fg); }
+.tb-foot .muted.small { flex-basis: 100%; }
+.cr-ngh { border-bottom: 1px solid var(--line-strong); }
+@media (max-width: 699px) { .cr-lg .cr-go .cr-k:has(> .muted:only-child) { display: none; } }
+/* 14.12 коло 7: «Кругорейси» — рамка машини в «без номера» (шапка виділена), «Почати новий» суцільною рамкою скрізь, «—» у роботі не показуємо, «картка рейсу ›» у розгортці */
+.cr-ng > .cr-ngh { background: var(--surface-2); }
+.cr-ngh .circo-late { flex-basis: 100%; }
+.cr-ngc { border-top: 1px solid var(--line); }
+.circo-b.new { border-style: solid; }
+.cr-lg .cr-go .cr-k:has(> .muted:only-child) { visibility: hidden; }
+.cr-tgo { color: var(--primary); font-size: 12.5px; white-space: nowrap; align-self: center; }
+.cr-latec { color: var(--bad-fg, var(--warn-fg)); font-weight: 700; }
+@media (max-width: 699px) { #crBar:not(.cr-lgb) .tb-bar { display: flex; } }
+@media (min-width: 700px) { .cr-lg .cr-ti { grid-template-columns: 84px minmax(0, 1fr) 118px 100px 110px auto; } .cr-lg .cr-ti .cr-tgo { grid-row: 1; grid-column: -2; } }
+@media (max-width: 699px) { .cr-lg .cr-ti .cr-tgo { display: none; } }
+.cr-nlg .cr-ngc .cr-nrh, .cr-ngc .cr-nrh { display: block; font-weight: 600; }
+@media (max-width: 699px) { #crBar.cr-lgb .tb-bar > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* 14.12 коло 8: «Кругорейси» логіста — лічильник зміни водія одним підписом (на телефоні коротко), «≈» приглушене і в «перевірити», одиночний рейс без кругорейсу — одним рядком під номерним знаком, кнопки праворуч */
+.cr-hl { display: inline; }
+@media (max-width: 699px) { .cr-hlx { display: none; } }
+.cr-chk .cr-ax { color: var(--ink-2); font-weight: 400; }
+.cr-ng1 { padding: 0 10px; }
+.cr-ng1 > .cr-nr:first-child, .cr-ng1 > .cr-ngh + .cr-nr { border-top: 0; }
+.cr-nlg .cr-ng1 .cr-nrh { grid-template-columns: 96px 80px minmax(0, 200px) 44px minmax(0, 170px); }
+.cr-npl { display: inline-flex; }
+@media (min-width: 1101px) { .cr-nlg .cr-nr .circo { justify-content: flex-end; } }
+@media (max-width: 699px) { .cr-nlg .cr-ng1 .cr-nrh { grid-template-columns: auto 80px minmax(0, 1fr); } }
+.cr-lg .cr-kvs .tb-kv { grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+.cr-lg .cr-kvs { grid-template-columns: repeat(auto-fit, minmax(220px, max-content)); gap: 0 40px; }
+/* коло 8 (критик): одиночний рейс на телефоні — знак, номер і маршрут (дата й вид сховані); «перевірити дані» в розгортці — другим рядком на всю ширину */
+@media (max-width: 699px) { .cr-nlg .cr-ng1 .cr-nrh > :nth-child(3) { display: block; } .cr-nlg .cr-ng1 .cr-nrh > :nth-child(4), .cr-nlg .cr-ng1 .cr-nrh > :nth-child(5) { display: none; } }
+@media (min-width: 700px) { .cr-lg .cr-ti > .cr-chk { grid-row: 2; grid-column: 2 / -1; } }
+/* коло 8в (критик): на телефоні дата рейсу без кругорейсу видна (від неї залежить «не за порядком»); на ПК рядки груп під знаком — у тих самих колонках, що й одиночні */
+@media (max-width: 699px) { .cr-nlg .cr-nrh > :nth-child(3) { display: block; } .cr-nlg .cr-ng1 .cr-nrh { grid-template-columns: auto 72px minmax(0, 1fr) auto; } .cr-nlg .cr-ng1 .cr-nrh > :nth-child(4) { display: block; } }
+@media (min-width: 700px) { .cr-nlg .cr-ng:not(.cr-ng1) > .cr-nr:not(.cr-ngh):not(.cr-ngc) .cr-nrh { padding-left: 106px; } }
