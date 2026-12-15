@@ -6556,13 +6556,17 @@ span.hz-b { cursor: default; }
 .txl-r:hover { border-color: var(--line-strong); background: var(--surface-2); }
 .txl-r:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .txl-r b { grid-area: n; font-size: 16px; }
+.txl-r b em { display: block; font-style: normal; font-weight: 400; font-size: 12px; color: var(--muted); }
+@media (max-width: 600px) { .txl-r { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n c" "r c" "k c"; }
+  .txl-r b em { display: inline; margin-left: 6px; } }
 .txl-r span { grid-area: r; overflow-wrap: anywhere; }
 .txl-r small { grid-area: k; color: var(--muted); overflow-wrap: anywhere; }
 .txl-r i { grid-area: c; font-style: normal; font-size: 20px; color: var(--accent); }
 .tfxl { margin-top: 10px; }
 .tfxl > p { grid-column: 1 / -1; margin: 4px 0 0; font-size: 13px; color: var(--muted); }
 .tfxl > p.tfxl-n:empty { display: none; }
-.tfxl > p.tfxl-n { color: var(--ink-2); font-weight: 600; }
+.tfxl > p.tfxl-n { color: var(--ink-2); }
+.tfxl > p.tfxl-n b { font-weight: 600; }
 .tfxl .tff { grid-column: 1 / -1; }
 /* 15.12: картка рахунку бухгалтера — рівні поля й кнопки однієї висоти 40 px (власниця: «криві й неакуратні кнопки»), «Створити рахунок і акт (PDF)»; підпис поля — усередині рамки, щоб картка лишалась на один екран */
 .bz-sec h3 .btn { min-height: 32px; padding: 0 12px; font-size: 13px; }

@@ -7093,8 +7093,25 @@
   const TF_ROLES = ['адмін', 'керівник', 'логіст', 'бухгалтер'];
   const canTrip = () => me && TF_ROLES.indexOf(me.role) >= 0;
   // З-040: форма ставить і прибирає лише свою позначку «Довантаження до № N.» — вільний текст приміток не чіпає (зв'язки рейсів рахує сервер: trip.status → xload)
-  const XL_MARK = /довантаження до №\s?(\d{1,5})(?![\d-])\.?[ ]?/i;
-  const XL_ANY = /(?<![а-яіїєґ'’])(?:довантаж|дозавантаж|догруз)[а-яіїєґ'’.]*\s*(?:(?:до|для|к)\s*(?:рейсу\s*)?)?№\s*(?:\d{3,5}-)?\d{1,5}(?![\d.:,]\d)(?!\s*(?:т|тн|тонн|палет|пал|кг|год|шт)(?![а-яіїєґ]))\.?[ ]?/gi;   // шаблон: позначку «… № N» — геть; «до 14:00», «до 20 палет» не чіпаємо
+  // З-040: розбір позначки довантаження — ТОЧНА копія xloadMark_ (lcorp-server, Xload.gs; правити разом, тест — harness/xload-re.mjs).
+  // Сайт лише шукає фрагмент, щоб поміняти / прибрати саме його; що з ним робити (зв'язки рейсів) — вирішує сервер.
+  const XL = { RE: /(?<![а-яіїєґ'’])(?<!(?:^|[^а-яіїєґ'’])(?:не|без)\s{1,3})(?:довантаж|дозавантаж|догруз)[а-яіїєґ'’.]*/i,
+    NUM: /(?:до|для|к)\s*(?:рейсу\s*(?:№\s*)?|№\s*)(?:\d{3,5}-)?(\d{1,5})|^[\s:–—-]*№\s*(?:\d{3,5}-)?(\d{1,5})/i, BARE: /^[\s:–—-]*(?:до|к)\s+(\d{1,5})/i,
+    AFTER: /^(?:[.:,\/]\d|\s*(?:т|тн|тонн\S*|палет\S*|пал|кг|год\S*|шт|м3|м³|клієнт\S*)(?![а-яіїєґ]))/i };
+  function xlMark(note) {
+    const s = String(note == null ? '' : note), m0 = s.match(XL.RE);
+    if (!m0) return null;
+    const at = m0.index + m0[0].length, tail = s.slice(at, at + 40), ok = n => n > 0 ? String(n) : '';
+    const m = tail.match(XL.NUM);
+    if (m && /^[\s:–—-]*$/.test(tail.slice(0, m.index)) && !XL.AFTER.test(tail.slice(m.index + m[0].length))) {
+      const n = ok(+(m[1] || m[2])); if (n) return { num: n, raw: s.slice(m0.index, at + m.index + m[0].length) };
+    }
+    const b = tail.match(XL.BARE);
+    if (b && !XL.AFTER.test(tail.slice(b[0].length))) { const n = ok(+b[1]); if (n) return { num: '', cand: n, raw: s.slice(m0.index, at + b[0].length) }; }
+    return { num: '' };
+  }
+  // прибрати позначку з тексту: лише розпізнаний фрагмент (+ крапку й пробіл після нього), решту тексту людини не чіпаємо
+  const xlCut = (t, raw) => { const i = raw ? t.indexOf(raw) : -1; return i < 0 ? t : (t.slice(0, i) + t.slice(i + raw.length).replace(/^\.?[ ]?/, '')).replace(/^\s+/, ''); };
   let tfLists = null;
   /* 10.12 (швидкість): довідники форми рейсу (машини, водії, клієнти) — на пристрої до виходу: «Виправити» й «Новий рейс» відкриваються
      одразу, свіжі довідники підтягуються у фоні раз за сеанс. Також підтягуємо їх заздалегідь, коли відкрито рейс чи панель машини. */
@@ -7187,15 +7204,13 @@
     { const xs = q('#tfXl'), note = q('[data-c="Примітки"]'), hint = q('#tfXlNote');
       if (xs && note) {
         let seq = 0, msg = '';
-        // поточна позначка: точний фрагмент, який розібрав сервер (trip.status → xload.raw), інакше — своя «Довантаження до № N.»
-        const sx = tripD && tripD.st && String(tripD.id) === String(v['Рейс ID'] || '') && tripD.st.xload || null;
-        const reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        // точний збіг фрагмента сервера, а не «№ 102» усередині «№ 1025»
-        const curMark = t => { if (sx && sx.raw) { const re = new RegExp(reEsc(sx.raw) + '(?![\\d-])\\.?[ ]?'); if (re.test(t)) return { re, num: String(sx.num) }; } const m = t.match(XL_MARK); return m ? { re: XL_MARK, num: String(+m[1]) } : null; };
-        const strip = t => { const c = curMark(t); return c ? t.replace(c.re, '').replace(/^\s+/, '') : t; };   // решту тексту людини не чіпаємо
+        // поточна позначка — той самий розбір, що й на сервері (xlMark); коротке «до 245» — номер, лише якщо такий рейс машини є в списку нижче
+        const curMark = t => { const m = xlMark(t); return m && m.raw ? { raw: m.raw, num: m.num || m.cand, cand: !m.num } : null; };
+        const strip = t => { const c = curMark(t); return c ? xlCut(t, c.raw) : t; };   // решту тексту людини не чіпаємо
         const curNum = () => { const c = curMark(note.value); return c ? c.num : ''; };
         const opt = (val, label, sel) => '<option value="' + esc(val) + '"' + (sel ? ' selected' : '') + '>' + esc(label) + '</option>';
         const NONE = '— ні, це не довантаження —';
+        const perm = () => { const p = q('#tfXlHint'); if (p) p.hidden = !!xs.value; };   // постійну підказку ховаємо, коли основний рейс обрано
         const tip = () => { xs.title = xs.selectedIndex >= 0 ? xs.options[xs.selectedIndex].text : ''; };
         const fill = async () => { const my = ++seq, truck = (q('[data-c="Авто ID"]') || {}).value || String(v['Авто ID'] || '');
           xs.innerHTML = opt('', truck ? 'Завантажую рейси машини…' : NONE, true); xs.disabled = !!truck; hint.textContent = truck ? '' : 'Спершу оберіть машину.';
@@ -7207,12 +7222,12 @@
             .sort((a, b) => String(tfDate(b['Дата завантаження'])).localeCompare(String(tfDate(a['Дата завантаження']))));
           { const seen = {}; near.slice().sort((a, b) => Math.abs(new Date(tfDate(a['Дата завантаження']) + 'T00:00:00') - t0) - Math.abs(new Date(tfDate(b['Дата завантаження']) + 'T00:00:00') - t0))
               .forEach(x => { const k = String(+x['Номер']); if (!seen[k]) seen[k] = x; }); for (let i = near.length - 1; i >= 0; i--) if (seen[String(+near[i]['Номер'])] !== near[i]) near.splice(i, 1); }   // однаковий номер — лише найближчий (як сервер)
-          const cur = curNum();   // що стоїть у примітках зараз — головне
-          const o = near.map(x => [String(+x['Номер']), '№ ' + (+x['Номер']) + ' · ' + String(x['Рейс ID']) + ' · ' + tfDate(x['Дата завантаження']).slice(5).split('-').reverse().join('.') + ' · ' + [x['Звідки'], x['Куди']].filter(Boolean).join(' → ') + (x['Клієнт (як записано)'] ? ' · ' + x['Клієнт (як записано)'] : '')]);
-          if (cur && !o.some(x => x[0] === cur)) o.unshift([cur, '№ ' + cur + ' (так записано в примітках)']);
-          xs.innerHTML = opt('', NONE, !cur) + o.map(x => opt(x[0], x[1], x[0] === cur)).join(''); xs.disabled = false; tip();
+          const cm = curMark(note.value), cur = cm ? cm.num : '';   // що стоїть у примітках зараз — головне
+          const o = near.map(x => [String(+x['Номер']), '№ ' + (+x['Номер']) + ' · ' + String(x['Рейс ID']) + ' · ' + ([x['Звідки'], x['Куди']].filter(Boolean).join(' → ') || '—') + ' · ' + tfDate(x['Дата завантаження']).slice(5).split('-').reverse().join('.') + (x['Клієнт (як записано)'] ? ' · ' + x['Клієнт (як записано)'] : '')]);
+          if (cur && !cm.cand && !o.some(x => x[0] === cur)) o.unshift([cur, '№ ' + cur + ' (так записано в примітках)']);
+          xs.innerHTML = opt('', NONE, !cur) + o.map(x => opt(x[0], x[1], x[0] === cur)).join(''); xs.disabled = false; tip(); perm();
           if (fail) { hint.innerHTML = 'Не вдалося завантажити рейси машини. <button type="button" class="btn small" id="tfXlRe">Спробувати ще раз</button>'; q('#tfXlRe').onclick = fill; return; }
-          hint.textContent = msg || (o.length ? '' : 'У машини ' + truck + ' немає інших рейсів за півтора місяця довкола дати завантаження.'); msg = ''; };
+          hint.textContent = msg || (o.length ? '' : 'У машини ' + truck + ' немає інших рейсів з номером за 45 днів до й після дати завантаження.'); msg = ''; };
         fill();
         const tsel = q('[data-c="Авто ID"]');
         if (tsel) tsel.addEventListener('change', () => { if (curNum()) { note.value = strip(note.value); note.dispatchEvent(new Event('input')); msg = 'Машину змінено на ' + tsel.value + ', а основний рейс був іншої машини — позначку довантаження з «Приміток» прибрано. Оберіть основний рейс знову, якщо треба.'; } fill(); });
@@ -7220,7 +7235,7 @@
         note.addEventListener('input', () => { const n = curNum(); if (xs.value !== n && [...xs.options].some(o => o.value === n)) { xs.value = n; tip(); } });
         xs.onchange = () => { const n = xs.value, had = !!curNum(), t = strip(note.value);
           note.value = n ? 'Довантаження до № ' + n + '.' + (t ? ' ' + t : '') : t; note.dispatchEvent(new Event('input')); tip();
-          hint.textContent = n ? 'Обрано: ' + xs.options[xs.selectedIndex].text + '. У «Примітки» дописано «Довантаження до № ' + n + '.» Збережіть рейс.' : had ? 'Позначку довантаження з «Приміток» прибрано. Збережіть рейс.' : ''; };
+          hint.innerHTML = n ? '<b>Обрано: ' + esc(xs.options[xs.selectedIndex].text) + '.</b> У «Примітки» дописано «Довантаження до № ' + esc(n) + '.» Збережіть рейс.' : had ? 'Позначку довантаження з «Приміток» прибрано. Збережіть рейс.' : ''; perm(); };
         if (opts.focus === 'xl') setTimeout(() => { xs.scrollIntoView({ block: 'center' }); xs.focus(); }, 50);
         if (opts.focus === 'date') setTimeout(() => { const d = q('[data-c="Дата завантаження"]'); if (d) { d.scrollIntoView({ block: 'center' }); d.focus(); } }, 50);
       } }
@@ -7339,7 +7354,7 @@
             else if (!q('#tfSaveTplW').hidden && q('#tfSaveTpl').checked) {
               const name = (q('#tfTplName').value || tplName()).trim(), same = TPL.find(t => String(t['Назва']).toLowerCase() === name.toLowerCase());
               const tr = { 'Назва': name, 'Використано': 1, 'Останнє використання': new Date().toISOString().slice(0, 10), 'Хто створив': me.name || me.login };
-              TPL_F.forEach(c => { if (row[c] != null && row[c] !== '') tr[c] = row[c]; }); if (tr['Примітки']) tr['Примітки'] = String(tr['Примітки']).replace(XL_ANY, '').trim();   // З-040: позначка довантаження — лише цього рейсу
+              TPL_F.forEach(c => { if (row[c] != null && row[c] !== '') tr[c] = row[c]; }); if (tr['Примітки']) { const m = xlMark(tr['Примітки']); if (m && m.raw) tr['Примітки'] = xlCut(String(tr['Примітки']), m.raw).trim(); }   // З-040: позначка довантаження — лише цього рейсу
               if (same) { tr['Шаблон ID'] = same['Шаблон ID']; tr['Використано'] = (+same['Використано'] || 0) + 1; }
               await api('save', { sheet: 'Шаблони рейсів', row: tr, ifHash: same ? same._h : undefined }); tplMsg += ' Шаблон «' + esc(name) + '» ' + (same ? 'оновлено' : 'збережено') + '.';
             }
@@ -7922,15 +7937,15 @@
     if (!tripOn() || !$('tripXl')) return;
     const D = tripD, x = D.st && D.st.xload, r = D.r;
     if (!x) { $('tripXl').innerHTML = ''; return; }
-    const row = t => '<button type="button" class="txl-r" data-xl="' + esc(t.id) + '" title="№ ' + esc(t.num) + ' — номер у таблиці «Маршрути», ' + esc(t.id) + ' — той самий рейс у програмі"><b>' + (t.num ? '№ ' + esc(t.num) + ' · ' : '') + esc(t.id) + '</b><span>' + esc([t.from, t.to].filter(Boolean).join(' → ') || '—') + (t.load ? ' · ' + esc(t.load.slice(5).split('-').reverse().join('.')) : '') + '</span>' + (t.client ? '<small>' + esc(t.client) + '</small>' : '') + '<i aria-hidden="true">›</i></button>';
-    const fix = canTrip() ? '<button type="button" class="btn small" id="tripXlFix">Вказати основний рейс</button>' : '';
+    const row = t => '<button type="button" class="txl-r" data-xl="' + esc(t.id) + '"><b>' + esc(t.id) + (t.num ? '<em>№ ' + esc(t.num) + ' у «Маршрутах»</em>' : '') + '</b><span>' + esc([t.from, t.to].filter(Boolean).join(' → ') || '—') + (t.load ? ' · ' + esc(t.load.slice(5).split('-').reverse().join('.')) : '') + '</span>' + (t.client ? '<small>' + esc(t.client) + '</small>' : '') + '<i aria-hidden="true">›</i></button>';
+    const fix = canTrip() ? '<button type="button" class="btn small" id="tripXlFix">Вказати основний рейс у формі</button>' : '';
     let h = '', cls = 'txl';
-    if (x.of && !x.of.missing && !x.of.noDate) h += '<h2>Довантаження іншого клієнта до основного рейсу</h2>' + row(x.of);
+    if (x.of && !x.of.missing && !x.of.noDate) h += '<h2>Цей рейс — довантаження іншого клієнта до основного рейсу</h2>' + row(x.of);
     else if (x.of && x.of.noDate) h += '<h2>Цей рейс — довантаження до № ' + esc(x.of.num) + '</h2><p class="small">Не можу знайти основний рейс: у цього рейсу немає дати завантаження.</p>' + (canTrip() ? '<button type="button" class="btn small" id="tripXlDate">Вказати дату завантаження</button>' : '');
-    else if (x.of) { cls += ' txl-warn'; h += '<h2>Цей рейс — довантаження до № ' + esc(x.of.num) + '</h2><p class="small">У примітках написано «до № ' + esc(x.of.num) + '», але в машини ' + esc(r['Авто ID'] || '') + ' такого рейсу немає в межах 45 днів від дати цього рейсу. Натисніть «Вказати основний рейс» і оберіть його.</p>' + fix; }
-    if (x.extras && x.extras.length) h += '<h2>Довантаження іншого клієнта в цій машині' + (x.extras.length > 1 ? ' <span class="count">' + x.extras.length + '</span>' : '') + '</h2>' + x.extras.map(row).join('');
+    else if (x.of) { cls += ' txl-warn'; h += '<h2>Цей рейс — довантаження до № ' + esc(x.of.num) + '</h2><p class="small">У примітках написано «до № ' + esc(x.of.num) + '», але в машини ' + esc(r['Авто ID'] || '') + ' такого рейсу немає серед рейсів за 45 днів до й після дати цього рейсу.</p>' + fix; }
+    if (x.extras && x.extras.length) h += '<h2>До цього рейсу довантажено вантаж іншого клієнта' + (x.extras.length > 1 ? ' <span class="count">' + x.extras.length + '</span>' : '') + '</h2>' + x.extras.map(row).join('');
     // у примітках є слово «довантаження» без номера (буває в тексті заявки) — тихий рядок, без тривоги
-    const quiet = x.noNum ? '<p class="card muted small txl-q"><span>У примітках є слово «довантаження» без номера основного рейсу. Якщо це не довантаження іншого клієнта — робити нічого не треба.</span>' + fix + '</p>' : '';
+    const quiet = x.noNum ? '<p class="card muted small txl-q"><span>У примітках є слово «довантаження», але без номера основного рейсу. Якщо це довантаження іншого клієнта — вкажіть основний рейс; якщо ні — робити нічого не треба.</span>' + fix + '</p>' : '';
     $('tripXl').innerHTML = (h ? '<section class="card ' + cls + '">' + h + '</section>' : '') + quiet;
     $('tripXl').querySelectorAll('[data-xl]').forEach(b => b.onclick = () => openTrip(b.dataset.xl, tripFrom));
     const fb = $('tripXlFix'); if (fb) { if (D.part && !(r && r._h)) { fb.disabled = true; fb.title = 'Хвилинку — дочитую рейс'; } fb.onclick = () => tripForm(r, { focus: 'xl' }); }
