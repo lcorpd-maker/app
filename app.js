@@ -8591,15 +8591,15 @@
   function docsCard(list) {
     if (!list || !list.length) return '';
     const row = d => '<div class="dcrow st-' + d.state + '"><span class="dcmark" aria-hidden="true">' + (d.state === 'over' ? '✗' : d.state === 'soon' ? '⚠' : '✓') + '</span><span><b>' + esc(d.type) + '</b><small>' + esc(docLeft(d)) + '</small></span></div>';
-    const tr = list.filter(d => d.kind === 'truck'), me_ = list.filter(d => d.kind === 'driver');
-    return '<section class="card dcard"><h2>Документи</h2>' + (tr.length ? '<h3>Машина</h3>' + tr.map(row).join('') : '') + (me_.length ? '<h3>Мої</h3>' + me_.map(row).join('') : '') +
+    const tr = list.filter(d => d.kind === 'truck'), pr = list.filter(d => d.kind === 'trailer'), me_ = list.filter(d => d.kind === 'driver');   // 15.12: і причіп, причеплений зараз
+    return '<section class="card dcard"><h2>Документи</h2>' + (tr.length ? '<h3>Машина</h3>' + tr.map(row).join('') : '') + (pr.length ? '<h3>Причіп ' + esc(pr[0].trailer || '') + '</h3>' + pr.map(row).join('') : '') + (me_.length ? '<h3>Мої</h3>' + me_.map(row).join('') : '') +
       (list.some(d => d.state !== 'ok') ? '<p class="muted small">Строк спливає — повідомте логіста. Дати оновлює офіс.</p>' : '') + '</section>';
   }
   /** На головній — один рядок, лише якщо щось прострочено або спливає за 14 днів. */
   function docsAlert(list) {
     const bad = (list || []).filter(d => d.left <= 14).sort((a, b) => a.left - b.left); if (!bad.length) return '';
     const d = bad[0];
-    return '<button class="docalert st-' + d.state + '" data-q="truck">' + (d.state === 'over' ? '✗ ' : '⚠ ') + esc(d.type) + ' ' + esc(d.left < 0 ? 'прострочено' : d.left === 0 ? '— сьогодні останній день' : '— ще ' + d.left + ' дн') + (bad.length > 1 ? ' · і ще ' + (bad.length - 1) : '') + ' ›</button>';
+    return '<button class="docalert st-' + d.state + '" data-q="truck">' + (d.state === 'over' ? '✗ ' : '⚠ ') + (d.kind === 'trailer' ? 'Причіп: ' : '') + esc(d.type) + ' ' + esc(d.left < 0 ? 'прострочено' : d.left === 0 ? '— сьогодні останній день' : '— ще ' + d.left + ' дн') + (bad.length > 1 ? ' · і ще ' + (bad.length - 1) : '') + ' ›</button>';
   }
   async function openTruck(msg) {
     show('truck'); tkMode = '';
