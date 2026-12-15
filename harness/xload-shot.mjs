@@ -20,6 +20,7 @@ const STATES = {
   main: { trip: '1101-101', x: { mark: false, of: null, noNum: false, extras: [br(XTRA)] } },
   extra: { trip: '1101-103', x: { mark: true, of: br(base), noNum: false, extras: [] } },
   nonum: { trip: '1101-104', x: { mark: true, of: null, noNum: true, extras: [] } },
+  missing: { trip: '1101-103', x: { mark: true, of: { num: '99', missing: true }, noNum: false, extras: [] } },
   form: { trip: '1101-104', x: { mark: true, of: null, noNum: true, extras: [] }, form: true } };
 const pick = (process.env.STATES || Object.keys(STATES).join(',')).split(',');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -45,7 +46,7 @@ for (const theme of themes) for (const w of widths) for (const st of pick) {
   await page.goto(srv.url + '/', { waitUntil: 'domcontentloaded' }); await page.fill('#code', '1234567890'); await page.press('#code', 'Enter');
   await page.waitForFunction(() => !!document.body.dataset.role); await page.waitForTimeout(800);
   await page.evaluate(id => { const a = document.createElement('a'); a.dataset.trip = id; a.href = '#'; document.body.appendChild(a); a.click(); a.remove(); }, trip);
-  await page.waitForSelector('#trip .txl', { timeout: 8000 }).catch(() => E.push('немає блоку «Довантаження»'));
+  await page.waitForSelector('#tripXl > *', { timeout: 8000 }).catch(() => E.push('немає блоку «Довантаження»'));
   await page.waitForTimeout(300);
   if (S.form) {
     await page.click('#tripXlFix').catch(() => E.push('немає кнопки «Вказати основний рейс»'));
@@ -53,6 +54,7 @@ for (const theme of themes) for (const w of widths) for (const st of pick) {
     await page.selectOption('#tfXl', '101').catch(() => {});
     const note = await page.$eval('[data-c="Примітки"]', e => e.value).catch(() => '');
     if (!/^Довантаження до № 101\. Тент 22т ДОВАНТАЖЕННЯ/.test(note)) E.push('примітки: ' + note);
+    if (process.env.TRUCKSWAP) { await page.selectOption('[data-c="Авто ID"]', '1202'); await page.waitForTimeout(300); const n2 = await page.$eval('[data-c="Примітки"]', e => e.value); if (/Довантаження до №/.test(n2)) E.push('зміна машини не прибрала позначку: ' + n2); }
     await page.$eval('#tfXl', e => e.scrollIntoView({ block: 'center' }));
     await page.waitForTimeout(200);
   }
