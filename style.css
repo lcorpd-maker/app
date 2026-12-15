@@ -6597,3 +6597,8 @@ span.hz-b { cursor: default; }
 #table.zat .za-mkf > b { align-self: center; }
 #table.zat .za-mkf input { width: 124px; } #table.zat .za-mkf input[type="date"] { width: 146px; } #table.zat .za-mkf { gap: 8px 10px; }
 #table.zat .za-mkf label { margin: 0; min-height: 0; }
+/* design-qa 2-ге коло: кнопки одразу за сумою (без порожнечі на широкому), «Сформувати…» з повітрям між рядками, на телефоні поля однієї ширини */
+#table.zat .za-mkb2 { margin-left: 4px; }
+#table.zat .za-mkb { line-height: 1.35; padding: 6px 10px; }
+@media (max-width: 760px) { #table.zat .za-mkf input, #table.zat .za-mkf input[type="date"] { width: 170px; } }
+@media (max-width: 760px) { #table.zat .za-mkb2 { margin-left: 0; } }
