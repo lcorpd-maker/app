@@ -54,6 +54,7 @@ for (const theme of themes) for (const w of widths) for (const st of pick) {
     await page.selectOption('#tfXl', '101').catch(() => {});
     const note = await page.$eval('[data-c="Примітки"]', e => e.value).catch(() => '');
     if (!/^Довантаження до № 101\. Тент 22т ДОВАНТАЖЕННЯ/.test(note)) E.push('примітки: ' + note);
+    const hn = await page.$eval('#tfXlNote', e => e.textContent).catch(() => ''); if (!/дописано/.test(hn)) E.push('немає «дописано»: ' + hn);
     if (process.env.TRUCKSWAP) { await page.selectOption('[data-c="Авто ID"]', '1202'); await page.waitForTimeout(300); const n2 = await page.$eval('[data-c="Примітки"]', e => e.value); if (/Довантаження до №/.test(n2)) E.push('зміна машини не прибрала позначку: ' + n2); }
     await page.$eval('#tfXl', e => e.scrollIntoView({ block: 'center' }));
     await page.waitForTimeout(200);
