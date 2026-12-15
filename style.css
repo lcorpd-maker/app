@@ -6591,3 +6591,7 @@ span.hz-b { cursor: default; }
 #table.zat .za-mkf .btn.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
 #table.zat .za-mkf .btn.primary:hover:not(:disabled) { background: var(--primary-hover); }
 @media (max-width: 760px) { #table.zat .za-mkb2 { margin-left: 0; } }
+/* 15.12 власниця «кнопки криво»: .primary має власні margin-top і min-height — тут обидві кнопки й поля однієї висоти 40 px і на одній лінії */
+#table.zat .za-mkf input, #table.zat .za-mkf .btn, #table.zat .za-mkf .btn.primary { box-sizing: border-box; height: 40px; min-height: 40px; margin: 0; }
+#table.zat .za-mkf .btn, #table.zat .za-mkf .btn.primary { display: inline-flex; align-items: center; justify-content: center; padding: 0 16px; line-height: 1; vertical-align: middle; }
+#table.zat .za-mkf > b { align-self: center; }
