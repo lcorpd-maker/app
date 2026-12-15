@@ -6575,3 +6575,18 @@ span.hz-b { cursor: default; }
 .tv-a4 .tv-pl { display: inline-block; max-width: 17em; }
 /* 15.12: загальне «td { white-space: nowrap }» не дозволяло переносити рядки в аркуші й у блоці заправок — текст налазив на сусідню колонку */
 .tv-a4 td, .tv-a4 th, .tv-fu td { white-space: normal; } .tv-a4 td.n, .tv-fu td.n { white-space: nowrap; }
+/* 15.12 (власниця): перемикач прибутку «по кругорейсу / по рейсу» — головна, «Результат», «Кругорейси» */
+.pm-sw { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; vertical-align: middle; margin-left: 6px; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.pm-sw button { border: 0; background: none; color: var(--muted); padding: 2px 9px; min-height: 24px; font: inherit; cursor: pointer; white-space: nowrap; }
+.pm-sw button[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); }
+.pm-sw button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tb-top .pm-sw { margin-left: auto; align-self: center; }
+.cr-tp { display: block; }
+@media (max-width: 600px) { .pm-sw button { min-height: 32px; padding: 4px 10px; } }
+.res-pm { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.cr-pm { align-self: center; }
+.k3-pmr { margin: 2px 0 4px; } .k3-pmr .pm-sw { margin-left: 0; }
+/* 15.12: картка «Прибуток» вузька — до 1600 px період «≈ за 30 днів» лише в підказці заголовка, щоб перемикач вміщався */
+@media (min-width: 761px) and (max-width: 1599px) { #k3Prof .l2-m { display: none; } #k3Prof .l2-wh h2 { cursor: help; } }
+#k3Prof .l2-wh .pm-sw { margin-left: auto; flex: none; }
+@media (min-width: 1200px) and (max-width: 1599px) { .k3:not(.k3-nn) .k3-top { grid-template-columns: minmax(0, 38fr) minmax(0, 36fr) minmax(0, 26fr); } #k3Prof .pm-sw { font-size: 11px; } #k3Prof .pm-sw button { padding: 2px 7px; } }
