@@ -1,1 +1,178 @@
-{"note":"заповнюється з першого запуску в GitHub","defects":{}}
+{
+ "note": "Відомі вади екранів на штучному сервері (роль|розділ|ширина|тема → види вад). Злиття блокують лише вади, яких тут немає. Виправили — приберіть рядок або KNOWN=update node harness/screens.mjs. Нові записи сюди — лише свідомо, з поясненням у PR.",
+ "kinds": {
+  "hscroll": "гортається вбік",
+  "overflow": "за межами картки",
+  "contrast": "контраст < 3",
+  "js": "помилки JS",
+  "stuck": "висить завантаження",
+  "raw": "сира помилка на екрані",
+  "homescroll": "головна гортається вниз",
+  "voids": "пустоти",
+  "open": "не відкрився"
+ },
+ "defects": {
+  "адмін|hist|1280|dark": [
+   "contrast"
+  ],
+  "адмін|hist|1280|light": [
+   "contrast"
+  ],
+  "адмін|hist|1440|dark": [
+   "contrast"
+  ],
+  "адмін|hist|1440|light": [
+   "contrast"
+  ],
+  "адмін|hist|1441|dark": [
+   "contrast"
+  ],
+  "адмін|hist|1441|light": [
+   "contrast"
+  ],
+  "адмін|hist|1536|dark": [
+   "contrast"
+  ],
+  "адмін|hist|1536|light": [
+   "contrast"
+  ],
+  "адмін|hist|1920|dark": [
+   "contrast"
+  ],
+  "адмін|hist|1920|light": [
+   "contrast"
+  ],
+  "адмін|hist|390|dark": [
+   "contrast"
+  ],
+  "адмін|hist|390|light": [
+   "contrast"
+  ],
+  "бухгалтер|home|1280|dark": [
+   "homescroll"
+  ],
+  "бухгалтер|home|1280|light": [
+   "homescroll"
+  ],
+  "бухгалтер|home|1440|dark": [
+   "homescroll"
+  ],
+  "бухгалтер|home|1440|light": [
+   "homescroll"
+  ],
+  "бухгалтер|home|1536|dark": [
+   "homescroll"
+  ],
+  "бухгалтер|home|1536|light": [
+   "homescroll"
+  ],
+  "керівник|hist|1280|dark": [
+   "contrast"
+  ],
+  "керівник|hist|1280|light": [
+   "contrast"
+  ],
+  "керівник|hist|1440|dark": [
+   "contrast"
+  ],
+  "керівник|hist|1440|light": [
+   "contrast"
+  ],
+  "керівник|hist|1441|dark": [
+   "contrast"
+  ],
+  "керівник|hist|1441|light": [
+   "contrast"
+  ],
+  "керівник|hist|1536|dark": [
+   "contrast"
+  ],
+  "керівник|hist|1536|light": [
+   "contrast"
+  ],
+  "керівник|hist|1920|dark": [
+   "contrast"
+  ],
+  "керівник|hist|1920|light": [
+   "contrast"
+  ],
+  "керівник|hist|390|dark": [
+   "contrast"
+  ],
+  "керівник|hist|390|light": [
+   "contrast"
+  ],
+  "логіст|hist|1280|dark": [
+   "contrast"
+  ],
+  "логіст|hist|1280|light": [
+   "contrast"
+  ],
+  "логіст|hist|1440|dark": [
+   "contrast"
+  ],
+  "логіст|hist|1440|light": [
+   "contrast"
+  ],
+  "логіст|hist|1441|dark": [
+   "contrast"
+  ],
+  "логіст|hist|1441|light": [
+   "contrast"
+  ],
+  "логіст|hist|1536|dark": [
+   "contrast"
+  ],
+  "логіст|hist|1536|light": [
+   "contrast"
+  ],
+  "логіст|hist|1920|dark": [
+   "contrast"
+  ],
+  "логіст|hist|1920|light": [
+   "contrast"
+  ],
+  "логіст|hist|390|dark": [
+   "contrast"
+  ],
+  "логіст|hist|390|light": [
+   "contrast"
+  ],
+  "механік|hist|1280|dark": [
+   "contrast"
+  ],
+  "механік|hist|1280|light": [
+   "contrast"
+  ],
+  "механік|hist|1440|dark": [
+   "contrast"
+  ],
+  "механік|hist|1440|light": [
+   "contrast"
+  ],
+  "механік|hist|1441|dark": [
+   "contrast"
+  ],
+  "механік|hist|1441|light": [
+   "contrast"
+  ],
+  "механік|hist|1536|dark": [
+   "contrast"
+  ],
+  "механік|hist|1536|light": [
+   "contrast"
+  ],
+  "механік|hist|1920|dark": [
+   "contrast"
+  ],
+  "механік|hist|1920|light": [
+   "contrast"
+  ],
+  "механік|hist|390|dark": [
+   "contrast"
+  ],
+  "механік|hist|390|light": [
+   "contrast"
+  ]
+ }
+}
