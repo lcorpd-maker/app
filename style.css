@@ -6595,7 +6595,7 @@ span.hz-b { cursor: default; }
 #table.zat .za-mkb2 .btn.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
 #table.zat .za-mkb2 .btn.primary:hover:not(:disabled) { background: var(--primary-hover); }
 #table.zat .za-mkb2 .btn:disabled { background: var(--card); color: var(--muted); border: 1px dashed var(--line-strong); cursor: not-allowed; opacity: 1; }
-#table.zat tr.za-mk .za-vat { margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+#table.zat tr.za-mk .za-vat { margin: 0 0 8px; font-size: 13px; color: var(--ink-2); }
 #table.zat tr.za-mk p.za-hint { margin: 4px 0 0; font-size: 12.5px; line-height: 1.35; }
 #table.zat tr.za-mk p.za-note { margin: 4px 0 0; }
 #count .za-old { margin-left: 10px; }
