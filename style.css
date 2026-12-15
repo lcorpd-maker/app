@@ -6566,7 +6566,10 @@ span.hz-b { cursor: default; }
 #table.zat button.tag.ok .za-t { display: block; white-space: nowrap; margin-bottom: 1px; }
 #table.zat button.tag.ok .za-t i { font-style: normal; font-size: 10.5px; padding: 0 4px; margin-left: 2px; border: 1px solid currentColor; border-radius: 4px; vertical-align: 1px; }
 #table.zat button.tag.ok .za-no { display: block; font-weight: 600; overflow-wrap: anywhere; }
-#table.zat .za-wait { display: block; white-space: nowrap; line-height: 1.3; text-align: center; }
+#table.zat .za-wait { display: block; max-width: 160px; white-space: normal; line-height: 1.3; text-align: center; font-size: 12.5px; }
+#table.zat button.za-wait { color: var(--ink); align-self: center; }
+#table.zat .za-note { font-size: 13px; color: var(--ink-2); }
+#table.zat .za-edit { font-size: 12px; font-weight: 600; margin-left: 4px; color: var(--ink); }
 #count .za-need { margin-left: 8px; vertical-align: middle; font-weight: 600; border: 1px solid var(--line-strong); }
 #count .za-need[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
 #count [data-zaall] { color: var(--ink); text-decoration-color: var(--accent); font-size: 13px; }   /* контраст ≥ 4,5 */
@@ -6580,7 +6583,8 @@ span.hz-b { cursor: default; }
 #table.zat .za-mkf .bz-fl input, #table.zat .za-mkf .bz-dtb { font-size: 15px; background: var(--card); }   /* дизайнер: на сірому рядку форми поля не мають виглядати вимкненими */
 #count .za-err { margin-left: 8px; color: var(--bad-fg); font-size: 13px; }
 #table.zat .za-mkf .za-sum { width: auto; }
-#table.zat .za-mkf .za-sum b { display: flex; align-items: center; height: 40px; font-size: 15px; color: var(--ink); white-space: nowrap; }
+#table.zat .za-mkf .za-sumv { display: flex; align-items: center; gap: 6px; height: 40px; }
+#table.zat .za-mkf .za-sum b { font-size: 15px; color: var(--ink); white-space: nowrap; }
 #table.zat .za-mkb2 { display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; margin-left: 6px; }
 #table.zat .za-mkb2 .btn, #table.zat .za-mkb2 .btn.primary { box-sizing: border-box; height: 40px; min-height: 0; margin: 0; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; line-height: 1; width: auto; flex: none; font-weight: 700; }
 #table.zat .za-mkb2 .btn.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
@@ -6592,7 +6596,7 @@ span.hz-b { cursor: default; }
 @media (max-width: 760px) {
   #table.zat thead { display: none; }
   #table.zat, #table.zat tbody { display: block; min-width: 0; }
-  #table.zat tr { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "z doc" "k doc" "m m" "d f" "a a" "p p"; gap: 4px 12px; padding: 12px; border-bottom: 1px solid var(--line); }
+  #table.zat tr { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "z f" "k k" "m m" "d d" "a a" "p p" "doc doc"; gap: 4px 12px; padding: 12px; border-bottom: 1px solid var(--line); }
   #table.zat td, #table.zat tbody tr:nth-child(even) td { display: block; border: 0; padding: 0; white-space: normal; max-width: none; min-width: 0; background: none; }
   #table.zat td:first-child { padding-left: 0; }
   #table.zat td[data-l="Заявка"] { grid-area: z; } #table.zat td.za-a { grid-area: doc; align-self: start; width: auto; }
@@ -6602,7 +6606,9 @@ span.hz-b { cursor: default; }
   #table.zat td small { display: inline; margin: 0 0 0 6px; }
   #table.zat td[data-l="Машина"] .trl-n { display: inline; margin: 0 0 0 6px; }
   #table.zat td[data-l="Заявка"] small, #table.zat .za-who small { display: block; margin: 2px 0 0; }
-  #table.zat .za-acts { min-width: 0; width: 150px; }
+  #table.zat .za-acts { min-width: 0; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+  #table.zat .za-acts > .btn { flex: 1 1 140px; }
+  #table.zat .za-wait { max-width: none; text-align: left; }
   #table.zat tr.za-mk { display: block; }
   #table.zat tr.za-mk td { display: block; padding: 10px 12px; }
   #table.zat .za-mkf .bz-fl { width: calc(50% - 5px); }
