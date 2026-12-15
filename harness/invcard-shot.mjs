@@ -1,0 +1,55 @@
+// 15.12: знімки картки рахунку бухгалтера («Рахунок з BAS») на штучному сервері — ПК і телефон, світла й темна.
+// Запуск: CHROME=/usr/bin/google-chrome node harness/invcard-shot.mjs [папка]   STATES=немає-коду,з-назви  SIZES=1536x730,390x844  THEMES=light,dark
+import { chromium } from 'playwright';
+import { readFile, mkdir } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { join, extname, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = process.argv[2] || join(root, 'harness', 'out');
+const FX = JSON.parse(await readFile(join(root, 'harness', 'fixtures.json'), 'utf8'));
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const srv = await new Promise(res => { const s = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]);
+  try { const b = await readFile(join(root, p === '/' ? 'index.html' : p.slice(1))); r.writeHead(200, { 'content-type': TYPES[extname(p)] || 'text/html' }); r.end(b); } catch { r.writeHead(404); r.end(); } })
+  .listen(0, '127.0.0.1', () => res({ url: 'http://127.0.0.1:' + s.address().port, close: () => s.close() })); });
+await mkdir(out, { recursive: true });
+const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
+const R = FX.roles['бухгалтер'], inv0 = R.inv, pk0 = R['pack.list'], id0 = (pk0.list[0] || inv0.todo[0]).id;   // сайт першим показує переданий логістом рейс
+// Стани першого рейсу (вигадані дані). «немає-коду» — як на знімку власниці 15.12: у назві є ЄДРПОУ, у «Клієнтах» коду немає.
+const STATES = {
+  'немає-коду': (t, P, no, inv) => { t.code = ''; t.check = 'немає ЄДРПОУ клієнта'; t.full = 'ВИГАДАНИЙ КЛІЄНТ, ЄДРПОУ 12345671'; },
+  'з-назви': (t, P, no, inv) => { t.code = '12345678'; t.check = ''; t.note = 'код взято з назви клієнта — допишіть його в «Клієнти»'; t.full = 'ВИГАДАНИЙ КЛІЄНТ, ЄДРПОУ 12345678'; },
+  'створено': (t, P, no, inv) => { t.check = ''; P.files = [{ id: 'f1', name: 'Рахунок ' + inv.pdf.inv + ' і акт ' + inv.pdf.act + '.pdf' }]; },
+  'старий-сервер': (t, P, no, inv) => { delete inv.pdf; },   // сайт новий, сервер ще старий: як було, лише рівно
+};
+let bad = 0;
+async function run(name, w, h, theme) {
+  const inv = JSON.parse(JSON.stringify(inv0)), pk = JSON.parse(JSON.stringify(pk0)), no = {};
+  if (inv.pdf && inv.pdf.act === '1') inv.pdf.act = 'ЛК-000088';   // у штучних даних актів немає
+  inv.todo.forEach(t => STATES[name](t, pk.list.find(x => x.id === t.id) || {}, no, inv));   // стан — кожному рейсу: сайт сам вибирає, який показати першим
+  const answer = d => { if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me); if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(answer) };
+    if (d.action === 'inv') return inv; if (d.action === 'pack.list') return pk; const k = d.action === 'list' ? 'list:' + d.sheet : d.action; return R[k] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', deviceScaleFactor: w < 500 ? 2 : 1 });
+  await ctx.addInitScript(([th]) => { localStorage.setItem('theme', th); localStorage.setItem('navhint_v47', '1');
+    const o = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^news|^tour|intro|onb/i.test(k) ? '1' : o.call(this, k); }; }, [theme]);
+  await ctx.route(/script\.google\.com/, r => { let d = {}; try { d = JSON.parse(r.request().postData() || '{}'); } catch (e) {} r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer(d)) }); });
+  const page = await ctx.newPage(), errs = []; page.on('pageerror', e => errs.push(e.message));
+  await page.goto(srv.url + '/', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#code', { state: 'visible' }); await page.fill('#code', '1234567890'); await page.press('#code', 'Enter');
+  await page.waitForFunction(() => !!document.body.dataset.role, null, { timeout: 30000 });
+  try {
+    await page.waitForSelector('#bzRc #bzNo', { timeout: 15000 }); await page.waitForTimeout(500);
+    if (no.v) { await page.fill('#bzNo', no.v); }
+    await page.evaluate(() => document.querySelector('#bzRc').scrollIntoView({ block: 'start' }));
+    const a = await page.evaluate(() => { const r = q => { const e = document.querySelector(q); if (!e || e.offsetParent === null) return null; const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; };
+      return { h: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth), no: r('#bzNo'), dt: r('#bzDtB'), pdf: r('#bzRc .bz-bas label'), done: r('#bzDone') }; });
+    const f = join(out, name + '-' + w + '-' + theme + '.png');
+    await (await page.$('#bzRc')).screenshot({ path: f });
+    if (process.env.FULL) await page.screenshot({ path: f.replace('.png', '-екран.png') });
+    const same = a.no && a.dt && a.pdf && a.no[0] === a.dt[0] && a.dt[0] === a.pdf[0] && a.no[1] === a.dt[1] && a.dt[1] === a.pdf[1];
+    const fail = a.h > 0 || errs.length; if (fail) bad++; console.log((fail ? '✗ ' : '✓ ') + f.split('/').pop(), JSON.stringify({ ...a, рівно: !!same, errs }));
+  } catch (e) { bad++; console.log('✗ ' + name + ' ' + w + ': ' + e.message); }
+  await ctx.close();
+}
+const S = (process.env.STATES || Object.keys(STATES).join(',')).split(','), Z = (process.env.SIZES || '1536x730,1280x600,390x844').split(','), T = (process.env.THEMES || 'light,dark').split(',');
+for (const n of S) for (const z of Z) for (const th of T) { const [w, h] = z.split('x').map(Number); await run(n, w, h, th); }
+await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
