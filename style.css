@@ -6542,3 +6542,7 @@ span.hz-b { cursor: default; }
 /* коло 8в (критик): на телефоні дата рейсу без кругорейсу видна (від неї залежить «не за порядком»); на ПК рядки груп під знаком — у тих самих колонках, що й одиночні */
 @media (max-width: 699px) { .cr-nlg .cr-nrh > :nth-child(3) { display: block; } .cr-nlg .cr-ng1 .cr-nrh { grid-template-columns: auto 72px minmax(0, 1fr) auto; } .cr-nlg .cr-ng1 .cr-nrh > :nth-child(4) { display: block; } }
 @media (min-width: 700px) { .cr-nlg .cr-ng:not(.cr-ng1) > .cr-nr:not(.cr-ngh):not(.cr-ngc) .cr-nrh { padding-left: 106px; } }
+/* 15.12 (власниця: таблиця маршрутного листа обрізана справа): довгі «Звідки» / «Куди» (кілька сіл через кому) переносяться, а не розтягують аркуш */
+.tv-a4 .tv-pl { display: inline-block; max-width: 17em; }
+/* 15.12: загальне «td { white-space: nowrap }» не дозволяло переносити рядки в аркуші й у блоці заправок — текст налазив на сусідню колонку */
+.tv-a4 td, .tv-a4 th, .tv-fu td { white-space: normal; } .tv-a4 td.n, .tv-fu td.n { white-space: nowrap; }
