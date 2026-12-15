@@ -6586,3 +6586,4 @@ span.hz-b { cursor: default; }
   #table.zat tr.za-mk td { display: block; padding: 10px 12px; }
   #table.zat .za-mkf label { flex: 1 1 100%; justify-content: space-between; }
 }
+#count [data-zaall] { color: var(--ink); text-decoration-color: var(--accent); font-size: 13px; }   /* контраст ≥ 4,5 (фіолетовий .linkbtn на 390 — 3,8) */
