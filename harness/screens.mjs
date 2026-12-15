@@ -47,11 +47,12 @@ let FX = null;
 if (MOCK) { try { FX = JSON.parse(await readFile(join(root, 'harness', 'fixtures.json'), 'utf8')); } catch (e) { console.error('Немає harness/fixtures.json — перевіряю лише екран входу'); } }
 // QUERY=home=v2 — відкрити сайт з параметром (нова головна логіста); до назв знімків додається суфікс
 const QUERY = process.env.QUERY || '', QTAG = QUERY ? '_' + QUERY.replace(/[^\p{L}\d]+/gu, '') : '';
+const VIEWAS = !!process.env.VIEWAS;   // 15.12: перевірка «Подивитися як…» (кнопки змін видно, смуга вгорі вміщається)
 const ONLY_ROLES = process.env.ROLES ? process.env.ROLES.split(',') : null;
 async function mockRoute(ctx, role) {
   const R = FX.roles[role], miss = new Set();
   const answer = d => {
-    if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me);
+    if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me, VIEWAS && R.me.me ? { me: Object.assign({}, R.me.me, { viewAs: true, name: 'Власниця як ' + role }) } : {});   // VIEWAS=1 — «Подивитися як…»
     if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(c => answer(c)) };
     const key = d.action === 'list' ? 'list:' + d.sheet : d.action === 'hist' ? 'hist:' + (d.kind || 'truck') : d.action;
     if (R[key]) return R[key];
