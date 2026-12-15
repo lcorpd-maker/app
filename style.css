@@ -6590,3 +6590,8 @@ span.hz-b { cursor: default; }
 @media (min-width: 761px) and (max-width: 1599px) { #k3Prof .l2-m { display: none; } #k3Prof .l2-wh h2 { cursor: help; } }
 #k3Prof .l2-wh .pm-sw { margin-left: auto; flex: none; }
 @media (min-width: 1200px) and (max-width: 1599px) { .k3:not(.k3-nn) .k3-top { grid-template-columns: minmax(0, 38fr) minmax(0, 36fr) minmax(0, 26fr); } #k3Prof .pm-sw { font-size: 11px; } #k3Prof .pm-sw button { padding: 2px 7px; } }
+/* 15.12: картка рахунку для рейсу, який логіст ще не передав */
+.bz-nh { margin: 0 0 8px; padding: 6px 10px; border-left: 3px solid var(--warn-bd); background: var(--warn-bg); color: var(--warn-fg); border-radius: 4px; }
+/* 15.12: у вузькій колонці прибутку перемикач переноситься під заголовок, не обрізається */
+.l2-fix #k3Prof .l2-wh { flex-wrap: wrap; row-gap: 2px; } #k3Prof .l2-wh .pm-sw { margin-left: 0; }
+.tb-kv .cr-nt { display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 1px; }
