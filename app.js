@@ -3014,7 +3014,7 @@
     if (!id) return '';
     const F = (current.docs || {})[id] || [], f = F[F.length - 1], out = [];
     if (f) { const m = f.inv ? [0, f.inv, f.act] : null;   // № — від сервера (list.docs), сайт назву не розбирає
-      out.push('<button type="button" class="tag ok za-go" data-zafile="' + esc(f.id) + '" data-zat="' + esc(id) + '" data-zan="' + esc(f.name) + '" title="Відкрити ' + esc(f.name) + '">✓ ' + (m ? (m[1] === m[2] ? 'рахунок і акт №\u00a0' + esc(m[1]) : 'рахунок №\u00a0' + esc(m[1]) + ', акт №\u00a0' + esc(m[2])) : 'рахунок і акт') + '</button>'); }
+      out.push('<button type="button" class="tag ok za-go" data-zafile="' + esc(f.id) + '" data-zat="' + esc(id) + '" data-zan="' + esc(f.name) + '" title="Відкрити ' + esc(f.name) + '">✓ ' + 'рахунок і акт' + (m ? '<span class="za-no">№\u00a0' + esc(m[1]) + (m[1] === m[2] ? '' : ' · акт №\u00a0' + esc(m[2])) + '</span>' : '') + '</button>'); }
     if (!bz) return out.join('');
     if (bz.closed.some(t => t.id === id)) out.push('<span class="tag ok">оплачено</span>');
     else { const w = bz.work.find(t => t.id === id); if (w && !f) out.push('<span class="tag">' + esc(w.num ? 'рахунок № ' + w.num : (w.label || 'в роботі')) + '</span>'); }

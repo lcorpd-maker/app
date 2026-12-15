@@ -6602,3 +6602,6 @@ span.hz-b { cursor: default; }
 #table.zat .za-mkb { line-height: 1.35; padding: 6px 10px; }
 @media (max-width: 760px) { #table.zat .za-mkf input, #table.zat .za-mkf input[type="date"] { width: 170px; } }
 @media (max-width: 760px) { #table.zat .za-mkb2 { margin-left: 0; } }
+/* design-qa 3-тє коло: позначка одного формату — «✓ рахунок і акт» і № окремим рядком; відкрита кнопка — залита в обох темах */
+#table.zat button.tag.ok .za-no { display: block; font-weight: 600; white-space: nowrap; }
+#table.zat .za-mkb[aria-expanded="true"] { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
