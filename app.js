@@ -3083,7 +3083,8 @@
       if (!invNum || !actNum) return toast('Вкажіть № рахунку й акта', 'err'); if (!date) return toast('Вкажіть дату', 'err');
       go.disabled = true; go.textContent = 'Створюю PDF…';
       (async () => { try { const r = await api('inv.pdf', { tripId: id, invNum, actNum, date });
-          current.docs = Object.assign({}, current.docs, { [id]: r.files || [{ name: r.name, id: '' }] }); zaMk = '';
+          const F = (r.files || [{ name: r.name, id: '' }]).slice(); F[F.length - 1] = Object.assign({}, F[F.length - 1], { inv: invNum, act: actNum });   // щойно створений — № ті, що в полях
+          current.docs = Object.assign({}, current.docs, { [id]: F }); zaMk = '';
           toast('✔ ' + esc(r.name || 'PDF') + ' прикріплено до рейсу ' + esc(id) + (r.noAddr ? '. Адреси клієнта немає в реквізитах: допишіть і створіть ще раз у «Зробити»' : ''));
           try { const I = await api('inv'); if (bz) bz.pdf = I.pdf && I.pdf.inv ? I.pdf : null; } catch (er) {}   // наступні № — після щойно виданих
           if (current && current.sheet === 'Заявки') renderOrdersAcc(); }
