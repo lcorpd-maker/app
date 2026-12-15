@@ -6542,3 +6542,23 @@ span.hz-b { cursor: default; }
 /* коло 8в (критик): на телефоні дата рейсу без кругорейсу видна (від неї залежить «не за порядком»); на ПК рядки груп під знаком — у тих самих колонках, що й одиночні */
 @media (max-width: 699px) { .cr-nlg .cr-nrh > :nth-child(3) { display: block; } .cr-nlg .cr-ng1 .cr-nrh { grid-template-columns: auto 72px minmax(0, 1fr) auto; } .cr-nlg .cr-ng1 .cr-nrh > :nth-child(4) { display: block; } }
 @media (min-width: 700px) { .cr-nlg .cr-ng:not(.cr-ng1) > .cr-nr:not(.cr-ngh):not(.cr-ngc) .cr-nrh { padding-left: 106px; } }
+
+/* З-040 (15.12): довантаження в картці рейсу */
+.txl { padding: 14px 18px; margin: 0 0 12px; border-left: 6px solid var(--accent); }
+.txl.txl-warn { border-left-color: var(--warn-fg); }
+.txl h2 { font-size: 15px; margin: 0 0 6px; }
+.txl h2 ~ h2 { margin-top: 12px; }
+.txl p { margin: 6px 0 0; }
+.txl .btn { margin-top: 8px; }
+.txl-r { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; grid-template-areas: "n r c" "n k c"; align-items: center; gap: 0 12px; width: 100%; padding: 8px 10px; margin: 0 0 4px;
+  border: 1px solid var(--line); border-radius: var(--r); background: var(--card); color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.txl-r:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.txl-r:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.txl-r b { grid-area: n; font-size: 16px; }
+.txl-r span { grid-area: r; overflow-wrap: anywhere; }
+.txl-r small { grid-area: k; color: var(--muted); overflow-wrap: anywhere; }
+.txl-r i { grid-area: c; font-style: normal; font-size: 20px; color: var(--accent); }
+.tfxl { margin-top: 10px; }
+.tfxl > p { grid-column: 1 / -1; margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.tfxl .tff { grid-column: span 2; }
+@media (max-width: 560px) { .tfxl .tff { grid-column: 1 / -1; } }
