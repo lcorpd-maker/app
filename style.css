@@ -6570,3 +6570,17 @@ span.hz-b { cursor: default; }
   #table.zat td[data-l="Машина"] .trl-n { display: inline; margin: 0 0 0 6px; }
   #table.zat td[data-l="Заявка"] small { display: block; margin: 2px 0 0; }
 }
+/* 15.12: «Сформувати рахунок і акт» біля заявки — та сама дія inv.pdf, що й у «Зробити» */
+#table.zat .za-mkb { display: block; margin-top: 6px; white-space: normal; text-align: left; line-height: 1.25; }
+#table.zat .za-mkb[aria-expanded="true"] { background: var(--sky); color: var(--sky-ink); }
+#table.zat tr.za-mk td { background: var(--surface-2); white-space: normal; padding: 10px 14px 12px; }
+#table.zat .za-mkf { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+#table.zat .za-mkf label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+#table.zat .za-mkf input { width: 150px; min-height: 36px; }
+#table.zat .za-mkf input[type="date"] { width: 150px; }
+#table.zat tr.za-mk p { margin: 6px 0 0; }
+@media (max-width: 760px) {
+  #table.zat tr.za-mk { display: block; }
+  #table.zat tr.za-mk td { display: block; padding: 10px 12px; }
+  #table.zat .za-mkf label { flex: 1 1 100%; justify-content: space-between; }
+}
