@@ -3014,7 +3014,7 @@
     if (!id) return '';
     const F = (current.docs || {})[id] || [], f = F[F.length - 1], out = [];
     if (f) { const m = f.inv ? [0, f.inv, f.act] : null;   // № — від сервера (list.docs), сайт назву не розбирає
-      out.push('<button type="button" class="tag ok za-go" data-zafile="' + esc(f.id) + '" data-zat="' + esc(id) + '" data-zan="' + esc(f.name) + '" title="Відкрити ' + esc(f.name) + '">✓ ' + (m ? (m[1] === m[2] ? 'рахунок і акт № ' + esc(m[1]) : 'рахунок № ' + esc(m[1]) + ', акт № ' + esc(m[2])) : 'рахунок і акт') + '</button>'); }
+      out.push('<button type="button" class="tag ok za-go" data-zafile="' + esc(f.id) + '" data-zat="' + esc(id) + '" data-zan="' + esc(f.name) + '" title="Відкрити ' + esc(f.name) + '">✓ ' + (m ? (m[1] === m[2] ? 'рахунок і акт №\u00a0' + esc(m[1]) : 'рахунок №\u00a0' + esc(m[1]) + ', акт №\u00a0' + esc(m[2])) : 'рахунок і акт') + '</button>'); }
     if (!bz) return out.join('');
     if (bz.closed.some(t => t.id === id)) out.push('<span class="tag ok">оплачено</span>');
     else { const w = bz.work.find(t => t.id === id); if (w && !f) out.push('<span class="tag">' + esc(w.num ? 'рахунок № ' + w.num : (w.label || 'в роботі')) + '</span>'); }
@@ -3078,7 +3078,7 @@
     const fl = e.target.closest('[data-zafile]'); if (fl) return packFileGet(fl.dataset.zat, fl.dataset.zafile, fl.dataset.zan);
     const mk = e.target.closest('[data-zamk]'); if (mk) { const id = mk.dataset.zamk;
       if (!bz || !bz.pdf) { bzSel = id; return navGo('home'); }   // сервер ще без «Створити PDF» — у картку «Зробити»
-      zaMk = zaMk === id ? '' : id; renderOrdersAcc(); const f = $('zaInv'); if (f) f.focus(); return; }
+      zaMk = zaMk === id ? '' : id; renderOrdersAcc(); const f = $('zaInv'); if (f) { f.focus({ preventScroll: true }); f.closest('tr').scrollIntoView({ block: 'nearest' }); } return; }   // на 1280×600 форма видна одразу
     if (e.target.closest('[data-zamkno]')) { zaMk = ''; return renderOrdersAcc(); }
     const go = e.target.closest('[data-zamkgo]'); if (go) { const id = go.dataset.zamkgo, invNum = $('zaInv').value.trim(), actNum = $('zaAct').value.trim(), date = $('zaDt').value;
       if (!invNum || !actNum) return toast('Вкажіть № рахунку й акта', 'err'); if (!date) return toast('Вкажіть дату', 'err');
