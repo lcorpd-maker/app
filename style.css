@@ -6610,3 +6610,4 @@ span.hz-b { cursor: default; }
 #table.zat .za-sum b { color: var(--ink); font-size: 14px; }
 #table.zat .za-sum small { color: var(--muted); font-size: 12px; }
 #count .za-need { margin-left: 8px; vertical-align: middle; }
+#table.zat tr.za-mk .za-vat { margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }

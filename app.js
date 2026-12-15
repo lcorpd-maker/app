@@ -3028,9 +3028,10 @@
     const today = isoDay(new Date()), day0 = /^\d{4}-\d{2}-\d{2}$/.test(t.day || '') && t.day <= today ? t.day : today, block = /ЄДРПОУ|код/i.test(t.check || ''), P = bz.pdf || {};
     return '<tr class="za-mk"><td colspan="8">' + (t.check ? '<p class="bz-red">' + esc(t.check) + '</p>' : '') +
       '<div class="za-mkf"><label>Рахунок № <input id="zaInv" autocomplete="off" value="' + esc(P.inv || '') + '"></label><label>Акт № <input id="zaAct" autocomplete="off" value="' + esc(P.act || '') + '"></label>' +
-      '<label>Дата <input id="zaDt" type="date" value="' + esc(day0) + '"></label><span class="za-sum tnum">' + (typeof t.net === 'number' ? esc(money(t.net)) + ' + ПДВ ' + esc(money(t.vat || 0)) + ' = ' : '') + '<b>' + esc(bzSum(t)) + '</b><small>' + (t.rate ? 'ПДВ ' + esc(String(t.rate).replace(/(\d)%/, '$1 %')) : 'без ПДВ') + '</small></span>' +
+      '<label>Дата <input id="zaDt" type="date" value="' + esc(day0) + '"></label><b class="tnum">' + esc(bzSum(t)) + '</b>' +
       '<span class="za-mkb2"><button type="button" class="btn primary" data-zamkgo="' + esc(id) + '"' + (block ? ' disabled title="Спершу допишіть код клієнта"' : '') + '>Створити PDF</button><button type="button" class="btn" data-zamkno>Скасувати</button></span></div>' +
-      '<p class="muted small">Програма складе рахунок і акт одним PDF і прикріпить до рейсу. У BAS поки вносите вручну з тими самими №.</p></td></tr>';
+      '<p class="za-vat tnum">' + (typeof t.net === 'number' ? 'Без ПДВ ' + esc(money(t.net)) + ' + ПДВ ' + esc(money(t.vat || 0)) + ' = <b>' + esc(bzSum(t)) + '</b>' : 'Сума <b>' + esc(bzSum(t)) + '</b>') + ' · ставка ПДВ ' + esc(t.rate ? String(t.rate).replace(/(\d)%/, '$1 %') : '—') + '</p>' +
+      '<p class="muted small">Програма складе рахунок і акт одним PDF і прикріпить до рейсу. У BAS поки вносите вручну з тими самими №.</p></td></tr>';   // тестовий бухгалтер: ПДВ і суми — ті самі числа inv, що в «Зробити»
   }
   /** «Заявки» відкрили раніше за «Зробити» — підтягуємо ті самі списки (inv, pack.list), щоб показати стан і кнопку. */
   async function zaBz() {
