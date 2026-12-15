@@ -2925,11 +2925,7 @@
       api('circ.opts', { trip: tid }).then(r => { box.innerHTML = (r.opts || []).length ? circOptBtns(r.opts, 'tbcset="' + esc(tid) + '" data-tbcc') : '<span class="muted small">Немає кругорейсу, що підходить за датами, — номер можна вписати в картці рейсу.</span>'; }).catch(err => { box.innerHTML = '<span class="muted small">' + esc(errT(err)) + '</span>'; }); return; }
     const tcs = e.target.closest('[data-tbcset]'); if (tcs) { const tid = tcs.dataset.tbcset, c = tcs.dataset.tbcc; tcs.disabled = true;
       api('save', { sheet: 'Рейси', row: { 'Рейс ID': tid, 'Кругорейс ID': c } }).then(() => { toast('✔ Рейс ' + tid + ' → кругорейс ' + c); tbNcSync([tid], c); renderTripsBoss(); }).catch(err => { tcs.disabled = false; toast(esc(errT(err)), 'err'); }); return; }
-    const od = e.target.closest('[data-tbord]'); if (od) { const tid = od.dataset.tbord, w = window.open('', '_blank'); if (w) try { w.document.write('<p style="font:16px system-ui;padding:24px">Шукаю заявку рейсу ' + esc(tid) + '…</p>'); } catch (er) {}   // вікно одразу — інакше браузер заблокує
-      try { const r = await api('trip.order', { tripId: tid });
-        if (r.url) { if (w) w.location.href = r.url; else location.href = r.url; if (!r.file) toast('Окремого файлу заявки в папці не знайдено — відкрито папку рейсу'); }
-        else { if (w) w.close(); toast(esc(r.hint || 'Заявку не знайдено'), 'err'); } }
-      catch (er) { if (w) w.close(); toast(esc(errT(er)), 'err'); } return; }
+    const od = e.target.closest('[data-tbord]'); if (od) return orderDocOpen(od.dataset.tbord);
     const fu = e.target.closest('[data-tbfull]'); if (fu) return openTrip(fu.dataset.tbfull, 'view');
     const ed = e.target.closest('[data-tbed]'); if (ed) { const r = current.rows.find(x => String(x['Рейс ID']) === ed.dataset.tbed); if (r) tripForm(r); return; }
     const as = e.target.closest('[data-tbasg]'); if (as) { const b = $('tbAsg'); if (b) { b.hidden = false; $('tbAsgT').focus(); } return; }
@@ -2954,6 +2950,8 @@
     if ($('trips2')) { $('trips2').hidden = !t2; $('tableWrap').hidden = t2; }
     if (!t2) { $('view').classList.remove('trv'); $('search').placeholder = 'Пошук…'; }
     if (t2) return renderTrips2();
+    if (current && current.sheet === 'Заявки' && me && me.role === 'бухгалтер') return renderOrdersAcc();   // 15.12: бухгалтеру — свій простий вигляд
+    $('table').classList.remove('zat'); $('tableWrap').classList.remove('zat-w');
     if (current && current.sheet === 'Рейси' && !$('trBack')) { const b = document.createElement('button'); b.id = 'trBack'; b.className = 'linkbtn'; b.textContent = '← звичний вигляд «Рейсів»'; b.onclick = () => { store.set('tView', ''); renderTable(); }; $('count').after(b); }
     if ($('trBack')) $('trBack').hidden = !(current && current.sheet === 'Рейси');
     const q = $('search').value.trim().toLowerCase();
@@ -2989,6 +2987,64 @@
       else if (isOrders && r['Рейс ID']) { tr.className = 'brow'; tr.title = 'Відкрити рейс ' + r['Рейс ID']; tr.onclick = () => openTrip(r['Рейс ID'], 'view'); }
       else if (isOrders && canTrip() && !/відмов/i.test(String(r['Статус'] || ''))) { tr.className = 'brow zrow'; tr.title = 'Створити рейс із цієї заявки'; tr.dataset.zid = r['Заявка ID']; tr.onclick = () => tripForm(null, { order: r }); } });
   }
+
+  /** Документ заявки рейсу з його папки (дія trip.order). Вікно відкриваємо одразу — інакше браузер заблокує. */
+  async function orderDocOpen(tid) {
+    const w = window.open('', '_blank'); if (w) try { w.document.write('<p style="font:16px system-ui;padding:24px">Шукаю заявку рейсу ' + esc(tid) + '…</p>'); } catch (er) {}
+    try { const r = await api('trip.order', { tripId: tid });
+      if (r.url) { if (w) w.location.href = r.url; else location.href = r.url; if (!r.file) toast('Окремого файлу заявки в папці не знайдено — відкрито папку рейсу'); }
+      else { if (w) w.close(); toast(esc(r.hint || 'Заявку не знайдено'), 'err'); } }
+    catch (er) { if (w) w.close(); toast(esc(errT(er)), 'err'); }
+  }
+
+  /* ── 15.12 (власниця): «Заявки» бухгалтера — простий список від 05.12 (як рахунки й акти), без службових колонок.
+     Клік по рядку — картка рейсу; «Заявка» — документ із папки рейсу; позначка стану — з «Зробити» (ті самі списки inv сервера). ── */
+  let zaAll = false;
+  function zaState(id) {
+    if (!bz || !id) return '';
+    if (bz.todo.some(t => t.id === id)) return '<button type="button" class="tag warn za-go" data-zatodo="' + esc(id) + '" title="Відкрити в «Зробити»">потребує рахунку ›</button>';
+    const w = bz.work.find(t => t.id === id); if (w) return '<span class="tag">' + esc(w.num ? 'рахунок № ' + w.num : (w.label || 'в роботі')) + '</span>';
+    if (bz.closed.some(t => t.id === id)) return '<span class="tag ok">оплачено</span>';
+    return '';
+  }
+  function renderOrdersAcc() {
+    ['trBack', 'tGroupBtn'].forEach(k => { if ($(k)) $(k).hidden = true; });
+    const q = $('search').value.trim().toLowerCase(), trl = current.trailers || {};
+    $('search').placeholder = 'Клієнт, місто, машина, №…';
+    const day = r => tfDate(r['Дата завантаження']);
+    let rows = current.rows.slice().sort((a, b) => (day(b) || '9').localeCompare(day(a) || '9'));
+    const fresh = rows.filter(r => !day(r) || day(r) >= PACK_FROM), older = rows.length - fresh.length;
+    const ZC = ['Заявка ID', 'Рейс ID', 'Клієнт (як записано)', 'Вантаж', 'Звідки', 'Куди', 'Перехід', 'Авто ID', 'Оплата', 'Статус'];   // шукаємо лише в показаному
+    if (q) rows = rows.filter(r => ZC.some(c => fmt(r[c]).toLowerCase().includes(q)) || String(trl[r['Заявка ID']] || '').toLowerCase().includes(q));
+    else if (!zaAll) rows = fresh;
+    $('count').innerHTML = esc(rows.length + ' ' + plural(rows.length, 'заявка', 'заявки', 'заявок')) + (q ? ' за пошуком' : zaAll ? ' — усі' : ' від ' + esc(ddmm(PACK_FROM))) +
+      (!q && older ? ' · <button type="button" class="linkbtn" data-zaall>' + (zaAll ? 'лише від ' + esc(ddmm(PACK_FROM)) : 'показати давніші (' + older + ')') + '</button>' : '');
+    const t = $('table'); t.className = 'zat'; $('tableWrap').classList.add('zat-w');   // design-qa: без власної прокрутки — сторінка гортається, як «Рейси»
+    const sm = v => v ? '<small>' + esc(v) + '</small>' : '';
+    const dt = v => { const d = tfDate(v); return d ? dd(d) : ''; };
+    const cur = r => CUR_S[r['Валюта']] || r['Валюта'] || '';
+    t.innerHTML = '<thead><tr><th>Заявка</th><th>Клієнт</th><th>Маршрут</th><th>Дати</th><th>Машина</th><th class="r">Фрахт</th><th>Оплата</th><th aria-label="Документ заявки"></th></tr></thead><tbody>' +
+      (rows.length ? rows.slice(0, 300).map(r => { const id = String(r['Рейс ID'] || ''), zid = String(r['Заявка ID'] || ''), ld = dt(r['Дата завантаження']), ud = dt(r['Дата розвантаження']), st = String(r['Статус'] || '');
+        return '<tr' + (id ? ' class="brow" tabindex="0" data-zatrip="' + esc(id) + '" title="Відкрити рейс ' + esc(id) + '"' : '') + '>' +
+          '<td data-l="Заявка"><b>' + esc(zid || '—') + '</b>' + (id ? '<small>рейс ' + esc(id) + '</small>' : '<small>' + esc(st || 'ще без рейсу') + '</small>') + zaState(id) + '</td>' +
+          '<td data-l="Клієнт" class="za-w">' + esc(r['Клієнт (як записано)'] || '—') + sm(r['Вантаж']) + '</td>' +
+          '<td data-l="Маршрут" class="za-w">' + esc((r['Звідки'] || '?') + ' → ' + (r['Куди'] || '?')) + sm(r['Перехід']) + '</td>' +
+          '<td data-l="Дати" class="tnum">' + (ld || ud ? esc(ld || '?') + ' – ' + esc(ud || '…') : '<span class="muted">—</span>') + '</td>' +
+          '<td data-l="Машина">' + (r['Авто ID'] ? '<span class="plate">' + esc(r['Авто ID']) + '</span> ' : '<span class="muted">—</span> ') + (trl[zid] ? trlCell(trl[zid], true) : '') + '</td>' +
+          '<td data-l="Фрахт" class="r tnum"><b>' + (r['Фрахт'] !== '' && r['Фрахт'] != null ? esc(money(r['Фрахт'])) + ' ' + esc(cur(r)) : '<span class="muted">—</span>') + '</b></td>' +
+          '<td data-l="Оплата" class="za-w">' + (r['Оплата'] ? esc(r['Оплата']) : '<span class="muted">—</span>') + '</td>' +
+          '<td>' + (id ? '<button type="button" class="btn small" data-zadoc="' + esc(id) + '" title="Документ заявки з папки рейсу">Заявка</button>' : '') + '</td></tr>'; }).join('')
+        : '<tr><td colspan="8" class="muted">' + (q ? 'Нічого не знайдено.' : 'Заявок від ' + esc(ddmm(PACK_FROM)) + ' ще немає.') + '</td></tr>') + '</tbody>';
+    if (rows.length > 300) $('count').innerHTML += ' · показано 300 — уточніть пошук';
+  }
+  document.addEventListener('click', e => {
+    if (!current || current.sheet !== 'Заявки' || !$('table').classList.contains('zat') || !e.target.closest('#view')) return;
+    if (e.target.closest('[data-zaall]')) { zaAll = !zaAll; return renderOrdersAcc(); }
+    const d = e.target.closest('[data-zadoc]'); if (d) return orderDocOpen(d.dataset.zadoc);
+    const g = e.target.closest('[data-zatodo]'); if (g) { bzSel = g.dataset.zatodo; return navGo('home'); }
+    const r = e.target.closest('[data-zatrip]'); if (r && !e.target.closest('a,button')) openTrip(r.dataset.zatrip, 'view');
+  });
+  document.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target.matches || !e.target.matches('#table.zat tr[data-zatrip]')) return; openTrip(e.target.dataset.zatrip, 'view'); });
 
   /* ── Групи однакових рейсів (ADR-080) ── */
   const tOpen = {};
@@ -3489,7 +3545,7 @@
   const NAV = [
     { id: 'home', t: 'Головна', ico: 'home', roles: OFF },
     { id: 'board', t: 'Дошка машин', g: 0, ico: 'board', roles: ['адмін', 'керівник', 'механік', 'логіст'] },   // v54: дошка повертається логісту за прототипом (рішення 27.11)   // v52: у логіста дошка = головна «Машини зараз» (рішення власниці 27.11)
-    { id: 'sheet:Заявки', t: 'Заявки', g: 0, sheet: 'Заявки', ico: 'inbox', roles: LKA, hideFor: ['логіст', 'керівник'] },   // З-034 (власниця 10.12): і в керівника прибрано — заявки без машини на Дошці, заявка рейсу в картці рейсу   // v57.1 (власниця 30.11): окремої вкладки не треба — заявки вносяться в рейси, файли — у папці рейсу
+    { id: 'sheet:Заявки', t: 'Заявки', g: 0, sheet: 'Заявки', ico: 'inbox', roles: ['адмін', 'керівник', 'логіст', 'бухгалтер'], hideFor: ['логіст', 'керівник'] },   // 15.12 (власниця): і бухгалтеру — простий список від 05.12 (renderOrdersAcc)   // З-034 (власниця 10.12): і в керівника прибрано — заявки без машини на Дошці, заявка рейсу в картці рейсу   // v57.1 (власниця 30.11): окремої вкладки не треба — заявки вносяться в рейси, файли — у папці рейсу
     { id: 'sheet:Рейси', t: 'Рейси', g: 0, sheet: 'Рейси', ico: 'route', roles: ['адмін', 'керівник', 'логіст'] },
     { id: 'circ', t: 'Кругорейси', g: 0, ico: 'loop', roles: ['адмін', 'керівник', 'логіст'] },   // 14.12 (власниця): і логістам — без зарплати, прибутку, звітів і виданих грошей (сервер circForLogist_)   // 11.12 (власниця): свій вигляд замість сирої таблиці — circles.boss   // v53: у логіста кругорейс — у рейсі (автономер), окремої вкладки немає
     { id: 'calc', t: 'Калькулятор', g: 0, ico: 'calc', roles: LKA },

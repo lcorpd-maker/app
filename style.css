@@ -6542,3 +6542,31 @@ span.hz-b { cursor: default; }
 /* коло 8в (критик): на телефоні дата рейсу без кругорейсу видна (від неї залежить «не за порядком»); на ПК рядки груп під знаком — у тих самих колонках, що й одиночні */
 @media (max-width: 699px) { .cr-nlg .cr-nrh > :nth-child(3) { display: block; } .cr-nlg .cr-ng1 .cr-nrh { grid-template-columns: auto 72px minmax(0, 1fr) auto; } .cr-nlg .cr-ng1 .cr-nrh > :nth-child(4) { display: block; } }
 @media (min-width: 700px) { .cr-nlg .cr-ng:not(.cr-ng1) > .cr-nr:not(.cr-ngh):not(.cr-ngc) .cr-nrh { padding-left: 106px; } }
+
+/* 15.12 «Заявки» бухгалтера (renderOrdersAcc): простий список, другий рядок — сірий підпис; на вузькому — картки без гортання вбік */
+#tableWrap.zat-w { max-height: none; }
+#table.zat td, #table.zat th { vertical-align: top; padding: 8px 10px; }
+#table.zat td:first-child, #table.zat th:first-child { padding-left: 14px; }
+#table.zat td[data-l="Машина"] .trl-n { display: block; margin-top: 3px; font-size: 12px; }
+#table.zat td small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+#table.zat td.za-w { white-space: normal; min-width: 90px; max-width: 220px; }
+#table.zat td[data-l="Клієнт"] { min-width: 130px; }
+#table.zat td[data-l="Заявка"] { width: 1%; }
+#table.zat th.r, #table.zat td.r { text-align: right; }
+#table.zat .tag { display: inline-block; margin-top: 4px; }
+#table.zat button.tag { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; }
+#table.zat button.tag:hover { text-decoration: underline; }
+@media (max-width: 760px) {
+  #table.zat thead { display: none; }
+  #table.zat, #table.zat tbody { display: block; min-width: 0; }
+  #table.zat tr { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "z doc" "k k" "m m" "d f" "a a" "p p"; gap: 4px 12px; padding: 12px; border-bottom: 1px solid var(--line); }
+  #table.zat td, #table.zat tbody tr:nth-child(even) td { display: block; border: 0; padding: 0; white-space: normal; max-width: none; min-width: 0; background: none; }
+  #table.zat td:first-child { padding-left: 0; }
+  #table.zat td[data-l="Заявка"] { grid-area: z; width: auto; } #table.zat td:last-child { grid-area: doc; align-self: start; }
+  #table.zat td[data-l="Клієнт"] { grid-area: k; } #table.zat td[data-l="Маршрут"] { grid-area: m; }
+  #table.zat td[data-l="Дати"] { grid-area: d; } #table.zat td[data-l="Фрахт"] { grid-area: f; }
+  #table.zat td[data-l="Машина"] { grid-area: a; } #table.zat td[data-l="Оплата"] { grid-area: p; color: var(--muted); }
+  #table.zat td small { display: inline; margin: 0 0 0 6px; }
+  #table.zat td[data-l="Машина"] .trl-n { display: inline; margin: 0 0 0 6px; }
+  #table.zat td[data-l="Заявка"] small { display: block; margin: 2px 0 0; }
+}
