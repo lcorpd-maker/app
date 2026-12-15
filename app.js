@@ -3008,7 +3008,7 @@
   /* ── 15.12 (власниця): «Заявки» бухгалтера — простий список від 05.12 (як рахунки й акти), без службових колонок.
      Клік по рядку — картка рейсу; «Заявка» — документ із папки рейсу; позначка стану — з «Зробити» (ті самі списки inv сервера). ── */
   let zaAll = false;
-  let zaMk = '', zaLoading = false, zaTried = false;   // zaMk — рейс, для якого відкрито «Сформувати рахунок і акт»
+  let zaMk = '', zaLoading = false, zaTried = false, zaNeed = false;   // zaMk — рейс, для якого відкрито «Сформувати рахунок і акт»
   /** Що вже зроблено по рахунку й акту рейсу заявки: PDF (сервер list.docs — колонка «Файли акта», як у «Зробити»), стан зі списків inv, кнопка «Сформувати». */
   function zaState(id) {
     if (!id) return '';
@@ -3028,7 +3028,7 @@
     const today = isoDay(new Date()), day0 = /^\d{4}-\d{2}-\d{2}$/.test(t.day || '') && t.day <= today ? t.day : today, block = /ЄДРПОУ|код/i.test(t.check || ''), P = bz.pdf || {};
     return '<tr class="za-mk"><td colspan="8">' + (t.check ? '<p class="bz-red">' + esc(t.check) + '</p>' : '') +
       '<div class="za-mkf"><label>Рахунок № <input id="zaInv" autocomplete="off" value="' + esc(P.inv || '') + '"></label><label>Акт № <input id="zaAct" autocomplete="off" value="' + esc(P.act || '') + '"></label>' +
-      '<label>Дата <input id="zaDt" type="date" value="' + esc(day0) + '"></label><b class="tnum">' + esc(bzSum(t)) + '</b>' +
+      '<label>Дата <input id="zaDt" type="date" value="' + esc(day0) + '"></label><span class="za-sum tnum">' + (typeof t.net === 'number' ? esc(money(t.net)) + ' + ПДВ ' + esc(money(t.vat || 0)) + ' = ' : '') + '<b>' + esc(bzSum(t)) + '</b><small>' + (t.rate ? 'ПДВ ' + esc(String(t.rate).replace(/(\d)%/, '$1 %')) : 'без ПДВ') + '</small></span>' +
       '<span class="za-mkb2"><button type="button" class="btn primary" data-zamkgo="' + esc(id) + '"' + (block ? ' disabled title="Спершу допишіть код клієнта"' : '') + '>Створити PDF</button><button type="button" class="btn" data-zamkno>Скасувати</button></span></div>' +
       '<p class="muted small">Програма складе рахунок і акт одним PDF і прикріпить до рейсу. У BAS поки вносите вручну з тими самими №.</p></td></tr>';
   }
@@ -3050,8 +3050,11 @@
     const ZC = ['Заявка ID', 'Рейс ID', 'Клієнт (як записано)', 'Вантаж', 'Звідки', 'Куди', 'Перехід', 'Авто ID', 'Оплата', 'Статус'];   // шукаємо лише в показаному
     if (q) rows = rows.filter(r => ZC.some(c => fmt(r[c]).toLowerCase().includes(q)) || String(trl[r['Заявка ID']] || '').toLowerCase().includes(q));
     else if (!zaAll) rows = fresh;
-    $('count').innerHTML = esc(rows.length + ' ' + plural(rows.length, 'заявка', 'заявки', 'заявок')) + (q ? ' за пошуком' : zaAll ? ' — усі' : ' від ' + esc(ddmm(PACK_FROM))) +
-      (!q && older ? ' · <button type="button" class="linkbtn" data-zaall>' + (zaAll ? 'лише від ' + esc(ddmm(PACK_FROM)) : 'показати давніші (' + older + ')') + '</button>' : '');
+    const needs = r => { const id = String(r['Рейс ID'] || ''), F = (current.docs || {})[id]; return !!(bz && id && !(F && F.length) && bz.todo.some(t => t.id === id)); }, nNeed = bz ? current.rows.filter(needs).length : 0;   // та сама черга inv, що «Потребують рахунку й акта» в «Зробити»
+    if (zaNeed && !q) rows = current.rows.filter(needs).sort((a, b) => (day(b) || '9').localeCompare(day(a) || '9'));
+    $('count').innerHTML = esc(rows.length + ' ' + plural(rows.length, 'заявка', 'заявки', 'заявок')) + (q ? ' за пошуком' : zaNeed ? ' — чекають рахунку' : zaAll ? ' — усі' : ' від ' + esc(ddmm(PACK_FROM))) +
+      (nNeed || zaNeed ? ' <button type="button" class="chip za-need" data-zaneed aria-pressed="' + zaNeed + '">Чекають рахунку: ' + nNeed + '</button>' : '') +
+      (!q && older && !zaNeed ? ' · <button type="button" class="linkbtn" data-zaall>' + (zaAll ? 'лише від ' + esc(ddmm(PACK_FROM)) : 'показати давніші (' + older + ')') + '</button>' : '');
     zaBz();
     const t = $('table'); t.className = 'zat'; $('tableWrap').classList.add('zat-w');   // design-qa: без власної прокрутки — сторінка гортається, як «Рейси»
     const sm = v => v ? '<small>' + esc(v) + '</small>' : '';
@@ -3074,6 +3077,7 @@
   document.addEventListener('click', e => {
     if (!current || current.sheet !== 'Заявки' || !$('table').classList.contains('zat') || !e.target.closest('#view')) return;
     if (e.target.closest('[data-zaall]')) { zaAll = !zaAll; return renderOrdersAcc(); }
+    if (e.target.closest('[data-zaneed]')) { zaNeed = !zaNeed; return renderOrdersAcc(); }
     const d = e.target.closest('[data-zadoc]'); if (d) return orderDocOpen(d.dataset.zadoc);
     const fl = e.target.closest('[data-zafile]'); if (fl) return packFileGet(fl.dataset.zat, fl.dataset.zafile, fl.dataset.zan);
     const mk = e.target.closest('[data-zamk]'); if (mk) { const id = mk.dataset.zamk;

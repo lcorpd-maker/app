@@ -6605,3 +6605,8 @@ span.hz-b { cursor: default; }
 /* design-qa 3-тє коло: позначка одного формату — «✓ рахунок і акт» і № окремим рядком; відкрита кнопка — залита в обох темах */
 #table.zat button.tag.ok .za-no { display: block; font-weight: 600; white-space: nowrap; }
 #table.zat .za-mkb[aria-expanded="true"] { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+/* тестовий бухгалтер: сума з ПДВ у формі (ті самі числа inv, що в «Зробити») і фільтр «Чекають рахунку» */
+#table.zat .za-sum { display: inline-flex; flex-direction: column; font-size: 13px; color: var(--ink-2); line-height: 1.25; }
+#table.zat .za-sum b { color: var(--ink); font-size: 14px; }
+#table.zat .za-sum small { color: var(--muted); font-size: 12px; }
+#count .za-need { margin-left: 8px; vertical-align: middle; }
