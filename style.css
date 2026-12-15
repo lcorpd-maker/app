@@ -6571,3 +6571,7 @@ span.hz-b { cursor: default; }
 .bz-docs #bzDone:not(:disabled) { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }   /* головна дія картки — залита */
 .bz-docs .btn:disabled { background: var(--card); color: var(--muted); border: 1px dashed var(--line-strong); box-shadow: none; cursor: not-allowed; opacity: 1; }   /* вимкнена кнопка — пунктир, а не сірий фон поля */
 .bz-docs #bzDone:disabled { background: var(--card); color: var(--muted); border: 1px dashed var(--line-strong); }
+/* 15.12 (власниця: таблиця маршрутного листа обрізана справа): довгі «Звідки» / «Куди» (кілька сіл через кому) переносяться, а не розтягують аркуш */
+.tv-a4 .tv-pl { display: inline-block; max-width: 17em; }
+/* 15.12: загальне «td { white-space: nowrap }» не дозволяло переносити рядки в аркуші й у блоці заправок — текст налазив на сусідню колонку */
+.tv-a4 td, .tv-a4 th, .tv-fu td { white-space: normal; } .tv-a4 td.n, .tv-fu td.n { white-space: nowrap; }
