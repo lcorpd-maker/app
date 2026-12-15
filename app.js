@@ -3013,7 +3013,7 @@
     if (!id) return '';
     const F = (current.docs || {})[id] || [], f = F[F.length - 1], out = [];
     if (f) { const m = String(f.name || '').match(/^Рахунок (.+) і акт (.+)\.pdf$/);
-      out.push('<button type="button" class="tag ok za-go" data-zafile="' + esc(f.id) + '" data-zat="' + esc(id) + '" data-zan="' + esc(f.name) + '" title="Відкрити ' + esc(f.name) + '">✓ ' + (m ? 'рахунок ' + esc(m[1]) + ' · акт ' + esc(m[2]) : 'рахунок і акт') + '</button>'); }
+      out.push('<button type="button" class="tag ok za-go" data-zafile="' + esc(f.id) + '" data-zat="' + esc(id) + '" data-zan="' + esc(f.name) + '" title="Відкрити ' + esc(f.name) + '">✓ ' + (m ? 'рахунок ' + esc(m[1]) + ', акт ' + esc(m[2]) : 'рахунок і акт') + '</button>'); }
     if (!bz) return out.join('');
     if (bz.closed.some(t => t.id === id)) out.push('<span class="tag ok">оплачено</span>');
     else { const w = bz.work.find(t => t.id === id); if (w && !f) out.push('<span class="tag">' + esc(w.num ? 'рахунок № ' + w.num : (w.label || 'в роботі')) + '</span>'); }
