@@ -2501,7 +2501,7 @@
   async function openSheet(t) {
     const login = me.login, open0 = navSeq;
     const put = (out, again) => {
-      current = { title: t.title, sheet: t.sheet, columns: out.columns, rows: out.rows, pay: out.pay || null, rules: out.rules || null, boss: out.boss || null, trailers: out.trailers || null, docs: out.docs || null };   // З-035: лічильники керівника; З-036: причепи
+      current = { title: t.title, sheet: t.sheet, columns: out.columns, rows: out.rows, pay: out.pay || null, rules: out.rules || null, boss: out.boss || null, trailers: out.trailers || null, docs: out.docs || null, need: out.need || null };   // З-035: лічильники керівника; З-036: причепи
       if (!again) { $('viewTitle').textContent = t.title; if ($('viewSub')) { $('viewSub').hidden = true; $('viewSub').textContent = ''; } $('search').value = ''; if ($('viewNewTrip')) $('viewNewTrip').hidden = !(t.sheet === 'Рейси' && canTrip()); }
       renderTable(); };
     let c = null; try { c = SHC_NO.indexOf(t.sheet) < 0 ? (await shcAll())[t.sheet] || null : null; } catch (e) {}
@@ -3034,15 +3034,21 @@
     const cs = CUR_S[t.cur] || t.cur || '', ctr = bz.bas && bz.bas.by && bz.bas.by[id] ? bz.bas.by[id].ctr : '', busy = zaBusy === id;
     const who = [esc(t.full || t.client || '—'), t.code ? (/^\d{8}$/.test(t.code) ? 'ЄДРПОУ ' : /^\d{10}$/.test(t.code) ? 'РНОКПП ' : 'VAT ') + esc(t.code) : '<b>немає коду клієнта</b>', ctr ? 'договір: ' + esc(ctr) : bz.bas ? 'договору в BAS не знайдено — у PDF буде без договору' : ''].filter(Boolean).join(' · ');   // підпис коду — як у PDF (invCodeLabel_)
     return '<tr class="za-mk"><td colspan="8">' + (t.check ? '<p class="bz-red">Спершу виправте: ' + esc(t.check) + ' <button type="button" class="linkbtn za-edit" data-zaedit="' + esc(id) + '">картка рейсу ›</button></p>' : '') +
+      (t.note ? '<p class="za-note">Довідка, не заважає створити PDF: ' + esc(t.note) + ' <button type="button" class="linkbtn za-edit" data-zaedit="' + esc(id) + '">картка рейсу ›</button></p>' : '') +
       '<p class="za-who">' + who + (t.text ? '<small>Послуга: ' + esc(t.text) + '</small>' : '') + '</p>' +
       '<div class="za-mkf"><label class="bz-fl"><span>Рахунок №</span><input id="zaInv" autocomplete="off" placeholder="№ з BAS" value="' + esc(P.inv || '') + '"></label><label class="bz-fl"><span>Акт №</span><input id="zaAct" autocomplete="off" placeholder="№ з BAS" value="' + esc(P.act || '') + '"></label>' +
-      '<label class="bz-fl"><span>Дата рахунку й акта</span><span class="bz-dtw"><button type="button" class="bz-dtb" id="zaDtB" aria-label="Дата рахунку й акта, змінити">' + esc(day0.slice(8, 10) + '.' + day0.slice(5, 7) + '.' + day0.slice(0, 4)) + '</button><input id="zaDt" type="date" value="' + esc(day0) + '" tabindex="-1" aria-hidden="true" class="bz-dtin"></span></label>' +
+      '<label class="bz-fl" title="За замовчуванням — дата розвантаження; можна змінити"><span>Дата рахунку й акта</span><span class="bz-dtw"><button type="button" class="bz-dtb" id="zaDtB" aria-label="Дата рахунку й акта, змінити">' + esc(day0.slice(8, 10) + '.' + day0.slice(5, 7) + '.' + day0.slice(0, 4)) + '</button><input id="zaDt" type="date" value="' + esc(day0) + '" tabindex="-1" aria-hidden="true" class="bz-dtin"></span></label>' +
       '<span class="bz-fl za-sum"><span>Сума з ПДВ</span><span class="za-sumv"><b class="tnum">' + esc(bzSum(t)) + '</b><button type="button" class="linkbtn za-edit" data-zaedit="' + esc(id) + '" title="Сума — з рейсу; змінити її можна в картці рейсу">змінити</button></span></span>' +
       '<span class="za-mkb2"><button type="button" class="btn primary" data-zamkgo="' + esc(id) + '"' + (block ? ' disabled title="' + esc('Спершу виправте: ' + t.check) + '"' : busy ? ' disabled' : '') + '>' + (busy ? 'Створюю PDF…' : 'Створити PDF') + '</button><button type="button" class="btn" data-zamkno>Скасувати</button></span></div>' +
       '<p class="za-vat tnum">' + (typeof t.net === 'number' ? 'У тому числі: без ПДВ ' + esc(money(t.net) + ' ' + cs) + ' + ПДВ ' + esc(money(t.vat || 0) + ' ' + cs) : '') + ' · ставка ПДВ ' + esc(t.rate ? String(t.rate).replace(/(\d)%/, '$1 %') : '—') + '</p>' +
       (zaFErr && zaFErr.id === id ? '<p class="bz-red" role="alert">' + esc(zaFErr.msg) + '</p>' : '') +   // UX: відмова сервера — біля полів
-      (t.note ? '<p class="za-note">Примітка реєстру: ' + esc(t.note) + ' <button type="button" class="linkbtn za-edit" data-zaedit="' + esc(id) + '">картка рейсу ›</button></p>' : '') +   // фінансист: чому сума ≠ фрахт; довідка — не перешкода
-      '<p class="muted small za-hint">Програма складе рахунок і акт одним PDF і прикріпить до рейсу. У BAS поки вносите вручну з тими самими №.<span class="za-keys"> Enter — створити, Esc — закрити.</span></p></td></tr>';   // ПДВ і суми — ті самі числа inv, що в «Зробити»
+
+      '<p class="muted small za-hint">Програма складе рахунок і акт одним PDF і прикріпить до рейсу. У BAS поки вносите вручну з тими самими №.' + (day0 === t.day ? ' Дата — розвантаження, можна змінити.' : '') + '<span class="za-keys"> Enter — створити, Esc — закрити.</span>' + zaFrom(bz.pdf) + '</p></td></tr>';   // ПДВ і суми — ті самі числа inv, що в «Зробити»
+  }
+  /** Звідки пропоновані № (сервер invPdfNext_.from): «після ЛК-000102 у BAS і ЛК-000100 у програмі». */
+  function zaFrom(P) {
+    const f = P && P.from; if (!f) return ''; const one = (k, w) => { const x = f[k] || {}, a = [x.bas ? x.bas + ' у BAS' : '', x.prog ? x.prog + ' у програмі' : ''].filter(Boolean); return a.length ? w + ' — після ' + a.join(' і ') : ''; };
+    const t = [one('inv', 'рахунок'), one('act', 'акт')].filter(Boolean).join('; '); return t ? '<br>№: ' + esc(t) + '.' : '';
   }
   /** «Заявки» відкрили раніше за «Зробити» — підтягуємо ті самі списки inv, щоб показати стан і кнопку. */
   async function zaBz() {
@@ -3065,10 +3071,11 @@
     // правило 1: той самий список сервера, що «Потребують рахунку й акта» в «Зробити» (inv.todo), лише заявки з цими рейсами; рейс з PDF лишається, поки в BAS немає рахунку — як у «Зробити»
     const needs = r => { const id = String(r['Рейс ID'] || ''); return !!(bz && id && bz.todo.some(t => t.id === id)); }, nNeed = bz ? new Set(current.rows.filter(needs).map(r => String(r['Рейс ID']))).size : 0;   // рейси, не заявки (дві заявки одного рейсу — один рахунок)
     if (zaNeed && !q) rows = current.rows.filter(needs).sort((a, b) => (day(b) || '9').localeCompare(day(a) || '9'));
-    const n = rows.length, hasF = r => { const F = (current.docs || {})[String(r['Рейс ID'] || '')]; return !!(F && F.length); }, nPdf = bz ? new Set(current.rows.filter(r => needs(r) && hasF(r)).map(r => String(r['Рейс ID']))).size : 0;
-    $('count').innerHTML = (zaNeed && !q ? esc(nNeed + ' ' + plural(nNeed, 'рейс', 'рейси', 'рейсів') + ' ' + plural(nNeed, 'потребує', 'потребують', 'потребують') + ' рахунку й акта: ' + (nNeed - nPdf) + ' без PDF, ' + nPdf + ' — внести в BAS') :
-      esc(n + ' ' + plural(n, 'заявка', 'заявки', 'заявок')) + (q ? ' за пошуком' : zaAll ? ' — усі' : ' від ' + esc(ddmm(PACK_FROM)))) +
-      (nNeed || zaNeed ? ' <button type="button" class="chip za-need" data-zaneed aria-pressed="' + zaNeed + '" title="' + esc('Рейси із заявками з групи «Потребують рахунку й акта» в «Зробити»' + (bz && bz.todo.length !== nNeed ? ' (там усього ' + bz.todo.length + ', частина — без заявки в програмі)' : '')) + '">' + (zaNeed ? '✕ Скинути фільтр' : 'Потребують рахунку й акта: ' + nNeed) + '</button>' : '') +
+    const n = rows.length, Nd = current.need, hasF = r => { const F = (current.docs || {})[String(r['Рейс ID'] || '')]; return !!(F && F.length); };
+    const nAll = Nd ? Nd.n : nNeed, nPdf = Nd ? Nd.pdf : bz ? new Set(current.rows.filter(r => needs(r) && hasF(r)).map(r => String(r['Рейс ID']))).size : 0;   // правило 1: числа — з сервера (ordersNeed_), запасне — для старого сервера
+    $('count').innerHTML = (zaNeed && !q ? esc(nAll + ' ' + plural(nAll, 'рейс', 'рейси', 'рейсів') + ' ' + plural(nAll, 'потребує', 'потребують', 'потребують') + ' рахунку й акта: ' + (nAll - nPdf) + ' без PDF, ' + nPdf + ' — внести в BAS') :
+      esc(n + ' ' + plural(n, 'заявка', 'заявки', 'заявок')) + (q ? ' за пошуком' : zaAll ? ' — усі, нові зверху' : ' від ' + esc(ddmm(PACK_FROM)) + ', нові зверху')) +
+      (nAll || zaNeed ? ' <button type="button" class="chip za-need" data-zaneed aria-pressed="' + zaNeed + '" title="' + esc('Рейси із заявками з групи «Потребують рахунку й акта» в «Зробити»' + ((Nd ? Nd.all : bz ? bz.todo.length : nAll) !== nAll ? ' (там усього ' + (Nd ? Nd.all : bz.todo.length) + ', частина — без заявки в програмі)' : '')) + '">' + (zaNeed ? '✕ Скинути фільтр' : 'Потребують рахунку й акта: ' + nAll + (nPdf ? ' (' + (nAll - nPdf) + ' без PDF)' : '')) + '</button>' : '') +
       (zaErr && !bz ? ' <span class="za-err">стан рахунків не завантажився — оновіть сторінку</span>' : '') +
       (!q && older && !zaNeed ? ' <button type="button" class="linkbtn za-old" data-zaall>' + (zaAll ? 'лише від ' + esc(ddmm(PACK_FROM)) : 'показати давніші (' + older + ')') + '</button>' : '');
     zaBz();
@@ -3106,10 +3113,12 @@
     zaVal = { id, inv: invNum, act: actNum, date }; zaBusy = id; zaFErr = null; renderOrdersAcc();
     (async () => { try { const r = await api('inv.pdf', { tripId: id, invNum, actNum, date });
         const F = (r.files || [{ name: r.name, id: '' }]).slice(); F[F.length - 1] = Object.assign({}, F[F.length - 1], { inv: invNum, act: actNum });   // щойно створений — № ті, що в полях
+        if (!me || !current || current.sheet !== 'Заявки') return;   // QA: вийшли, поки PDF створювався
         current.docs = Object.assign({}, current.docs, { [id]: F }); if (zaMk === id) { zaMk = ''; zaVal = null; }
         if (r.noAddr) toast(esc(r.name || 'PDF') + ' прикріплено до рейсу ' + esc(id) + ', але без адреси клієнта: допишіть її в реквізитах клієнта й натисніть «Створити ще раз» у «Зробити» — з тими самими №, PDF заміниться', 'warn');
         else toast('✔ ' + esc(r.name || 'PDF') + ' прикріплено до рейсу ' + esc(id));
         if (r.next && bz) bz.pdf = r.next;   // наступні № від сервера одразу
+        api('list', { sheet: 'Заявки' }).then(o => { if (!me || !current || current.sheet !== 'Заявки' || !o) return; if (o.need) current.need = o.need; if (o.docs) current.docs = Object.assign({}, current.docs, o.docs); if ($('table').classList.contains('zat')) renderOrdersAcc(); }).catch(() => {});   // лічильник — свіжий із сервера
         api('inv').then(I => { if (!bz) return; bz.pdf = I.pdf || null; if (zaMk && !zaVal && current && current.sheet === 'Заявки' && $('table').classList.contains('zat')) renderOrdersAcc(); }).catch(() => {}); }   // відкрита форма без правок — свіжі №   // наступні № — після щойно виданих; у фоні, ✓ видно одразу
       catch (er) { zaFErr = { id, msg: errT(er) }; toast(esc(errT(er)), 'err'); }
       finally { zaBusy = ''; if (current && current.sheet === 'Заявки' && $('table').classList.contains('zat')) renderOrdersAcc(); } })();
@@ -6209,7 +6218,7 @@
     const box = $('bzRc'), t = bz.todo.find(x => x.id === bzSel); if (!t) { box.innerHTML = '<p class="muted">Виберіть рейс ліворуч.</p>'; return; }
     const P = bz.pk[t.id], files = bzFiles[t.id] || (P && P.files) || [], hasPdf = files.length > 0, lastF = files[files.length - 1] || {}, block = !!t.check;   // QA 15.12: будь-яка перешкода реєстру (сервер inv.pdf однаково відмовить)
     // 15.12: № рахунку й акта — з уже створеного програмою PDF цього рейсу, інакше наступні після BAS (сервер InvPdf.gs); дата — розвантаження (рішення 14.12)
-    const mk = !!bz.pdf, made = files.map(f => String(f.name || '').match(/^Рахунок (.+) і акт (.+)\.pdf$/)).filter(Boolean).pop(), nums = made ? { inv: made[1], act: made[2] } : mk ? bz.pdf : { inv: '', act: '' };
+    const mk = !!bz.pdf, made = files.map(f => String(f.name || '').match(/^Рахунок (.+?) і акт (.+?)(?: від [\d.]+)?\.pdf$/)).filter(Boolean).pop(), nums = made ? { inv: made[1], act: made[2] } : mk ? bz.pdf : { inv: '', act: '' };
     const today = isoDay(new Date()), day0 = /^\d{4}-\d{2}-\d{2}$/.test(t.day || '') && t.day <= today ? t.day : today, ddmmyy = v => v ? v.slice(8, 10) + '.' + v.slice(5, 7) + '.' + v.slice(0, 4) : 'дата';
     box.innerHTML = '<div class="hw-h"><h2>' + esc(t.id) + ' · ' + esc((t.from || '?') + ' → ' + (t.to || '?')) + '</h2><a href="#" class="small" id="bzTrip">картка рейсу ›</a></div>' +
       (t.check ? '<div class="bz-red">' + esc(t.check) + '</div>' : '') +
