@@ -3007,16 +3007,17 @@
   /* ── 15.12 (власниця): «Заявки» бухгалтера — простий список від 05.12 (як рахунки й акти), без службових колонок.
      Клік по рядку — картка рейсу; «Заявка» — документ із папки рейсу; позначка стану — з «Зробити» (ті самі списки inv сервера). ── */
   let zaAll = false;
-  let zaMk = '', zaLoading = false;   // zaMk — рейс, для якого відкрито «Сформувати рахунок і акт»
+  let zaMk = '', zaLoading = false, zaTried = false;   // zaMk — рейс, для якого відкрито «Сформувати рахунок і акт»
   /** Що вже зроблено по рахунку й акту рейсу заявки: PDF (сервер list.docs — колонка «Файли акта», як у «Зробити»), стан зі списків inv, кнопка «Сформувати». */
   function zaState(id) {
     if (!id) return '';
     const F = (current.docs || {})[id] || [], f = F[F.length - 1], out = [];
-    if (f) { const m = String(f.name || '').match(/^Рахунок (.+) і акт (.+)\.pdf$/);
+    if (f) { const m = f.inv ? [0, f.inv, f.act] : null;   // № — від сервера (list.docs), сайт назву не розбирає
       out.push('<button type="button" class="tag ok za-go" data-zafile="' + esc(f.id) + '" data-zat="' + esc(id) + '" data-zan="' + esc(f.name) + '" title="Відкрити ' + esc(f.name) + '">✓ ' + (m ? (m[1] === m[2] ? 'рахунок і акт № ' + esc(m[1]) : 'рахунок № ' + esc(m[1]) + ', акт № ' + esc(m[2])) : 'рахунок і акт') + '</button>'); }
     if (!bz) return out.join('');
     if (bz.closed.some(t => t.id === id)) out.push('<span class="tag ok">оплачено</span>');
     else { const w = bz.work.find(t => t.id === id); if (w && !f) out.push('<span class="tag">' + esc(w.num ? 'рахунок № ' + w.num : (w.label || 'в роботі')) + '</span>'); }
+    if (!f && !bz.canMark && bz.todo.some(t => t.id === id)) out.push('<span class="tag warn">потребує рахунку</span>');
     if (!f && bz.canMark && bz.todo.some(t => t.id === id)) out.push('<button type="button" class="btn small za-mkb" data-zamk="' + esc(id) + '"' + (zaMk === id ? ' aria-expanded="true"' : '') + '>Сформувати рахунок і акт</button>');
     return out.join('');
   }
@@ -3027,13 +3028,13 @@
     return '<tr class="za-mk"><td colspan="8">' + (t.check ? '<p class="bz-red">' + esc(t.check) + '</p>' : '') +
       '<div class="za-mkf"><label>Рахунок № <input id="zaInv" autocomplete="off" value="' + esc(P.inv || '') + '"></label><label>Акт № <input id="zaAct" autocomplete="off" value="' + esc(P.act || '') + '"></label>' +
       '<label>Дата <input id="zaDt" type="date" value="' + esc(day0) + '"></label><b class="tnum">' + esc(bzSum(t)) + '</b>' +
-      '<button type="button" class="btn primary" data-zamkgo="' + esc(id) + '"' + (block ? ' disabled title="Спершу допишіть код клієнта"' : '') + '>Створити PDF</button><button type="button" class="btn" data-zamkno>Скасувати</button></div>' +
+      '<span class="za-mkb2"><button type="button" class="btn primary" data-zamkgo="' + esc(id) + '"' + (block ? ' disabled title="Спершу допишіть код клієнта"' : '') + '>Створити PDF</button><button type="button" class="btn" data-zamkno>Скасувати</button></span></div>' +
       '<p class="muted small">Програма складе рахунок і акт одним PDF і прикріпить до рейсу. У BAS поки вносите вручну з тими самими №.</p></td></tr>';
   }
   /** «Заявки» відкрили раніше за «Зробити» — підтягуємо ті самі списки (inv, pack.list), щоб показати стан і кнопку. */
   async function zaBz() {
-    if (bz || zaLoading || !me || me.role !== 'бухгалтер') return; zaLoading = true;
-    try { const [I, P] = await Promise.all([api('inv'), api('pack.list').catch(() => ({ list: [] }))]); if (bz) return; const pk = {}; (P.list || []).forEach(t => pk[t.id] = t);
+    if (bz || zaLoading || zaTried || !me || me.role !== 'бухгалтер') return; zaLoading = true; zaTried = true;   // одна спроба: збій не повторюємо на кожну літеру пошуку
+    try { const I = await api('inv'); if (bz) return; const pk = {};   // pack.list тут не потрібен — «Зробити» підтягне свій
       bz = { todo: I.todo || [], work: I.work || [], closed: I.closed || [], cert: I.cert || { todo: [], done: [] }, from: I.accFrom || '', pk, canMark: !!I.canMark, bas: I.bas || null, pdf: I.pdf && I.pdf.inv ? I.pdf : null };
       if (current && current.sheet === 'Заявки' && $('table').classList.contains('zat')) renderOrdersAcc(); }
     catch (e) {} finally { zaLoading = false; }
