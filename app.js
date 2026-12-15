@@ -986,25 +986,32 @@
   /* З-062: причіп на фішці Конвеєра — повний номер, коли влазить; ні — лише цифри номера («0003»); і так ні — підпис ховається (номер, ▶, «2 дні» важливіші).
      Повний номер причепа завжди є в підказці фішки. Міряємо по клітинках: спершу скорочуємо останні фішки клітинки. */
   function l2TrlFit(box) {
-    if (!box) return; box.querySelectorAll('.l2-trl2').forEach(e => e.remove()); box.querySelectorAll('.l2-ico.l2-trlx').forEach(e => e.classList.remove('l2-trlx'));
+    if (!box) return; box.querySelectorAll('.l2-trl2').forEach(e => e.remove()); box.querySelectorAll('.l2-trlx').forEach(e => e.classList.remove('l2-trlx'));
     const T = [...box.querySelectorAll('.l2-trl')]; if (!T.length) return;
     // 14.12 (власниця: «не бачу номера причепів»): на справжніх фішках («2 дні», «Ч», значок кузова) місця майже немає, і раніше підпис ховався.
-    // Тепер міряємо «до» (без причепів) і для кожного причепа шукаємо, як показати, не роблячи гірше:
-    // повний номер перед ▶ → цифри перед ▶ → цифри замість значка кузова (тип — у підказці) → повний номер на початку рядка маршруту → лише в підказці.
+    // 15.12 (власниця знову: «не бачу номера причепів в конвеєрі … на головній в логіста і в керівника»): причіп ВАЖЛИВІШИЙ за значки — більше не ховаємо його зовсім.
+    // Порядок: повний номер перед ▶ → цифри перед ▶ → цифри замість значка кузова → повний номер на початку рядка маршруту (великий Конвеєр) →
+    // цифри, а замість них ховаємо «M» (мега), підпис етапу / «вільна ср», «Ч» (єЧерга), «2 дні» — усе це лишається в підказці фішки.
     const ow = e => e ? Math.max(0, e.scrollWidth - e.clientWidth) : 0;
     const chipOf = e => e.closest('.l2-cv, .l2-fr'), lineOf = e => { const b = chipOf(e); return b && (b.querySelector('.l2-cv1') || b); };
     const cellOf = e => e.closest('.l2-cvc, .l2-uac, .l2-cvf, .l2-cvp, .l2-soon') || e.parentNode;
     T.forEach(e => { e.textContent = e.dataset.full; e.classList.add('off'); });
-    // підпис етапу / маршрут на фішці (l2-cvx) і так скорочується «…» — причіп важливіший; «вільна ср» (l2-soonx) — ні
+    // підпис етапу / маршрут на фішці (l2-cvx) і так скорочується «…» — міряємо без нього; «вільна ср» (l2-soonx) — з ним
     const rx = [...box.querySelectorAll('.l2-cvx:not(.l2-soonx)')]; rx.forEach(x => x.style.display = 'none');
     const base = new Map(); T.forEach(e => [chipOf(e), lineOf(e), cellOf(e)].forEach(x => { if (x && !base.has(x)) base.set(x, ow(x)); }));
     const worse = e => [chipOf(e), lineOf(e), cellOf(e)].some(x => x && ow(x) > base.get(x) + 1);
+    const vis = x => x && getComputedStyle(x).display !== 'none';
     T.forEach(e => { const b = chipOf(e), ico = b && b.querySelector('.l2-ico'), rt = b && b.querySelector('.l2-cvrt');
       e.classList.remove('off'); if (!worse(e)) return;
       if (e.dataset.short) { e.textContent = e.dataset.short; if (!worse(e)) return; }
-      if (ico && getComputedStyle(ico).display !== 'none') { ico.classList.add('l2-trlx'); if (!worse(e)) return; ico.classList.remove('l2-trlx'); }
-      e.textContent = e.dataset.full; e.classList.add('off');
-      if (rt && rt.offsetParent) { const t2 = document.createElement('span'); t2.className = 'l2-trl2'; t2.textContent = e.dataset.full + ' · '; rt.prepend(t2); } });
+      if (vis(ico)) { ico.classList.add('l2-trlx'); if (!worse(e)) return; ico.classList.remove('l2-trlx'); }
+      if (rt && rt.offsetParent) { e.textContent = e.dataset.full; e.classList.add('off'); const t2 = document.createElement('span'); t2.className = 'l2-trl2'; t2.textContent = e.dataset.full + ' · '; rt.prepend(t2); return; }
+      // компактний Конвеєр (без рядка маршруту): лишаємо цифри причепа, ховаючи менш важливе по черзі — поки не влізе
+      if (e.dataset.short) e.textContent = e.dataset.short;
+      const drop = [ico, ...b.querySelectorAll('.l2-mega, .l2-cvx, .l2-eq, .l2-stay')].filter(vis);
+      for (const x of drop) { x.classList.add('l2-trlx'); if (!worse(e)) return; }
+      // і так не влазить (дуже вузька фішка «+2») — номер машини важливіший: повертаємо все, причіп — лише в підказці
+      drop.forEach(x => x.classList.remove('l2-trlx')); e.textContent = e.dataset.full; e.classList.add('off'); });
     rx.forEach(x => x.style.display = '');
   }
   /* «Без прихованого переповнення» (правило 3): на ноутбуці головна — на один екран; що не влізло в блок — «ще N ›» (розгортає, тоді гортання дозволене) */
