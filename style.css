@@ -6575,3 +6575,6 @@ span.hz-b { cursor: default; }
 .tv-a4 .tv-pl { display: inline-block; max-width: 17em; }
 /* 15.12: загальне «td { white-space: nowrap }» не дозволяло переносити рядки в аркуші й у блоці заправок — текст налазив на сусідню колонку */
 .tv-a4 td, .tv-a4 th, .tv-fu td { white-space: normal; } .tv-a4 td.n, .tv-fu td.n { white-space: nowrap; }
+/* З-071: «Дані для RMPD» — стан CMR над полями; «звірте з фото» поруч із кнопкою */
+.rp-st { margin: 0; font-size: 14px; color: var(--ink-2); }
+.ef-cs { display: flex; align-items: center; gap: 6px; justify-self: end; }
