@@ -4810,6 +4810,12 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
 .k3-ch, .k3-ph { line-height: 1.2; } .k3-fn { font-size: 11px; line-height: 1.2; } .k3.k3-tight .k3-ph ~ .k3-ph, .k3.k3-tight .k3-pg > .k3-ph ~ .k3-ph ~ .k3-ch { padding-top: 2px; }
 .l2-wd.emp { min-width: 62px; } @media (max-width: 1399px) { .l2-cv.dom .l2-ico { display: none; } }
 .l2-bt td.l2-bm { white-space: nowrap; } @media (max-width: 1399px) { .l2-cv .l2-ico { display: none; } }
+/* 16.12 (зауваження 1.6): «+N» розгортає машини одного пункту — фішки переносяться, поруч «згорнути»; на телефоні — підказки єЧерги текстом під фішками */
+.l2-bt td.l2-bm.l2-bmo { white-space: normal; }
+.l2-bt td.l2-bmo > .l2-cv { margin-bottom: 3px; }
+.l2-bmc { margin-left: 4px; font-size: 12px; vertical-align: middle; }
+.l2-bph { flex-basis: 100%; list-style: none; margin: 2px 0 0; padding: 0; font-size: 13px; line-height: 1.35; color: var(--ink-2); }
+.l2-bph li { margin: 2px 0; }
 @media (max-height: 700px) and (min-width: 1200px) { .l2.l2-fix .l2-hd h1 { font-size: 20px; line-height: 1.2; } .l2.l2-fix .l2-wkh .l2-m { font-size: 11px; line-height: 1.25; } .l2.l2-fix .l2-wkh { flex-basis: 140px; } }
 @media (max-height: 700px) and (min-width: 1200px) {
   .l2.l2-fix .l2-c .l2-ct .l2-t1 { flex: 1 1 auto; white-space: normal; overflow: visible; }
@@ -4952,6 +4958,10 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
 .sg-q { background: transparent; border-color: transparent; color: var(--due-a-fg); padding-left: 0; padding-right: 4px; }
 .sg-w { background: var(--due-r-bg); border-color: var(--due-r-bd); color: var(--due-r-fg); }
 .sg-n { background: none; color: var(--ink-2); padding: 2px 2px; text-decoration: underline dotted; text-underline-offset: 3px; }
+/* 16.12 (зауваження, Дошка п.6): «ще N» — кнопка, розгортає решту сигналів */
+button.sg-n { border: 0; font-family: inherit; font-size: 12px; font-weight: 600; line-height: inherit; cursor: pointer; }
+button.sg-n:hover { color: var(--ink); }
+@media (max-width: 760px) { button.sg-n { min-height: 44px; padding: 0 6px; } }
 /* панель машини: прапорці документів тим самим набором */
 .flag.s { color: var(--due-r-fg); background: var(--due-r-bg); border-color: var(--due-r-bd); }
 .flag.q { color: var(--due-a-fg); background: transparent; border-color: var(--line); }
@@ -5322,6 +5332,7 @@ body[data-role="механік"] #homeWork:has(#mechBox) { max-width: none; }   
 .l2-ntabs button[aria-selected="true"] { background: var(--card); color: var(--ink); }
 .l2-nadd { margin-left: auto; background: none; border: 0; color: var(--accent-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; padding: 2px 0; }
 .l2-ncol { background: none; border: 0; color: var(--nt-tab-ink); width: 28px; height: 28px; flex: none; cursor: pointer; font-size: 14px; line-height: 1; border-radius: 6px; }
+.l2-dcol { color: var(--ink-2); }   /* 16.12: згортання «Боргів» — не в кольорі нотаток */
 .l2-nl { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .l2-nr { display: flex; align-items: center; gap: 6px; min-width: 0; border: 1px solid var(--nt-line); background: var(--nt-row); border-radius: 9px; padding: 3px 8px; font-size: 13px; }
 .l2-nr[hidden] { display: none; }
@@ -6293,6 +6304,8 @@ span.hz-b { cursor: default; }
 .ask.ask-f, .ask.mg-dlg { max-width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; }
 .ask.ask-f .ask-btns, .ask.mg-dlg .ask-btns { position: sticky; bottom: -18px; background: var(--card); padding: 8px 0 2px; align-items: stretch; }
 .ask.ask-f .ask-btns > button, .ask.mg-dlg .ask-btns > button { margin: 0; }
+/* 16.12 (зауваження, Дошка п.2): у формі рейсу «Скасувати» і «Створити рейс» були різної висоти — .primary мав відступ згори 16px, а сусідня кнопка розтягувалась. Те саме для всіх аркушів .tsheet */
+.ask.tsheet .ask-btns > button { margin: 0; }
 /* 12.12 «Затвердити» зарплату за кругорейс (гроші водіїв ч.2) */
 .ap-dlg h3 { margin: 12px 0 6px; font-size: 1rem; }
 .ap-l { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
