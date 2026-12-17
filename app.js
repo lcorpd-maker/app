@@ -670,7 +670,7 @@
     const D = h.debts, L = D.clients;
     if (!L.length) return l2H('l2DebtT', 'Борги моїх клієнтів', 'прострочених немає');
     // 16.12 (зауваження 1.7): борги згортаються, як нотатки, — ▴/▾ у заголовку; згорнуто — один рядок «N клієнтів · прострочено …». Вибір запам'ятовується.
-    const col = !ph && store.get(l2DColK) === '1', T0 = D.totalNew || D.totalCur || {}, cs = T => Object.keys(T || {}).map(c => money(T[c]) + ' ' + (L2CUR[c] || c)).join(' · '), tot = cs(T0), old = D.totalNew ? cs(D.totalOld) : '';
+    const col = !ph && store.get(l2DColK) !== '0',   /* 17.12 (власниця): за замовчуванням згорнуто */ T0 = D.totalNew || D.totalCur || {}, cs = T => Object.keys(T || {}).map(c => money(T[c]) + ' ' + (L2CUR[c] || c)).join(' · '), tot = cs(T0), old = D.totalNew ? cs(D.totalOld) : '';
     // на телефоні — своє згортання («ще N ›»), тому ▴/▾ лише на ширших екранах, як у нотаток
     const tog = ph ? '' : '<button type="button" class="l2-ncol l2-dcol" data-l2dc="1" aria-expanded="' + !col + '"' + (col ? '' : ' aria-controls="l2DebtL"') + ' aria-label="' + (col ? 'Розгорнути' : 'Згорнути') + ' борги">' + (col ? '▾' : '▴') + '</button>';
     const chk = D.chk ? '<button type="button" class="l2-hl l2-chk" data-l2go="clientsChk" title="' + esc(D.chk + ' ' + plural(D.chk, 'давній рейс', 'давні рейси', 'давніх рейсів') + ' (понад 60 днів) без позначки оплати: у «Клієнтах» позначте «Оплачено» або «Справді винні». Керівник бачить лише підтверджений борг.') + '">звірити ' + D.chk + ' ›</button>' : '';
@@ -1129,7 +1129,7 @@
       const d = t.dataset; if (t.tagName === 'A' && !d.l2go) return;
       if (d.l2nt) { e.preventDefault(); l2NTab = d.l2nt; return l2Draw(); }
       if (d.l2nc) { e.preventDefault(); store.set(l2NColK, l2NCol() ? '0' : '1'); return l2Draw(); }
-      if (d.l2dc) { e.preventDefault(); store.set(l2DColK, store.get(l2DColK) === '1' ? '0' : '1'); return l2Draw(); }
+      if (d.l2dc) { e.preventDefault(); store.set(l2DColK, store.get(l2DColK) !== '0' ? '0' : '1'); return l2Draw(); }
       if (d.l2nadd != null) { e.preventDefault(); return noteForm(null, { general: d.l2nadd === 'g' }); }
       if (d.l2note) { e.preventDefault(); return noteForm(null, { truck: d.l2note }); }
       if (d.l2nopen) { e.preventDefault(); const n = l2NFind(d.l2nopen); return n && (n.canEdit || n.kind !== 'загальна') ? noteForm(n) : null; }
