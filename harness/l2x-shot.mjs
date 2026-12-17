@@ -74,8 +74,11 @@ for (const theme of themes) for (const w of widths) {
     // 3. Документ (техогляд причепа) і Нова пошта — у «Терміновому»
     await page.keyboard.press('Escape');
     for (const [lab, n, grp] of [['Документ', '6-dokument', 'Документи машин'], ['Нова пошта', '7-np', 'Закрити рейси'], ['Подати RMPD', '8-rmpd', 'Кордон']]) {
-      if (!(await page.locator('#l2Urg button[data-l2a]', { hasText: lab }).count())) { const g = page.locator('#l2Urg [data-l2g]', { hasText: grp }); if (await g.count()) { await g.first().click(); await page.waitForTimeout(400); } }   // «Термінове» згруповане — розгортаємо групу
-      const b = page.locator('#l2Urg button[data-l2a]', { hasText: lab }); if (!(await b.count())) { console.log('· немає «' + lab + '» у Терміновому ' + tag + ': є ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('#l2Urg button')].map(x => x.textContent.trim().slice(0, 24)).slice(0, 14)))); continue; }
+      if (!(await page.locator('#l2Urg button[data-l2a]:visible', { hasText: lab }).count())) {   // «Термінове» згруповане — розгортаємо «ще N» і групу
+        const m = page.locator('#l2Urg [data-l2more="urg"]:visible'); if (await m.count() && (await m.first().getAttribute('aria-expanded')) !== 'true') { await m.first().click(); await page.waitForTimeout(400); }
+        const g = page.locator('#l2Urg [data-l2g]:visible', { hasText: grp }); if (await g.count()) { await g.first().click(); await page.waitForTimeout(400); } }
+      const b = page.locator('#l2Urg button[data-l2a]:visible', { hasText: lab });
+      if (await b.count()) console.log('  кнопка: ' + (await b.first().evaluate(x => x.outerHTML.slice(0, 160)))); if (!(await b.count())) { console.log('· немає «' + lab + '» у Терміновому ' + tag + ': є ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('#l2Urg button')].map(x => x.textContent.trim().slice(0, 24)).slice(0, 14)))); continue; }
       await b.first().scrollIntoViewIfNeeded(); await b.first().click(); await page.waitForTimeout(400);
       const f = await page.evaluate(() => { const x = document.querySelector('#l2Urg .l2x-f'); if (!x) return null; const r = x.getBoundingClientRect(); return { right: r.right - innerWidth, txt: x.textContent.slice(0, 120) }; });
       if (!f) { console.log('✗ ' + n + ' ' + tag + ' — форма не відкрилась (url ' + page.url() + ')'); bad++; if (!page.url().endsWith('/')) await page.goBack(); continue; }

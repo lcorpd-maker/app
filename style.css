@@ -6631,9 +6631,10 @@ span.hz-b { cursor: default; }
 .l2x-pf { display: flex; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--line); }
 .l2x-f { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .l2x-pop .l2x-f, .l2x-cli { width: 100%; }
-#l2Urg .l2x-f { justify-content: flex-end; }
-.l2x-fl { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
-.l2x-fw { display: block; flex-basis: 100%; color: var(--ink); line-height: 1.35; }
+#l2Urg .l2x-f { justify-content: flex-end; max-width: 100%; }
+#l2Urg :has(> .l2x-f) { flex: 1 1 100%; min-width: 0; max-width: 100%; flex-wrap: wrap; }   /* форма в «Терміновому» займає рядок, а не тягне картку вшир */
+.l2x-fl { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; max-width: 100%; }
+.l2x-fw { white-space: normal; display: block; flex-basis: 100%; color: var(--ink); line-height: 1.35; }
 .l2x-in { font: inherit; font-size: 12px; color: var(--ink); background: var(--bg); border: 1px solid var(--line-strong); border-radius: 6px; padding: 3px 6px; min-height: 28px; max-width: 100%; }
 .l2x-in.l2x-file { max-width: 200px; }
 .l2x-cli { display: flex; flex-direction: column; gap: 4px; }
