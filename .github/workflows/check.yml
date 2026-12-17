@@ -28,7 +28,7 @@ jobs:
       - name: Віконце машини на головній логіста (штучний сервер)
         # 17.12: відкриває віконце з Конвеєра, карту, форми дій на місці; знімки — у harness/out/l2x.
         if: always()
-        run: mkdir -p harness/out && node harness/l2x-shot.mjs 2>&1 | tee harness/out/l2x.txt; test ${PIPESTATUS[0]} -eq 0
+        run: mkdir -p harness/out && L2X_B64=1 WIDTHS=1536,390 node harness/l2x-shot.mjs 2>&1 | tee harness/out/l2x.txt; test ${PIPESTATUS[0]} -eq 0
       - name: Знімки й звіт
         if: always()
         uses: actions/upload-artifact@v4

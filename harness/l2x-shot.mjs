@@ -52,7 +52,12 @@ for (const theme of themes) for (const w of widths) {
   const check = async n => { const a = await page.evaluate(audit); const P = [];
     if (!a.open) P.push('віконце не відкрилось'); if (a.out > 1) P.push('за межами екрана ' + a.out + ' px'); if (a.hs > 0) P.push('вбік ' + a.hs);
     if (a.wide.length) P.push('ширше за віконце: ' + a.wide.slice(0, 3).join(', ')); if (a.low.length) P.push('контраст: ' + a.low.slice(0, 4).join('; '));
-    console.log((P.length ? '✗ ' : '✓ ') + n + ' ' + tag + (P.length ? ' — ' + P.join(' · ') : '')); bad += P.length; await shot(n); };
+    console.log((P.length ? '✗ ' : '✓ ') + n + ' ' + tag + (P.length ? ' — ' + P.join(' · ') : '')); bad += P.length; await shot(n); await b64(n); };
+  // знімок самого віконця в журнал (base64 JPEG): артефакти GitHub не завжди можна завантажити
+  const b64 = async n => { if (!process.env.L2X_B64) return; try { const el = page.locator('.l2x-pop'); const buf = await (await el.count() ? el.first() : page).screenshot({ type: 'jpeg', quality: 55 }); console.log('B64 ' + n + '-' + tag + ' ' + buf.toString('base64')); } catch (e) {} };
+  const why = async sel => console.log('  ? ' + sel + ' ' + JSON.stringify(await page.evaluate(q => { const e = document.querySelector(q); if (!e) return 'нема'; const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, h = document.elementFromPoint(x, y);
+    return { r: [r.left, r.top, r.width, r.height].map(Math.round), vw: innerWidth, vh: innerHeight, hit: h ? (h.className || h.tagName) + (h.closest('.l2x-pop') ? ' (у віконці)' : '') : null }; }, sel)));
+  const tap = async sel => { try { await page.click(sel, { timeout: 5000 }); } catch (e) { await why(sel); throw e; } };
   const conv = async id => { if (w <= 760 && !(await page.locator('#l2Conv [data-l2truck="' + id + '"]').count())) { const m = page.locator('#l2Conv [data-l2more="conv"]'); if (await m.count()) await m.first().click(); }
     await page.locator('#l2Conv [data-l2truck="' + id + '"]').first().click(); await page.waitForTimeout(700); };
   try {
@@ -62,23 +67,23 @@ for (const theme of themes) for (const w of widths) {
     await page.click('.l2x-pop [data-l2xcli]'); await page.waitForTimeout(300); await check('3-klientu');
     // 2. Закрити рейс — у віконці
     await page.keyboard.press('Escape'); await conv('1303');
-    const cl = page.locator('.l2x-pop [data-l2a="trip"]', { hasText: 'Закрити рейс' }); if (await cl.count()) { await cl.first().click(); await page.waitForTimeout(300); await check('4-zakryty'); await page.click('.l2x-pop [data-l2xgo="close"]'); await page.waitForTimeout(800); await check('5-zakryto'); }
+    const cl = page.locator('.l2x-pop [data-l2a="trip"]', { hasText: 'Закрити рейс' }); if (await cl.count()) { await cl.first().click(); await page.waitForTimeout(300); await check('4-zakryty'); await tap('.l2x-pop [data-l2xgo="close"]'); await page.waitForTimeout(800); await check('5-zakryto'); }
     else console.log('· немає «Закрити рейс» у віконці 1303 ' + tag);
     // 3. Документ (техогляд причепа) і Нова пошта — у «Терміновому»
     await page.keyboard.press('Escape');
     for (const [lab, n] of [['Документ', '6-dokument'], ['Нова пошта', '7-np'], ['Подати RMPD', '8-rmpd']]) {
-      const b = page.locator('#l2Urg button[data-l2a]', { hasText: lab }); if (!(await b.count())) { console.log('· немає «' + lab + '» у Терміновому ' + tag); continue; }
+      const b = page.locator('#l2Urg button[data-l2a]', { hasText: lab }); if (!(await b.count())) { console.log('· немає «' + lab + '» у Терміновому ' + tag + ': є ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('#l2Urg button')].map(x => x.textContent.trim().slice(0, 24)).slice(0, 14)))); continue; }
       await b.first().scrollIntoViewIfNeeded(); await b.first().click(); await page.waitForTimeout(400);
       const f = await page.evaluate(() => { const x = document.querySelector('#l2Urg .l2x-f'); if (!x) return null; const r = x.getBoundingClientRect(); return { right: r.right - innerWidth, txt: x.textContent.slice(0, 120) }; });
       if (!f) { console.log('✗ ' + n + ' ' + tag + ' — форма не відкрилась (url ' + page.url() + ')'); bad++; if (!page.url().endsWith('/')) await page.goBack(); continue; }
       console.log((f.right > 1 ? '✗ ' : '✓ ') + n + ' ' + tag + ' — ' + f.txt.replace(/\s+/g, ' ')); if (f.right > 1) bad++;
-      await page.screenshot({ path: join(out, n + '-' + tag + '.png') });
+      await page.screenshot({ path: join(out, n + '-' + tag + '.png') }); if (process.env.L2X_B64) { const buf = await page.locator('#l2Urg .l2x-f').first().screenshot({ type: 'jpeg', quality: 55 }); console.log('B64 ' + n + '-' + tag + ' ' + buf.toString('base64')); }
       if (lab === 'Нова пошта') { await page.fill('#l2Urg .l2x-f [data-l2xv="ttn"]', '20450000000000'); await page.click('#l2Urg [data-l2xgo="np"]'); await page.waitForTimeout(500); }
       else { const c = page.locator('#l2Urg .l2x-f [data-l2xno]'); if (await c.count()) await c.first().click(); }
     }
     // 4. Машина без причепа (2011) — вказати причіп; підібрати вантаж
     await conv('2011'); await check('9-bez-prychepa');
-    if (await page.locator('.l2x-pop [data-l2xtrl]').count()) { await page.click('.l2x-pop [data-l2xtrl]'); await page.waitForTimeout(300); await check('10-prychip'); await page.click('.l2x-pop [data-l2xgo="trl"]'); await page.waitForTimeout(600); await check('11-prychip-ok'); }
+    if (await page.locator('.l2x-pop [data-l2xtrl]').count()) { await page.click('.l2x-pop [data-l2xtrl]'); await page.waitForTimeout(300); await check('10-prychip'); await tap('.l2x-pop [data-l2xgo="trl"]'); await page.waitForTimeout(600); await check('11-prychip-ok'); }
     if (await page.locator('.l2x-pop [data-l2xnext]').count()) { await page.click('.l2x-pop [data-l2xnext]'); await page.waitForTimeout(300); await check('12-vantazh'); }
   } catch (e) { E.push('сценарій: ' + e.message.split('\n')[0]); await shot('zbij'); }
   for (const c of calls) console.log('  → ' + c.action + ' ' + JSON.stringify(c.sheet ? { sheet: c.sheet, row: c.row } : Object.assign({}, c, { action: undefined, data: c.data ? '[файл]' : undefined, token: undefined })));
