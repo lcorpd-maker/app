@@ -6593,12 +6593,13 @@ span.hz-b { cursor: default; }
 /* 17.12 (власниця, етап 4): віконце машини з Конвеєра й дії на місці — кольори лише з теми */
 #l2Conv [data-l2truck] { cursor: pointer; }
 #l2Conv [data-l2truck].l2x-on { outline: 2px solid var(--primary); outline-offset: 1px; }
-.l2x-pop { position: fixed; z-index: 40; width: 380px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--shadow-pop); font-size: 13px; line-height: 1.35; }
+.l2x-pop { position: fixed; z-index: 40; width: 420px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--shadow-pop); font-size: 13px; line-height: 1.35; }
 .l2x-pop.l2x-sheet { left: 0; right: 0; bottom: 0; top: auto; width: auto; max-width: none; max-height: 82vh; border-radius: 14px 14px 0 0; }
-.l2x-ph { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--surface-2); position: sticky; top: 0; }
+.l2x-ph { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--surface-2); position: sticky; top: 0; }
 .l2x-tk { border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); border-radius: 8px; font: inherit; font-size: 15px; font-weight: 800; padding: 2px 8px; cursor: pointer; min-height: 32px; }
 .l2x-tk:hover { border-color: var(--primary); }
-.l2x-pl { color: var(--muted); font-size: 12px; }
+.l2x-pl { color: var(--muted); font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.l2x-tk, .l2x-dir, .l2x-call { flex: none; white-space: nowrap; }
 .l2x-dir { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line-strong); }
 .l2x-call { margin-left: auto; }
 .l2x-x { margin-left: auto; border: 0; background: none; color: var(--muted); font: inherit; font-size: 15px; cursor: pointer; padding: 2px 8px; border-radius: 6px; min-height: 32px; }
@@ -6642,4 +6643,7 @@ span.hz-b { cursor: default; }
 @media (max-width: 760px) {
   .l2x-pop .l2-b, .l2x-tk, .l2x-x, .l2x-miss, .l2x-in { min-height: 44px; }
   .l2x-row { padding-left: 0; }
+  .l2x-ph { flex-wrap: wrap; }
+  .l2x-call { order: 3; flex: 1 1 100%; margin-left: 0; text-align: center; }
+  .l2x-x { margin-left: auto; }
 }

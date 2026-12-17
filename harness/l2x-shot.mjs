@@ -10,6 +10,8 @@ import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = process.argv[2] || join(root, 'harness', 'out', 'l2x');
 const FX = JSON.parse(await readFile(join(root, 'harness', 'fixtures.json'), 'utf8')), R = FX.roles['логіст'];
+// у вигаданих даних усі причепи зайняті — додаємо один вільний, щоб перевірити вибір причепа
+R.board = Object.assign({}, R.board, { trailers: (R.board.trailers || []).concat([{ id: 'P9', plate: 'BC0009XT', type: 'Тент' }]) });
 const SIZES = { 390: 844, 1280: 600, 1440: 790, 1536: 730, 1920: 950 };
 const widths = (process.env.WIDTHS || '1536,1280,390').split(',').map(Number), themes = (process.env.THEMES || 'light,dark').split(',');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -71,7 +73,8 @@ for (const theme of themes) for (const w of widths) {
     else console.log('· немає «Закрити рейс» у віконці 1303 ' + tag);
     // 3. Документ (техогляд причепа) і Нова пошта — у «Терміновому»
     await page.keyboard.press('Escape');
-    for (const [lab, n] of [['Документ', '6-dokument'], ['Нова пошта', '7-np'], ['Подати RMPD', '8-rmpd']]) {
+    for (const [lab, n, grp] of [['Документ', '6-dokument', 'Документи машин'], ['Нова пошта', '7-np', 'Закрити рейси'], ['Подати RMPD', '8-rmpd', 'Кордон']]) {
+      if (!(await page.locator('#l2Urg button[data-l2a]', { hasText: lab }).count())) { const g = page.locator('#l2Urg [data-l2g]', { hasText: grp }); if (await g.count()) { await g.first().click(); await page.waitForTimeout(400); } }   // «Термінове» згруповане — розгортаємо групу
       const b = page.locator('#l2Urg button[data-l2a]', { hasText: lab }); if (!(await b.count())) { console.log('· немає «' + lab + '» у Терміновому ' + tag + ': є ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('#l2Urg button')].map(x => x.textContent.trim().slice(0, 24)).slice(0, 14)))); continue; }
       await b.first().scrollIntoViewIfNeeded(); await b.first().click(); await page.waitForTimeout(400);
       const f = await page.evaluate(() => { const x = document.querySelector('#l2Urg .l2x-f'); if (!x) return null; const r = x.getBoundingClientRect(); return { right: r.right - innerWidth, txt: x.textContent.slice(0, 120) }; });
@@ -83,7 +86,7 @@ for (const theme of themes) for (const w of widths) {
     }
     // 4. Машина без причепа (2011) — вказати причіп; підібрати вантаж
     await conv('2011'); await check('9-bez-prychepa');
-    if (await page.locator('.l2x-pop [data-l2xtrl]').count()) { await page.click('.l2x-pop [data-l2xtrl]'); await page.waitForTimeout(300); await check('10-prychip'); await tap('.l2x-pop [data-l2xgo="trl"]'); await page.waitForTimeout(600); await check('11-prychip-ok'); }
+    if (await page.locator('.l2x-pop [data-l2xtrl]').count()) { await page.click('.l2x-pop [data-l2xtrl]'); await page.waitForTimeout(300); await check('10-prychip'); const ts = await page.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent.trim()).join(' | ')); if (ts) console.log('  toast: ' + ts); await tap('.l2x-pop [data-l2xgo="trl"]'); await page.waitForTimeout(600); await check('11-prychip-ok'); }
     if (await page.locator('.l2x-pop [data-l2xnext]').count()) { await page.click('.l2x-pop [data-l2xnext]'); await page.waitForTimeout(300); await check('12-vantazh'); }
   } catch (e) { E.push('сценарій: ' + e.message.split('\n')[0]); await shot('zbij'); }
   for (const c of calls) console.log('  → ' + c.action + ' ' + JSON.stringify(c.sheet ? { sheet: c.sheet, row: c.row } : Object.assign({}, c, { action: undefined, data: c.data ? '[файл]' : undefined, token: undefined })));
