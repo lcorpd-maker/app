@@ -2594,6 +2594,7 @@ body.nav-on #bChips .chip, body.nav-on .bs, body.nav-on #board .btn { border-rad
 .pk-more { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 9px 0; font: inherit; font-size: 13px; color: #2F6FD6; cursor: pointer; margin-top: 6px; }
 .pk-ed { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; padding: 8px 10px; margin: 6px 0; border: 1px solid var(--line-strong); border-radius: 8px; }
 .pk-ed label { display: flex; flex-direction: column; font-size: 12px; gap: 2px; }
+.pk-ed > p { flex-basis: 100%; margin: 0; }   /* 16.12: підпис у формі паспорта — окремим рядком */
 .pk-t { display: grid; grid-template-columns: 190px 110px 190px minmax(0, 1fr) 190px; gap: 10px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 14px; }
 .pk-t:first-child { border-top: 0; }
 .pk-act select { width: auto; max-width: 100%; min-height: 32px; padding: 4px 28px 4px 8px; font-size: 13px; }
