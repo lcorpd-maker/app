@@ -6762,3 +6762,4 @@ span.hz-b { cursor: default; }
 .d2-ed .primary { width: auto; min-height: 36px; margin-top: 0; padding: 0 16px; font-size: 14px; } .d2-ed .primary:disabled { opacity: .55; cursor: default; }
 .d2-add select { font: inherit; font-size: 13px; min-height: 36px; padding: 0 10px; border: 1px dashed var(--line-strong); border-radius: var(--r); background: var(--card); color: var(--ink); }
 @media (max-width: 760px) { .d2-el { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) auto; } .d2-add { flex: 1 1 100%; } .d2-add select { width: 100%; } }
+.bz-lmore { display: block; width: 100%; min-height: 32px; margin-top: 4px; padding: 4px 12px; text-align: center; }
