@@ -7210,7 +7210,7 @@
   /** Дані для розширення «Л-КОРП → єЧерга»: лише те, що вписується у форму. Паспорт і пошта — лише якщо збережені (v49.1). */
   function echFillJson(p) {
     return JSON.stringify({ lcorp: 'ech-fill', v: 1, trip: p.tripId, at: new Date().toISOString(), firmEmail: p.firmEmail || '',   // 16.12: + тип для форми й пошта фірми; v лишається 1 (18.12) — розширення 1.1.1 приймає лише v:1 і зайві поля пропускає, 1.3 читає нові
-      checkpoint: { name: p.checkpoint.name, queue: p.checkpoint.queueText || '' },
+      checkpoint: { name: p.checkpoint.name, queue: p.checkpoint.queueText || '', queueKind: p.checkpoint.queue || '' },   // 18.12: queueKind — код черги для звірки перед «Підтвердити»
       drivers: p.drivers.map(d => Object.assign({ citizenship: d.citizenship, first: d.first, last: d.last, firstLat: d.firstLat, lastLat: d.lastLat, phone: d.phone, phoneCode: d.phoneCode, phoneLocal: d.phoneLocal },
         d.passport ? { passport: d.passport } : {}, d.email ? { email: d.email } : {})),
       truck: { country: p.truck.country, type: p.truck.type, formType: p.truck.formType || '', brand: p.truck.brand, plate: p.truck.plate },
