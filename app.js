@@ -2897,7 +2897,7 @@
     const ph = tbLg() && !filt, goR = ph ? all.filter(r => tbTags(r).indexOf('go') >= 0 && (!tbLog || tbLogOf(r) === tbLog)) : [];
     const GS = B.go ? (tbLog ? (B.go.l || {})[tbLog] : B.go) || { n: 0, fr: {} } : { n: goR.length, fr: {} }, goN = GS.n, goB = goR.length ? '<section class="tb-mon open tb-go"><div class="tb-mh" title="ці рейси в місяцях нижче не повторюються"><b>В дорозі</b><span class="tb-ms">' + goN + ' ' + plural(goN, 'рейс', 'рейси', 'рейсів') + (Object.keys(GS.fr).length ? ' · фрахт ' + Object.keys(GS.fr).map(c => money0(GS.fr[c]) + '\u00a0' + (CUR_S[c] || c)).join(' і ') : '') + ' · ціна/км — після розвантаження' + '</span></div>' + goR.map(tbRow).join('') + '</section>' : '';
     const sr = rows.find(r => String(r['Рейс ID']) === tbSel) || current.rows.find(r => String(r['Рейс ID']) === tbSel);
-    const noMine = tbLg() && B.me && logs.indexOf(B.me) < 0 ? '<p class="muted small tb-note">За вами в «Авто» не закріплено жодної машини — показано всі машини. Закріпити машину можна в колонці «Логіст» аркуша «Авто».</p>' : '';
+    const noMine = tbLg() && B.me && logs.indexOf(B.me) < 0 ? '<p class="muted small tb-note">' + (lgMany() ? 'За вами не закріплено жодної машини — показано всі машини. Вільну машину можна закріпити за собою: відкрийте її на <button type="button" class="linkbtn" data-tbboard>«Дошці машин»</button> і натисніть у панелі машини «Закріпити за мною». Зайняту закріплює керівник.' : 'За вами в «Авто» не закріплено жодної машини — показано всі машини. Закріпити машину можна в колонці «Логіст» аркуша «Авто».') + '</p>' : '';   // 16.12: кнопка «Закріпити за мною» є лише коли логістів кілька (lgMany, як у панелі машини)
     $('trips2').innerHTML = '<div class="tb-top">' + cnt + bar + noMine + '</div><div class="tb-wrap' + (sr ? ' has-p' : '') + (tbLg() ? ' tb-lgv' : '') + '"><div class="tb-l" role="table">' + (rows.length ? head + goB + list : '<p class="hcalm">' + (q ? 'Нічого не знайдено — спробуйте номер машини, місто, клієнта чи ТТН' : tbTag && (tbTruck || tbLog) ? 'За ' + esc(tbTruck || tbName(tbLog)) + ' таких рейсів немає; усього по фірмі — ' + (((current.boss || {}).counts || {})[tbTag] || 0) + '. <button type="button" class="linkbtn" data-tbclr2>Показати всі</button>' : 'Рейсів за цим відбором немає') + '</p>') + '</div>' +
       (sr ? '<aside class="tb-p" aria-label="Рейс ' + esc(tbSel) + '">' + tbPanel(sr) + '</aside>' : '') + '</div>';
     $('view').classList.add('trv'); $('search').placeholder = 'Клієнт, місто, № рейсу, ТТН, причіп';
@@ -2923,6 +2923,7 @@
     const t = e.target.closest('[data-tbtag]'); if (t) { tbTag = tbTag === t.dataset.tbtag ? '' : t.dataset.tbtag; return renderTripsBoss(); }
     const gr = e.target.closest('[data-tbgrp]'); if (gr) { tOpen[gr.dataset.tbgrp] = !tOpen[gr.dataset.tbgrp]; return renderTripsBoss(); }
     if (e.target.closest('[data-tbwait]')) { navMark('board'); openBoard().then(() => { const w = $('bWait'); if (w && !w.hidden) w.scrollIntoView({ block: 'start' }); }); return; }
+    if (e.target.closest('[data-tbboard]')) return navGo('board');   // 16.12: з підказки про закріплення — на «Дошку машин»
     if (e.target.closest('[data-tbclr2]')) { tbTruck = ''; tbLog = ''; store.set('tbTruck', ''); store.set(tbLogKey(), ''); return renderTripsBoss(); }
     if (e.target.closest('[data-tbclr]')) { tbTag = ''; tbTruck = ''; tbLog = tbLg() ? (current.boss.me || '') : ''; store.set('tbTruck', ''); store.set(tbLogKey(), tbLog); return renderTripsBoss(); }   // логіст: «скинути» — назад до своїх машин
     const m = e.target.closest('[data-tbm]'); if (m) { const k = m.dataset.tbm, was = m.getAttribute('aria-expanded') === 'true'; tbOpenM[k] = !was; return renderTripsBoss(); }
@@ -3369,7 +3370,7 @@
     const x = board && board.trucks.find(y => String(y.id) === String(id)); if (!x) return;
     const P = board.pos && board.pos.trucks && board.pos.trucks[x.id], from = (P && P.place ? String(P.place).split(',')[0] : '') || (x.last && x.last.to) || '';
     cTrips = [Object.assign(newTrip(), { from })]; $('cOut').innerHTML = ''; $('cTruck').dataset.want = x.id; $('cTruck').value = x.id;
-    navMark('calc'); openCalc().then(() => { $('cTruck').value = x.id; delete $('cTruck').dataset.want; const to = $('cTrips').querySelector('[data-k="to"]'); if (to) to.focus(); });
+    navMark('calc'); openCalc().then(() => { $('cTruck').value = x.id; delete $('cTruck').dataset.want; cNormPh(); const to = $('cTrips').querySelector('[data-k="to"]'); if (to) to.focus(); });
   }
   function renderBoard() {
     const b = board, q = $('bSearch').value.trim().toLowerCase();
@@ -8991,14 +8992,32 @@
     return (dl ? '<dl class="pk-dl">' + dl + '</dl>' : '<p class="pk-sm">Характеристики ще не внесено.</p>') + (truck && it.plate ? '<p class="pk-sm">Держномер ' + esc(it.plate) + '</p>' : '') + (ed ? '<button type="button" class="link pk-chl" data-pkchar>' + (dl ? 'Змінити характеристики' : 'Внести характеристики') + '</button>' : '');
   }
   const pkDocTxt = (it, d) => pkLabel(it) + ' · ' + d.type + (d.num ? ': № ' + d.num : '') + (d.until ? ', діє до ' + pkD(d.until) : '');
+  const pkPassEd = d => !!(d && d.type === 'Закордонний паспорт' && pkMode === 'drivers' && pk.can && pk.can.eu && pk.can.passKeep && (d.pass || !d.file));   // ті самі ролі, що й у єЧерзі (сервер перевіряє ще раз); passKeep — сервер не зітре громадянство й пошту; паспорт зі сканом у «Термінах документів» — звичайний редактор з файлом
+  async function pkPassSave(it, d) {
+    const num = $('pkEdNum').value.replace(/\s+/g, '').toUpperCase(), until = $('pkEdUntil').value, hid = /^…/.test(d.num || '');
+    const bad = (id, msg) => { const x = $(id); x.setAttribute('aria-invalid', 'true'); x.focus(); toast(msg, 'err'); };
+    ['pkEdNum', 'pkEdUntil'].forEach(id => $(id).removeAttribute('aria-invalid'));
+    if (!num && !hid) return bad('pkEdNum', 'Внесіть серію і номер паспорта');
+    if (num && /[А-ЯІЇЄҐ]/.test(num)) return bad('pkEdNum', 'Літери в номері — латиницею, не кирилицею');
+    if (num && (/[^A-Z0-9]/.test(num) || num.length < 6 || num.length > 12)) return bad('pkEdNum', 'Номер — від 6 до 12 латинських літер і цифр');
+    if (!until) return bad('pkEdUntil', 'Вкажіть, до якої дати діє паспорт');
+    const req = { workerId: it.id, validTo: until, keep: true }; if (num) req.passport = num;   // порожнє поле при прихованому номері — номер лишається як був (сервер, keep)
+    busy(true);
+    try { const r = await api('ech.pass.save', req); pkEd = ''; toast(r && r.saved === false ? 'Без змін' : '✔ Паспорт збережено'); await pkLoad(true); }
+    catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
+  }
   function pkDocRow(it, d) {
-    const ed = pk.can && pk.can.edit && !d.pass, i = it.docs.indexOf(d), key = it.id + '|' + i;
+    // 16.12 (етап 3, Водії 1): закордонний паспорт можна внести/оновити прямо в картці (адмін, керівник, логіст) — пише в «Паспорти водіїв» через ech.pass.save { keep }, громадянство й пошта для єЧерги лишаються
+    const pe = pkPassEd(d), ed = (pk.can && pk.can.edit && !d.pass) || pe, i = it.docs.indexOf(d), key = it.id + '|' + i;
     const shown = d.pass && d.num && d.num.length > 4 ? '•••' + d.num.slice(-3) : d.num;
     const term = d.missing ? '<span class="pk-c pk-m">не внесено</span>' : d.until ? (d.lvl ? pkChip(d.lvl, 'до ' + pkDs(d.until) + ' · ' + pkWhen(d)) : '<span class="pk-sm">до ' + esc(pkD(d.until)) + '</span>') : '<span class="pk-sm">без терміну</span>';
     let h = '<div class="pk-d"><span class="pk-dn">' + esc(d.type) + '</span><span>' + (d.missing ? '' : '<button type="button" class="pk-num" data-pkcd="' + i + '" title="Копіювати назву, номер і термін">' + (shown ? esc(shown) : '<span class="pk-sm">без номера</span>') + PK_CP + '</button>') + '</span>' + term +
       '<span class="pk-act">' + (d.file ? '<button type="button" class="btn small" data-pkfile="' + esc(d.id) + '" data-pkn="' + esc(pkLabel(it) + ' · ' + d.type) + '">Файл</button>' : '') +
       (ed ? '<button type="button" class="btn small" data-pked="' + i + '">' + (d.missing ? 'Внести' : 'Оновити') + '</button>' : d.pass ? '<span class="pk-sm" title="Паспорт змінюється в діалозі єЧерги">через єЧергу</span>' : '') + '</span></div>';
-    if (pkEd === key) h += '<div class="pk-ed"><label>Номер<input id="pkEdNum" value="' + esc(d.num || '') + '"></label><label>Діє до<input type="date" id="pkEdUntil" value="' + esc(d.until || '') + '"></label>' +
+    if (pkEd === key && pe) { const hid = /^…/.test(d.num || '');
+      h += '<div class="pk-ed" data-pkpass><label>Серія і номер (латиницею)<input id="pkEdNum" value="' + esc(hid ? '' : d.num || '') + '"' + (hid ? ' placeholder="зараз ' + esc(d.num) + ' — порожнє = без змін"' : '') + ' maxlength="12" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false" aria-describedby="pkEdHint"></label><label>Діє до<input type="date" id="pkEdUntil" value="' + esc(d.until || '') + '" required aria-describedby="pkEdHint"></label>' +
+      '<p class="pk-sm" id="pkEdHint">' + (d.pass && !d.missing ? 'Зміняться лише номер і термін. Громадянство й e-mail для єЧерги лишаться як були.' : 'Громадянство запишеться «Україна» — інше можна вказати в єЧерзі.') + '</p><button type="button" class="primary small" data-pkdsave="' + i + '">Зберегти</button><button type="button" class="link" data-pkdx="' + i + '">Скасувати</button></div>'; }
+    else if (pkEd === key) h += '<div class="pk-ed"><label>Номер<input id="pkEdNum" value="' + esc(d.num || '') + '"></label><label>Діє до<input type="date" id="pkEdUntil" value="' + esc(d.until || '') + '"></label>' +
       '<label>Файл (фото або PDF)<input type="file" id="pkEdFile" accept="image/*,application/pdf"></label><button type="button" class="primary small" data-pkdsave="' + i + '">Зберегти</button><button type="button" class="link" data-pkdx>Скасувати</button></div>';
     return h;
   }
@@ -9016,6 +9035,7 @@
     busy(true); try { await api('save', { sheet, row }); toast(msg || '✔ Збережено'); await pkLoad(true); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
   }
   async function pkDocSave(it, d) {
+    if (pkPassEd(d)) return pkPassSave(it, d);
     const num = $('pkEdNum').value.trim(), until = $('pkEdUntil').value, file = $('pkEdFile').files[0];
     if (file && file.size > 10 * 1024 * 1024) return toast('Файл завеликий — до 10 МБ', 'err');
     if (d.missing && !num && !until && !file) return toast('Внесіть номер, дату або файл', 'err');
@@ -9047,6 +9067,10 @@
       const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
     } catch (e) { toast(esc(errT(e)), 'err'); }
   }
+  $('park').addEventListener('keydown', e => {   // 16.12: у формі паспорта Enter — зберегти, Escape — скасувати
+    const f = e.target.closest('[data-pkpass]'); if (!f || (e.key !== 'Enter' && e.key !== 'Escape')) return;
+    const b = f.querySelector(e.key === 'Enter' ? '[data-pkdsave]' : '[data-pkdx]'); if (b) { e.preventDefault(); b.click(); }
+  });
   $('park').addEventListener('click', e => {
     { const mg = e.target.closest('[data-pkmg]'); if (mg) { e.stopPropagation(); return moneyDriver(mg.dataset.pkmg, mg.dataset.pkmgn); } }
     { const g = e.target.closest('[data-eesgo]'); if (g) { e.stopPropagation(); return eesCheck(g.dataset.eesgo, g.dataset.eesn); } const m = e.target.closest('[data-eesm]'); if (m) { e.stopPropagation(); return eesManual(m.dataset.eesm, m.dataset.eesn); } }
@@ -9072,7 +9096,7 @@
     }
     else if (d.pkfile) pkFile(d.pkfile, d.pkn || 'документ');
     else if (d.pked && it) { pkEd = it.id + '|' + d.pked; pkDraw(); const n = $('pkEdNum'); if (n) n.focus(); }
-    else if ('pkdx' in d) { pkEd = ''; pkDraw(); }
+    else if ('pkdx' in d) { pkEd = ''; pkDraw(); const b = d.pkdx && $('park').querySelector('[data-pked="' + d.pkdx + '"]'); if (b) b.focus(); }
     else if (d.pkdsave && it) pkDocSave(it, it.docs[+d.pkdsave]);
     else if ('pkeu' in d && it) pkSaveRow('Працівники', { 'Працівник ID': it.id, 'Посвідка ЄС': t.checked }, t.checked ? '✔ ' + esc(it.name) + ': дні за кордоном не рахуємо' : '✔ ' + esc(it.name) + ': дні за кордоном рахуємо');
   });
@@ -9806,18 +9830,25 @@
     if (!calcInit) {
       $('cSub').textContent = 'Завантажую довідники…';
       const cp = await devGet('§calc');   // 11.12 (З-052): довідники калькулятора з пристрою (було 5 с), свіжі — у фоні для наступних розрахунків
-      if (cp && cp.trucks) { calcInit = cp; api('calc.init').then(r => { if (r && r.trucks) { calcInit = r; devPut('§calc', r); } }).catch(() => {}); }
+      if (cp && cp.trucks) { calcInit = cp; api('calc.init').then(r => { if (r && r.trucks) { calcInit = r; devPut('§calc', r); cNormPh(); } }).catch(() => {}); }
       else { try { calcInit = await api('calc.init'); devPut('§calc', calcInit); } catch (e) { $('cSub').textContent = errT(e); return; } }
     }
     const ci = calcInit, sel = $('cTruck'), want = sel.value || sel.dataset.want || '';
     sel.innerHTML = '<option value="">Середня по парку</option>' + ci.trucks.map(t => '<option value="' + esc(t.id) + '">' + esc(t.id) + (t.driver ? ' · ' + esc(t.driver) : '') + (t.pct ? ' · ' + Math.round(t.pct * 100) + '%' : '') + '</option>').join('');
     sel.value = want;
+    cNormPh();
     $('cTCw').hidden = !ci.full; if (ci.params) { $('cFuelUA').placeholder = ci.params.fuel ? ci.params.fuel.toFixed(2).replace('.', ',') + ' (з параметрів)' : 'з параметрів'; $('cTarget').placeholder = '10 (за замовчуванням)'; if (ci.params.foreignFuel && ci.rates && ci.rates.EUR) $('cFuelEU').placeholder = (ci.params.foreignFuel / ci.rates.EUR).toFixed(2).replace('.', ',') + ' (з параметрів)'; if (ci.params.threshold) $('cTC').placeholder = Math.round(ci.params.threshold) + ' (парк)'; }
     $('cCities').innerHTML = ci.cities.map(c => '<option value="' + esc(c) + '">').join('');
     $('cCross').innerHTML = ci.crossings.map(c => '<option value="' + esc(c) + '">').join('');
     const r = ci.rates || {};
     const fx = v => v ? (+v).toFixed(2).replace('.', ',') : '?'; $('cSub').innerHTML = esc('Курс: 1 € = ' + fx(r.EUR) + ' грн · 1 zł = ' + fx(r.PLN) + ' грн · 1 $ = ' + fx(r.USD) + ' грн') + ' <span class="cs-src">' + esc(r.src === 'НБУ' ? 'НБУ' + (r.date ? ', ' + r.date : '') : 'курс із параметрів') + '</span>' +
       esc(' · паливо ' + (ci.params.fuel ? fx(ci.params.fuel) : '?') + ' грн/л після ПДВ · дані від ' + (ci.params.updated ? new Date(ci.params.updated).toLocaleDateString('uk-UA') : '?'));
+  }
+  /* 16.12 (етап 3, Калькулятор 1): у полі «Норма» — норма, з якою рахує сервер: машини з «Даних для логістів» або середня по парку (calc.init → normUse / params.fleetNorm) */
+  function cNormPh() {
+    const ci = calcInit || {}, id = $('cTruck').value, t = id ? (ci.trucks || []).find(x => x.id === id) : null, f = v => String(v).replace('.', ',');
+    const n = t ? t.normUse : ci.params && ci.params.fleetNorm;   // лише число від сервера — без запасного підрахунку на сайті
+    $('cNorm').placeholder = n ? f(n) + (t && t.normSrc === 'машина' ? ' (ця машина)' : ' (парк)') : 'норма машини';
   }
   function renderCTrips() {
     const box = $('cTrips');
@@ -9995,11 +10026,12 @@
     return h;
   }
   $('cOut').addEventListener('click', e => { const b = e.target.closest('[data-chist]'); if (!b) return; const h = calcHistGet()[+b.dataset.chist]; if (!h || !h.inp) return;
-    cTrips = h.inp.trips.map(t => Object.assign(newTrip(), t)); $('cDate').value = cDateShow(h.inp.date || ''); $('cIdle').value = h.inp.idle || ''; if (h.inp.truck != null) $('cTruck').value = h.inp.truck; renderCTrips(); calcSave(); cMkt(true); toast('Поля відновлено — натисніть «Порахувати»'); });
+    cTrips = h.inp.trips.map(t => Object.assign(newTrip(), t)); $('cDate').value = cDateShow(h.inp.date || ''); $('cIdle').value = h.inp.idle || ''; if (h.inp.truck != null) { $('cTruck').value = h.inp.truck; cNormPh(); } renderCTrips(); calcSave(); cMkt(true); toast('Поля відновлено — натисніть «Порахувати»'); });
   $('cAdd').onclick = () => { if (cTrips.length >= 12) return; const prev = cTrips[cTrips.length - 1]; const t = newTrip(); if (prev && prev.to) t.from = ''; cTrips.push(t); renderCTrips(); calcSave(); };
   $('cGo').onclick = runCalc;
   $('cClear').onclick = async () => { if (!await ask('Очистити калькулятор?', 'Усі введені рейси буде стерто.', 'Так, очистити', true)) return; cTrips = [newTrip()]; $('cIdle').value = ''; $('cDate').value = ''; $('cOut').innerHTML = ''; renderCTrips(); calcSave(); };
   ['cTruck', 'cDate', 'cIdle'].forEach(id => $(id).addEventListener('change', calcSave));
+  $('cTruck').addEventListener('change', cNormPh);   // 16.12: норма обраної машини
   $('cDate').addEventListener('input', e => { const d = e.target.value.replace(/\D/g, '').slice(0, 8); e.target.value = d.length > 4 ? d.slice(0, 2) + '.' + d.slice(2, 4) + '.' + d.slice(4) : d.length > 2 ? d.slice(0, 2) + '.' + d.slice(2) : d; });
 
   /* 3-тє коло: «Хто має доступ» (codes.people; адмін, керівник) — групи Офіс / Водії, клік підставляє людину в «Кому»; нижче — останні видачі */
