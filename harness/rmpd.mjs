@@ -20,9 +20,9 @@ const SRC_CMR = /CMR|довідник RMPD-бота \(підтверджено/;
 // стан вікна для випадку (лише вигадані дані з fixtures.json)
 const prepOf = (st, id) => { const q = J(FX.roles[role]['rmpd.prep:' + id] || { ok: false, error: 'немає' }); if (!q.cmr) return q;
   if (st !== 'done' && q.rmpd && q.rmpd.state === 'ok') q.rmpd = { state: 'none', label: 'RMPD ще не надіслано боту' };   // у штучних даних рейс 1606 уже має RMPD — для інших станів показуємо «ще немає»
-  if (st === 'done') q.rmpd = { state: 'ok', label: 'перевірено вручну', who: 'Тест', when: '17.12 10:00', has: true };
-  if (st === 'nokey') { q.cmr.keySet = false; q.cmr.canRead = false; q.warn[0] = 'Читання CMR вимкнено: керівник або адмін ще не задав ключ Claude у «Здоров\'ї програми». Відправника, одержувача й номер CMR впишіть з фото.'; }
-  if (st === 'notcmr') { q.cmr.notCmr = true; q.cmr.canRead = true; q.warn[0] = 'На останньому фото не CMR — додайте фото самої CMR («Інше фото CMR»).'; }
+  if (st === 'done') q.rmpd = { state: 'ok', label: 'перевірено вручну', who: 'Тест', when: '17.12 10:00', has: true, linked: true };
+  if (st === 'nokey') { q.cmr.keySet = false; q.cmr.canRead = false; q.warn[0] = 'Читання фото CMR вимкнено — скажіть керівнику або адміну. Поки що відправника, одержувача й номер CMR впишіть з фото.'; }
+  if (st === 'notcmr') { q.cmr.notCmr = true; q.cmr.canRead = true; q.warn[0] = 'На останньому фото не CMR — натисніть «Додати інше фото CMR».'; }
   return q; };
 // «Прочитати CMR з фото» (імітація): поля, які дає CMR, — з прочитаного рейсу 1101-101, решта — свої
 const readOf = id => { const q = prepOf('read', id), r = FX.roles[role]['rmpd.prep:1101-101'];
@@ -42,6 +42,9 @@ const PHOTO = await (async () => { const pg = await browser.newPage({ viewport: 
   await pg.setContent('<body style="margin:0;font:22px serif;background:#f4f1e8;color:#222"><div style="padding:40px;border:3px solid #a33;margin:20px;height:1060px">' +
     '<h1 style="color:#a33">CMR · ВИГАДАНИЙ ЗРАЗОК</h1>' + ['1 Sender / Відправник: ТОВ «Тестовий Вигад», вул. Вигадана 1, 79000 Тестове, UA', '2 Consignee: Alfa Test Sp. z o.o., ul. Probna 5, Warszawa', '3 Place of delivery: DE', '4 Place of taking over: UA', '18 Carrier: …', '25 Tractor: BC0000AA'].map(x => '<p style="border-bottom:1px solid #a33;padding:14px 0">' + x + '</p>').join('') + '</div></body>');
   const b = await pg.screenshot({ type: 'jpeg', quality: 60 }); await pg.close(); return b.toString('base64'); })();
+const PHOTO_NOT = await (async () => { const pg = await browser.newPage({ viewport: { width: 900, height: 1200 } });   // «не CMR»: вигаданий чек
+  await pg.setContent('<body style="margin:0;font:26px monospace;background:#fff;color:#222"><div style="padding:60px 120px"><h1>ЧЕК · ВИГАДАНИЙ ЗРАЗОК</h1><p>АЗС «Тест» №0</p><p>ДП ............ 100,00</p><p>РАЗОМ ......... 100,00</p></div></body>');
+  const b = await pg.screenshot({ type: 'jpeg', quality: 60 }); await pg.close(); return b.toString('base64'); })();
 for (const theme of themes) for (const w of widths) for (const st of pick) { const trip = CASES[st];
   const ctx = await browser.newContext({ viewport: { width: w, height: process.env.FULL ? 3200 : (SIZES[w] || 800) }, serviceWorkers: 'block' });
   await ctx.addInitScript(t => { try { localStorage.setItem('theme', t); localStorage.setItem('navhint_v47', '1'); const o = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^news|^tour/i.test(k) ? '1' : o.call(this, k); }; } catch (e) {} }, theme);
@@ -53,7 +56,7 @@ for (const theme of themes) for (const w of widths) for (const st of pick) { con
     if (d.action === 'rmpd.prep' && (d.read || d.strong)) return readOf(d.tripId);
     if (d.action === 'rmpd.prep') return prepOf(st, d.tripId);
     if (d.action === 'ai.info') { const a = J(R['ai.info'] || { ok: true }); if (st === 'healthbad') a.err = { at: '2026-12-18T08:00:00Z', code: 'ключ', text: 'Ключ Claude не підходить — скажіть керівнику або адміну' }; if (st === 'healthnokey') Object.assign(a, { set: false, read30: 0, req30: 0, email: '' }); return a; }
-    if (d.action === 'tripdoc.photo') return { ok: true, mime: 'image/jpeg', data: PHOTO };
+    if (d.action === 'tripdoc.photo') return { ok: true, mime: 'image/jpeg', data: st === 'notcmr' ? PHOTO_NOT : PHOTO };
     if (d.action === 'trip.status') return { trip: null };
     if (d.action === 'list' && d.sheet === 'Рейси' && d.filter) return { ok: true, columns: cols, rows: rows.filter(x => String(x['Рейс ID']) === trip) };
     if (d.action === 'list' && d.filter) return { ok: true, columns: [], rows: [] };

@@ -6685,3 +6685,12 @@ span.hz-b { cursor: default; }
   .l2x-call { order: 3; flex: 1 1 100%; margin-left: 0; text-align: center; }
   .l2x-x { margin-left: auto; }
 }
+/* 18.12 (З-071, раунд 3) */
+.rpsheet .rp-dot { color: var(--muted); margin: 0 2px; }
+.rp-note { margin: 0; padding: 8px 12px; border-radius: var(--r); background: var(--ok-bg); color: var(--ok-fg); font-size: 14px; font-weight: 600; }
+.rp-off { display: inline-flex; flex-direction: column; gap: 2px; } .rp-off small { font-size: 12.5px; color: var(--muted); }
+.rp-same > summary { cursor: pointer; padding: 6px 0; list-style: none; } .rp-same > summary::-webkit-details-marker { display: none; }
+.rpsheet .rp-main > .rp-done { margin: 0; }
+@media (max-width: 700px) { .rpsheet .rp-why { display: none; } .rpsheet .rp-main { padding-right: 34px; } .rpsheet .ec-top { gap: 8px; } .rpsheet .ec-top > .btn { flex: 1 1 40%; justify-content: center; } }
+/* хрестик завжди видно — і на комп'ютері з фото поруч (липкий у колонці фото) */
+.rpsheet.rp-wide > .dlg-x { position: sticky; top: 0; grid-column: 2; grid-row: 1; justify-self: end; align-self: start; z-index: 3; }
