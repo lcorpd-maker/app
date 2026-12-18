@@ -2594,6 +2594,7 @@ body.nav-on #bChips .chip, body.nav-on .bs, body.nav-on #board .btn { border-rad
 .pk-more { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 9px 0; font: inherit; font-size: 13px; color: #2F6FD6; cursor: pointer; margin-top: 6px; }
 .pk-ed { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; padding: 8px 10px; margin: 6px 0; border: 1px solid var(--line-strong); border-radius: 8px; }
 .pk-ed label { display: flex; flex-direction: column; font-size: 12px; gap: 2px; }
+.pk-ed > p { flex-basis: 100%; margin: 0; }   /* 16.12: підпис у формі паспорта — окремим рядком */
 .pk-t { display: grid; grid-template-columns: 190px 110px 190px minmax(0, 1fr) 190px; gap: 10px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 14px; }
 .pk-t:first-child { border-top: 0; }
 .pk-act select { width: auto; max-width: 100%; min-height: 32px; padding: 4px 28px 4px 8px; font-size: 13px; }
@@ -4810,6 +4811,12 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
 .k3-ch, .k3-ph { line-height: 1.2; } .k3-fn { font-size: 11px; line-height: 1.2; } .k3.k3-tight .k3-ph ~ .k3-ph, .k3.k3-tight .k3-pg > .k3-ph ~ .k3-ph ~ .k3-ch { padding-top: 2px; }
 .l2-wd.emp { min-width: 62px; } @media (max-width: 1399px) { .l2-cv.dom .l2-ico { display: none; } }
 .l2-bt td.l2-bm { white-space: nowrap; } @media (max-width: 1399px) { .l2-cv .l2-ico { display: none; } }
+/* 16.12 (зауваження 1.6): «+N» розгортає машини одного пункту — фішки переносяться, поруч «згорнути»; на телефоні — підказки єЧерги текстом під фішками */
+.l2-bt td.l2-bm.l2-bmo { white-space: normal; }
+.l2-bt td.l2-bmo > .l2-cv { margin-bottom: 3px; }
+.l2-bmc { margin-left: 4px; font-size: 12px; vertical-align: middle; }
+.l2-bph { flex-basis: 100%; list-style: none; margin: 2px 0 0; padding: 0; font-size: 13px; line-height: 1.35; color: var(--ink-2); }
+.l2-bph li { margin: 2px 0; }
 @media (max-height: 700px) and (min-width: 1200px) { .l2.l2-fix .l2-hd h1 { font-size: 20px; line-height: 1.2; } .l2.l2-fix .l2-wkh .l2-m { font-size: 11px; line-height: 1.25; } .l2.l2-fix .l2-wkh { flex-basis: 140px; } }
 @media (max-height: 700px) and (min-width: 1200px) {
   .l2.l2-fix .l2-c .l2-ct .l2-t1 { flex: 1 1 auto; white-space: normal; overflow: visible; }
@@ -4952,6 +4959,10 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
 .sg-q { background: transparent; border-color: transparent; color: var(--due-a-fg); padding-left: 0; padding-right: 4px; }
 .sg-w { background: var(--due-r-bg); border-color: var(--due-r-bd); color: var(--due-r-fg); }
 .sg-n { background: none; color: var(--ink-2); padding: 2px 2px; text-decoration: underline dotted; text-underline-offset: 3px; }
+/* 16.12 (зауваження, Дошка п.6): «ще N» — кнопка, розгортає решту сигналів */
+button.sg-n { border: 0; font-family: inherit; font-size: 12px; font-weight: 600; line-height: inherit; cursor: pointer; }
+button.sg-n:hover { color: var(--ink); }
+@media (max-width: 760px) { button.sg-n { min-height: 44px; padding: 0 6px; } }
 /* панель машини: прапорці документів тим самим набором */
 .flag.s { color: var(--due-r-fg); background: var(--due-r-bg); border-color: var(--due-r-bd); }
 .flag.q { color: var(--due-a-fg); background: transparent; border-color: var(--line); }
@@ -5322,6 +5333,7 @@ body[data-role="механік"] #homeWork:has(#mechBox) { max-width: none; }   
 .l2-ntabs button[aria-selected="true"] { background: var(--card); color: var(--ink); }
 .l2-nadd { margin-left: auto; background: none; border: 0; color: var(--accent-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; padding: 2px 0; }
 .l2-ncol { background: none; border: 0; color: var(--nt-tab-ink); width: 28px; height: 28px; flex: none; cursor: pointer; font-size: 14px; line-height: 1; border-radius: 6px; }
+.l2-dcol { color: var(--ink-2); }   /* 16.12: згортання «Боргів» — не в кольорі нотаток */
 .l2-nl { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .l2-nr { display: flex; align-items: center; gap: 6px; min-width: 0; border: 1px solid var(--nt-line); background: var(--nt-row); border-radius: 9px; padding: 3px 8px; font-size: 13px; }
 .l2-nr[hidden] { display: none; }
@@ -6293,6 +6305,8 @@ span.hz-b { cursor: default; }
 .ask.ask-f, .ask.mg-dlg { max-width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; }
 .ask.ask-f .ask-btns, .ask.mg-dlg .ask-btns { position: sticky; bottom: -18px; background: var(--card); padding: 8px 0 2px; align-items: stretch; }
 .ask.ask-f .ask-btns > button, .ask.mg-dlg .ask-btns > button { margin: 0; }
+/* 16.12 (зауваження, Дошка п.2): у формі рейсу «Скасувати» і «Створити рейс» були різної висоти — .primary мав відступ згори 16px, а сусідня кнопка розтягувалась. Те саме для всіх аркушів .tsheet */
+.ask.tsheet .ask-btns > button { margin: 0; }
 /* 12.12 «Затвердити» зарплату за кругорейс (гроші водіїв ч.2) */
 .ap-dlg h3 { margin: 12px 0 6px; font-size: 1rem; }
 .ap-l { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
@@ -6575,3 +6589,62 @@ span.hz-b { cursor: default; }
 .tv-a4 .tv-pl { display: inline-block; max-width: 17em; }
 /* 15.12: загальне «td { white-space: nowrap }» не дозволяло переносити рядки в аркуші й у блоці заправок — текст налазив на сусідню колонку */
 .tv-a4 td, .tv-a4 th, .tv-fu td { white-space: normal; } .tv-a4 td.n, .tv-fu td.n { white-space: nowrap; }
+
+/* 17.12 (власниця, етап 4): віконце машини з Конвеєра й дії на місці — кольори лише з теми */
+#l2Conv [data-l2truck] { cursor: pointer; }
+#l2Conv [data-l2truck].l2x-on { outline: 2px solid var(--primary); outline-offset: 1px; }
+.l2x-pop { position: fixed; z-index: 40; width: 420px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: var(--shadow-pop); font-size: 13px; line-height: 1.35; }
+.l2x-pop.l2x-sheet { left: 0; right: 0; bottom: 0; top: auto; width: auto; max-width: none; max-height: 82vh; border-radius: 14px 14px 0 0; }
+.l2x-ph { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--surface-2); position: sticky; top: 0; }
+.l2x-tk { border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); border-radius: 8px; font: inherit; font-size: 15px; font-weight: 800; padding: 2px 8px; cursor: pointer; min-height: 32px; }
+.l2x-tk:hover { border-color: var(--primary); }
+.l2x-pl { color: var(--muted); font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.l2x-tk, .l2x-dir, .l2x-call { flex: none; white-space: nowrap; }
+.l2x-dir { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line-strong); }
+.l2x-call { margin-left: auto; }
+.l2x-x { margin-left: auto; border: 0; background: none; color: var(--muted); font: inherit; font-size: 15px; cursor: pointer; padding: 2px 8px; border-radius: 6px; min-height: 32px; }
+.l2x-call + .l2x-x { margin-left: 0; }
+.l2x-x:hover { background: var(--card); color: var(--ink); }
+.l2x-pb { display: grid; gap: 4px; padding: 8px 10px; }
+.l2x-kv { display: grid; grid-template-columns: 84px 1fr; gap: 8px; align-items: baseline; }
+.l2x-k { color: var(--muted); font-size: 12px; }
+.l2x-v { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.l2x-v .muted { font-weight: 400; }
+.l2x-docs .l2x-v { display: grid; gap: 1px; }
+.l2x-doc { color: var(--warn-fg); font-size: 12px; }
+.l2x-doc.bad { color: var(--bad-fg); }
+.l2x-miss { border: 1px dashed var(--warn-fg); background: var(--warn-bg); color: var(--warn-fg); border-radius: 6px; font: inherit; font-size: 12px; font-weight: 600; padding: 1px 7px; cursor: pointer; white-space: nowrap; }
+.l2x-miss:hover { border-style: solid; }
+.l2x-row { display: flex; gap: 6px; flex-wrap: wrap; padding-left: 92px; }
+.l2x-pop .l2-b { margin-left: 0; }
+.l2x-map { margin: 2px 0 4px; display: grid; gap: 4px; }
+.l2x-map[hidden] { display: none; }
+.l2x-osm { width: 100%; height: 220px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+.l2x-todo { border-top: 1px solid var(--line); padding: 6px 10px; display: grid; gap: 5px; }
+.l2x-sh { font-size: 11px; font-weight: 700; color: var(--muted); }
+.l2x-ti { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-left: 8px; border-left: 3px solid var(--bad-fg); }
+.l2x-ti.warn { border-left-color: var(--warn-fg); }
+.l2x-tt { flex: 1; min-width: 0; display: grid; }
+.l2x-tt small { color: var(--muted); font-size: 11px; }
+.l2x-ta { flex: none; }
+.l2x-nx { margin: 0; padding: 6px 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.l2x-pf { display: flex; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--line); }
+.l2x-f { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.l2x-pop .l2x-f, .l2x-cli { width: 100%; }
+#l2Urg .l2x-f { justify-content: flex-end; max-width: 100%; }
+#l2Urg :has(> .l2x-f) { flex: 1 1 100%; min-width: 0; max-width: 100%; flex-wrap: wrap; }   /* форма в «Терміновому» займає рядок, а не тягне картку вшир */
+.l2x-fl { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; max-width: 100%; }
+.l2x-fw { white-space: normal; display: block; flex-basis: 100%; color: var(--ink); line-height: 1.35; }
+.l2x-in { font: inherit; font-size: 12px; color: var(--ink); background: var(--bg); border: 1px solid var(--line-strong); border-radius: 6px; padding: 3px 6px; min-height: 28px; max-width: 100%; }
+.l2x-in.l2x-file { max-width: 200px; }
+.l2x-cli { display: flex; flex-direction: column; gap: 4px; }
+.l2x-cli textarea { width: 100%; resize: none; line-height: 1.35; }
+.l2x-ok { color: var(--ok-fg); font-weight: 600; font-size: 12px; }
+.l2x-pop button:focus-visible, .l2x-pop a:focus-visible, .l2x-in:focus-visible, .l2x-miss:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+@media (max-width: 760px) {
+  .l2x-pop .l2-b, .l2x-tk, .l2x-x, .l2x-miss, .l2x-in { min-height: 44px; }
+  .l2x-row { padding-left: 0; }
+  .l2x-ph { flex-wrap: wrap; }
+  .l2x-call { order: 3; flex: 1 1 100%; margin-left: 0; text-align: center; }
+  .l2x-x { margin-left: auto; }
+}
