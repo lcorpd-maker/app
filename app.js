@@ -3261,7 +3261,7 @@
     const w = window.open('', '_blank'); if (w) try { w.document.write('<p style="font:16px system-ui;padding:24px">Шукаю заявку рейсу ' + esc(tid) + '…</p>'); } catch (er) {}
     try { const r = await api('trip.order', { tripId: tid });
       if (r.url) { if (w) w.location.href = r.url; else location.href = r.url; if (!r.file) toast('Окремого файлу заявки в папці не знайдено — відкрито папку рейсу'); }
-      else { if (w) w.close(); toast(esc(r.hint || 'Заявку не знайдено'), 'err'); } }
+      else { if (w) w.close(); if (r.why) { if (await ask('Заявку рейсу ' + tid + ' не знайдено', r.why + ' ' + (r.todo || ''), 'Відкрити рейс')) openTrip(tid, 'view'); } else toast(esc(r.hint || 'Заявку не знайдено'), 'err'); } }
     catch (er) { if (w) w.close(); toast(esc(errT(er)), 'err'); }
   }
 
@@ -6699,7 +6699,7 @@
   async function tripFolderOpen(tid) {
     const w = window.open('', '_blank'); if (w) try { w.document.write('<p style="font:16px system-ui;padding:24px">Шукаю папку рейсу ' + esc(tid) + '…</p>'); } catch (e) {}
     try { const r = await api('trip.folder', { tripId: tid });
-      if (r.url) { if (w) w.location.href = r.url; else location.href = r.url; } else { if (w) w.close(); toast(esc(r.hint || 'Папку рейсу не знайдено'), 'err'); } }
+      if (r.url) { if (w) w.location.href = r.url; else location.href = r.url; } else { if (w) w.close(); if (r.why) { if (await ask('Папку рейсу ' + tid + ' не знайдено', r.why + ' ' + (r.todo || ''), 'Відкрити рейс')) openTrip(tid, 'view'); } else toast(esc(r.hint || 'Папку рейсу не знайдено'), 'err'); } }
     catch (e) { if (w) w.close(); toast(esc(errT(e)), 'err'); }
   }
   /** v57.1: шапка панелі — номер машини великим, причіп, водій, телефон (або «додати»), дзвінок. */
