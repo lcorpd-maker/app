@@ -6584,12 +6584,32 @@ span.hz-b { cursor: default; }
 .rpsheet .rp-main > p.muted { font-size: 14px; margin: 0; }
 .rpsheet.rp-wide { max-width: min(1240px, calc(100vw - 24px)); grid-template-columns: minmax(0, 640px) minmax(0, 1fr); align-items: start; gap: 16px; }
 .rp-ph { position: sticky; top: 0; min-width: 0; }
-.rp-ph img { display: block; width: 100%; height: auto; max-height: calc(92vh - 48px); object-fit: contain; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface-2); }
+.rp-ph img { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(92vh - 48px); object-fit: contain; border: 1px solid var(--line); border-radius: var(--r); }
 .rp-ph p { margin: 0; font-size: 14px; }
 .ef-l .ef-pl { font-style: italic; }
 .ef.ef-new { background: var(--ok-bg); margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: 6px; }
 .rp-err { padding-left: 12px; }
-#rpAll.done { border-color: var(--ok-fg); color: var(--ok-fg); }
-@media (max-width: 700px) { .rpsheet .rp-ext { display: none; } }
+
 .hl-row small.hl-err { color: var(--bad-fg); font-weight: 600; }
 .rp-ph img[data-rpzoom] { cursor: zoom-in; }
+
+/* 18.12 (З-071, раунд 2) */
+.rpsheet .ec-top > .btn, .rpsheet .ec-top > .primary { min-height: 44px; }
+.rpsheet .ef-v .ef-tg { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; user-select: none; -webkit-user-select: none; font-style: normal; }
+.rpsheet .ef-code { white-space: nowrap; }
+.rpsheet .rp-st { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.rpsheet .rp-jump { font-size: 14px; font-weight: 700; min-height: 32px; }
+.rp-done { margin: 0; padding: 10px 12px; border: 1px solid var(--ok-fg); border-radius: var(--r); background: var(--ok-bg); color: var(--ok-fg); font-size: 14px; }
+.rp-fold > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; cursor: pointer; list-style: none; min-height: 32px; }
+.rp-fold > summary::-webkit-details-marker { display: none; }
+.rp-fold .rp-sh { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; }
+.rp-fold[open] > summary { margin-bottom: 4px; }
+.ef.ef-flash { animation: efFlash 1.6s ease-out; }
+@keyframes efFlash { 0% { box-shadow: inset 0 0 0 3px var(--primary); } 100% { box-shadow: inset 0 0 0 0 transparent; } }
+.hl-sub { margin: 14px 0 2px; font-size: 15px; }
+.hl-npf .btn { flex: none; }
+.rpsheet.rp-wide > .dlg-x { position: absolute; top: 12px; right: 12px; margin: 0; background: var(--card); }
+.rpsheet.rp-wide { position: relative; }
+.rpsheet.rp-wide > .rp-main { grid-column: 1; grid-row: 1; }
+.rpsheet.rp-wide > .rp-ph { grid-column: 2; grid-row: 1; padding-right: 48px; }
+.rpsheet.rp-wide { width: auto; grid-template-columns: minmax(0, 640px) minmax(0, 560px); }

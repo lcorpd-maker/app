@@ -7017,81 +7017,111 @@
   }
   /* ── З-071 (15.12): «Дані для RMPD» — поля форми RMPD з програми, довідників RMPD-бота й CMR (фото водія). Як «Реєстрація в єЧергу»: копіювати по полю або все для розширення. ── */
   /* ── 15.12 (З-071): «Дані для RMPD» — поля форми RMPD з програми й CMR (фото водія читає Claude на сервері). Вікно не закривається
-       під час читання; фото CMR поруч з полями (комп'ютер) або кнопкою (телефон); «Додати фото CMR» — якщо водій не додав. ── */
-  const RP_HIDE_SRC = /^(правило|програма|налаштування)$/;
+       під час читання; фото CMR поруч з полями (комп'ютер) або кнопкою (телефон); «Додати фото CMR» — якщо водій не додав.
+       18.12 (раунд 2): хрестик не зникає (перемальовуємо вміст, не вікно); «вписати / звірити» — переходи до полів; RMPD уже є — кажемо;
+       «не CMR» — головна дія «Додати інше фото»; закрили під час читання — відкрите знову вікно чекає те саме читання. ── */
+  const RP_HIDE_SRC = /^(правило|програма|налаштування)$/, RP_READING = {};
+  const RP_CODE = /^(gps|gpsBackup|tractor|trailer|carrierId|carrierZip|senderZip|recipientZip|dateFrom|dateTo|cmr)$/;
   async function rmpdPrepOpen(tid) {
     if (!echOffice()) return;
     busy(true); let p = null;
     try { p = await api('rmpd.prep', { tripId: tid }); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
     if (!p) return;
     const w = document.createElement('div'); w.className = 'ask-wrap';
-    let prev = null, err = '', work = '', phId = '', phData = null;
+    w.innerHTML = '<div class="ask tsheet echsheet rpsheet" role="dialog" aria-modal="true" aria-labelledby="rpT"></div>';
+    const box = w.firstElementChild;
+    let prev = null, err = '', work = '', phId = '', phData = null, jump = '';
     const wide = () => window.innerWidth >= 1100;
     const draw = () => {
-      let n = 0; const c = p.cmr || {};
-      const F = f => { const id = 'rpv' + (++n), sub = [f.src && !RP_HIDE_SRC.test(f.src) ? f.src : '', f.hint].filter(Boolean).join(' · '), fresh = prev && f.val && prev[f.k] !== f.val;
-        return '<div class="ef' + (f.todo ? ' ef-todo' : '') + (fresh ? ' ef-new' : '') + '"><span class="ef-l">' + esc(f.label) + (f.pl ? '<small class="ef-pl" lang="pl">' + esc(f.pl) + '</small>' : '') + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
-          (f.val ? '<span class="ef-v" id="' + id + '">' + esc(f.val) + '</span><span class="ef-cs">' + (fresh ? '<span class="tag ok">нове з CMR</span>' : '') + (f.unsure ? '<span class="tag warn">звірте з фото</span>' : '') + '<button type="button" class="btn small ef-c" data-ecopy="' + id + '" aria-label="Копіювати: ' + esc(f.label) + '">Копіювати</button></span>'
-            : '<span class="ef-v ef-w">—</span>' + (f.todo ? '<span class="tag warn">впишіть у формі RMPD</span>' : '<span class="muted small">не обов\'язково</span>')) + '</div>'; };
+      let n = 0; const c = p.cmr || {}, R = p.rmpd || {}, done = !!(R.has || R.state === 'ok');
+      const chk = c.src === 'бот' ? 'звірте з CMR' : 'звірте з фото';
+      const F = f => { const id = 'rpv' + (++n), sub = [f.src && !RP_HIDE_SRC.test(f.src) ? f.src : '', f.hint].filter(Boolean).join(' · ');
+        const fresh = prev && f.val && prev[f.k] !== f.val && /CMR|довідник RMPD-бота \(підтверджено/.test(f.src || '');
+        const tags = (fresh ? '<span class="tag ok">нове з CMR</span>' : '') + (f.unsure ? '<span class="tag warn">' + chk + '</span>' : '');
+        return '<div class="ef' + (f.todo ? ' ef-todo' : '') + (f.unsure ? ' ef-uns' : '') + (fresh ? ' ef-new' : '') + '"><span class="ef-l">' + esc(f.label) + (f.pl ? '<small class="ef-pl" lang="pl">' + esc(f.pl) + '</small>' : '') + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
+          (f.val ? '<span class="ef-v"><span id="' + id + '"' + (RP_CODE.test(f.k) ? ' class="ef-code"' : '') + '>' + esc(f.val) + '</span>' + (tags ? '<span class="ef-tg">' + tags + '</span>' : '') + '</span><button type="button" class="btn small ef-c" data-ecopy="' + id + '" aria-label="Копіювати: ' + esc(f.label) + '">Копіювати</button>'
+            : '<span class="ef-v ef-w">—' + (f.todo ? '<span class="ef-tg"><span class="tag warn">впишіть у формі RMPD</span></span>' : '') + '</span>' + (f.todo ? '<span></span>' : '<span class="muted small">не обов\'язково</span>')) + '</div>'; };
       const secs = []; p.fields.forEach(f => { let s = secs.find(x => x.t === f.sec); if (!s) secs.push(s = { t: f.sec, f: [] }); s.f.push(f); });
-      const src = c.src === 'програма' ? 'CMR прочитано з фото водія' : c.src === 'бот' ? 'CMR — з RMPD-бота' : c.photo ? 'Фото CMR ще не прочитано' : 'Фото CMR у рейсі ще немає';
-      const sum = [p.todo ? 'вписати у формі: ' + p.todo : '', p.unsure ? 'звірити з фото: ' + p.unsure : ''].filter(Boolean).join(' · ') || 'усі поля заповнено';
-      const canAdd = !c.photo || c.src !== 'програма';
-      const primRead = c.canRead && !c.read;
-      const btns = (work ? '<button type="button" class="primary" disabled aria-busy="true">' + esc(work) + '</button>' :
-        (primRead ? '<button type="button" class="primary" id="rpRead">Прочитати CMR з фото</button>' : '') +
-        (!c.photo ? '<button type="button" class="primary" data-rpadd="1">Додати фото CMR</button>' : '') +
-        (c.read && c.canRead && !c.strong ? '<button type="button" class="btn" id="rpStrong" title="Читає сильнішою моделлю — для рукописних і нечітких CMR">Перечитати точніше</button>' : '') +
+      const sec = (s, i) => { const body = s.f.map(F).join(''), h = '<span class="ec-n">' + (i + 1) + '</span>' + esc(s.t);
+        if (s.t === 'Перевізник' && !s.f.some(f => f.todo || f.unsure)) return '<details class="ec-b rp-fold"><summary><span class="rp-sh">' + h + '</span><span class="muted small">' + esc(s.f.filter(f => /^(carrier|carrierId)$/.test(f.k)).map(f => f.val).join(' · ')) + ' — завжди однакове ›</span></summary>' + body + '</details>';
+        return '<section class="ec-b" aria-labelledby="rpb' + i + '"><h3 id="rpb' + i + '">' + h + '</h3>' + body + '</section>'; };
+      const cnt = (k, t, v) => v ? '<button type="button" class="linkbtn rp-jump" data-rpjump="' + k + '">' + t + ': ' + v + ' ›</button>' : '';
+      const st = [c.src === 'програма' ? '<b>CMR прочитано з фото водія</b>' : c.src === 'бот' ? '<b>CMR прочитав RMPD-бот</b>' : '', cnt('todo', 'вписати у формі', p.todo), cnt('uns', 'звірити з фото', p.unsure),
+        !p.todo && !p.unsure ? 'усі поля заповнено' : '', c.goods ? 'вантаж: ' + esc(c.goods) : ''].filter(Boolean).join(' · ');
+      const P = done ? 'btn' : 'primary';
+      const btns = work ? '<button type="button" class="primary" disabled aria-busy="true">' + esc(work) + '</button>' :
+        (c.notCmr ? '<button type="button" class="' + P + '" data-rpadd="1">Додати інше фото CMR</button>' :
+          (!c.photo ? '<button type="button" class="' + P + '" data-rpadd="1">Додати фото CMR</button>' : '') +
+          (c.canRead && !c.read ? '<button type="button" class="' + P + '" id="rpRead">Прочитати CMR з фото</button>' : '') +
+          (c.read && c.canRead && !c.strong ? '<button type="button" class="btn" id="rpStrong" title="Читає сильнішою моделлю — для рукописних і нечітких CMR; коштує кілька центів">Перечитати точніше (рукописна CMR)</button>' : '')) +
         (c.photo && !(phId && wide()) ? '<button type="button" class="btn" id="rpPhoto">' + (wide() ? 'Фото CMR поруч' : 'Відкрити фото CMR') + '</button>' : '') +
-        (c.photo && canAdd && !primRead ? '<button type="button" class="btn" data-rpadd="1">Інше фото CMR</button>' : '') +
-        '<button type="button" class="btn rp-ext" id="rpAll" title="Для розширення браузера, яке заповнює форму RMPD">Скопіювати все для розширення</button>');
+        (c.photo && !c.notCmr ? '<button type="button" class="btn" data-rpadd="1">Інше фото CMR</button>' : '');
       const ph = phId && wide() ? '<aside class="rp-ph" aria-label="Фото CMR">' + (phData ? '<img alt="Фото CMR водія — натисніть, щоб збільшити" title="Натисніть, щоб збільшити" data-rpzoom="1" src="data:' + esc(phData.mime) + ';base64,' + phData.data + '">' : '<p class="muted">Завантажую фото…</p>') + '</aside>' : '';
-      w.innerHTML = '<div class="ask tsheet echsheet rpsheet' + (ph ? ' rp-wide' : '') + '" role="dialog" aria-modal="true" aria-labelledby="rpT"><div class="rp-main"><h2 id="rpT">Дані для RMPD · <span class="nw">' + esc(p.tripId) + '</span></h2>' +
-        '<p class="muted small">' + esc((p.route && [p.route.from, p.route.to].filter(Boolean).join(' → ')) || '') + (p.cross ? ' · перехід ' + esc(p.cross) : '') + '. Програма готує поля, заявку RMPD подаєте ви.</p>' +
-        '<p class="rp-st"><b>' + esc(src) + '</b> · ' + esc(sum) + (c.goods ? ' · вантаж: ' + esc(c.goods) : '') + '</p>' +
-        (err ? '<div class="ec-warn rp-err" role="alert"><b>' + esc(err) + '</b></div>' : '') +
+      const x = box.querySelector(':scope > .dlg-x'), sc = box.scrollTop;
+      box.className = 'ask tsheet echsheet rpsheet' + (ph ? ' rp-wide' : '');
+      box.innerHTML = '<div class="rp-main"><h2 id="rpT">Дані для RMPD · <span class="nw">' + esc(p.tripId) + '</span></h2>' +
+        '<p class="muted small">' + esc((p.route && [p.route.from, p.route.to].filter(Boolean).join(' → ')) || '') + (p.cross ? ' · перехід ' + esc(p.cross) : '') + '. RMPD — польська заявка на проїзд через Польщу, CMR — накладна на вантаж. Програма готує поля, заявку подаєте ви.</p>' +
+        (done ? '<p class="rp-done" role="status"><b>RMPD на цей рейс уже є</b> — ' + esc(R.label) + (R.who ? ' (' + esc(R.who) + (R.when ? ', ' + esc(R.when) : '') + ')' : '') + '. Нову заявку подавати не треба.</p>' : '') +
+        (st ? '<p class="rp-st">' + st + '</p>' : '') +
+        (err ? '<p class="ec-warn rp-err" role="alert"><b>' + esc(err) + '</b></p>' : '') +
         (p.warn && p.warn.length ? '<ul class="ec-warn">' + p.warn.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
-        '<div class="ec-top">' + btns + '</div>' +
-        secs.map((s, i) => '<section class="ec-b" aria-labelledby="rpb' + i + '"><h3 id="rpb' + i + '"><span class="ec-n">' + (i + 1) + '</span>' + esc(s.t) + '</h3>' + s.f.map(F).join('') + '</section>').join('') +
-        '<input type="file" accept="image/*" id="rpFile" hidden><p class="sr" aria-live="polite" id="ecLive">' + esc(work) + '</p><div class="ask-btns one"><button class="btn" data-a="0">Закрити</button></div></div>' + ph + '</div>';
-      const fi = w.querySelector('#rpFile'); if (fi) fi.onchange = () => addPhoto(fi.files && fi.files[0]);
+        (btns ? '<div class="ec-top">' + btns + '</div>' : '') +
+        secs.map(sec).join('') +
+        '<input type="file" accept="image/*" id="rpFile" hidden><p class="sr" aria-live="polite" id="ecLive">' + esc(work) + '</p><div class="ask-btns one"><button class="btn" data-a="0">Закрити</button></div></div>' + ph;
+      if (x) box.prepend(x); box.scrollTop = sc;
+      const fi = box.querySelector('#rpFile'); if (fi) fi.onchange = () => addPhoto(fi.files && fi.files[0]);
+      if (w.isConnected && !w.contains(document.activeElement)) { const f = box.querySelector('.ec-top .primary:not([disabled])') || box.querySelector('.ec-top .btn') || x; if (f) f.focus(); }
+      if (jump) { const j = jump; jump = ''; setTimeout(() => goTo(j), 30); }
     };
+    const goTo = k => { const el = box.querySelector(k === 'todo' ? '.ef-todo' : k === 'uns' ? '.ef-uns' : '.ef-new, .ef-uns'); if (!el) return;
+      const d = el.closest('details'); if (d) d.open = true; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('ef-flash'); void el.offsetWidth; el.classList.add('ef-flash'); };
     const reload = async how => {
-      const was = {}; p.fields.forEach(f => was[f.k] = f.val);
-      try { const q = await api('rmpd.prep', Object.assign({ tripId: tid }, how || {})); if (how) prev = was; p = q; err = ''; }
-      catch (e) { err = (how ? 'CMR не прочитано: ' : '') + errT(e) + (how ? ' — спробуйте ще раз.' : ''); }
-      work = ''; if (phId && p.cmr && p.cmr.photo !== phId) { phId = ''; phData = null; } draw();
+      const was = {}; p.fields.forEach(f => was[f.k] = f.val); let ok = false;
+      try { const q = await api('rmpd.prep', { tripId: tid }); p = q; ok = true; } catch (e) { if (!how) err = errT(e); }
+      return ok ? was : null;
     };
-    const read = async strong => { work = strong ? 'Перечитую точніше… до 1 хв' : 'Читаю CMR з фото… 10–30 с'; err = ''; draw(); await reload(strong ? { strong: true } : { read: true });
-      if (!err) toast(strong ? '✔ CMR перечитано точніше' : '✔ CMR прочитано — звірте поля з позначкою «звірте з фото»'); };
+    const read = async strong => {
+      work = strong ? 'Перечитую точніше… до 1 хв' : 'Читаю CMR з фото… 10–30 с'; err = ''; draw();
+      const was = {}; p.fields.forEach(f => was[f.k] = f.val);
+      let q = null, e1 = null;
+      if (!RP_READING[tid]) RP_READING[tid] = api('rmpd.prep', { tripId: tid, [strong ? 'strong' : 'read']: true }).finally(() => { delete RP_READING[tid]; });
+      try { q = await RP_READING[tid]; } catch (e) { e1 = e; }
+      if (!w.isConnected) return;   // вікно закрили — нічого не показуємо; відкрите знову вікно покаже прочитане
+      work = '';
+      if (q) { p = q; prev = was; const nw = p.fields.filter(f => f.val && was[f.k] !== f.val && /CMR|довідник RMPD-бота \(підтверджено/.test(f.src || '')).length;
+        jump = 'new'; toast('✔ CMR прочитано: заповнено ' + nw + ' ' + plural(nw, 'поле', 'поля', 'полів') + (p.unsure ? ', звірте з фото ' + p.unsure : '')); }
+      else { err = 'CMR не прочитано: ' + errT(e1); if (e1 && /notcmr/.test(e1.code || e1.apiCode || '')) await reload(); else if (/не CMR/.test(errT(e1))) await reload(); }
+      draw();
+    };
     const addPhoto = async file => {
       if (!file) return; work = 'Додаю фото CMR…'; err = ''; draw();
       try { const photo = await shrinkPhoto(file), op = { id: 'TD-' + newId().slice(0, 18), kind: 'CMR', note: 'додано в «Дані для RMPD»', photo };
-        await api('tripdoc.add', { op, tripId: tid, opId: op.id }); phId = ''; phData = null; toast('✔ Фото CMR додано в документи рейсу'); }
+        await api('tripdoc.add', { op, tripId: tid, opId: op.id }); phId = ''; phData = null; }
       catch (e) { work = ''; err = 'Фото не додано: ' + errT(e); draw(); return; }
-      await reload();
-      if (p.cmr && p.cmr.canRead && !p.cmr.read) read(false);
+      await reload(); work = ''; if (!w.isConnected) return; toast('✔ Фото CMR додано в документи рейсу');
+      if (p.cmr && p.cmr.canRead && !p.cmr.read) return read(false);
+      draw(); if (wide() && p.cmr && p.cmr.photo) showPhoto();
     };
     const showPhoto = async () => {
       const id = (p.cmr || {}).photo; if (!id) return;
       if (!wide()) return tdShowPhoto(id);
       phId = id; phData = null; draw();
-      try { const r = await api('tripdoc.photo', { id }); if (phId === id) { phData = r; draw(); } } catch (e) { phId = ''; err = 'Фото не відкрилось: ' + errT(e); draw(); }
+      try { const r = await api('tripdoc.photo', { id }); if (phId === id && w.isConnected) { phData = r; draw(); } } catch (e) { phId = ''; err = 'Фото не відкрилось: ' + errT(e); if (w.isConnected) draw(); }
     };
     w.onclick = async e => {
       if (e.target === w || e.target.closest('[data-a="0"]')) { w.remove(); return; }
+      const j = e.target.closest('[data-rpjump]'); if (j) return goTo(j.dataset.rpjump);
+      if (e.target.closest('[data-rpzoom]')) return tdShowPhoto(phId);
+      const cb = e.target.closest('[data-ecopy]'); if (cb) { const el = $(cb.dataset.ecopy); copyBtnDone(cb, await copyTxt(el.textContent, el)); return; }
       if (work) return;
       if (e.target.closest('#rpRead')) return read(false);
       if (e.target.closest('#rpStrong')) return read(true);
       if (e.target.closest('#rpPhoto')) return showPhoto();
-      if (e.target.closest('[data-rpzoom]')) return tdShowPhoto(phId);
-      if (e.target.closest('[data-rpadd]')) { const fi = w.querySelector('#rpFile'); if (fi) fi.click(); return; }
-      const cb = e.target.closest('[data-ecopy]'); if (cb) { const el = $(cb.dataset.ecopy); copyBtnDone(cb, await copyTxt(el.textContent, el)); return; }
-      if (e.target.closest('#rpAll')) { const b = $('rpAll'); copyBtnDone(b, await copyTxt(JSON.stringify(Object.assign({ at: new Date().toISOString() }, p.fill)))); if (b.classList.contains('done')) toast('Скопійовано. На сторінці форми RMPD: «Заповнити з Л-КОРП» → Ctrl+V. Розширення лише заповнює поля — подаєте заявку ви.'); }
+      if (e.target.closest('[data-rpadd]')) { const fi = box.querySelector('#rpFile'); if (fi) fi.click(); return; }
     };
     draw(); dlgOpener = document.activeElement; document.body.appendChild(w);
+    if (RP_READING[tid]) { work = 'Читаю CMR з фото… (почато раніше)'; draw(); RP_READING[tid].then(async () => { await reload(); }, () => {}).then(() => { if (!w.isConnected) return; work = ''; draw(); }); }
     if (p.cmr && p.cmr.photo && wide()) showPhoto();
-    setTimeout(() => { const f = w.querySelector('#rpRead') || w.querySelector('.ec-top .primary') || w.querySelector('.ef-c'); if (f) f.focus(); }, 40);
   }
   /** «Підключити розширення»: окремий ключ (лише для надсилання часу черг), код-рядок для вставки в налаштування розширення. */
   async function echExtOpen() {
@@ -8126,7 +8156,7 @@
         r.people.map(p => '<tr><td>' + esc(p.who) + '<small>' + esc([p.role].concat(p.top).join(' · ')) + '</small></td><td>' + p.days + '</td><td>' + p.actions + '</td><td>' + p.changes + '</td><td>' + (p.last ? esc(tkTime(p.last).split(',')[0]) : '—') + '</td></tr>').join('') +
         '</table></div><p class="muted small">Дія — будь-яке звернення до сервера (відкрити екран, зберегти). Зміна — запис у базі через програму. Хто є в довіднику, але не заходив, — у рядках вище «з N».</p></section>';
       h += '</div><h2 class="hl-sec">Підключення</h2><div class="hl-grid hl-keys"><section class="card hl-group" id="hlNp"><h2>Нова пошта</h2><p class="muted small">Перевіряю ключ…</p></section>';
-      if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlAi"><h2>Читання CMR з фото (Claude)</h2><p class="muted small">Перевіряю ключ…</p></section>';
+      if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlAi"><h2>Дані для RMPD: читання CMR і пошта</h2><p class="muted small">Перевіряю ключ…</p></section>';
       if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlSw"><h2>Митниця · Єдине вікно</h2><p class="muted small">Перевіряю…</p></section>';
       if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlLog"><h2>Кнопка «Логіст» у водіїв</h2><p class="muted small">Перевіряю…</p></section>' +   // 11.12 (пілот)
         '<section class="card hl-group" id="hlPay"><h2>Зарплата в кабінеті водія</h2><p class="muted small">Перевіряю…</p></section>';
@@ -8147,20 +8177,24 @@
     if ($('hlNpRec')) $('hlNpRec').onclick = hlNpRec;
   }
   /* ── З-071 (15.12): ключ Claude для читання CMR з фото водія («Дані для RMPD»). Сервер тримає його у властивостях бази, назад — лише «задано». ── */
-  /* ── 15.12 (З-071): читання CMR з фото (Claude) — ключ, пошта для RMPD, витрати й остання помилка. Ключ назад не віддається. ── */
+  /* ── 15.12 (З-071): «Дані для RMPD» у «Здоров'ї» — ключ Claude (читання CMR з фото) і пошта для RMPD. Ключ назад не віддається.
+       18.12 (раунд 2): стан за кодом останньої помилки (ключ / рахунок / тимчасово) з порадою, що робити; ключ і пошта — окремими групами. ── */
+  const HL_AI_T = '<h2>Дані для RMPD: читання CMR і пошта</h2>';
   async function hlAiDraw() {
-    const box = $('hlAi'); if (!box) return; const T = '<h2>Читання CMR з фото (Claude)</h2>';
-    let i = null; try { i = await api('ai.info', {}); } catch (e) { box.innerHTML = T + '<p class="msg">' + esc(errT(e)) + '</p>'; return; }
-    const lv = !i.set ? 'warn' : i.err && i.err.text ? 'bad' : 'ok';
-    const cost = i.req30 ? ' · запитів ' + i.req30 + ', ' + (i.cost30 >= 0.01 ? '≈ $' + String(i.cost30).replace('.', ',') : 'менше цента') : '';
-    box.innerHTML = T + '<p class="muted small">Програма читає з фото CMR відправника, одержувача й номер — для вікна «Дані для RMPD» у рейсі. Один CMR коштує близько цента.</p>' +
-      '<div class="hl-row lv-' + lv + '"><span class="hl-dot">' + (lv === 'ok' ? '●' : lv === 'bad' ? '✕' : '▲') + '</span><div><b>Ключ Claude ' + (i.set ? 'задано' : 'не задано') + '</b><small>' +
-      (i.set ? 'прочитано CMR за 30 днів: ' + i.read30 + cost + (i.last ? ' · востаннє ' + esc(tkTime(i.last)) : '') : 'без ключа CMR не читаються — логісти вписують відправника й одержувача з фото вручну') + '</small>' +
-      (i.err && i.err.text ? '<small class="hl-err">Остання помилка' + (i.err.at ? ' ' + esc(tkTime(i.err.at)) : '') + ': ' + esc(i.err.text) + '</small>' : '') + '</div></div>' +
-      '<div class="hl-npf"><input id="hlAiKey" type="password" autocomplete="off" placeholder="' + (i.set ? 'новий ключ — щоб замінити' : 'ключ API Claude (sk-ant-…)') + '" aria-label="Ключ API Claude"><button class="primary" id="hlAiSave">Зберегти ключ</button></div>' +
-      (i.set ? '<button class="btn" id="hlAiOff">Прибрати ключ</button>' : '') +
-      '<div class="hl-row lv-' + (i.email ? 'ok' : 'warn') + '"><span class="hl-dot">' + (i.email ? '●' : '▲') + '</span><div><b>Ел. пошта перевізника в RMPD: ' + (i.email ? esc(i.email) : 'не вказано') + '</b><small>її вписуємо в поле «Adres e-mail» форми RMPD</small></div></div>' +
-      '<div class="hl-npf"><input id="hlAiMail" type="email" autocomplete="off" placeholder="' + (i.email ? 'інша пошта — щоб замінити' : 'пошта для RMPD') + '" aria-label="Ел. пошта перевізника для RMPD"><button class="primary" id="hlAiMailSave">Зберегти пошту</button></div>';
+    const box = $('hlAi'); if (!box) return;
+    let i = null; try { i = await api('ai.info', {}); } catch (e) { box.innerHTML = HL_AI_T + '<p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    const er = i.err && i.err.text ? i.err : null, code = er ? String(er.code || '') : '', when = er && er.at ? ' (' + tkTime(er.at) + ')' : '';
+    const row = (lv, b, sm) => '<div class="hl-row lv-' + lv + '"><span class="hl-dot">' + (lv === 'ok' ? '●' : lv === 'bad' ? '✕' : '▲') + '</span><div><b>' + b + '</b>' + (sm ? '<small>' + sm + '</small>' : '') + '</div></div>';
+    const use = i.read30 ? 'за 30 днів прочитано CMR: ' + i.read30 + ', ' + (i.cost30 >= 0.01 ? '≈ $' + String(i.cost30).replace('.', ',') : 'менше цента') + ' (орієнтовно)' + (i.last ? ' · востаннє ' + esc(tkTime(i.last)) : '') : 'за 30 днів CMR не читали';
+    const key = !i.set ? row('warn', 'Ключ Claude не задано', 'без ключа CMR не читаються — логісти вписують відправника й одержувача з фото вручну. Ключ створюють у кабінеті Claude API (Console → API Keys), там само ставлять місячний ліміт витрат.')
+      : /^ключ/.test(code) ? row('bad', 'Ключ Claude не підходить', 'замініть ключ нижче (новий — у Console → API Keys)' + esc(when))
+      : code === 'рахунок' ? row('bad', 'На рахунку Claude скінчились гроші', 'поповніть рахунок у Console → Billing — читання відновиться саме' + esc(when))
+      : row('ok', 'Ключ Claude задано — CMR читаються', use + (er ? '<br>остання тимчасова помилка' + esc(when) + ': ' + esc(er.text) + ' — робити нічого не треба' : ''));
+    box.innerHTML = HL_AI_T + '<p class="muted small">Програма читає з фото CMR відправника, одержувача й номер — для вікна «Дані для RMPD» у рейсі. Один CMR — близько цента, «Перечитати точніше» — кілька центів.</p>' +
+      '<h3 class="hl-sub">Ключ Claude</h3>' + key +
+      '<div class="hl-npf"><input id="hlAiKey" type="password" autocomplete="off" placeholder="' + (i.set ? 'новий ключ — щоб замінити' : 'ключ API Claude (sk-ant-…)') + '" aria-label="Ключ API Claude"><button class="' + (i.set && !/^ключ/.test(code) ? 'btn' : 'primary') + '" id="hlAiSave">Зберегти ключ</button>' + (i.set ? '<button class="btn" id="hlAiOff">Прибрати ключ</button>' : '') + '</div>' +
+      '<h3 class="hl-sub">Пошта перевізника для RMPD</h3>' + row(i.email ? 'ok' : 'warn', i.email ? esc(i.email) : 'Пошту не вказано', 'вписуємо в поле «Adres e-mail» форми RMPD') +
+      '<div class="hl-npf"><input id="hlAiMail" type="email" autocomplete="off" placeholder="' + (i.email ? 'інша пошта — щоб замінити' : 'пошта для RMPD') + '" aria-label="Ел. пошта перевізника для RMPD"><button class="' + (i.email ? 'btn' : 'primary') + '" id="hlAiMailSave">Зберегти пошту</button></div>';
     const put = async (act, data, ok, inp) => { busy(true); try { await api(act, data); if (inp) $(inp).value = ''; toast(ok); hlAiDraw(); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
     $('hlAiSave').onclick = () => { const k = $('hlAiKey').value.trim(); if (!k) return toast('Вставте ключ', 'err'); put('ai.key', { key: k }, '✔ Ключ збережено', 'hlAiKey'); };
     if ($('hlAiOff')) $('hlAiOff').onclick = async () => { if (!await ask('Прибрати ключ Claude?', 'Програма перестане читати CMR з фото. Логісти вписуватимуть відправника й одержувача вручну.', 'Прибрати', true)) return; put('ai.key', { key: '' }, '✔ Ключ прибрано'); };

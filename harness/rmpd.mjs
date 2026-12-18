@@ -12,8 +12,24 @@ const SIZES = { 390: 844, 1280: 600, 1440: 790, 1536: 730, 1920: 950 };
 const widths = (process.env.WIDTHS || '1440').split(',').map(Number), themes = (process.env.THEMES || 'light').split(',');
 const role = process.env.ROLE || 'логіст';
 // стан → рейс: CMR прочитала програма · фото є, не прочитане · після «Прочитати CMR з фото» (імітація) · фото немає · картка в «Здоров'ї» (ROLE=адмін)
-const CASES = { cmr: '1101-101', photo: '1606-101', read: '1606-101', nocmr: '1303-101', health: '' };
-const pick = (process.env.STATES || Object.keys(CASES).join(',')).split(',');
+// done — RMPD уже є; nokey — фото є, ключа немає; notcmr — на фото не CMR; healthbad / healthnokey — картка з помилкою ключа / без ключа
+const CASES = { cmr: '1101-101', photo: '1606-101', read: '1606-101', nocmr: '1303-101', done: '1101-101', nokey: '1606-101', notcmr: '1606-101', health: '', healthbad: '', healthnokey: '' };
+const isH = st => /^health/.test(st);
+const J = o => JSON.parse(JSON.stringify(o));
+const SRC_CMR = /CMR|довідник RMPD-бота \(підтверджено/;
+// стан вікна для випадку (лише вигадані дані з fixtures.json)
+const prepOf = (st, id) => { const q = J(FX.roles[role]['rmpd.prep:' + id] || { ok: false, error: 'немає' }); if (!q.cmr) return q;
+  if (st !== 'done' && q.rmpd && q.rmpd.state === 'ok') q.rmpd = { state: 'none', label: 'RMPD ще не надіслано боту' };   // у штучних даних рейс 1606 уже має RMPD — для інших станів показуємо «ще немає»
+  if (st === 'done') q.rmpd = { state: 'ok', label: 'перевірено вручну', who: 'Тест', when: '17.12 10:00', has: true };
+  if (st === 'nokey') { q.cmr.keySet = false; q.cmr.canRead = false; q.warn[0] = 'Читання CMR вимкнено: керівник або адмін ще не задав ключ Claude у «Здоров\'ї програми». Відправника, одержувача й номер CMR впишіть з фото.'; }
+  if (st === 'notcmr') { q.cmr.notCmr = true; q.cmr.canRead = true; q.warn[0] = 'На останньому фото не CMR — додайте фото самої CMR («Інше фото CMR»).'; }
+  return q; };
+// «Прочитати CMR з фото» (імітація): поля, які дає CMR, — з прочитаного рейсу 1101-101, решта — свої
+const readOf = id => { const q = prepOf('read', id), r = FX.roles[role]['rmpd.prep:1101-101'];
+  q.fields = q.fields.map(f => { const o = r.fields.find(x => x.k === f.k); return o && SRC_CMR.test(o.src) ? Object.assign({}, o) : f; });
+  q.todo = q.fields.filter(f => f.todo).length; q.unsure = q.fields.filter(f => f.unsure).length; q.warn = r.warn.filter(w => !/Причіп/.test(w));
+  q.cmr = Object.assign({}, r.cmr, { photo: q.cmr.photo }); return q; };
+const pick = (process.env.STATES || Object.keys(CASES).filter(k => !isH(k)).join(',')).split(',');
 const docOf = st => (FX.roles[role]['tripdoc:' + CASES[st]] || {});
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const srv = await new Promise(res => { const s = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]);
@@ -34,8 +50,9 @@ for (const theme of themes) for (const w of widths) for (const st of pick) { con
     if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me, { sheets: (R.me.sheets || []).length ? R.me.sheets : [{ name: 'Рейси', columns: cols }] });
     if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(ans) };
     if (d.action === 'tripdoc') return Object.assign({ ok: true }, docOf(st));
-    if (d.action === 'rmpd.prep' && (d.read || d.strong)) { const q = JSON.parse(JSON.stringify(FX.roles[role]['rmpd.prep:1101-101'])); q.tripId = d.tripId; q.fill.trip = d.tripId; q.cmr.photo = FX.roles[role]['rmpd.prep:' + d.tripId].cmr.photo; return q; }   // імітація прочитаного CMR
-    if (d.action === 'rmpd.prep') return FX.roles[role]['rmpd.prep:' + d.tripId] || { ok: false, error: 'немає' };
+    if (d.action === 'rmpd.prep' && (d.read || d.strong)) return readOf(d.tripId);
+    if (d.action === 'rmpd.prep') return prepOf(st, d.tripId);
+    if (d.action === 'ai.info') { const a = J(R['ai.info'] || { ok: true }); if (st === 'healthbad') a.err = { at: '2026-12-18T08:00:00Z', code: 'ключ', text: 'Ключ Claude не підходить — скажіть керівнику або адміну' }; if (st === 'healthnokey') Object.assign(a, { set: false, read30: 0, req30: 0, email: '' }); return a; }
     if (d.action === 'tripdoc.photo') return { ok: true, mime: 'image/jpeg', data: PHOTO };
     if (d.action === 'trip.status') return { trip: null };
     if (d.action === 'list' && d.sheet === 'Рейси' && d.filter) return { ok: true, columns: cols, rows: rows.filter(x => String(x['Рейс ID']) === trip) };
@@ -43,9 +60,9 @@ for (const theme of themes) for (const w of widths) for (const st of pick) { con
     return R[d.action === 'list' ? 'list:' + d.sheet : d.action] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
   await ctx.route(/script\.google\.com/, rt => { let d = {}; try { d = JSON.parse(rt.request().postData() || '{}'); } catch (e) {} rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ans(d)) }); });
   const page = await ctx.newPage(); const E = []; page.on('pageerror', e => E.push(e.message)); page.on('console', m => { if (m.type() === 'error') E.push('console: ' + m.text().slice(0, 300)); });
-  await page.goto(srv.url + '/' + (st === 'health' ? '#health' : ''), { waitUntil: 'domcontentloaded' }); await page.fill('#code', '1234567890'); await page.press('#code', 'Enter');
+  await page.goto(srv.url + '/' + (isH(st) ? '#health' : ''), { waitUntil: 'domcontentloaded' }); await page.fill('#code', '1234567890'); await page.press('#code', 'Enter');
   await page.waitForFunction(() => !!document.body.dataset.role); await page.waitForTimeout(800);
-  if (st === 'health') { await page.waitForSelector('#hlAi .hl-npf', { timeout: 8000 }).catch(() => E.push('немає картки «Читання CMR»')); await page.evaluate(() => document.getElementById('hlAi').scrollIntoView({ block: 'start' })); }
+  if (isH(st)) { await page.waitForSelector('#hlAi .hl-npf', { timeout: 8000 }).catch(() => E.push('немає картки «Дані для RMPD: читання CMR і пошта»')); await page.evaluate(() => { const h = document.getElementById('hlAi'); if (h) { h.scrollIntoView({ block: 'start' }); window.scrollBy(0, -80); } }); await page.waitForTimeout(300); }
   else {
   await page.evaluate(id => { const a = document.createElement('a'); a.dataset.trip = id; a.href = '#'; document.body.appendChild(a); a.click(); a.remove(); }, trip);
   await page.waitForSelector('#tripRmpd', { timeout: 8000 }).catch(() => E.push('немає кнопки «Дані для RMPD»'));
@@ -54,7 +71,8 @@ for (const theme of themes) for (const w of widths) for (const st of pick) { con
   }
   const ov = await page.evaluate(() => [...document.querySelectorAll('.echsheet .ef')].filter(e => e.scrollWidth > e.clientWidth + 1).length); if (ov) E.push(ov + ' рядків виходять за межі');
   const hs = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth); if (hs) E.push('горизонтальна прокрутка');
-  if (st !== 'health') { const lost = await page.evaluate(() => { const d = document.querySelector('.echsheet'); return d && d.getBoundingClientRect().right > innerWidth + 1; }); if (lost) E.push('вікно ширше за екран'); }
+  if (!isH(st)) { const nx = await page.evaluate(() => !document.querySelector('.rpsheet .dlg-x')); if (nx) E.push('у вікні немає хрестика «Закрити»');
+    const lost = await page.evaluate(() => { const d = document.querySelector('.echsheet'); return d && d.getBoundingClientRect().right > innerWidth + 1; }); if (lost) E.push('вікно ширше за екран'); }
   const f = join(out, ['rmpd', st, w, theme].concat(process.env.FULL ? ['full'] : []).join('_') + '.png'); await page.screenshot({ path: f });
   console.log(f, E.length ? 'JS: ' + E.join('; ') : ''); errs += E.length; await ctx.close();
 }
