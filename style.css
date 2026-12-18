@@ -6556,6 +6556,86 @@ span.hz-b { cursor: default; }
 /* коло 8в (критик): на телефоні дата рейсу без кругорейсу видна (від неї залежить «не за порядком»); на ПК рядки груп під знаком — у тих самих колонках, що й одиночні */
 @media (max-width: 699px) { .cr-nlg .cr-nrh > :nth-child(3) { display: block; } .cr-nlg .cr-ng1 .cr-nrh { grid-template-columns: auto 72px minmax(0, 1fr) auto; } .cr-nlg .cr-ng1 .cr-nrh > :nth-child(4) { display: block; } }
 @media (min-width: 700px) { .cr-nlg .cr-ng:not(.cr-ng1) > .cr-nr:not(.cr-ngh):not(.cr-ngc) .cr-nrh { padding-left: 106px; } }
+
+/* 15.12 «Заявки» бухгалтера (renderOrdersAcc): простий список, другий рядок — сірий підпис; на вузькому — картки без гортання вбік.
+   Коло 2 команди: дії рядка в одній колонці «Документи» («Заявка» · «+ Рахунок і акт» / ✓ PDF), форма — поля як у картці «Зробити» (bz-fl) */
+#tableWrap.zat-w { max-height: none; }
+#table.zat td, #table.zat th { vertical-align: top; padding: 8px 10px; }
+#table.zat td:first-child, #table.zat th:first-child { padding-left: 14px; }
+#table.zat td[data-l="Машина"] .trl-n { display: block; margin-top: 3px; font-size: 12px; }
+#table.zat td small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+#table.zat td.za-w { white-space: normal; min-width: 90px; max-width: 220px; }
+#table.zat td[data-l="Клієнт"] { min-width: 130px; }
+#table.zat th.r, #table.zat td.r { text-align: right; }
+#table.zat td.za-a { width: 1%; }
+#table.zat .za-acts { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 150px; }
+#table.zat .za-acts > .btn, #table.zat .za-acts > .tag { margin: 0; }
+#table.zat .za-acts > .btn { height: 32px; min-height: 0; padding: 0 12px; white-space: nowrap; justify-content: center; }
+#table.zat .za-acts > .tag { text-align: center; }
+#table.zat .za-mkb { background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); font-weight: 700; }
+#table.zat .za-mkb[aria-expanded="true"] { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+#table.zat button.tag { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; }
+#table.zat button.tag.ok { border: 1px solid currentColor; background: transparent; white-space: normal; text-align: left; line-height: 1.3; border-radius: 10px; padding: 4px 8px; }
+#table.zat button.tag.ok:hover { text-decoration: underline; }
+#table.zat button.tag.ok .za-t { display: block; white-space: nowrap; margin-bottom: 1px; }
+#table.zat button.tag.ok .za-t i { font-style: normal; font-size: 10.5px; padding: 0 4px; margin-left: 2px; border: 1px solid currentColor; border-radius: 4px; vertical-align: 1px; }
+#table.zat button.tag.ok .za-no { display: block; font-weight: 600; overflow-wrap: anywhere; }
+#table.zat .za-wait { display: block; max-width: 160px; white-space: normal; line-height: 1.3; text-align: center; font-size: 12.5px; }
+#table.zat button.za-wait { color: var(--ink); align-self: center; }
+#table.zat .za-note { font-size: 13px; color: var(--ink-2); }
+#table.zat .za-dsrc { font-style: normal; font-weight: 400; color: var(--muted); }
+#table.zat .za-acts > button.za-wait { min-height: 0; padding: 0; margin: -2px 0 0; line-height: 1.3; }
+@media (max-width: 760px) { #count .za-need { margin-left: 0; } }
+#table.zat button.tag.ok .za-more { font-weight: 400; font-size: 11.5px; }
+#table.zat tr.za-mk p.bz-red { margin: 0 0 8px; } #table.zat tr.za-mk .za-vat ~ p.bz-red { margin: 6px 0 0; }
+#table.zat .za-edit { font-size: 12px; font-weight: 600; margin-left: 4px; color: var(--ink); }
+#count .za-need { margin-left: 8px; vertical-align: middle; font-weight: 600; border: 1px solid var(--line-strong); }
+#count .za-need[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+#count [data-zaall] { color: var(--ink); text-decoration-color: var(--accent); font-size: 13px; }   /* контраст ≥ 4,5 */
+/* форма під заявкою */
+#table.zat tr.za-mk td { background: var(--surface-2); white-space: normal; padding: 10px 14px 12px; }
+#table.zat tr.za-mk p { margin: 0 0 8px; }
+#table.zat .za-who { font-size: 13px; color: var(--ink); line-height: 1.35; }
+#table.zat .za-who small { display: block; color: var(--ink-2); margin-top: 2px; }
+#table.zat .za-mkf { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: flex-end; }
+#table.zat .za-mkf .bz-fl { width: 150px; flex: none; }
+#table.zat .za-mkf .bz-fl input, #table.zat .za-mkf .bz-dtb { font-size: 15px; background: var(--card); }   /* дизайнер: на сірому рядку форми поля не мають виглядати вимкненими */
+#count .za-err { margin-left: 8px; color: var(--bad-fg); font-size: 13px; }
+#table.zat .za-mkf .za-sum { width: auto; }
+#table.zat .za-mkf .za-sumv { display: flex; align-items: center; gap: 6px; height: 40px; }
+#table.zat .za-mkf .za-sum b { font-size: 15px; color: var(--ink); white-space: nowrap; }
+#table.zat .za-mkb2 { display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; margin-left: 6px; }
+#table.zat .za-mkb2 .btn, #table.zat .za-mkb2 .btn.primary { box-sizing: border-box; height: 40px; min-height: 0; margin: 0; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; line-height: 1; width: auto; flex: none; font-weight: 700; }
+#table.zat .za-mkb2 .btn.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+#table.zat .za-mkb2 .btn.primary:hover:not(:disabled) { background: var(--primary-hover); }
+#table.zat .za-mkb2 .btn:disabled { background: var(--card); color: var(--muted); border: 1px dashed var(--line-strong); cursor: not-allowed; opacity: 1; }
+#table.zat tr.za-mk .za-vat { margin: 0 0 8px; font-size: 13px; color: var(--ink-2); }
+#table.zat tr.za-mk p.za-hint { margin: 4px 0 0; font-size: 12.5px; line-height: 1.35; }
+#table.zat tr.za-mk p.za-note { margin: 4px 0 0; }
+#count .za-old { margin-left: 10px; }
+@media (max-width: 760px) {
+  #table.zat thead { display: none; }
+  #table.zat, #table.zat tbody { display: block; min-width: 0; }
+  #table.zat tr { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "z f" "k k" "m m" "d d" "a a" "p p" "doc doc"; gap: 4px 12px; padding: 12px; border-bottom: 1px solid var(--line); }
+  #table.zat td, #table.zat tbody tr:nth-child(even) td { display: block; border: 0; padding: 0; white-space: normal; max-width: none; min-width: 0; background: none; }
+  #table.zat td:first-child { padding-left: 0; }
+  #table.zat td[data-l="Заявка"] { grid-area: z; } #table.zat td.za-a { grid-area: doc; align-self: start; width: auto; }
+  #table.zat td[data-l="Клієнт"] { grid-area: k; } #table.zat td[data-l="Маршрут"] { grid-area: m; }
+  #table.zat td[data-l="Дати"] { grid-area: d; } #table.zat td[data-l="Фрахт"] { grid-area: f; }
+  #table.zat td[data-l="Машина"] { grid-area: a; } #table.zat td[data-l="Оплата"] { grid-area: p; color: var(--muted); }
+  #table.zat td small { display: inline; margin: 0 0 0 6px; }
+  #table.zat td[data-l="Машина"] .trl-n { display: inline; margin: 0 0 0 6px; }
+  #table.zat td[data-l="Заявка"] small, #table.zat .za-who small { display: block; margin: 2px 0 0; }
+  #table.zat .za-acts { min-width: 0; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+  #table.zat .za-acts > .btn { flex: 1 1 140px; }
+  #table.zat .za-wait { max-width: none; text-align: left; }
+  #table.zat tr.za-mk { display: block; }
+  #table.zat tr.za-mk td { display: block; padding: 10px 12px; }
+  #table.zat .za-mkf .bz-fl { width: calc(50% - 5px); }
+  #table.zat .za-mkf .za-sum { width: calc(50% - 5px); }
+  #table.zat .za-keys { display: none; }
+  #table.zat .za-mkb2 { margin-left: 0; width: 100%; } #table.zat .za-mkb2 .btn { flex: 1 1 auto; }
+}
 /* 15.12: картка рахунку бухгалтера — рівні поля й кнопки однієї висоти 40 px (власниця: «криві й неакуратні кнопки»), «Створити рахунок і акт (PDF)»; підпис поля — усередині рамки, щоб картка лишалась на один екран */
 .bz-sec h3 .btn { min-height: 32px; padding: 0 12px; font-size: 13px; }
 .bz-f3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
