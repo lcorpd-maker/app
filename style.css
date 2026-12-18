@@ -6648,22 +6648,29 @@ span.hz-b { cursor: default; }
   .l2x-call { order: 3; flex: 1 1 100%; margin-left: 0; text-align: center; }
   .l2x-x { margin-left: auto; }
 }
-/* 18.12 «Документи»: розгортка рядка — документи з новою датою й файлом (не перехід у «Парк») */
+/* 18.12 «Документи»: розгортка рядка — документи з номером, новою датою й файлом (не перехід у «Парк») */
 .d2-r.on { background: var(--surface-2); }
-.d2-ed { position: sticky; left: 0; width: min(100%, 100vw - 32px); box-sizing: border-box; padding: 4px 12px 8px; border-top: 1px dashed var(--line); background: var(--surface-2); }
-.d2-el { display: grid; grid-template-columns: 220px 170px 170px auto auto; justify-content: start; gap: 6px 16px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
-.d2-eh { font-size: 12px; color: var(--muted); padding: 2px 0; } .d2-ef > span { display: none; }
-.d2-et { display: flex; flex-direction: column; min-width: 0; } .d2-et small { color: var(--muted); }
-.d2-el > .d2x { justify-self: start; padding: 3px 8px; border-radius: 8px; }
+.d2-ed { position: sticky; left: 0; width: min(100%, 100vw - 32px); box-sizing: border-box; padding: 2px 12px 8px; border-top: 1px dashed var(--line); background: var(--surface-2); }
+.d2-el { display: grid; grid-template-columns: 200px 210px 170px 160px auto; justify-content: start; gap: 4px 14px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.d2-el.miss .d2-et b { font-weight: 500; color: var(--ink-2); }
+.d2-el.dirty { box-shadow: inset 3px 0 0 var(--accent); padding-left: 8px; }
+.d2-eh { font-size: 12px; color: var(--muted); padding: 2px 0; } .d2-ehr { justify-self: end; } .d2-ef > span { display: none; }
+.d2-et { min-width: 0; }
+.d2-now { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; } .d2-now > .d2x { padding: 3px 8px; border-radius: 8px; } .d2-now small { color: var(--muted); }
 .d2-ef { display: flex; flex-direction: column; gap: 1px; font-size: 11px; color: var(--muted); min-width: 0; }
-.d2-ef input { font: inherit; font-size: 14px; color: var(--ink); min-height: 36px; padding: 2px 8px; min-width: 0; }
-.d2-el .btn.small { min-height: 36px; padding: 0 12px; font-size: 13px; }
+.d2-ef input { font: inherit; font-size: 14px; color: var(--ink); min-height: 36px; padding: 2px 8px; min-width: 0; width: 100%; box-sizing: border-box; }
+.d2-ed .btn.small { min-height: 36px; padding: 0 12px; font-size: 13px; }
 .d2-file { max-width: 200px; overflow: hidden; justify-self: start; } .d2-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.d2-ea { display: flex; justify-content: flex-end; padding-top: 6px; }
+.d2-ea { display: flex; align-items: center; gap: 12px; padding-top: 8px; } .d2-ea [data-d2close] { margin-left: auto; }
+.d2-ro { grid-column: 3 / -1; }
 @media (max-width: 760px) {
-  .d2-ed { width: 100%; } .d2-eh { display: none; } .d2-ef > span { display: block; }
-  .d2-el { grid-template-columns: 1fr auto auto; justify-content: stretch; gap: 6px 8px; }
-  .d2-el > .d2-et { grid-column: 1 / 2; } .d2-el > .d2x { grid-column: 2 / -1; justify-self: end; }
-  .d2-el > .d2-ef { grid-column: 1 / 2; } .d2-file { max-width: 120px; }
-  .d2-el > .muted { grid-column: 1 / -1; }
+  .d2-ed { width: 100%; } .d2-eh > span:not(.d2-ehr) { display: none; } .d2-eh { display: flex; justify-content: flex-end; } .d2-ef > span { display: block; }
+  .d2-el { grid-template-columns: 1fr 1fr auto; justify-content: stretch; gap: 6px 8px; padding: 8px 0; }
+  .d2-el > .d2-et { grid-column: 1 / 2; } .d2-el > .d2-now { grid-column: 2 / -1; justify-content: flex-end; text-align: right; }
+  .d2-mx .d2-ed .d2x.ok, .d2-mx .d2-ed .d2x.m { display: inline-block; }
+  .d2-file { max-width: 110px; align-self: end; } .d2-ro { grid-column: 1 / -1; }
+  .d2-ea { flex-wrap: wrap; } .d2-ea [data-d2save] { flex: 1 1 100%; justify-content: center; }
 }
+.d2-ed .primary { width: auto; min-height: 36px; margin-top: 0; padding: 0 16px; font-size: 14px; } .d2-ed .primary:disabled { opacity: .55; cursor: default; }
+.d2-add select { font: inherit; font-size: 13px; min-height: 36px; padding: 0 10px; border: 1px dashed var(--line-strong); border-radius: var(--r); background: var(--card); color: var(--ink); }
+@media (max-width: 760px) { .d2-el { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) auto; } .d2-add { flex: 1 1 100%; } .d2-add select { width: 100%; } }

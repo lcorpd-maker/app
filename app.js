@@ -9275,32 +9275,63 @@
   let d2Open = '';
   const d2Who = x => d2K === 'drivers' ? 'Працівник ' + x.id + ' ' + x.name : d2K === 'trailers' ? 'Причіп ' + x.id : 'Авто ' + x.id;
   function d2Ed(x, C) {
-    const ed = pk.can && pk.can.edit, L = C.map(t => (x.docs || []).find(y => y.type === t)).filter(Boolean);
+    const ed = pk.can && pk.can.edit, cols = d2K === 'drivers' ? D2_W : d2K === 'trailers' ? D2_P : D2_T, ds = x.docs || [];
+    // 2-ге коло (логіст 6/10): номер теж міняється; нова дата порожня; одна кнопка на всі зміни; видно скан; можна внести й ті, яких ще ні в кого нема
+    const L = cols.concat(ds.map(d => d.type).filter(t => cols.indexOf(t) < 0)).map(t => ds.find(y => y.type === t) || { type: t, missing: true })
+      .sort((a, b) => (a.missing ? 1 : 0) - (b.missing ? 1 : 0));
     const park = '<button type="button" class="link small" data-d2park="' + esc(x.id) + '">' + (d2K === 'drivers' ? 'Картка водія' : 'Картка в «Парку»') + ' ›</button>';
-    return '<div class="d2-ed" role="region" aria-label="Документи ' + esc(x.name || x.plate || x.id) + '">' + (L.length ? '<div class="d2-el d2-eh" aria-hidden="true"><span>Документ</span><span>Зараз</span><span>' + (ed ? 'Нова дата «діє до»' : '') + '</span></div>' + L.map(d => {
-      const pass = d.type === 'Закордонний паспорт' && d2K === 'drivers' && (d.pass || !d.id), can = ed && !pass, lv = d2Lv(d);
-      return '<div class="d2-el" data-d2t="' + esc(d.type) + '"><span class="d2-et"><b>' + esc(d.type) + '</b>' + (d.num ? '<small>' + esc(d.num) + '</small>' : '') + '</span>' +
-        '<span class="d2x ' + lv + '">' + (d.missing ? 'не внесено' : 'до ' + esc(pkD(d.until)) + (d.left < 0 ? '<em>прострочено ' + (-d.left) + ' дн</em>' : d.left <= 30 ? '<em>через ' + d.left + ' дн</em>' : '')) + '</span>' +
-        (can ? '<label class="d2-ef"><span>Нова дата «діє до»</span><input type="date" aria-label="Нова дата «діє до»: ' + esc(d.type) + '" data-d2v="until" value="' + esc(d.missing ? '' : String(d.until || '').slice(0, 10)) + '"></label>' +
-          '<label class="btn small d2-file" title="Скан або фото документа (необов\'язково)"><input type="file" data-d2v="file" accept="image/*,application/pdf" hidden><span>+ Файл</span></label>' +
-          '<button type="button" class="btn small" data-d2save>Зберегти</button>' : '<span class="muted small">' + (pass ? 'паспорт міняють у картці водія' : 'змінює логіст або механік') + '</span>') + '</div>'; }).join('') : '<p class="muted small">Документів ще не внесено.</p>') +
-      '<div class="d2-ea">' + park + '</div></div>';
+    const line = d => { const pass = d.type === 'Закордонний паспорт' && d2K === 'drivers' && (d.pass || !d.id), can = ed && !pass, lv = d2Lv(d);
+      return '<div class="d2-el' + (d.missing ? ' miss' : '') + '" data-d2t="' + esc(d.type) + '"' + (d.missing && ed ? ' hidden' : '') + '><span class="d2-et"><b>' + esc(d.type) + '</b></span>' +
+        '<span class="d2-now"><span class="d2x ' + lv + '">' + (d.missing ? 'не внесено' : 'до ' + esc(pkD(d.until)) + (d.left < 0 ? '<em>прострочено ' + (-d.left) + ' дн</em>' : d.left <= 30 ? '<em>через ' + d.left + ' дн</em>' : '')) + '</span>' +
+          (d.num ? '<small>№ ' + esc(d.num) + '</small>' : '') + (d.file && d.id ? '<button type="button" class="link small" data-d2file="' + esc(d.id) + '" data-d2fn="' + esc(d.type) + '">📎 скан</button>' : '') + '</span>' +
+        (can ? '<label class="d2-ef"><span>Номер</span><input type="text" data-d2v="num" value="' + esc(d.num || '') + '" data-was="' + esc(d.num || '') + '" placeholder="номер" aria-label="Номер: ' + esc(d.type) + '"></label>' +
+          '<label class="d2-ef"><span>Нова дата «діє до»</span><input type="date" data-d2v="until" aria-label="Нова дата «діє до»: ' + esc(d.type) + '"></label>' +
+          '<label class="btn small d2-file" title="Скан або фото документа (необов\'язково)"><input type="file" data-d2v="file" accept="image/*,application/pdf" hidden><span>+ Файл</span></label>'
+          : '<span class="muted small d2-ro">' + (pass ? 'паспорт міняють у картці водія' : 'змінює логіст або механік') + '</span>') + '</div>'; };
+    return '<div class="d2-ed" role="region" aria-label="Документи ' + esc(x.name || x.plate || x.id) + '">' +
+      '<div class="d2-el d2-eh"><span aria-hidden="true">Документ</span><span aria-hidden="true">Зараз</span>' + (ed ? '<span aria-hidden="true">Номер</span><span aria-hidden="true">Нова дата «діє до»</span>' : '') + '<span class="d2-ehr">' + park + '</span></div>' +
+      L.filter(d => !d.missing || ed).map(line).join('') +
+      '<div class="d2-ea">' + (ed && L.some(d => d.missing) ? '<label class="d2-add"><span class="sr-only">Додати документ</span><select data-d2add><option value="">+ Додати документ…</option>' + L.filter(d => d.missing).map(d => '<option>' + esc(d.type) + '</option>').join('') + '</select></label>' : '') + (ed ? '<button type="button" class="btn primary small" data-d2save disabled>Зберегти зміни</button><span class="muted small" data-d2hint>Змініть дату, номер або додайте файл</span>' : '') +
+      '<button type="button" class="link small" data-d2close>Згорнути ⌃</button></div></div>';
+  }
+  const d2Dirty = ln => { const n = ln.querySelector('[data-d2v="num"]'), u = ln.querySelector('[data-d2v="until"]'), f = ln.querySelector('[data-d2v="file"]');
+    return !!(n && n.value.trim() !== n.dataset.was) || !!(u && u.value) || !!(f && f.files[0]); };
+  function d2Mark() {
+    const ed = document.querySelector('.d2-ed'); if (!ed) return; let n = 0;
+    ed.querySelectorAll('.d2-el[data-d2t]').forEach(ln => { const d = d2Dirty(ln); ln.classList.toggle('dirty', d); if (d) n++; });
+    const b = ed.querySelector('[data-d2save]'), h = ed.querySelector('[data-d2hint]'); if (!b) return;
+    b.disabled = !n; b.textContent = n ? 'Зберегти зміни (' + n + ')' : 'Зберегти зміни'; if (h) h.textContent = n ? 'не збережено: ' + n : 'Змініть дату, номер або додайте файл';
+  }
+  async function d2Leave(to) {
+    const n = document.querySelectorAll('.d2-ed .d2-el.dirty').length;
+    if (n && !(await ask('Не збережено: ' + n, 'Зміни в документах ще не збережено. Закрити без збереження?', 'Закрити без збереження', true))) return;
+    d2Open = to; d2Draw();
   }
   async function d2Save(btn) {
-    const ln = btn.closest('.d2-el'), x = ((pk && pk[d2K]) || []).find(z => z.id === d2Open), t = ln.dataset.d2t;
-    const d = x && (x.docs || []).find(y => y.type === t); if (!d) return;
-    const until = ln.querySelector('[data-d2v="until"]').value, file = ln.querySelector('[data-d2v="file"]').files[0];
-    if (!until && !file) return toast('Вкажіть нову дату або додайте файл', 'err');
-    if (file && file.size > 10 * 1024 * 1024) return toast('Файл завеликий — до 10 МБ', 'err');
-    const lab = btn.textContent; btn.disabled = true; btn.textContent = 'Зберігаю…';
+    const x = ((pk && pk[d2K]) || []).find(z => z.id === d2Open); if (!x) return;
+    const lines = [...btn.closest('.d2-ed').querySelectorAll('.d2-el[data-d2t]')].filter(d2Dirty); if (!lines.length) return;
+    for (const ln of lines) { const f = ln.querySelector('[data-d2v="file"]').files[0]; if (f && f.size > 10 * 1024 * 1024) return toast(esc(ln.dataset.d2t) + ': файл завеликий — до 10 МБ', 'err'); }
+    btn.disabled = true; btn.textContent = 'Зберігаю…'; const done = [];
     try {
-      let id = d.id;
-      if (until && until !== String(d.until || '').slice(0, 10)) { const row = { 'Діє до': until }; if (id) row['Документ ID'] = id; else { row['Чий'] = d2Who(x); row['Тип'] = d.type; }
-        const r = await api('save', { sheet: 'Терміни документів', row }); id = (r.row && r.row['Документ ID']) || id; }
-      if (file) await api('park.file.add', { docId: id, name: file.name, mime: file.type || 'application/octet-stream', data: await pkB64(file) });
-      toast('✔ ' + esc(t) + ' збережено'); await openDocs2(true);
-    } catch (e) { btn.disabled = false; btn.textContent = lab; toast(esc(errT(e)), 'err'); }
-  }   // 08.12: розгорнуто «ще N без даних»
+      for (const ln of lines) {
+        const t = ln.dataset.d2t, d = (x.docs || []).find(y => y.type === t) || { type: t, missing: true };
+        const num = ln.querySelector('[data-d2v="num"]').value.trim(), until = ln.querySelector('[data-d2v="until"]').value, file = ln.querySelector('[data-d2v="file"]').files[0];
+        let id = d.id;
+        if (!id && !until && !num && file) throw new Error(t + ': щоб додати файл до нового документа, вкажіть дату або номер');
+        if (until || num !== (d.num || '')) { const row = {}; if (until) row['Діє до'] = until; if (num !== (d.num || '')) row['Номер'] = num;
+          if (id) row['Документ ID'] = id; else { row['Чий'] = d2Who(x); row['Тип'] = t; }
+          const r = await api('save', { sheet: 'Терміни документів', row }); id = (r.row && r.row['Документ ID']) || id; }
+        if (file) await api('park.file.add', { docId: id, name: file.name, mime: file.type || 'application/octet-stream', data: await pkB64(file) });
+        done.push(t); ln.classList.remove('dirty'); ln.querySelectorAll('input').forEach(el => { if (el.type === 'file') el.value = ''; });
+      }
+      toast('✔ Збережено: ' + esc(done.join(', '))); await openDocs2(true);
+    } catch (e) { toast((done.length ? 'Збережено: ' + esc(done.join(', ')) + '. ' : '') + esc(errT(e)), 'err'); d2Mark(); }
+  }
+
+  async function eesManual(workerId, name) {
+    const v = await askForm('Результат EES · ' + (name || workerId), [{ id: 'result', label: 'Результат: OK або not OK', value: 'OK', req: true }, { id: 'left', label: 'Лишилось днів (з відповіді EES)', type: 'number', ph: 'напр. 47' }], 'Зберегти', 'Як показав інструмент EES «Check how long you can stay».');
+    if (!v) return; busy(true); try { await api('ees.save', { workerId, result: v.result, left: v.left }); toast('Збережено.'); pk = null; openDocs2(true); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
+  }
   const D2_T = ['Зелена картка', 'Автоцивілка', 'Техогляд', 'Білий сертифікат', 'Митне свідоцтво', 'Легалізація тахографа', 'CMR-страхування', 'Ліцензійна картка', 'Техпаспорт'];
   const D2_P = ['Техогляд', 'Страхування', 'Техпаспорт'];   // 07.12: причепи — ті самі очікувані документи, що в «Парку» (PARK.TRAILER на сервері)
   const D2_W = ['Закордонний паспорт', 'Посвідчення водія', 'Код 95', 'Свідоцтво АДР', 'Страхування (закордон)'];
@@ -9367,8 +9398,10 @@
   }
   $('d2Seg') && $('d2Seg').addEventListener('click', e => { const b = e.target.closest('[data-d2k]'); if (b) { d2K = b.dataset.d2k; store.set('d2K', d2K); d2Draw(); } });
   $('d2Search') && $('d2Search').addEventListener('input', d2Draw);
-  $('d2Body') && $('d2Body').addEventListener('change', e => { const f = e.target.closest('[data-d2v="file"]'); if (f) { const sp = f.parentElement.querySelector('span'); sp.textContent = f.files[0] ? '📎 ' + f.files[0].name : '+ Файл'; f.parentElement.title = f.files[0] ? f.files[0].name : ''; } });
-  $('d2Body') && $('d2Body').addEventListener('click', e => { if (e.target.closest('[data-d2emp]')) { d2Empty = !d2Empty; d2Draw(); return; } const g = e.target.closest('[data-eesgo]'); if (g) { e.stopPropagation(); return eesCheck(g.dataset.eesgo, g.dataset.eesn); } const m = e.target.closest('[data-eesm]'); if (m) { e.stopPropagation(); return eesManual(m.dataset.eesm, m.dataset.eesn); } const sv = e.target.closest('[data-d2save]'); if (sv) return d2Save(sv); if (e.target.closest('.d2-ed') && !e.target.closest('[data-d2park]')) return; const pg = e.target.closest('[data-d2park]'); if (pg) { const id = pg.dataset.d2park; if (d2K === 'trailers') pkKind = 'trailers'; else if (d2K !== 'drivers') pkKind = 'trucks'; return openPark(d2K === 'drivers' ? 'drivers' : 'park').then(() => { pkOpen = id; pkDraw(); }); } const b = e.target.closest('[data-d2o]'); if (!b) return; d2Open = d2Open === b.dataset.d2o ? '' : b.dataset.d2o; d2Draw(); });
+  $('d2Body') && $('d2Body').addEventListener('change', e => { const f = e.target.closest('[data-d2v="file"]'); if (f) { const sp = f.parentElement.querySelector('span'); sp.textContent = f.files[0] ? '📎 ' + f.files[0].name : '+ Файл'; f.parentElement.title = f.files[0] ? f.files[0].name : ''; } d2Mark(); });
+  $('d2Body') && $('d2Body').addEventListener('input', e => { if (e.target.closest('.d2-ed')) d2Mark(); });
+  $('d2Body') && $('d2Body').addEventListener('change', e => { const a = e.target.closest('[data-d2add]'); if (!a || !a.value) return; const ln = [...document.querySelectorAll('.d2-ed .d2-el[data-d2t]')].find(z => z.dataset.d2t === a.value); if (ln) { ln.hidden = false; const i = ln.querySelector('[data-d2v="until"]'); i && i.focus(); } a.querySelector('option:checked').remove(); a.value = ''; if (a.options.length < 2) a.closest('.d2-add').remove(); });
+  $('d2Body') && $('d2Body').addEventListener('click', e => { if (e.target.closest('[data-d2emp]')) { d2Empty = !d2Empty; d2Draw(); return; } const g = e.target.closest('[data-eesgo]'); if (g) { e.stopPropagation(); return eesCheck(g.dataset.eesgo, g.dataset.eesn); } const m = e.target.closest('[data-eesm]'); if (m) { e.stopPropagation(); return eesManual(m.dataset.eesm, m.dataset.eesn); } const sv = e.target.closest('[data-d2save]'); if (sv) return d2Save(sv); if (e.target.closest('[data-d2close]')) return d2Leave('');  const fl = e.target.closest('[data-d2file]'); if (fl) return pkFile(fl.dataset.d2file, fl.dataset.d2fn); if (e.target.closest('.d2-ed') && !e.target.closest('[data-d2park]')) return; const pg = e.target.closest('[data-d2park]'); if (pg) { const id = pg.dataset.d2park; if (d2K === 'trailers') pkKind = 'trailers'; else if (d2K !== 'drivers') pkKind = 'trucks'; return openPark(d2K === 'drivers' ? 'drivers' : 'park').then(() => { pkOpen = id; pkDraw(); }); } const b = e.target.closest('[data-d2o]'); if (!b) return; d2Leave(d2Open === b.dataset.d2o ? '' : b.dataset.d2o); });
   async function openDocs(force) {
     show('docs'); if (!docs || force) $('dList').innerHTML = '<p class="muted">Завантажую…</p>';
     const can = new Set(sheets.map(s => s.name));

@@ -36,7 +36,7 @@ let bad = 0;
 for (const [w, h, theme, kind] of [[1536, 730, 'light', 'trucks'], [1280, 600, 'light', 'drivers'], [1440, 790, 'dark', 'trucks'], [390, 844, 'dark', 'trucks'], [390, 844, 'light', 'drivers']]) {
   const { ctx, page, errs } = await login('логіст', w, h, theme);
   await page.evaluate(() => { const b = [...document.querySelectorAll('nav button, nav a, [data-nav]')].find(x => /Документи/.test(x.textContent)); b && b.click(); });
-  await page.waitForSelector('#docs2:not([hidden]) .d2-r[data-d2o]', { timeout: 15000 });
+  await page.waitForSelector('#docs2:not([hidden]) .d2-r[data-d2o]', { timeout: 15000 }).catch(e => { console.log('JS:', errs.join(' | ')); throw e; });
   await page.evaluate(k => { const b = document.querySelector('[data-d2k="' + k + '"]'); b && b.click(); }, kind);
   await page.click('.d2-r[data-d2o]'); await page.waitForTimeout(300);
   const r = await page.evaluate(() => ({ docs: !document.querySelector('#docs2').hidden, ed: !!document.querySelector('.d2-ed'), lines: document.querySelectorAll('.d2-el').length, hs: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
@@ -45,7 +45,7 @@ for (const [w, h, theme, kind] of [[1536, 730, 'light', 'trucks'], [1280, 600, '
   const ok = r.docs && r.ed && r.lines > 0 && r.hs <= 0 && !errs.length; if (!ok) bad++;
   console.log((ok ? '✓ ' : '✗ ') + name + ' ' + JSON.stringify(r) + (errs.length ? ' JS: ' + errs.join(' | ') : ''));
   if (w === 1536) { const sent = []; page.on('request', q => { if (/script\.google/.test(q.url())) try { sent.push(JSON.parse(q.postData() || '{}')); } catch (e) {} });
-    await page.fill('.d2-el [data-d2v="until"]', '2027-12-31'); await page.click('.d2-el [data-d2save]'); await page.waitForTimeout(800);
+    await page.fill('.d2-el [data-d2v="until"]', '2027-12-31'); await page.click('.d2-ed [data-d2save]'); await page.waitForTimeout(800);
     const sv = sent.find(d => d.action === 'save'); console.log(sv && sv.sheet === 'Терміни документів' && sv.row['Діє до'] === '2027-12-31' ? '✓ збереження шле «Терміни документів»' : (bad++, '✗ збереження: ' + JSON.stringify(sent).slice(0, 300))); }
   await ctx.close();
 }
