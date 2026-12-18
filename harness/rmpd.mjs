@@ -16,18 +16,17 @@ const role = process.env.ROLE || 'логіст';
 const CASES = { cmr: '1101-101', photo: '1606-101', read: '1606-101', nocmr: '1303-101', done: '1101-101', nokey: '1606-101', notcmr: '1606-101', health: '', healthbad: '', healthnokey: '' };
 const isH = st => /^health/.test(st);
 const J = o => JSON.parse(JSON.stringify(o));
-const SRC_CMR = /CMR|довідник RMPD-бота \(підтверджено/;
 // стан вікна для випадку (лише вигадані дані з fixtures.json)
 const prepOf = (st, id) => { const q = J(FX.roles[role]['rmpd.prep:' + id] || { ok: false, error: 'немає' }); if (!q.cmr) return q;
   if (st !== 'done' && q.rmpd && q.rmpd.state === 'ok') q.rmpd = { state: 'none', label: 'RMPD ще не надіслано боту' };   // у штучних даних рейс 1606 уже має RMPD — для інших станів показуємо «ще немає»
   if (st === 'done') q.rmpd = { state: 'ok', label: 'перевірено вручну', who: 'Тест', when: '17.12 10:00', has: true, linked: true };
-  if (st === 'nokey') { q.cmr.keySet = false; q.cmr.canRead = false; q.warn[0] = 'Читання фото CMR вимкнено — скажіть керівнику або адміну. Поки що відправника, одержувача й номер CMR впишіть з фото.'; }
-  if (st === 'notcmr') { q.cmr.notCmr = true; q.cmr.canRead = true; q.warn[0] = 'На останньому фото не CMR — натисніть «Додати інше фото CMR».'; }
+  if (st === 'nokey') { q.cmr.keySet = false; q.cmr.canRead = false; q.cmr.off = 'nokey'; q.tips = ['Читання фото CMR вимкнено — скажіть керівнику або адміну. Поки що відправника, одержувача й номер CMR впишіть з фото.']; }
+  if (st === 'notcmr') { q.cmr.notCmr = true; q.cmr.canRead = false; q.tips = []; q.warn.unshift('На останньому фото не CMR — натисніть «Додати інше фото CMR».'); }
   return q; };
 // «Прочитати CMR з фото» (імітація): поля, які дає CMR, — з прочитаного рейсу 1101-101, решта — свої
 const readOf = id => { const q = prepOf('read', id), r = FX.roles[role]['rmpd.prep:1101-101'];
-  q.fields = q.fields.map(f => { const o = r.fields.find(x => x.k === f.k); return o && SRC_CMR.test(o.src) ? Object.assign({}, o) : f; });
-  q.todo = q.fields.filter(f => f.todo).length; q.unsure = q.fields.filter(f => f.unsure).length; q.warn = r.warn.filter(w => !/Причіп/.test(w));
+  q.fields = q.fields.map(f => { const o = r.fields.find(x => x.k === f.k); return o && (o.from === 'cmr' || o.from === 'ref') ? Object.assign({}, o) : f; });
+  q.todo = q.fields.filter(f => f.todo).length; q.unsure = q.fields.filter(f => f.unsure).length; q.warn = r.warn.filter(w => !/Причіп/.test(w)); q.tips = [];
   q.cmr = Object.assign({}, r.cmr, { photo: q.cmr.photo }); return q; };
 const pick = (process.env.STATES || Object.keys(CASES).filter(k => !isH(k)).join(',')).split(',');
 const docOf = st => (FX.roles[role]['tripdoc:' + CASES[st]] || {});
@@ -53,7 +52,7 @@ for (const theme of themes) for (const w of widths) for (const st of pick) { con
     if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me, { sheets: (R.me.sheets || []).length ? R.me.sheets : [{ name: 'Рейси', columns: cols }] });
     if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(ans) };
     if (d.action === 'tripdoc') return Object.assign({ ok: true }, docOf(st));
-    if (d.action === 'rmpd.prep' && (d.read || d.strong)) return readOf(d.tripId);
+    if (d.action === 'rmpd.read') return readOf(d.tripId);
     if (d.action === 'rmpd.prep') return prepOf(st, d.tripId);
     if (d.action === 'ai.info') { const a = J(R['ai.info'] || { ok: true }); if (st === 'healthbad') a.err = { at: '2026-12-18T08:00:00Z', code: 'ключ', text: 'Ключ Claude не підходить — скажіть керівнику або адміну' }; if (st === 'healthnokey') Object.assign(a, { set: false, read30: 0, req30: 0, email: '' }); return a; }
     if (d.action === 'tripdoc.photo') return { ok: true, mime: 'image/jpeg', data: st === 'notcmr' ? PHOTO_NOT : PHOTO };
@@ -76,6 +75,7 @@ for (const theme of themes) for (const w of widths) for (const st of pick) { con
   const hs = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth); if (hs) E.push('горизонтальна прокрутка');
   if (!isH(st)) { const nx = await page.evaluate(() => !document.querySelector('.rpsheet .dlg-x')); if (nx) E.push('у вікні немає хрестика «Закрити»');
     const lost = await page.evaluate(() => { const d = document.querySelector('.echsheet'); return d && d.getBoundingClientRect().right > innerWidth + 1; }); if (lost) E.push('вікно ширше за екран'); }
+  if (process.env.DUMP) console.log(await page.evaluate(() => [...document.querySelectorAll('.rp-main > *')].map(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return e.tagName + '.' + e.className + ' h=' + Math.round(r.height) + ' mt=' + c.marginTop + ' mb=' + c.marginBottom + ' fs=' + c.fontSize; }).join('\n')));
   const f = join(out, ['rmpd', st, w, theme].concat(process.env.FULL ? ['full'] : []).join('_') + '.png'); await page.screenshot({ path: f });
   console.log(f, E.length ? 'JS: ' + E.join('; ') : ''); errs += E.length; await ctx.close();
 }

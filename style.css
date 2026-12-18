@@ -6694,3 +6694,23 @@ span.hz-b { cursor: default; }
 @media (max-width: 700px) { .rpsheet .rp-why { display: none; } .rpsheet .rp-main { padding-right: 34px; } .rpsheet .ec-top { gap: 8px; } .rpsheet .ec-top > .btn { flex: 1 1 40%; justify-content: center; } }
 /* хрестик завжди видно — і на комп'ютері з фото поруч (липкий у колонці фото) */
 .rpsheet.rp-wide > .dlg-x { position: sticky; top: 0; grid-column: 2; grid-row: 1; justify-self: end; align-self: start; z-index: 3; }
+/* 18.12 (З-071, раунд 4): порада нейтрально; підсумок читання й «скопійовано» в липкому низу; скопійовані поля; фото без пустоти збоку */
+.rp-tip { margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r); color: var(--ink-2); font-size: 14px; }
+.rpsheet .rp-sti { white-space: nowrap; display: inline-flex; align-items: baseline; gap: 6px; }
+.rpsheet .rp-sti:first-child { white-space: normal; }
+.rpsheet .rp-foot { gap: 6px; }
+.rp-fn { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; }
+.rp-fn .rp-note { padding: 4px 10px; }
+.rp-fn .rp-note .linkbtn { color: inherit; font-weight: 700; }
+.rpsheet .ef.ef-cp .ef-l { opacity: .78; }
+.rpsheet .ef-c.ef-cd { color: var(--ok-fg); border-color: var(--ok-fg); }
+.rpsheet .ec-warn .rp-more { list-style: none; margin-left: -1em; }
+.rpsheet .ec-warn .rp-more summary { cursor: pointer; color: var(--ink-2); font-size: 14px; }
+.rpsheet .ec-warn .rp-more ul { margin: 4px 0 0; padding-left: 1.1em; }
+.rp-all > summary { padding: 8px 0; }
+.rpsheet .rp-fold { padding-bottom: 8px; }
+.rpsheet.rp-wide { grid-template-columns: minmax(0, 640px) minmax(0, min(560px, calc((92vh - 48px) * .72 + 48px))); }
+.rp-ph img { width: 100%; }
+.rpsheet .rp-main > p.rp-tip { margin: 0; font-size: 14px; line-height: 1.4; }
+.rpsheet .rp-fn .linkbtn { min-height: 0; padding: 0; font-size: 14px; }
+.rpsheet .rp-foot > p.rp-fn { margin: 0; }

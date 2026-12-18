@@ -44,7 +44,7 @@
   /* ── Сервер ── */
   const perfQ = [];
   // скільки чекати відповіді (ADR-019, Водій.md §9): довше — вважаємо, що зв'язку немає, і запис лишається в черзі на телефоні
-  const WAIT = { 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'rmpd.prep': 90000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000, 'circles.boss': 150000 };   // 11.12: перерахунок «Кругорейсів» після зміни рейсів — до 80 с, раніше обривався на 20 с
+  const WAIT = { 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'rmpd.prep': 90000, 'rmpd.read': 150000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000, 'circles.boss': 150000 };   // 11.12: перерахунок «Кругорейсів» після зміни рейсів — до 80 с, раніше обривався на 20 с
   /* Дії читання (той самий список, що VIEW.READ сервера): однакові одночасні запити склеюються, після них пам'ять синхронізації не скидається */
   const VIEW_RO = ['ft.trip', 'trv.list', 'trv.cfg', 'np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
     'tripdoc', 'tripdoc.photo', 'rmpd.file', 'rmpd.prep', 'ai.info', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'km.price', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra', 'notes', 'sync',
@@ -7324,7 +7324,8 @@
        під час читання; фото CMR поруч з полями (комп'ютер) або кнопкою (телефон); «Додати фото CMR» — якщо водій не додав.
        18.12 (раунд 2): хрестик не зникає (перемальовуємо вміст, не вікно); «вписати / звірити» — переходи до полів; RMPD уже є — кажемо;
        «не CMR» — головна дія «Додати інше фото»; закрили під час читання — відкрите знову вікно чекає те саме читання. ── */
-  const RP_HIDE_SRC = /^(правило|програма|налаштування)$/, RP_READING = {};
+  const RP_HIDE_SRC = /^(правило|програма|налаштування)$/, RP_READING = {}, RP_COPIED = {};   // RP_COPIED[рейс] — що вже скопійовано (поки вкладка відкрита)
+  const rpFromCmr = f => f.from === 'cmr' || f.from === 'ref';   // походження — ознакою з сервера, не з підпису
   const RP_CODE = /^(gps|gpsBackup|tractor|trailer|carrierId|carrierZip|senderZip|recipientZip|dateFrom|dateTo|cmr)$/;
   async function rmpdPrepOpen(tid) {
     if (!echOffice()) return;
@@ -7341,10 +7342,10 @@
       const badPhoto = c.notCmr || errCode === 'photo';   // фото не CMR або нечитабельне — головна дія «Додати інше фото»
       const chk = c.src === 'бот' ? 'звірте з CMR' : 'звірте з фото';
       const F = f => { const id = 'rpv' + (++n), sub = [f.src && !RP_HIDE_SRC.test(f.src) ? f.src : '', f.hint].filter(Boolean).join(' · ');
-        const fresh = prev && f.val && prev[f.k] !== f.val && /CMR|довідник RMPD-бота \(підтверджено/.test(f.src || '');
+        const fresh = prev && f.val && prev[f.k] !== f.val && rpFromCmr(f), cp = !!(RP_COPIED[tid] || {})[f.k];
         const tags = (fresh ? '<span class="tag ok">нове з CMR</span>' : '') + (f.unsure ? '<span class="tag warn">' + chk + '</span>' : '');
-        return '<div class="ef' + (f.todo ? ' ef-todo' : '') + (f.unsure ? ' ef-uns' : '') + (fresh ? ' ef-new' : '') + '"><span class="ef-l">' + esc(f.label) + (f.pl ? '<small class="ef-pl" lang="pl">' + esc(f.pl) + '</small>' : '') + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
-          (f.val ? '<span class="ef-v"><span id="' + id + '"' + (RP_CODE.test(f.k) ? ' class="ef-code"' : '') + '>' + esc(f.val) + '</span>' + (tags ? '<span class="ef-tg">' + tags + '</span>' : '') + '</span><button type="button" class="btn small ef-c" data-ecopy="' + id + '" aria-label="Копіювати: ' + esc(f.label) + '">Копіювати</button>'
+        return '<div class="ef' + (f.todo ? ' ef-todo' : '') + (f.unsure ? ' ef-uns' : '') + (fresh ? ' ef-new' : '') + (cp ? ' ef-cp' : '') + '"><span class="ef-l">' + esc(f.label) + (f.pl ? '<small class="ef-pl" lang="pl">' + esc(f.pl) + '</small>' : '') + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
+          (f.val ? '<span class="ef-v"><span id="' + id + '"' + (RP_CODE.test(f.k) ? ' class="ef-code"' : '') + '>' + esc(f.val) + '</span>' + (tags ? '<span class="ef-tg">' + tags + '</span>' : '') + '</span><button type="button" class="btn small ef-c' + (cp ? ' ef-cd' : '') + '" data-ecopy="' + id + '" data-rpk="' + esc(f.k) + '" aria-label="Копіювати: ' + esc(f.label) + '">' + (cp ? '✓ Скопійовано' : 'Копіювати') + '</button>'
             : '<span class="ef-v ef-w">—' + (f.todo ? '<span class="ef-tg"><span class="tag warn">впишіть у формі RMPD</span></span>' : '') + '</span>' + (f.todo ? '<span></span>' : '<span class="muted small">не обов\'язково</span>')) + '</div>'; };
       const secs = []; p.fields.forEach(f => { let s = secs.find(x => x.t === f.sec); if (!s) secs.push(s = { t: f.sec, f: [] }); s.f.push(f); });
       // незмінні поля («Перевізник», дозвіл, підстава, обґрунтування) — згорнуто, щоб у першому екрані були поля, які треба вписати чи звірити
@@ -7357,32 +7358,36 @@
           (same.length ? '<details class="rp-same"><summary class="muted small">ще ' + same.length + ' ' + plural(same.length, 'поле', 'поля', 'полів') + ' — завжди однакові · <u>розгорнути ▾</u></summary>' + same.map(F).join('') + '</details>' : '') + '</section>'; };
       const cnt = (k, v, t1, t2, t5) => v ? '<button type="button" class="linkbtn rp-jump" data-rpjump="' + k + '">' + v + ' ' + plural(v, t1, t2, t5) + ' ›</button>' : '';
       const pre = c.canRead && !c.read && !badPhoto;   // фото ще не прочитане — не кличемо вписувати руками те, що заповнить читання
+      const noPh = !c.photo && c.keySet && !c.off && c.src !== 'бот';   // фото немає, але читання працює — спершу «Додати фото CMR»
       const st = done ? '' : [c.src === 'програма' ? '<b>CMR прочитано з фото водія</b>' : c.src === 'бот' ? '<b>CMR прочитав RMPD-бот</b>' : '',
-        pre ? '' : cnt('todo', p.todo, 'поле вписати самому', 'поля вписати самому', 'полів вписати самому'), cnt('uns', p.unsure, 'поле звірити з фото', 'поля звірити з фото', 'полів звірити з фото'),
-        !p.todo && !p.unsure ? 'усі поля заповнено' : ''].filter(Boolean).join('<span class="rp-dot" aria-hidden="true">·</span>');
+        pre ? '' : noPh ? (p.todo ? '<span>без фото CMR — ' + cnt('todo', p.todo, 'поле вписати самому', 'поля вписати самому', 'полів вписати самому') + '</span>' : '') : cnt('todo', p.todo, 'поле вписати самому', 'поля вписати самому', 'полів вписати самому'), cnt('uns', p.unsure, 'поле звірити з фото', 'поля звірити з фото', 'полів звірити з фото'),
+        !p.todo && !p.unsure ? 'усі поля заповнено' : ''].filter(Boolean).map((x, i) => '<span class="rp-sti">' + (i ? '<span class="rp-dot" aria-hidden="true">·</span>' : '') + x + '</span>').join('');
       const P = done ? 'btn' : 'primary';
       const btns = work ? '<button type="button" class="primary" disabled aria-busy="true">' + esc(work) + '</button>' :
-        (done ? '' : badPhoto ? '<button type="button" class="primary" data-rpadd="1">Додати інше фото CMR</button>' + (c.canRead ? '<button type="button" class="btn" id="' + (c.notCmr ? 'rpStrong' : 'rpRead') + '">' + (c.notCmr ? 'Перечитати точніше' : 'Прочитати ще раз') + '</button>' : '') :
+        (done ? '' : badPhoto ? '<button type="button" class="primary" data-rpadd="1">Додати інше фото CMR</button>' + (c.canRead && !c.notCmr ? '<button type="button" class="btn" id="rpRead">Прочитати ще раз</button>' : '') :
           (!c.photo ? '<button type="button" class="' + P + '" data-rpadd="1">Додати фото CMR</button>' : '') +
           (c.canRead && !c.read ? '<button type="button" class="' + P + '" id="rpRead">Прочитати CMR з фото</button>' : '') +
-          (c.photo && !c.keySet && !c.read ? '<span class="rp-off"><button type="button" class="primary" disabled>Прочитати CMR з фото</button><small>вимкнено — скажіть керівнику або адміну</small></span>' : '') +
-          (c.read && c.canRead && !c.strong ? '<button type="button" class="btn" id="rpStrong" title="Читає сильнішою моделлю — повільніше й дорожче (кілька центів); для рукописних і нечітких CMR">Перечитати точніше<span class="rp-why"> (рукописна CMR)</span></button>' : '')) +
-        (c.photo && !(phId && wide()) ? '<button type="button" class="btn" id="rpPhoto">' + (wide() ? 'Фото CMR поруч' : 'Відкрити фото CMR') + '</button>' : '') +
+          (c.photo && c.off && !c.read ? '<button type="button" class="primary" disabled title="Читання фото CMR зараз не працює — скажіть керівнику або адміну">Прочитати CMR з фото</button>' : '') +
+          (c.read && c.canRead && !c.strong ? '<button type="button" class="btn" id="rpStrong" title="Читає сильнішою моделлю — повільніше й дорожче (кілька центів); для рукописних і нечітких CMR">Перечитати точніше<span class="rp-why">(рукописна CMR)</span></button>' : '')) +
+        (c.photo && !done && !(phId && wide()) ? '<button type="button" class="btn" id="rpPhoto">' + (wide() ? 'Фото CMR поруч' : 'Відкрити фото CMR') + '</button>' : '') +
         (c.photo && !badPhoto && !done ? '<button type="button" class="btn" data-rpadd="1">Інше фото CMR</button>' : '');
       const ph = phId && wide() ? '<aside class="rp-ph" aria-label="Фото CMR">' + (phData ? '<img alt="Фото CMR водія — натисніть, щоб збільшити" title="Натисніть, щоб збільшити" data-rpzoom="1" src="data:' + esc(phData.mime) + ';base64,' + phData.data + '">' : '<p class="muted">Завантажую фото…</p>') + '</aside>' : '';
-      const x = box.querySelector(':scope > .dlg-x'), sc = box.scrollTop;
+      const x = box.querySelector(':scope > .dlg-x'), sc = box.scrollTop, cps = RP_COPIED[tid] || {}, nval = p.fields.filter(f => f.val).length, ncp = p.fields.filter(f => f.val && cps[f.k]).length;
       box.className = 'ask tsheet echsheet rpsheet' + (ph ? ' rp-wide' : '');
       box.innerHTML = '<div class="rp-main"><h2 id="rpT">Дані для RMPD · <span class="nw">' + esc(p.tripId) + '</span></h2>' +
         '<p class="muted small">' + esc((p.route && [p.route.from, p.route.to].filter(Boolean).join(' → ')) || '') + (p.cross ? ' · перехід ' + esc(p.cross) : '') + (c.goods ? ' · вантаж: ' + esc(c.goods) : '') + '. <span title="RMPD — польська електронна заявка на проїзд вантажівки через Польщу; CMR — міжнародна накладна на вантаж">RMPD — польська заявка на проїзд, CMR — накладна.</span> Програма готує поля, заявку подаєте ви.</p>' +
         (done ? '<p class="rp-done" role="status"><b>RMPD на цей рейс уже є</b> — ' + esc(R.label) + (R.who ? ' (' + esc(R.who) + (R.when ? ', ' + esc(R.when) : '') + ')' : '') + '. Нову заявку подавати не треба.</p>' : '') +
         (other ? '<p class="ec-warn rp-err">У машини є RMPD (' + esc(R.label) + (R.when ? ', ' + esc(R.when) : '') + '), але не прив\'язаний до цього рейсу — перевірте, чи він для цього рейсу.</p>' : '') +
-        (note ? '<p class="rp-note" role="status">' + esc(note) + '</p>' : '') +
+        (p.tips && p.tips.length && !done ? '<p class="rp-tip">' + p.tips.map(esc).join(' ') + '</p>' : '') +
         (st ? '<p class="rp-st">' + st + '</p>' : '') +
         (err ? '<p class="ec-warn rp-err" role="alert"><b>' + esc(err) + '</b></p>' : '') +
-        (p.warn && p.warn.length ? (done ? '<details class="rp-same"><summary class="muted small">Попередження: ' + p.warn.length + ' · <u>розгорнути ▾</u></summary><ul class="ec-warn">' + p.warn.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details>' : '<ul class="ec-warn">' + p.warn.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>') : '') +
+        (p.warn && p.warn.length ? (done ? '<details class="rp-same"><summary class="muted small">Попередження: ' + p.warn.length + ' · <u>розгорнути ▾</u></summary><ul class="ec-warn">' + p.warn.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details>'
+          : '<ul class="ec-warn">' + p.warn.slice(0, 2).map(x => '<li>' + esc(x) + '</li>').join('') + (p.warn.length > 2 ? '<li class="rp-more"><details><summary>ще ' + (p.warn.length - 2) + ' ' + plural(p.warn.length - 2, 'попередження', 'попередження', 'попереджень') + ' · <u>розгорнути ▾</u></summary><ul>' + p.warn.slice(2).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details></li>' : '') + '</ul>') : '') +
         (btns ? '<div class="ec-top">' + btns + '</div>' : '') +
-        secs.map(sec).join('') +
-        '<input type="file" accept="image/*" id="rpFile" hidden><p class="sr" aria-live="polite" id="ecLive">' + esc(work) + '</p><div class="ask-btns one"><button class="btn" data-a="0">Закрити</button></div></div>' + ph;
+        (done ? '<details class="rp-same rp-all"><summary class="muted small">Дані заявки — ' + p.fields.length + ' ' + plural(p.fields.length, 'поле', 'поля', 'полів') + ' · <u>показати ▾</u></summary>' + secs.map(sec).join('') + '</details>' : secs.map(sec).join('')) +
+        '<input type="file" accept="image/*" id="rpFile" hidden><p class="sr" aria-live="polite" id="ecLive">' + esc(work) + '</p>' +
+        // 18.12 (раунд 4): підсумок читання й «скопійовано N з M» — у липкому низу, видно після переходу до нових полів
+        '<div class="ask-btns one rp-foot">' + (note || ncp ? '<p class="rp-fn" role="status">' + (note ? '<span class="rp-note">' + note + '</span>' : '') + (ncp ? '<span class="muted small" id="rpCp">скопійовано ' + ncp + ' з ' + nval + '</span>' : '') + '</p>' : '') + '<button class="btn" data-a="0">Закрити</button></div></div>' + ph;
       if (x) box.prepend(x); box.scrollTop = sc;
       const fi = box.querySelector('#rpFile'); if (fi) fi.onchange = () => addPhoto(fi.files && fi.files[0]);
       if (w.isConnected && !w.contains(document.activeElement)) { const f = box.querySelector('.ec-top .primary:not([disabled])') || box.querySelector('.ec-top .btn') || x; if (f) f.focus(); }
@@ -7399,21 +7404,22 @@
       work = strong ? 'Перечитую точніше… до 1 хв' : 'Читаю CMR з фото… 10–30 с'; err = ''; errCode = ''; note = ''; draw();
       const was = {}; p.fields.forEach(f => was[f.k] = f.val);
       let q = null, e1 = null;
-      if (!RP_READING[tid]) RP_READING[tid] = api('rmpd.prep', { tripId: tid, [strong ? 'strong' : 'read']: true }).finally(() => { delete RP_READING[tid]; });
+      if (!RP_READING[tid]) RP_READING[tid] = api('rmpd.read', { tripId: tid, strong: !!strong }).finally(() => { delete RP_READING[tid]; });
       try { q = await RP_READING[tid]; } catch (e) { e1 = e; }
       if (!w.isConnected) return;   // вікно закрили — нічого не показуємо; відкрите знову вікно покаже прочитане
       work = '';
-      if (q) { p = q; prev = was; const nw = p.fields.filter(f => f.val && was[f.k] !== f.val && /CMR|довідник RMPD-бота \(підтверджено/.test(f.src || '')).length;
-        jump = 'new'; note = '✔ CMR прочитано: заповнено з CMR ' + nw + ' ' + plural(nw, 'поле', 'поля', 'полів') + (p.unsure ? ' · звірте з фото: ' + p.unsure : ''); }
-      else if (e1 && e1.code === 'busy') {   // це фото вже читає хтось інший — чекаємо самі, а не просимо перевідкрити
+      if (q) { p = q; prev = was; const nw = p.fields.filter(f => f.val && was[f.k] !== f.val && rpFromCmr(f)).length;
+        jump = 'new'; note = '✔ CMR прочитано: ' + (nw ? '<button type="button" class="linkbtn" data-rpjump="new">заповнено з CMR ' + nw + ' ' + plural(nw, 'поле', 'поля', 'полів') + ' ›</button>' : 'нових полів немає')
+          + (p.unsure ? ' · <button type="button" class="linkbtn" data-rpjump="uns">звірте з фото: ' + p.unsure + ' ›</button>' : '') + (p.todo ? ' · <button type="button" class="linkbtn" data-rpjump="todo">вписати: ' + p.todo + ' ›</button>' : ''); }
+      else if (e1 && (e1.code === 'busy' || e1.timeout)) {   // фото читає хтось інший або відповідь довга — сервер дочитає сам; чекаємо й перечитуємо дані   // це фото вже читає хтось інший — чекаємо самі, а не просимо перевідкрити
         work = 'Фото вже читається — чекаю…'; draw(); await new Promise(r => setTimeout(r, 20000)); await reload(); if (!w.isConnected) return; work = '';
-        if (!(p.cmr && p.cmr.read)) err = 'Фото ще читається — натисніть «Прочитати CMR з фото» за хвилину'; }
+        if (p.cmr && p.cmr.read) { prev = was; jump = 'new'; note = '✔ CMR прочитано'; } else err = 'Фото ще читається — натисніть «Прочитати CMR з фото» за хвилину'; }
       else { err = 'CMR не прочитано: ' + errT(e1); errCode = e1 && e1.code || ''; if (errCode === 'notcmr') await reload(); }
       draw();
     };
     const addPhoto = async file => {
       if (!file) return; work = 'Додаю фото CMR…'; err = ''; draw();
-      try { const photo = await shrinkPhoto(file), op = { id: 'TD-' + newId().slice(0, 18), kind: 'CMR', note: 'додано в «Дані для RMPD»', photo };
+      try { const photo = await shrinkPhoto(file, true), op = { id: 'TD-' + newId().slice(0, 18), kind: 'CMR', note: 'додано в «Дані для RMPD»', photo };
         await api('tripdoc.add', { op, tripId: tid, opId: op.id }); phId = ''; phData = null; }
       catch (e) { work = ''; err = 'Фото не додано: ' + errT(e); draw(); return; }
       errCode = ''; await reload(); work = ''; if (!w.isConnected) return; note = '✔ Фото CMR додано в документи рейсу';
@@ -7427,10 +7433,14 @@
       try { const r = await api('tripdoc.photo', { id }); if (phId === id && w.isConnected) { phData = r; draw(); } } catch (e) { phId = ''; err = 'Фото не відкрилось: ' + errT(e); if (w.isConnected) draw(); }
     };
     w.onclick = async e => {
-      if (e.target === w || e.target.closest('[data-a="0"]')) { w.remove(); return; }
+      if (e.target.closest('[data-a="0"]')) { w.remove(); return; }   // клік повз вікно не закриває (18.12: робота з двома вкладками — легко клацнути мимо)
       const j = e.target.closest('[data-rpjump]'); if (j) return goTo(j.dataset.rpjump);
       if (e.target.closest('[data-rpzoom]')) return tdShowPhoto(phId);
-      const cb = e.target.closest('[data-ecopy]'); if (cb) { const el = $(cb.dataset.ecopy); copyBtnDone(cb, await copyTxt(el.textContent, el)); return; }
+      const cb = e.target.closest('[data-ecopy]'); if (cb) { const el = $(cb.dataset.ecopy), okc = await copyTxt(el.textContent, el); if (okc && cb.dataset.rpk) cb.dataset.t0 = '✓ Скопійовано'; copyBtnDone(cb, okc);
+        if (okc && cb.dataset.rpk) { (RP_COPIED[tid] = RP_COPIED[tid] || {})[cb.dataset.rpk] = 1; const r = cb.closest('.ef'); if (r) r.classList.add('ef-cp'); cb.classList.add('ef-cd');
+          const nv = p.fields.filter(f => f.val).length, nc = p.fields.filter(f => f.val && RP_COPIED[tid][f.k]).length, cel = box.querySelector('#rpCp');
+          if (cel) cel.textContent = 'скопійовано ' + nc + ' з ' + nv; else { const ft = box.querySelector('.rp-foot'); if (ft) { let fn = ft.querySelector('.rp-fn'); if (!fn) { fn = document.createElement('p'); fn.className = 'rp-fn'; fn.setAttribute('role', 'status'); ft.prepend(fn); } fn.insertAdjacentHTML('beforeend', '<span class="muted small" id="rpCp">скопійовано ' + nc + ' з ' + nv + '</span>'); } } }
+        return; }
       if (work) return;
       if (e.target.closest('#rpRead')) return read(false);
       if (e.target.closest('#rpStrong')) return read(true);
@@ -7438,8 +7448,8 @@
       if (e.target.closest('[data-rpadd]')) { const fi = box.querySelector('#rpFile'); if (fi) fi.click(); return; }
     };
     draw(); dlgOpener = document.activeElement; document.body.appendChild(w);
-    if (RP_READING[tid]) { work = 'Читаю CMR з фото… (почато раніше)'; draw(); RP_READING[tid].then(async q => { p = q; }, e => { err = 'CMR не прочитано: ' + errT(e); errCode = e && e.code || ''; }).then(() => { if (!w.isConnected) return; work = ''; draw(); }); }
-    if (p.cmr && p.cmr.photo && wide()) showPhoto();
+    if (p.cmr && p.cmr.photo && wide() && !(p.rmpd && p.rmpd.linked && (p.rmpd.has || p.rmpd.state === 'ok'))) showPhoto();
+    if (RP_READING[tid]) read(false);   // вікно закривали під час читання — чекаємо те саме читання (read не починає нового), з тим самим підсумком
   }
   /** «Підключити розширення»: окремий ключ (лише для надсилання часу черг), код-рядок для вставки в налаштування розширення. */
   async function echExtOpen() {
@@ -8504,18 +8514,20 @@
     let i = null; try { i = await api('ai.info', {}); } catch (e) { box.innerHTML = HL_AI_T + '<p class="msg">' + esc(errT(e)) + '</p>'; return; }
     const er = i.err && i.err.text ? i.err : null, code = er ? String(er.code || '') : '', when = er && er.at ? ' (' + tkTime(er.at) + ')' : '';
     const row = (lv, b, sm) => '<div class="hl-row lv-' + lv + '"><span class="hl-dot">' + (lv === 'ok' ? '●' : lv === 'bad' ? '✕' : '▲') + '</span><div><b>' + b + '</b>' + (sm ? '<small>' + sm + '</small>' : '') + '</div></div>';
-    const use = i.read30 ? 'за 30 днів прочитано CMR: ' + i.read30 + ', ' + (i.cost30 >= 0.01 ? '≈ $' + String(i.cost30).replace('.', ',') : 'менше цента') + ' (орієнтовно)' + (i.last ? ' · востаннє ' + esc(tkTime(i.last)) : '') : 'за 30 днів CMR не читали';
+    // 18.12 (керівник): усі платні запити, і невдалі теж; хто читав
+    const use = i.req30 ? 'за 30 днів прочитано CMR: ' + i.read30 + (i.fail30 ? ', не вдалося: ' + i.fail30 : '') + ' · запитів до Claude: ' + i.req30 + ' · ' + (i.cost30 >= 0.01 ? '≈ $' + String(i.cost30).replace('.', ',') : 'менше 1 цента США') + ' (орієнтовно)' + (i.last ? ' · востаннє ' + esc(tkTime(i.last)) : '')
+      + (i.who30 && i.who30.length ? '<br>хто читав: ' + i.who30.map(w => esc(w.who) + ' — ' + w.n).join(', ') : '') : 'за 30 днів CMR не читали';
     const since = er && er.at ? ' з ' + esc(tkTime(er.at)) : '', lim = 'ліміт витрат ставлять на console.anthropic.com → Limits';
     const key = !i.set ? row('warn', 'Ключ Claude не задано', 'CMR не читаються — логісти вписують відправника й одержувача з фото вручну. Ключ створюють на console.anthropic.com → API Keys (рахунок фірми), там само ' + lim.replace('ліміт витрат ставлять на console.anthropic.com → Limits', 'ставлять місячний ліміт витрат') + '.')
       : /^ключ/.test(code) ? row('bad', 'Ключ Claude не підходить — CMR не читаються' + since, 'логісти поки вписують вручну. Вставте новий ключ нижче (console.anthropic.com → API Keys)<br>' + use)
       : code === 'рахунок' ? row('bad', 'На рахунку Claude скінчились гроші — CMR не читаються' + since, 'поповніть рахунок на console.anthropic.com → Billing — читання відновиться саме<br>' + use)
       : code === 'налаштування' ? row('bad', 'Читання CMR зламалось' + since, esc(er.text) + ' — скажіть розробнику<br>' + use)
       : row('ok', 'Ключ Claude задано — CMR читаються', use + ' · ' + lim + (er ? '<br>остання тимчасова помилка' + esc(when) + ': ' + esc(er.text) + ' — робити нічого не треба' : ''));
-    box.innerHTML = HL_AI_T + '<p class="muted small">Програма читає з фото CMR відправника, одержувача й номер — для вікна «Дані для RMPD» у рейсі. Один CMR — близько цента, «Перечитати точніше» — кілька центів.</p>' +
+    box.innerHTML = HL_AI_T + '<p class="muted small">Програма читає з фото CMR відправника, одержувача й номер — для вікна «Дані для RMPD» у рейсі. Один CMR — близько 1 цента США, «Перечитати точніше» — кілька центів; одне фото програма читає не більше двох разів.</p>' +
       '<h3 class="hl-sub">Ключ Claude</h3>' + key +
-      '<div class="hl-npf"><input id="hlAiKey" type="password" autocomplete="off" placeholder="' + (i.set ? 'новий ключ' : 'ключ (sk-ant-…)') + '" aria-label="Ключ API Claude"><button class="' + (i.set && !/^ключ/.test(code) ? 'btn' : 'primary') + '" id="hlAiSave">Зберегти ключ</button>' + (i.set ? '<button class="btn" id="hlAiOff">Прибрати ключ</button>' : '') + '</div>' +
-      '<h3 class="hl-sub">Пошта перевізника для RMPD</h3>' + row(i.email ? 'ok' : 'warn', i.email ? esc(i.email) : 'Пошту не вказано', 'вписуємо в поле «Adres e-mail» форми RMPD — на неї приходять повідомлення, тож це має бути пошта, яку хтось читає') +
-      '<div class="hl-npf"><input id="hlAiMail" type="email" autocomplete="off" placeholder="' + (i.email ? 'інша пошта' : 'пошта для RMPD') + '" aria-label="Ел. пошта перевізника для RMPD"><button class="' + (i.email ? 'btn' : 'primary') + '" id="hlAiMailSave">Зберегти пошту</button></div>';
+      '<div class="hl-npf"><input id="hlAiKey" type="password" autocomplete="off" placeholder="' + (i.set ? 'новий ключ' : 'ключ (sk-ant-…)') + '" aria-label="Ключ API Claude"><button class="btn" id="hlAiSave">Зберегти ключ</button>' + (i.set ? '<button class="btn" id="hlAiOff">Прибрати ключ</button>' : '') + '</div>' +
+      '<h3 class="hl-sub">Пошта перевізника для RMPD</h3>' + row(i.email ? 'ok' : 'warn', i.email ? esc(i.email) : 'Пошту не вказано', '<span title="Вписуємо в поле «Adres e-mail» форми RMPD — на неї приходять повідомлення, тож це має бути пошта, яку хтось читає">для поля «Adres e-mail» форми RMPD ⓘ</span>') +
+      '<div class="hl-npf"><input id="hlAiMail" type="email" autocomplete="off" placeholder="' + (i.email ? 'інша пошта' : 'пошта для RMPD') + '" aria-label="Ел. пошта перевізника для RMPD"><button class="btn" id="hlAiMailSave">Зберегти пошту</button></div>';
     const put = async (act, data, ok, inp) => { busy(true); try { await api(act, data); if (inp) $(inp).value = ''; toast(ok); hlAiDraw(); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
     $('hlAiSave').onclick = () => { const k = $('hlAiKey').value.trim(); if (!k) return toast('Вставте ключ', 'err'); busy(true); api('ai.key', { key: k }).then(r => { $('hlAiKey').value = ''; toast(r && r.checked ? '✔ Ключ збережено й перевірено — CMR читатимуться' : '✔ Ключ збережено — перевіримо під час першого читання CMR'); hlAiDraw(); }, e => toast(esc(errT(e)), 'err')).finally(() => busy(false)); };
     if ($('hlAiOff')) $('hlAiOff').onclick = async () => { if (!await ask('Прибрати ключ Claude?', 'Програма перестане читати CMR з фото. Логісти вписуватимуть відправника й одержувача вручну.', 'Прибрати', true)) return; put('ai.key', { key: '' }, '✔ Ключ прибрано'); };
@@ -8660,12 +8672,13 @@
     }
   }
   /** Фото → JPEG до 1280 px, ≈150–250 КБ (щоб влізло в чергу без зв'язку). */
-  async function shrinkPhoto(file) {
-    const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = URL.createObjectURL(file); });
-    const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+  // big — документ, який читатиме Claude (CMR): до 2000 px і ≈1 МБ (межа сервера TDOC.PHOTO_MAX — 1,5 МБ у base64), щоб дрібний і рукописний текст не губився
+  async function shrinkPhoto(file, big) {
+    const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('Цей формат фото браузер не відкриває — зробіть знімок камерою або збережіть фото як JPG')); i.src = URL.createObjectURL(file); });
+    const k = Math.min(1, (big ? 2000 : 1280) / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
     c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src);
-    let q = 0.62, d = c.toDataURL('image/jpeg', q); while (d.length > 420000 && q > 0.3) { q -= 0.1; d = c.toDataURL('image/jpeg', q); }
+    const lim = big ? 1100000 : 420000; let q = big ? 0.8 : 0.62, d = c.toDataURL('image/jpeg', q); while (d.length > lim && q > 0.3) { q -= 0.1; d = c.toDataURL('image/jpeg', q); }
     return d.split(',')[1];
   }
   function expPending() {
@@ -8870,7 +8883,7 @@
       for (let i = 0; i < fs.length; i++) {   // по одному з показом ходу — екран не «завмирає» на 10 сторінках (a11y-8)
         if ($('tdMsg')) { $('tdMsg').setAttribute('role', 'status'); $('tdMsg').textContent = 'Обробляю фото ' + (i + 1) + ' з ' + fs.length + '…'; }
         await new Promise(r => setTimeout(r, 30));
-        try { d.photos.push(await shrinkPhoto(fs[i])); } catch (er) { bad++; } }
+        try { d.photos.push(await shrinkPhoto(fs[i], d.kind === 'CMR')); } catch (er) { bad++; } }
       if (bad) toast('Не вдалося прочитати ' + bad + ' фото — спробуйте ще раз', 'err'); renderTdoc(); };
     $('tdC').onchange = tdPick; $('tdG').onchange = tdPick;
     $('tdSave').onclick = async () => {
