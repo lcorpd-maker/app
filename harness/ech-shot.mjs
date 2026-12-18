@@ -21,6 +21,7 @@ const R = FX.roles[role], cols = (R['list:Рейси'] || {}).columns || [];
 const ans = d => { if (process.env.DBG) console.log('act', d.action, d.tripId || '');
   if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me, { sheets: (R.me.sheets || []).length ? R.me.sheets : [{ name: 'Рейси', columns: cols }] });
   if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(ans) };
+  if (d.action === 'ech.phone.save') return { ok: true, saved: true, workerId: d.workerId, phone: '+380501112233', phoneCode: '+380', phoneLocal: '501112233' };
   if (d.action === 'ech.prep') return R['ech.prep:' + d.tripId] || { ok: false, error: 'немає в fixtures' };
   return R[d.action === 'list' ? 'list:' + d.sheet : d.action] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
 for (const theme of themes) for (const w of widths) {
@@ -38,6 +39,18 @@ for (const theme of themes) for (const w of widths) {
   const hs = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth); if (hs) E.push('горизонтальна прокрутка');
   const over = await page.evaluate(() => [...document.querySelectorAll('.echsheet *')].filter(e => { const r = e.getBoundingClientRect(), p = e.closest('.echsheet').getBoundingClientRect(); return r.width && (r.right > p.right + 1 || r.left < p.left - 1); }).length); if (over) E.push(over + ' елементів за межами діалогу');
   if (E.length) { console.log('ВАДИ: ' + E.join('; ')); errs++; await ctx.close(); continue; }
+  // З-079: «Змінити» прямо у вікні — марка (лише для цієї реєстрації), телефон (у картку водія), «з вантажем» (список) і скопійовані дані
+  if (process.env.EDIT) {
+    const edit = async (k, v, sel) => { await page.click('[data-eed="' + k + '"]'); if (sel) await page.selectOption('[data-eform] [name=v]', v); else await page.fill('[data-eform] [name=v]', v); if (k === 'truck.brand') await page.locator('.echsheet').screenshot({ path: join(out, ['ech', w, theme, 'edit'].join('_') + '.png') }); await page.click('[data-eform] [type=submit]'); await page.waitForSelector('[data-eform]', { state: 'detached' }); };
+    await edit('truck.brand', 'Тестмарка'); await edit('d0.phone', '050 111 22 33'); await edit('cargo.has', 'Так', true);
+    await page.click('[data-eed="d0.phone"]'); await page.fill('[data-eform] [name=v]', 'abc'); await page.click('[data-eform] [type=submit]');
+    if (!(await page.$('[data-eform] .ef-note.bad'))) E.push('поганий телефон не відхилено'); await page.click('[data-ecancel]');
+    const J = await page.evaluate(async () => { let t = ''; navigator.clipboard.writeText = async x => { t = x; }; document.getElementById('ecAll').click(); await new Promise(r => setTimeout(r, 300)); return t; });
+    let o = {}; try { o = JSON.parse(J); } catch (e) { E.push('дані для розширення не JSON'); }
+    if (!(o.truck && o.truck.brand === 'Тестмарка' && o.drivers[0].phone === '+380501112233' && o.drivers[0].phoneCode === '+380' && o.cargo.has === true && /для вантажівок/.test(o.checkpoint.queue) && o.v === 1)) E.push('змінене не потрапило в дані для розширення: ' + J.slice(0, 300));
+    const txt = await page.locator('.echsheet').innerText(); if (!/лише для цієї реєстрації/.test(txt) || !/збережено в картці водія/.test(txt)) E.push('немає позначок «лише для цієї реєстрації» / «збережено в картці водія»');
+    await page.evaluate(() => document.querySelectorAll('.toast, .toasts > *').forEach(x => x.remove()));
+  }
   const f = join(out, ['ech', w, theme].join('_') + '.png'); await page.locator('.echsheet').screenshot({ path: f });
   const f2 = join(out, ['ech', w, theme, 'full'].join('_') + '.png');
   await page.evaluate(() => { const s = document.querySelector('.echsheet'); s.style.maxHeight = 'none'; s.style.overflow = 'visible'; const w = s.closest('.ask-wrap'); if (w) { w.style.position = 'absolute'; w.style.overflow = 'visible'; } });
