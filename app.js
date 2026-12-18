@@ -7440,7 +7440,7 @@
       '<fieldset><legend>Маршрут</legend><div class="tfgrid">' + inp('Звідки', ' placeholder="місто завантаження"') + inp('Дата завантаження', '', 'date') + inp('Куди', ' placeholder="місто розвантаження"') + inp('Дата розвантаження', '', 'date') +
         inp('Перехід', ' list="tfCross" placeholder="Краківець, Шегині, по Україні…"') + inp('Вантаж') + '</div>' +
         (has('Примітки') && ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0 ? '<div class="tfgrid tfxl"><div class="tff"><label for="tfXl">Довантаження до іншого рейсу?</label><select id="tfXl"><option value="">— ні, це не довантаження —</option></select></div>' +   // З-040 (15.12)
-          '<p id="tfXlHint">Інший клієнт докладає вантаж у цю машину? Оберіть основний рейс — позначка піде в «Примітки» і в таблицю «Маршрути».</p><p class="tfxl-n" id="tfXlNote" role="status"></p></div>' : '') +
+          '<p id="tfXlHint">Цей рейс — вантаж іншого клієнта, докладений у машину до основного рейсу? Оберіть основний рейс — програма допише це в «Примітки» (і в таблицю «Маршрути»).</p><p class="tfxl-n" id="tfXlNote" role="status"></p></div>' : '') +
         (has('АДР') ? '<label class="tfchk"><input type="checkbox" id="tf_adr"' + (v['АДР'] ? ' checked' : '') + '> АДР (небезпечний вантаж)</label>' : '') + '<p class="muted small" id="tfType"></p>' +
         (has('Напрям') ? '<details class="tf-dir"' + (v['Напрям'] ? ' open' : '') + '><summary>Напрям: ' + (v['Напрям'] ? esc(v['Напрям']) + ' (вказано вручну)' : 'програма визначить сама') + '</summary>' +   // v52: зазвичай не потрібно — напрям визначається з RMPD, заявки, маршруту
           '<div class="tfgrid">' + sel('Напрям', [['експорт', 'експорт'], ['імпорт', 'імпорт']], 'визначити автоматично') + '</div><p class="muted small">Міняйте, лише якщо програма помилилась: тоді вона більше не перезапише напрям сама.</p></details>' : '') +
@@ -7499,12 +7499,12 @@
           hint.textContent = msg || (o.length ? '' : 'У машини ' + truck + ' немає інших рейсів, близьких за датою завантаження.'); msg = ''; };
         fill();
         const tsel = q('[data-c="Авто ID"]');
-        if (tsel) tsel.addEventListener('change', () => { if (curNum()) { note.value = strip(note.value); note.dispatchEvent(new Event('input')); msg = 'Машину змінено, тож позначку довантаження прибрано: основний рейс був в іншої машини. Оберіть його знову, якщо треба.'; } fill(); });
+        if (tsel) tsel.addEventListener('change', () => { if (curNum()) { note.value = strip(note.value); note.dispatchEvent(new Event('input')); msg = 'Машину змінено — напис про довантаження з «Приміток» прибрано (основний рейс був в іншої машини).'; } fill(); });
         const ldi = q('[data-c="Дата завантаження"]'); if (ldi) ldi.addEventListener('change', fill);
         note.addEventListener('input', () => { const n = curNum(); if (xs.value !== n && [...xs.options].some(o => o.value === n)) { xs.value = n; tip(); } });
         xs.onchange = () => { const n = xs.value, had = !!curNum(), t = strip(note.value);
           note.value = n ? 'Довантаження до № ' + n + '.' + (t ? ' ' + t : '') : t; note.dispatchEvent(new Event('input')); tip();
-          hint.innerHTML = n ? '<b class="tfxl-o">Обрано: ' + esc(xs.options[xs.selectedIndex].text) + '.</b> У «Примітки» дописано «Довантаження до № ' + esc(n) + '.» (' + esc(n) + ' — номер рейсу ' + esc(xs.options[xs.selectedIndex].text.split(' · ')[0].replace(/^Рейс /, '')) + ' у «Маршрутах»). Запишеться, коли натиснете «Зберегти зміни».' : had ? 'Позначку довантаження з «Приміток» прибрано. Запишеться, коли натиснете «Зберегти зміни».' : ''; perm(); };
+          hint.innerHTML = n ? '<b class="tfxl-o">Обрано: ' + esc(xs.options[xs.selectedIndex].text) + '.</b> У «Примітки» дописано «Довантаження до № ' + esc(n) + '.» (' + esc(n) + ' — номер рейсу ' + esc(xs.options[xs.selectedIndex].text.split(' · ')[0].replace(/^Рейс /, '')) + ' у «Маршрутах»). Запишеться, коли натиснете «Зберегти зміни».' : had ? 'Напис про довантаження з «Приміток» прибрано. Запишеться, коли натиснете «Зберегти зміни».' : ''; perm(); };
         if (opts.focus === 'xl') setTimeout(() => { xs.scrollIntoView({ block: 'center' }); xs.focus(); }, 50);
         if (opts.focus === 'date') setTimeout(() => { const d = q('[data-c="Дата завантаження"]'); if (d) { d.scrollIntoView({ block: 'center' }); d.focus(); } }, 50);
       } }
@@ -8211,7 +8211,7 @@
     let h = '', cls = 'txl';
     if (x.of && !x.of.missing && !x.of.noDate) h += '<h2>Цей рейс — довантаження іншого клієнта до основного рейсу</h2>' + row(x.of);
     else if (x.of && x.of.noDate) h += '<h2>Цей рейс — довантаження до № ' + esc(x.of.num) + '</h2><p class="small">Не можу знайти основний рейс: у цього рейсу немає дати завантаження.</p>' + (canTrip() ? '<button type="button" class="btn small" id="tripXlDate">Вказати дату завантаження</button>' : '');
-    else if (x.of) { cls += ' txl-warn'; h += '<h2>Основний рейс № ' + esc(x.of.num) + ' не знайдено</h2><p class="small">У примітках написано «Довантаження до № ' + esc(x.of.num) + '» (так нумерують рейси в «Маршрутах»), але серед рейсів машини ' + esc(r['Авто ID'] || '') + ' за півтора місяця до й після цього рейсу такого номера немає.</p>' + fix; }
+    else if (x.of) { cls += ' txl-warn'; h += '<h2>Основний рейс № ' + esc(x.of.num) + ' не знайдено</h2><p class="small">У примітках написано «Довантаження до № ' + esc(x.of.num) + '», але в машини ' + esc(r['Авто ID'] || '') + ' рейсу № ' + esc(x.of.num) + ' поруч за датою немає.</p>' + fix; }
     if (x.extras && x.extras.length) h += '<h2>До цього рейсу довантажено вантаж іншого клієнта' + (x.extras.length > 1 ? ' <span class="count">' + x.extras.length + '</span>' : '') + '</h2>' + x.extras.map(row).join('');
     // у примітках є слово «довантаження» без номера (буває в тексті заявки) — тихий рядок, без тривоги
     const quiet = x.noNum ? '<p class="card muted small txl-q"><span><b>Довантаження без номера рейсу.</b> У примітках є слово «довантаження», але без номера основного рейсу. Якщо це довантаження іншого клієнта — вкажіть основний рейс; якщо ні — робити нічого не треба.</span>' + fix + '</p>' : '';
