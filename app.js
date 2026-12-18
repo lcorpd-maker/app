@@ -9496,7 +9496,7 @@
           '<label class="btn small d2-file" title="Скан або фото документа (необов\'язково)"><input type="file" data-d2v="file" accept="image/*,application/pdf" hidden><span>+ Файл</span></label>'
           : '<span class="muted small d2-ro">' + (pass ? 'паспорт міняють у картці водія' : 'змінює логіст або механік') + '</span>') + '</div>'; };
     return '<div class="d2-ed" role="region" aria-label="Документи ' + esc(x.name || x.plate || x.id) + '">' +
-      '<div class="d2-el d2-eh"><span aria-hidden="true">Документ</span><span aria-hidden="true">Зараз</span>' + (ed ? '<span aria-hidden="true">Номер</span><span aria-hidden="true">Нова дата «діє до»</span>' : '') + '<span class="d2-ehr">' + park + '</span></div>' +
+      '<div class="d2-el d2-eh"><span aria-hidden="true">Документ</span><span aria-hidden="true">Зараз</span>' + (ed ? '<span aria-hidden="true">Номер</span><span aria-hidden="true">Нова дата «діє до»</span>' : '') + '<span class="d2-ehr">' + park + ' <button type="button" class="link small" data-d2close>Згорнути ⌃</button></span></div>' +
       L.filter(d => !d.missing || ed).map(line).join('') +
       '<div class="d2-ea">' + (ed && L.some(d => d.missing) ? '<label class="d2-add"><select data-d2add aria-label="Додати документ"><option value="">+ Додати документ…</option>' + L.filter(d => d.missing).map(d => '<option>' + esc(d.type) + '</option>').join('') + '</select></label>' : '') + (ed ? '<button type="button" class="btn primary small" data-d2save disabled>Зберегти зміни</button><span class="muted small" data-d2hint>Змініть дату, номер або додайте файл</span>' : '') +
       '<button type="button" class="link small" data-d2close>Згорнути ⌃</button></div></div>';
@@ -9518,6 +9518,9 @@
     const x = ((pk && pk[d2K]) || []).find(z => z.id === d2Open); if (!x) return;
     const lines = [...btn.closest('.d2-ed').querySelectorAll('.d2-el[data-d2t]')].filter(d2Dirty); if (!lines.length) return;
     for (const ln of lines) { const f = ln.querySelector('[data-d2v="file"]').files[0]; if (f && f.size > 10 * 1024 * 1024) return toast(esc(ln.dataset.d2t) + ': файл завеликий — до 10 МБ', 'err'); }
+    const today = isoDay(new Date()), back = lines.map(ln => { const t = ln.dataset.d2t, d = (x.docs || []).find(y => y.type === t) || {}, u = ln.querySelector('[data-d2v="until"]').value;
+      return u && (u < today || (d.until && u < String(d.until).slice(0, 10))) ? t + ': ' + pkD(u) + (d.until ? ' (зараз до ' + pkD(String(d.until).slice(0, 10)) + ')' : '') : ''; }).filter(Boolean);
+    if (back.length && !(await ask('Дата раніша, ніж була або ніж сьогодні', back.join('; ') + '. Зберегти так?', 'Так, зберегти'))) return;
     btn.disabled = true; btn.textContent = 'Зберігаю…'; const done = [];
     try {
       for (const ln of lines) {
@@ -9603,8 +9606,12 @@
         '<span>' + (/вод/i.test(t.where) ? 'у водія <b>' + esc(t.workerName || '—') + '</b>' : t.truck ? 'у машині ' + mPlate(t.truck) : '<span class="muted">в офісі — вільний</span>') + '</span><span>' + esc(t.used || '—') + '</span><span>' + (t.truck ? '<button type="button" class="btn small" data-d2o="' + esc(t.truck) + '" data-d2tir="1">Машина</button>' : '') + '</span></div>').join('') + '</div>';
     }
   }
-  $('d2Seg') && $('d2Seg').addEventListener('click', e => { const b = e.target.closest('[data-d2k]'); if (b) { d2K = b.dataset.d2k; store.set('d2K', d2K); d2Draw(); } });
-  $('d2Search') && $('d2Search').addEventListener('input', d2Draw);
+  const d2NDirty = () => document.querySelectorAll('.d2-ed .d2-el.dirty').length;
+  $('d2Seg') && $('d2Seg').addEventListener('click', async e => { const b = e.target.closest('[data-d2k]'); if (!b) return; const n = d2NDirty();
+    if (n && !(await ask('Не збережено: ' + n, 'Зміни в документах ще не збережено. Перейти без збереження?', 'Перейти без збереження', true))) return;
+    d2K = b.dataset.d2k; d2Open = ''; store.set('d2K', d2K); d2Draw(); });
+  let d2Warned = 0;
+  $('d2Search') && $('d2Search').addEventListener('input', () => { if (d2NDirty()) { if (Date.now() - d2Warned > 8000) { d2Warned = Date.now(); toast('Спершу збережіть або згорніть відкриті документи — пошук оновиться після цього', 'err'); } return; } d2Draw(); });
   $('d2Body') && $('d2Body').addEventListener('change', e => { const f = e.target.closest('[data-d2v="file"]'); if (f) { const sp = f.parentElement.querySelector('span'); sp.textContent = f.files[0] ? '📎 ' + f.files[0].name : '+ Файл'; f.parentElement.title = f.files[0] ? f.files[0].name : ''; } d2Mark(); });
   $('d2Body') && $('d2Body').addEventListener('input', e => { if (e.target.closest('.d2-ed')) d2Mark(); });
   $('d2Body') && $('d2Body').addEventListener('change', e => { const a = e.target.closest('[data-d2add]'); if (!a || !a.value) return; const ln = [...document.querySelectorAll('.d2-ed .d2-el[data-d2t]')].find(z => z.dataset.d2t === a.value); if (ln) { ln.hidden = false; const i = ln.querySelector('[data-d2v="until"]'); i && i.focus(); } a.querySelector('option:checked').remove(); a.value = ''; if (a.options.length < 2) a.closest('.d2-add').remove(); });
