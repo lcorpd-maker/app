@@ -9498,7 +9498,7 @@
     return '<div class="d2-ed" role="region" aria-label="Документи ' + esc(x.name || x.plate || x.id) + '">' +
       '<div class="d2-el d2-eh"><span aria-hidden="true">Документ</span><span aria-hidden="true">Зараз</span>' + (ed ? '<span aria-hidden="true">Номер</span><span aria-hidden="true">Нова дата «діє до»</span>' : '') + '<span class="d2-ehr">' + park + '</span></div>' +
       L.filter(d => !d.missing || ed).map(line).join('') +
-      '<div class="d2-ea">' + (ed && L.some(d => d.missing) ? '<label class="d2-add"><span class="sr-only">Додати документ</span><select data-d2add><option value="">+ Додати документ…</option>' + L.filter(d => d.missing).map(d => '<option>' + esc(d.type) + '</option>').join('') + '</select></label>' : '') + (ed ? '<button type="button" class="btn primary small" data-d2save disabled>Зберегти зміни</button><span class="muted small" data-d2hint>Змініть дату, номер або додайте файл</span>' : '') +
+      '<div class="d2-ea">' + (ed && L.some(d => d.missing) ? '<label class="d2-add"><select data-d2add aria-label="Додати документ"><option value="">+ Додати документ…</option>' + L.filter(d => d.missing).map(d => '<option>' + esc(d.type) + '</option>').join('') + '</select></label>' : '') + (ed ? '<button type="button" class="btn primary small" data-d2save disabled>Зберегти зміни</button><span class="muted small" data-d2hint>Змініть дату, номер або додайте файл</span>' : '') +
       '<button type="button" class="link small" data-d2close>Згорнути ⌃</button></div></div>';
   }
   const d2Dirty = ln => { const n = ln.querySelector('[data-d2v="num"]'), u = ln.querySelector('[data-d2v="until"]'), f = ln.querySelector('[data-d2v="file"]');
