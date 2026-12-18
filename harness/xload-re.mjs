@@ -2,7 +2,7 @@
 // Дані вигадані. Запуск: node harness/xload-re.mjs (входить у npm run check).
 import { readFileSync } from 'node:fs';
 const src = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
-const a = src.indexOf('  const XL = {'), b = src.indexOf('\n', src.indexOf('  const xlCut = '));
+const a = src.indexOf('  const XL = {'), c = src.indexOf('  const xlCut = '), b = c < 0 ? -1 : src.indexOf('\n', src.indexOf("replace(/^\\s+/, ''); };", c));
 if (a < 0 || b < 0) { console.error('xload-re: не знайшов XL / xlCut в app.js'); process.exit(1); }
 const { xlMark, xlCut } = new Function(src.slice(a, b) + '\nreturn { xlMark, xlCut };')();
 let bad = 0;
@@ -24,12 +24,14 @@ eq('№ 0', num('довантаження № 0'), '');
 eq('коротке до 245', num('довантаж до 245'), 'c245');
 eq('слово без номера', num('Тент 22т ДОВАНТАЖЕННЯ'), '');
 // прибирання: лише фрагмент, решта тексту людини лишається
-const cut = t => { const m = xlMark(t); return m && m.raw ? xlCut(t, m.raw) : t; };
+const cut = t => { const m = xlMark(t); return m && m.raw ? xlCut(t, m) : t; };
 eq('прибрати канонічну', cut('Довантаження до № 101. Тент, 2 палети'), 'Тент, 2 палети');
 eq('прибрати в середині', cut('Тент. Довантаження до № 101. Ще'), 'Тент. Ще');
 eq('не чіпати 20 палет', cut('довантаження № 20 палети'), 'довантаження № 20 палети');
 eq('не чіпати до 14:00', cut('довантаження до 14:00'), 'довантаження до 14:00');
 eq('прибрати коротке', cut('довантаж до 245 Київ'), 'Київ');
+eq('та сама фраза раніше', cut('Без довантаження до № 7; потім довантаження до № 7. Ще'), 'Без довантаження до № 7; потім Ще');
+eq('8 цифр — не номер', num('Довантаження до № 12345678'), '');
 eq('№ 1025 цілим', cut('Довантаження до № 1025. А'), 'А');
 if (bad) { console.error('xload-re: ' + bad + ' помилок'); process.exit(1); }
 console.log('xload-re: усе гаразд');
