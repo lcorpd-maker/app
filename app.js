@@ -7364,7 +7364,7 @@
   // Сайт лише шукає фрагмент, щоб поміняти / прибрати саме його; що з ним робити (зв'язки рейсів) — вирішує сервер.
   const XL = { RE: /(?<![а-яіїєґ'’])(?<!(?:^|[^а-яіїєґ'’])(?:не|без)\s{1,3})(?:довантаж|дозавантаж|догруз)[а-яіїєґ'’.]*/i,
     NUM: /(?:до|для|к)\s*(?:рейсу\s*(?:№\s*)?|№\s*)(?:\d{3,5}-)?(\d{1,5})(?!\d)|^[\s:–—-]*№\s*(?:\d{3,5}-)?(\d{1,5})(?!\d)/i, BARE: /^[\s:–—-]*(?:до|к)\s+(?:\d{3,5}-)?(\d{1,5})(?!\d)/i,
-    AFTER: /^(?:[.:,\/]\d|\s*(?:т|тн|тонн\S*|палет\S*|пал|кг|год\S*|шт|м3|м³|км|клієнт\S*|числа|січн\S*|лют\S*|берез\S*|квіт\S*|травн\S*|червн\S*|липн\S*|серп\S*|верес\S*|жовт\S*|листопад\S*|груд\S*)(?![а-яіїєґ]))/i };
+    AFTER: /^(?:[.:,\/]\d|\s*(?:т|тн|тонн\S*|палет\S*|пал|кг|год\S*|шт|м3|м³|км|клієнт\S*|числа|січн\S*|лют\S*|берез\S*|квіт\S*|травн\S*|червн\S*|липн\S*|серп\S*|верес\S*|жовт\S*|листопад\S*|груд\S*|куб\S*|європал\S*|паллет\S*|місц\S*|мест\S*|дек\S*|январ\S*|час\S*|-х|-ти)(?![а-яіїєґ]))/i };
   function xlMark(note) {
     const s = String(note == null ? '' : note), m0 = s.match(XL.RE);
     if (!m0) return null;
@@ -7499,12 +7499,12 @@
           hint.textContent = msg || (o.length ? '' : 'У машини ' + truck + ' немає інших рейсів, близьких за датою завантаження.'); msg = ''; };
         fill();
         const tsel = q('[data-c="Авто ID"]');
-        if (tsel) tsel.addEventListener('change', () => { if (curNum()) { note.value = strip(note.value); note.dispatchEvent(new Event('input')); msg = 'Ви обрали іншу машину (' + tsel.value + '), а основний рейс був у попередньої — позначку довантаження з «Приміток» прибрано. Оберіть основний рейс знову, якщо треба.'; } fill(); });
+        if (tsel) tsel.addEventListener('change', () => { if (curNum()) { note.value = strip(note.value); note.dispatchEvent(new Event('input')); msg = 'Машину змінено, тож позначку довантаження прибрано: основний рейс був в іншої машини. Оберіть його знову, якщо треба.'; } fill(); });
         const ldi = q('[data-c="Дата завантаження"]'); if (ldi) ldi.addEventListener('change', fill);
         note.addEventListener('input', () => { const n = curNum(); if (xs.value !== n && [...xs.options].some(o => o.value === n)) { xs.value = n; tip(); } });
         xs.onchange = () => { const n = xs.value, had = !!curNum(), t = strip(note.value);
           note.value = n ? 'Довантаження до № ' + n + '.' + (t ? ' ' + t : '') : t; note.dispatchEvent(new Event('input')); tip();
-          hint.innerHTML = n ? '<b>Обрано: ' + esc(xs.options[xs.selectedIndex].text) + '.</b> У «Примітки» дописано «Довантаження до № ' + esc(n) + '.» (' + esc(n) + ' — номер цього рейсу в «Маршрутах»). Запишеться, коли натиснете «Зберегти зміни».' : had ? 'Позначку довантаження з «Приміток» прибрано. Запишеться, коли натиснете «Зберегти зміни».' : ''; perm(); };
+          hint.innerHTML = n ? '<b class="tfxl-o">Обрано: ' + esc(xs.options[xs.selectedIndex].text) + '.</b> У «Примітки» дописано «Довантаження до № ' + esc(n) + '.» (' + esc(n) + ' — номер рейсу ' + esc(xs.options[xs.selectedIndex].text.split(' · ')[0].replace(/^Рейс /, '')) + ' у «Маршрутах»). Запишеться, коли натиснете «Зберегти зміни».' : had ? 'Позначку довантаження з «Приміток» прибрано. Запишеться, коли натиснете «Зберегти зміни».' : ''; perm(); };
         if (opts.focus === 'xl') setTimeout(() => { xs.scrollIntoView({ block: 'center' }); xs.focus(); }, 50);
         if (opts.focus === 'date') setTimeout(() => { const d = q('[data-c="Дата завантаження"]'); if (d) { d.scrollIntoView({ block: 'center' }); d.focus(); } }, 50);
       } }
@@ -8211,7 +8211,7 @@
     let h = '', cls = 'txl';
     if (x.of && !x.of.missing && !x.of.noDate) h += '<h2>Цей рейс — довантаження іншого клієнта до основного рейсу</h2>' + row(x.of);
     else if (x.of && x.of.noDate) h += '<h2>Цей рейс — довантаження до № ' + esc(x.of.num) + '</h2><p class="small">Не можу знайти основний рейс: у цього рейсу немає дати завантаження.</p>' + (canTrip() ? '<button type="button" class="btn small" id="tripXlDate">Вказати дату завантаження</button>' : '');
-    else if (x.of) { cls += ' txl-warn'; h += '<h2>Не знайдено основний рейс «№ ' + esc(x.of.num) + '» з приміток</h2><p class="small">У примітках написано «Довантаження до № ' + esc(x.of.num) + '» (так нумерують рейси в «Маршрутах»), але серед рейсів машини ' + esc(r['Авто ID'] || '') + ', близьких за датою, такого номера немає.</p>' + fix; }
+    else if (x.of) { cls += ' txl-warn'; h += '<h2>Основний рейс № ' + esc(x.of.num) + ' не знайдено</h2><p class="small">У примітках написано «Довантаження до № ' + esc(x.of.num) + '» (так нумерують рейси в «Маршрутах»), але серед рейсів машини ' + esc(r['Авто ID'] || '') + ' за півтора місяця до й після цього рейсу такого номера немає.</p>' + fix; }
     if (x.extras && x.extras.length) h += '<h2>До цього рейсу довантажено вантаж іншого клієнта' + (x.extras.length > 1 ? ' <span class="count">' + x.extras.length + '</span>' : '') + '</h2>' + x.extras.map(row).join('');
     // у примітках є слово «довантаження» без номера (буває в тексті заявки) — тихий рядок, без тривоги
     const quiet = x.noNum ? '<p class="card muted small txl-q"><span><b>Довантаження без номера рейсу.</b> У примітках є слово «довантаження», але без номера основного рейсу. Якщо це довантаження іншого клієнта — вкажіть основний рейс; якщо ні — робити нічого не треба.</span>' + fix + '</p>' : '';

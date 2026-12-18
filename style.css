@@ -6672,3 +6672,4 @@ span.hz-b { cursor: default; }
   .l2x-call { order: 3; flex: 1 1 100%; margin-left: 0; text-align: center; }
   .l2x-x { margin-left: auto; }
 }
+@media (min-width: 601px) { .tfxl .tfxl-o { display: none; } }
