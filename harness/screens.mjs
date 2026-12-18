@@ -2,6 +2,7 @@
 // Перевірка екранів сайту: кожна роль × кожен розділ меню × ширина × тема.
 // Падає (код 1), якщо: сторінка гортається вбік; елемент виходить за межі своєї картки; контраст тексту < 3.
 // Падає також, якщо офісна головна (від 1200 × 600) гортається вниз. Попереджає: контраст < 4,5.
+// 15.12: падає лише на НОВИХ вадах — відомі лежать у harness/known-defects.json (оновити: KNOWN=update). Зіпсований fixtures.json — падіння (код 2).
 // Знімки й звіт — у harness/out/ (не комітиться: там можуть бути справжні дані).
 //
 // Запуск (див. harness/README.md):
@@ -44,7 +45,44 @@ const codes = (process.env.LCORP_CODES || '').split(',').map(s => s.trim()).filt
 // lcorp-server/tools/fake-server.js). Справжніх даних немає — тому знімки можна робити й у GitHub.
 const MOCK = !codes.length && process.env.MOCK !== '0';
 let FX = null;
-if (MOCK) { try { FX = JSON.parse(await readFile(join(root, 'harness', 'fixtures.json'), 'utf8')); } catch (e) { console.error('Немає harness/fixtures.json — перевіряю лише екран входу'); } }
+const GHA = !!process.env.GITHUB_ACTIONS;
+const ghEsc = s => String(s).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+// 15.12: зіпсовані відповіді — це вада, а не привід тихо перевірити лише вхід (так пройшов зеленим коміт із позначками конфлікту)
+async function fatal(msg) {
+  console.error('❌ ' + msg);
+  if (GHA) console.log('::error title=Перевірка екранів не запустилась::' + ghEsc(msg));
+  await mkdir(out, { recursive: true });
+  await writeFile(join(out, 'report.md'), '# Перевірка екранів\n\n**Підсумок:** ❌ ' + msg + '\n');
+  process.exit(2);
+}
+if (MOCK) {
+  let txt = null;
+  try { txt = await readFile(join(root, 'harness', 'fixtures.json'), 'utf8'); }
+  catch (e) {
+    if (process.env.CI) await fatal('Немає harness/fixtures.json — без нього перевіряється лише екран входу. Поверніть файл (node tools/fake-server.js у lcorp-server).');
+    console.error('Немає harness/fixtures.json — перевіряю лише екран входу');
+  }
+  if (txt !== null) {
+    const m = txt.split('\n').findIndex(l => /^(<{7}|>{7})( |$)/.test(l));
+    if (m >= 0) await fatal('harness/fixtures.json містить позначки конфлікту злиття (рядок ' + (m + 1) + '). Перегенеруйте: node tools/fake-server.js > ../app/harness/fixtures.json');
+    try { FX = JSON.parse(txt); } catch (e) { await fatal('harness/fixtures.json зіпсований — не розбирається як JSON: ' + e.message); }
+    if (!FX || typeof FX.roles !== 'object' || !Object.keys(FX.roles).length) await fatal('harness/fixtures.json без ролей (немає FX.roles) — перевіряти нема чого.');
+  }
+}
+// 15.12: відомі вади — список винятків harness/known-defects.json. Злиття блокують лише НОВІ вади:
+// новий вид вади на екрані (роль × розділ × ширина × тема), якого немає у списку. Лише на штучному сервері (дані сталі).
+// Оновити список після виправлень: KNOWN=update node harness/screens.mjs (переписує записи перевірених екранів).
+const KNOWN_FILE = join(root, 'harness', 'known-defects.json');
+const KNOWN_MODE = process.env.KNOWN || '';   // '' — звіряти; 'update' — переписати список; 'off' — без списку (усі вади блокують)
+let KNOWN = {};
+if (FX && KNOWN_MODE !== 'off') {
+  let txt = null;
+  try { txt = await readFile(KNOWN_FILE, 'utf8'); } catch (e) { if (KNOWN_MODE !== 'update') console.error('Немає harness/known-defects.json — усі вади вважаються новими'); }
+  if (txt !== null) { try { KNOWN = JSON.parse(txt).defects || {}; } catch (e) { await fatal('harness/known-defects.json зіпсований — не розбирається як JSON: ' + e.message); } }
+}
+const KINDS = { hscroll: 'гортається вбік', overflow: 'за межами картки', contrast: 'контраст < 3', js: 'помилки JS', stuck: 'висить завантаження', raw: 'сира помилка на екрані', homescroll: 'головна гортається вниз', voids: 'пустоти', open: 'не відкрився' };
+const kindsOf = r => [r.hScroll > 0 && 'hscroll', r.overflow?.length && 'overflow', r.low?.length && 'contrast', r.errors?.length && 'js', r.stuck && 'stuck', r.raw && 'raw', r.homeScroll && 'homescroll', r.voids?.length && 'voids'].filter(Boolean);
+const keyOf = r => [r.role, r.sec, r.w, r.theme].join('|') + QTAG + (VIEWAS ? '|viewas' : '');
 // QUERY=home=v2 — відкрити сайт з параметром (нова головна логіста); до назв знімків додається суфікс
 const QUERY = process.env.QUERY || '', QTAG = QUERY ? '_' + QUERY.replace(/[^\p{L}\d]+/gu, '') : '';
 const VIEWAS = !!process.env.VIEWAS;   // 15.12: перевірка «Подивитися як…» (кнопки змін видно, смуга вгорі вміщається)
@@ -200,10 +238,36 @@ const main = async () => {
   }
   await browser.close(); srv.close();
 
+  // 15.12: звірка зі списком відомих вад — блокують лише нові
+  const useKnown = !!FX && !codes.length && KNOWN_MODE !== 'off';
+  let known = 0; const fixed = [];
+  fails = 0;
+  for (const r of rows) {
+    r.kinds = !r.fail ? [] : r.sec === '—' ? ['open'] : kindsOf(r);
+    if (r.fail && !r.kinds.length) r.kinds = ['open'];
+    const k = KNOWN[keyOf(r)] || [];
+    r.newKinds = useKnown && KNOWN_MODE !== 'update' ? r.kinds.filter(x => !k.includes(x)) : r.kinds;
+    r.known = r.kinds.length > 0 && !r.newKinds.length;
+    if (r.newKinds.length) fails++; else if (r.known) known++;
+    if (useKnown) { const gone = k.filter(x => !r.kinds.includes(x)); if (gone.length) fixed.push(keyOf(r) + ': ' + gone.map(x => KINDS[x] || x).join(', ')); }
+  }
+  if (useKnown && KNOWN_MODE === 'update') {
+    const next = Object.assign({}, KNOWN);
+    for (const r of rows) { const key = keyOf(r); if (r.kinds.length) next[key] = r.kinds; else delete next[key]; }
+    const sorted = Object.fromEntries(Object.keys(next).sort().map(k => [k, next[k]]));
+    await writeFile(KNOWN_FILE, JSON.stringify({ note: 'Відомі вади екранів на штучному сервері (роль|розділ|ширина|тема → види вад). Злиття блокують лише вади, яких тут немає. Виправили — приберіть рядок або KNOWN=update node harness/screens.mjs. Нові записи сюди — лише свідомо, з поясненням у PR.', kinds: KINDS, defects: sorted }, null, 1) + '\n');
+    console.log('Список відомих вад оновлено: ' + Object.keys(sorted).length + ' екранів · harness/known-defects.json');
+    fails = 0; known = 0;
+    for (const r of rows) { r.newKinds = []; r.known = r.kinds.length > 0; if (r.known) known++; }
+  }
+
   // звіт
   const L = ['# Перевірка екранів · ' + new Date().toISOString().slice(0, 16).replace('T', ' '), '',
     'Сервер: ' + (MOCK && FX ? 'штучний (вигадані дані, ' + FX.today + ')' : stage === 'test' ? 'тестовий' : 'робочий') + ' · ролі: ' + roles.map(r => r[0]).join(', ') + ' · ширини: ' + widths.join(', ') + ' · теми: ' + themes.join(', '), '',
-    '**Підсумок:** ' + (fails ? '❌ з вадами: ' + fails + ' з ' + rows.length : '✅ вад не знайдено (перевірено: ' + rows.length + ')'), '',
+    '**Підсумок:** ' + (fails ? '❌ нових вад: ' + fails + ' з ' + rows.length : '✅ нових вад не знайдено (перевірено: ' + rows.length + ')')
+      + (known ? ' · 🟡 відомих (у списку винятків harness/known-defects.json): ' + known : '')
+      + (fixed.length ? ' · 🟢 виправлено, можна прибрати зі списку: ' + fixed.length : ''), '',
+    ...(fixed.length ? ['<details><summary>Виправлені відомі вади (приберіть зі списку)</summary>', '', ...fixed.map(f => '- ' + f), '', '</details>', ''] : []),
     '| Роль | Розділ | Ширина | Тема | Стан | Що не так |', '|---|---|---|---|---|---|'];
   for (const r of rows) {
     const what = [];
@@ -218,11 +282,21 @@ const main = async () => {
     if (r.raw) what.push('сира помилка на екрані: «' + r.raw + '»');
     if (r.errors?.length) what.push('помилки JS: ' + r.errors.slice(0, 2).join('; '));
     if (r.miss?.length) what.push('ℹ немає штучної відповіді: ' + r.miss.join(', '));
-    L.push('| ' + [r.role, r.sec, r.w, r.theme, r.fail ? '❌' : (what.length ? '⚠' : '✅'), what.join(' · ').replace(/\|/g, '/') || '—'].join(' | ') + ' |');
+    if (r.newKinds?.length && r.known === false && r.newKinds.length < r.kinds.length) what.unshift('НОВЕ: ' + r.newKinds.map(x => KINDS[x] || x).join(', '));
+    L.push('| ' + [r.role, r.sec, r.w, r.theme, r.newKinds?.length ? '❌' : r.known ? '🟡 відома' : (what.length ? '⚠' : '✅'), what.join(' · ').replace(/\|/g, '/') || '—'].join(' | ') + ' |');
   }
   await writeFile(join(out, 'report.md'), L.join('\n') + '\n');
   await writeFile(join(out, 'report.json'), JSON.stringify(rows, null, 1));
   console.log(L.slice(0, 5).join('\n'));
+  const fresh = rows.filter(r => r.newKinds?.length);
+  if (fresh.length) {
+    console.error('Нові вади (їх немає в harness/known-defects.json):\n' + fresh.map(r => '  ' + keyOf(r) + ' — ' + r.newKinds.map(x => KINDS[x] || x).join(', ')).join('\n'));
+    // одна загальна позначка з повним списком (GitHub показує лише 10 позначок на крок) + перші окремо
+    if (GHA) {
+      console.log('::error title=Нові вади екранів (' + fresh.length + ')::' + ghEsc(fresh.map(r => keyOf(r) + ' — ' + r.newKinds.join(',')).join('\n')));
+      for (const r of fresh.slice(0, 8)) console.log('::error title=Нова вада: ' + ghEsc(keyOf(r)) + '::' + ghEsc(r.newKinds.map(x => KINDS[x] || x).join(', ')));
+    }
+  }
   console.log('Звіт: harness/out/report.md · знімки: harness/out/*.png');
   process.exit(fails ? 1 : 0);
 };

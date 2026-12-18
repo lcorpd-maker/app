@@ -15,14 +15,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - name: Синтаксис і однакова версія у файлах
+      - name: Цілі файли (без позначок конфлікту, JSON розбирається), синтаксис і однакова версія
         run: npm run check
       - name: Встановити Playwright
         run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
       - name: Перевірка екранів — штучний сервер (вигадані дані, усі ролі)
         # Відповіді — harness/fixtures.json (рахує справжній код сервера на вигаданих таблицях: lcorp-server/tools/fake-server.js).
-        # Поки є відомі вади (бланк «Виїзди» бухгалтера ширший за панель) — не блокує злиття; звіт і знімки — нижче.
-        continue-on-error: true
+        # 15.12: БЛОКУЄ злиття. Відомі вади — у harness/known-defects.json (не блокують); нова вада або зіпсований fixtures.json — червоне.
         env:
           ONLY: ${{ github.event.inputs.only }}
         run: npm run screens
