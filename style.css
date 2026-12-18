@@ -6576,5 +6576,19 @@ span.hz-b { cursor: default; }
 /* 15.12: загальне «td { white-space: nowrap }» не дозволяло переносити рядки в аркуші й у блоці заправок — текст налазив на сусідню колонку */
 .tv-a4 td, .tv-a4 th, .tv-fu td { white-space: normal; } .tv-a4 td.n, .tv-fu td.n { white-space: nowrap; }
 /* З-071: «Дані для RMPD» — стан CMR над полями; «звірте з фото» поруч із кнопкою */
-.rp-st { margin: 0; font-size: 14px; color: var(--ink-2); }
-.ef-cs { display: flex; align-items: center; gap: 6px; justify-self: end; }
+.echsheet .rp-st { margin: 0; font-size: 14px; color: var(--ink-2); }
+.ef-cs { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; justify-self: end; }
+/* 15.12 (З-071): «Дані для RMPD» — фото CMR поруч з полями на комп'ютері */
+.rpsheet .rp-main { display: grid; gap: 8px; min-width: 0; align-content: start; }
+.rpsheet .rp-main > p.muted { font-size: 14px; margin: 0; }
+.rpsheet.rp-wide { max-width: min(1240px, calc(100vw - 24px)); grid-template-columns: minmax(0, 640px) minmax(0, 1fr); align-items: start; gap: 16px; }
+.rp-ph { position: sticky; top: 0; min-width: 0; }
+.rp-ph img { display: block; width: 100%; height: auto; max-height: calc(92vh - 48px); object-fit: contain; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface-2); }
+.rp-ph p { margin: 0; font-size: 14px; }
+.ef-l .ef-pl { font-style: italic; }
+.ef.ef-new { background: var(--ok-bg); margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: 6px; }
+.rp-err { padding-left: 12px; }
+#rpAll.done { border-color: var(--ok-fg); color: var(--ok-fg); }
+@media (max-width: 700px) { .rpsheet .rp-ext { display: none; } }
+.hl-row small.hl-err { color: var(--bad-fg); font-weight: 600; }
+.rp-ph img[data-rpzoom] { cursor: zoom-in; }
