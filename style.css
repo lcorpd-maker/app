@@ -6878,3 +6878,197 @@ span.hz-b { cursor: default; }
 @media (max-width: 1399px) { .bcompact.b2 .c-st .b2-prog:has(.bprog) { display: none; } .bcompact.b2 .c-st .b2-1 { white-space: normal; overflow: visible; } .bcompact.b2 .c-st .badge { white-space: normal; text-align: left; max-width: 100%; } }
 /* 21.12: головна бухгалтера на 1280 × 600 — картка рейсу щільніша по висоті, щоб «Зробити» вміщалась без гортання */
 @media (min-width: 761px) and (max-height: 640px) { .bz-rc .bz-sec { margin-top: 6px; padding-top: 6px; } .bz-rc .bz-sec h3 { margin-bottom: 4px; } .bz-rc .bz-soon { margin-top: 4px; } .bz-lcol { gap: 8px; } .bz-tl .bz-it { padding-top: 4px; padding-bottom: 4px; } .bz-side { padding-top: 10px; padding-bottom: 10px; } .bz-cal.side .bz-ev { padding-top: 4px; padding-bottom: 4px; } .bz-lmore { min-height: 26px; padding-top: 2px; padding-bottom: 2px; } }
+
+/* ── 21.12 (власниця): «Рейси» — список на всю ширину, «Чекають дії» тихим рядком, звичайний фільтр; рядок веде в повну картку рейсу ── */
+.tq-acts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 0 0 8px; font-size: 14px; }
+.tq-a { border: 0; background: none; padding: 2px 0; font: 500 14px var(--font); color: var(--ink); cursor: pointer; text-decoration: underline dashed var(--line-strong); text-underline-offset: 4px; white-space: nowrap; }
+.tq-a b { font-weight: 800; margin-right: 2px; }
+.tq-a.bad { color: var(--bad-fg); text-decoration-color: var(--bad-fg); }
+.tq-a[aria-pressed="true"] { text-decoration: underline solid var(--focus) 2px; font-weight: 700; }
+.tq-a:hover { text-decoration-style: solid; }
+.tq-fb[aria-expanded="true"] { background: var(--sky); color: var(--sky-ink); }
+.tq-fp { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 10px; align-items: end; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; margin: 0 0 10px; }
+.tq-fl { display: flex; flex-direction: column; gap: 3px; font: 600 12.5px var(--font); color: var(--muted); min-width: 0; }
+.tq-fl select, .tq-fl input { min-height: 34px; padding: 4px 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--ink); font: 400 14px var(--font); width: 100%; }
+.tq-fa { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.tq-fa .sp { flex: 1; } .tq-fa .btn { width: auto; }
+.tq-sv { display: inline-flex; align-items: center; gap: 2px; } .tq-svx { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 2px 4px; }
+.tq-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 13.5px; }
+.tq-chip { border: 0; border-radius: 6px; padding: 3px 9px; background: var(--sky); color: var(--sky-ink); font: 600 13px var(--font); cursor: pointer; }
+.tq-l { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.tq-h, .tq-r { display: grid; grid-template-columns: 104px minmax(90px, .8fr) minmax(170px, 1.8fr) 112px minmax(90px, .8fr) 96px 78px minmax(110px, 1fr) minmax(120px, 1.1fr); gap: 10px; align-items: center; padding: 7px 12px; }
+.tq-lgv .tq-h, .tq-lgv .tq-r { grid-template-columns: 104px minmax(90px, .8fr) minmax(180px, 1.9fr) 112px 96px 78px minmax(120px, 1fr) minmax(130px, 1.2fr); }
+.tq-h { font: 700 12px var(--font); color: var(--muted); border-bottom: 1px solid var(--line); }
+.tq-h .r, .tq-f, .tq-k { text-align: right; }
+.tq-r { border-top: 1px solid var(--line); cursor: pointer; font-size: 14px; color: var(--ink); }
+.tq-r:hover { background: var(--surface-2); } .tq-r:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.tq-r > span { min-width: 0; }
+.tq-m { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; } .tq-m .plate { font-size: 13px; }
+.tq-m small, .tq-rt small, .tq-s small, .tq-d small { display: block; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+.tq-wm { display: none !important; }
+#view.trv:has(#trips2:not([hidden]) .tq-l) .toolbar { float: left; margin: 0 14px 10px 0; }
+#view.trv #trips2 .tb-top { min-height: 42px; display: flow-root; } #view.trv #trips2 .tb-bar { min-height: 42px; align-items: center; } #trips2 .tq-fb { margin: 0; min-height: 34px; }
+#trips2 .tq-fp, #trips2 .tq-acts, #trips2 .tq-chips { clear: both; }
+.tq-w { color: var(--ink-2); overflow-wrap: anywhere; }
+.tq-rt b { font-weight: 700; }
+.tq-ic { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; font: 700 11.5px/1.6 var(--font); vertical-align: 1px; }
+.tq-ic.w { background: var(--warn-bg); color: var(--warn-fg); } .tq-ic.b { background: var(--bad-bg); color: var(--bad-fg); }
+.tq-d { white-space: nowrap; } .tq-f { font-weight: 700; white-space: nowrap; } .tq-k { white-space: nowrap; color: var(--ink-2); }
+.tq-lg { color: var(--ink-2); overflow-wrap: anywhere; }
+.tq-st { font-size: 13.5px; color: var(--ink-2); font-weight: 600; }
+.tq-st.go { color: var(--ink); } .tq-st.plan { color: var(--muted); font-weight: 500; } .tq-st.ok { color: var(--ok-fg); }
+.tq-st.warn { color: var(--warn-fg); } .tq-st.bad { color: var(--bad-fg); }
+.tq-p { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; } .tq-p .tq-st { font-weight: 500; } .tq-p .tq-st.bad, .tq-p .tq-st.warn { font-weight: 700; }
+.tq-hand { width: auto; min-height: 30px; padding: 0 10px; margin: 0; }
+.tq-r.tq-sub { background: var(--surface-2); } .tq-r.tq-sub .tq-m { padding-left: 14px; }
+.tq-go .tb-mh { cursor: default; }
+@media (max-width: 1280px) { .tq-m .tq-wm { display: block !important; } .tq-h, .tq-r { grid-template-columns: 96px minmax(170px, 1.8fr) 104px minmax(80px, .7fr) 90px 72px minmax(110px, 1fr) minmax(110px, 1fr); } .tq-h > :nth-child(2), .tq-r > .tq-w { display: none; }
+  .tq-lgv .tq-h, .tq-lgv .tq-r { grid-template-columns: 96px minmax(180px, 1.9fr) 104px 90px 72px minmax(110px, 1fr) minmax(120px, 1.1fr); } }
+@media (max-width: 700px) {
+  #view.trv:has(#trips2:not([hidden]) .tq-l) .toolbar { float: none; margin: 0 0 10px; }
+  .tq-h { display: none; }
+  .tq-r, .tq-lgv .tq-r { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "rt f" "m s" "p p"; gap: 2px 10px; padding: 10px 12px; }
+  .tq-r > .tq-w, .tq-r > .tq-d, .tq-r > .tq-k, .tq-r > .tq-lg { display: none; }
+  .tq-rt { grid-area: rt; } .tq-f { grid-area: f; } .tq-m { grid-area: m; flex-direction: row; align-items: center; gap: 6px; } .tq-s { grid-area: s; text-align: right; } .tq-p { grid-area: p; }
+  .tq-s small { display: none; } .tq-p:empty, .tq-p:has(> .muted:only-child) { display: none; }
+  .tq-a, .tq-chip { min-height: 44px; } .tq-hand { min-height: 44px; }
+}
+
+/* ── 21.12 (власниця): повна картка рейсу на весь екран — шапка, «Бракує», розділи сталим порядком у дві колонки (без порожніх зон) ── */
+.tc-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tc-top .back { margin-bottom: 0; }
+.tc-nav { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.tc-nav .btn { width: auto; min-width: 36px; min-height: 34px; padding: 0 10px; margin: 0; }
+.tc-hd { display: flex; align-items: flex-start; gap: 12px; margin: 8px 0 6px; }
+.tc-t { flex: 1; min-width: 0; }
+.tc-t h1 { margin: 0; font-size: 24px; line-height: 1.2; overflow-wrap: anywhere; }
+.tc-sub { margin: 4px 0 0; color: var(--ink-2); font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.tc-sub .plate { font-size: 13px; }
+.tc-stg { flex: none; text-align: right; }
+.tc-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; font-size: 14.5px; margin: 0 0 8px; }
+.tc-facts em { font-style: normal; color: var(--muted); margin-right: 5px; }
+.tc-facts > span { display: inline-flex; align-items: baseline; gap: 0; }
+.tc-tel { margin-left: 8px; color: var(--accent-text); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.tc-tel:hover { text-decoration: underline; }
+.tc-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.tc-acts button { width: auto; margin: 0; min-height: 36px; padding: 0 12px; font-size: 14px; }
+.tc-miss { margin: 0 0 10px; padding: 7px 12px; border-radius: var(--r); background: var(--warn-bg); border: 1px solid var(--warn-bd); color: var(--warn-fg); font-size: 14px; }
+.tc-miss .linkbtn { color: var(--warn-fg); font-weight: 600; text-decoration: underline; padding: 0; min-height: 0; }
+.tc-asg { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; font-size: 14px; }
+.tc-asg textarea { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--ink); }
+.tc-dup { margin: 0 0 10px; padding: 10px 12px; border-radius: var(--r); background: var(--warn-bg); border: 1px solid var(--warn-bd); }
+.tc-dup h3 { margin: 0 0 8px; font-size: 15px; color: var(--warn-fg); }
+.tc-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; }
+.tc-dt { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; padding: 6px 9px; border-radius: 8px; border: 2px solid var(--warn-fg); background: var(--card); color: var(--ink); font: 400 13.5px var(--font); cursor: pointer; }
+.tc-dt.me { box-shadow: inset 0 3px 0 var(--focus); cursor: default; }
+.tc-dt small { color: var(--muted); }
+.tc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.tc-row button { width: auto; margin: 0; min-height: 36px; padding: 0 12px; }
+.tc-row small { flex: 1 1 220px; }
+.tc-cols { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 12px; align-items: start; }
+.tc-cols.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tc-cols:not(.two) > .tc-col:empty { display: none; }
+.tc-sec { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); margin: 0 0 10px; display: block; }
+.tc-sec > summary { display: flex; align-items: baseline; gap: 10px; padding: 9px 14px; cursor: pointer; list-style: none; min-height: 44px; box-sizing: border-box; }
+.tc-sec > summary::-webkit-details-marker { display: none; }
+.tc-sec > summary::after { content: '▸'; color: var(--muted); margin-left: auto; flex: none; }
+.tc-sec[open] > summary::after { content: '▾'; }
+.tc-sec > summary b { font-size: 15px; flex: none; }
+.tc-sum { flex: 1 1 auto; min-width: 0; color: var(--ink-2); font-size: 14px; overflow-wrap: anywhere; }
+.tc-ed { flex: none; font-size: 13.5px; color: var(--accent-text); font-weight: 600; padding: 0; min-height: 0; }
+.tc-sec[open] > summary { border-bottom: 1px solid var(--line); }
+.tc-sb { padding: 10px 14px 12px; }
+.tc-sb .kv { display: grid; grid-template-columns: 150px 1fr; gap: 10px; padding: 3px 0; font-size: 14px; }
+.tc-sb .kv > span { color: var(--muted); } .tc-sb .kv b { font-weight: 600; overflow-wrap: anywhere; }
+.tc-sb .kv.bad b { color: var(--bad-fg); } .tc-sb .kv.ok b { color: var(--ok-fg); }
+/* вкладені картки (кроки водія, кордон, RMPD, документи для оплати) — без власної рамки, як підрозділи */
+#tripBody .tc-sb .card { border: 0; padding: 0; margin: 0 0 10px; background: none; box-shadow: none; border-radius: 0; }
+.tc-sb .card:last-child { margin-bottom: 0; }
+.tc-sb .card > h2 { font-size: 13.5px; color: var(--muted); margin: 0 0 6px; }
+.tc-sb .card.tsteps > h2 { display: none; }
+.tc-sb .card + .card { border-top: 1px solid var(--line); padding-top: 10px; }
+.tc-stops { list-style: none; margin: 0 0 6px; padding: 0; }
+.tc-stops li { display: grid; grid-template-columns: 18px 1fr auto; gap: 0 10px; padding: 0 0 8px; position: relative; }
+.tc-stops li:not(:last-child)::before { content: ''; position: absolute; left: 7px; top: 14px; bottom: -2px; width: 2px; background: var(--line-strong); }
+.tc-dot { width: 12px; height: 12px; margin: 4px 0 0 2px; border-radius: 50%; border: 2px solid var(--line-strong); background: var(--card); position: relative; z-index: 1; box-sizing: border-box; }
+.tc-stops li.done .tc-dot { background: var(--ink); border-color: var(--ink); }
+.tc-st b { font-weight: 600; } .tc-st small { display: block; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.tc-w { text-align: right; white-space: nowrap; font-size: 14px; }
+.st-warn { color: var(--warn-fg); font-weight: 600; }
+.tc-mt { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 6px; }
+.tc-mt td { padding: 4px 0; border-bottom: 1px solid var(--line); } .tc-mt td:last-child { text-align: right; font-weight: 600; }
+.tc-mt tr.t td { font-weight: 700; border-bottom: 0; }
+.tc-note { margin: 8px 0 0; font-size: 14px; white-space: pre-line; }
+.tc-h4 { margin: 10px 0 4px; font-size: 13.5px; color: var(--muted); }
+.tc-jr .jrow { font-size: 13.5px; padding: 3px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .tc-hd { flex-wrap: wrap; } .tc-stg { text-align: left; } .tc-t h1 { font-size: 21px; }
+  .tc-acts { display: grid; grid-template-columns: 1fr 1fr; }
+  .tc-acts > #tripTpl:last-child { grid-column: 1 / -1; } .tc-acts button { min-height: 44px; } .tc-acts .primary { grid-column: 1 / -1; }
+  .tc-tel { display: inline-block; padding: 10px 0; }
+  .tc-miss .linkbtn { display: inline-block; padding: 8px 0; }
+  .tc-sec > summary { flex-wrap: wrap; row-gap: 2px; } .tc-sum { flex-basis: 100%; order: 3; white-space: normal; }
+  .tc-sb .kv { grid-template-columns: 120px 1fr; }
+  .tc-nav .btn { min-height: 44px; min-width: 44px; }
+  .tc-row button { min-height: 44px; }
+}
+/* 21.12: поля «Рейсів» — на одній лінії; список вибору має стрілку, щоб не плутати з полем для тексту */
+#trips2 .tb-sel select, #trips2 .tb-sel, #trips2 .tq-fl, #trips2 .tq-fl select, #trips2 .tq-fl input, #trips2 .tq-fa .btn, #trips2 .tb-bar .btn { margin: 0; }
+#trips2 .tb-sel select, #trips2 .tq-fl select { appearance: none; padding-right: 28px; background: linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 14px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, var(--muted) 50%) right 9px center / 6px 6px no-repeat; background-color: var(--card); }
+@media (min-width: 701px) { #view.trv:has(#trips2:not([hidden]) .tq-l) .toolbar input { width: 370px; max-width: 370px; margin: 0; } }
+@media (min-width: 1000px) { .tq-fp { grid-template-columns: repeat(5, minmax(0, 1fr)); } .tq-fa { grid-column: auto; } .tq-fa:has(.tq-sv) { grid-column: 1 / -1; } }
+#tripBody .tc-miss .linkbtn { font-size: 14px; }
+/* «Виправити» і «+ Новий рейс» — на весь екран у тому ж вигляді (власниця 21.12) */
+/* 21.12 (власниця): «Виправити» і «+ Новий рейс» — на весь екран, у тому ж вигляді, що й картка */
+.ask-wrap:has(.tfsheet) { padding: 0; align-items: stretch; justify-content: stretch; background: var(--bg); }
+.ask.tfsheet { width: 100%; max-width: none; height: 100vh; max-height: 100vh; border-radius: 0; box-shadow: none; padding-left: max(24px, calc((100vw - 1240px) / 2)); padding-right: max(24px, calc((100vw - 1240px) / 2)); background: var(--bg); }
+.ask.tfsheet > .ask-btns { background: var(--bg); grid-template-columns: 200px 260px; justify-content: end; box-shadow: none; border-top: 1px solid var(--line); }
+.tfsheet .tform { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; align-items: start; }
+.tfsheet .tform > :not(.tfcol) { grid-column: 1 / -1; }
+.tfsheet .tform .tfcol > fieldset { background: var(--card); }
+.tfsheet .tform > fieldset { background: var(--card); }
+@media (max-width: 700px) { .ask-wrap:has(.tfsheet) { padding: 0; } .ask.tfsheet { max-height: 100vh; height: 100vh; border-radius: 0; } }
+.tc-sb .addrc { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 4px; }
+.tc-sb .addrc > summary { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.tc-sb .addrc > summary h2 { font-size: 14px; color: var(--ink); margin: 0; }
+.tc-sb .addrc .adtog { margin-left: auto; }
+/* 21.12, друге коло: «Рейси» і картка рейсу — телефон ≥ 44 px, стан словом і кольором, кнопки фільтра одним рядком */
+#trips2 .tb-sel[hidden] { display: none; }
+.tq-fa { justify-content: flex-end; } .tq-fa #tbSv { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-right: auto; } .tq-fa #tbSv:empty { display: none; }
+.tq-chips .linkbtn { font-size: 14px; color: var(--accent-text); font-weight: 600; }
+.tc-sec .linkbtn { font-size: 14px; color: var(--accent-text); }
+.tc-sum.bad { color: var(--bad-fg); font-weight: 600; } .tc-mt td.bad { color: var(--bad-fg); }
+.tc-row > small { flex: 1 1 100%; } .tc-row .linkbtn { min-height: 36px; font-size: 14px; color: var(--ink); text-decoration: underline; padding: 0 4px; }
+.tc-dt:disabled { opacity: 1; color: var(--ink); } .tc-dt small { overflow-wrap: anywhere; }
+.tc-facts > span, .tc-facts b { overflow-wrap: normal; } .tc-sub .plate, .tc-facts b { white-space: nowrap; }
+.tf-rq { color: var(--bad-fg); font-weight: 700; }
+#tcCircO { margin: 6px 0 10px; }
+@media (max-width: 1400px) and (min-width: 1000px) { .tq-fa { grid-column: 1 / -1; } }
+@media (max-width: 700px) {
+  #trips2 .tb-sel select, #trips2 .tq-fl select, #trips2 .tq-fl input, #trips2 .tq-fb, #trips2 .tq-fa .btn, #trips2 .tq-hand, #trips2 .tq-svx, #trips2 .tq-sv .linkbtn, .tq-chips .linkbtn { min-height: 44px; }
+  .tq-svx { min-width: 44px; }
+  #trips2 .tq-fp { grid-template-columns: 1fr 1fr; }
+  .tc-ed, .tc-sec .linkbtn, .tc-row .linkbtn { min-height: 44px; }
+  .tc-facts b { white-space: normal; }
+  .tq-acts { gap: 0 14px; } .tq-acts > .muted { flex-basis: 100%; }
+}
+#trip .tc-sb .kv { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 0; padding: 4px 0; font-size: 14px; border-top: 0; border-bottom: 1px solid var(--line); }
+#trip .tc-sb .kv > span:first-child { flex: 0 0 auto; min-width: 0; } #trip .tc-sb .kv b { text-align: right; }
+#trip .tc-sb p.muted.small { font-size: 14px; }
+@media (max-width: 860px) {
+  .tfsheet .tform { display: flex; flex-direction: column; } .tfsheet .tfcol { display: contents; }
+  .tform .tf-cl { order: 1; } .tform .tf-drv { order: 2; } .tform .tf-nt { order: 3; } .tform > .msg { order: 4; }
+}
+@media (max-width: 700px) {
+  .ask.tfsheet { padding-left: 14px; padding-right: 14px; } .ask.tfsheet > .ask-btns { grid-template-columns: 1fr 1fr; }
+  #trips2 .tb-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; } #trips2 .tb-sel { flex-direction: column; align-items: stretch; gap: 3px; } #trips2 .tb-sel select { width: 100%; }
+  #trips2 .tq-fb { justify-content: center; } #trips2 .tq-fb:nth-child(odd) { grid-column: 1 / -1; } #trips2 .tb-sel:nth-last-child(2):nth-child(odd):not([hidden]) + .tq-fb { align-self: end; grid-column: auto; }
+  .tq-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } .tq-acts > .muted { grid-column: 1 / -1; } .tq-a { white-space: normal; text-align: left; line-height: 1.25; }
+  .tc-hd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; } .tc-t { display: contents; } .tc-stg { grid-column: 2; grid-row: 1; } .tc-sub { grid-column: 1 / -1; margin: 0; }
+  .tc-acts button, .tc-nav .btn { justify-content: center; text-align: center; }
+  .tc-sec > summary { align-items: center; } .tc-sec > summary .tc-ed { margin: -10px 0 -10px auto; } .tc-sec > summary:has(.tc-ed)::after { margin-left: 0; }
+  .tc-row small { flex-basis: 100%; }
+}
+/* «Нагадати клієнту»: текст на всю ширину вікна, канали рядком (картка рейсу й головна логіста) */
+.ask.l2-rm { max-width: 620px; margin: auto; } .l2-rm textarea { width: 100%; box-sizing: border-box; min-height: 210px; font: 400 15px/1.45 var(--font); padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--card); color: var(--ink); }
+.l2-rm .l2-rmb { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 10px 0; } .l2-rm .l2-rmb button { width: auto; min-height: 44px; margin: 0; font-size: 15px; justify-content: center; text-align: center; }
+.l2-rm .l2-rmb button:not(.primary):not(.btn) { border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--ink); font-weight: 600; } .l2-rm .ask-btns button { margin: 0; }
