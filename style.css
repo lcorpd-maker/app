@@ -6830,3 +6830,7 @@ span.hz-b { cursor: default; }
 .bcompact.b1 .badge.b-ok, .bcompact.b1 .badge.b-warn, .bcard .badge.b-ok, .bcard .badge.b-warn { border-color: transparent; background: transparent; padding-left: 0; }
 .bp-inl .nt-pi { max-height: 190px; overflow-y: auto; }
 @media (max-width: 760px) { .b1-foot { order: 9; } #bFoot1 .linkbtn { min-height: 44px; } }
+/* 21.12 коло 5: на телефоні «усі N ›» сховано — стрілка в назві групи каже, що вона відкривається */
+@media (max-width: 760px) { .k3-g:not(.k3-gopen):has(.k3-gb) .l2-t1::after { content: ' ›'; color: var(--muted); font-weight: 400; } }
+/* «Справ немає» в колонці Дошки — тихо */
+.b1-tk0 { font-size: 12px; }
