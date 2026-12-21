@@ -7710,7 +7710,7 @@
         return '<section class="ec-b" aria-labelledby="rpb' + i + '"><h3 id="rpb' + i + '">' + h + '</h3>' + vis.map(F).join('') +
           (same.length ? '<details class="rp-same"><summary class="muted small">ще ' + same.length + ' ' + plural(same.length, 'поле', 'поля', 'полів') + ' — завжди однакові · <u>розгорнути ▾</u></summary>' + same.map(F).join('') + '</details>' : '') + '</section>'; };
       // 18.12 (раунд 5): ті самі слова вгорі й у підсумку внизу — «вписати самому: N ›», «звірити з фото: N ›»
-      const cnt = (k, v) => v ? '<button type="button" class="linkbtn rp-jump" data-rpjump="' + k + '">' + (k === 'todo' ? 'вписати самому' : k === 'uns' ? 'звірити з фото' : 'заповнено з CMR') + ': ' + v + ' ›</button>' : '';
+      const cnt = (k, v) => v ? '<button type="button" class="linkbtn rp-jump" data-rpjump="' + k + '">' + (k === 'todo' ? 'вписати самому' : k === 'uns' ? 'звірити з фото' : 'заповнено з CMR') + ': ' + v + (k === 'todo' ? ' з ' + p.total : '') + ' ›</button>' : '';
       const pre = false;   // 21.12: читання CMR — лише за бажанням, тож «вписати самому» показуємо одразу
       // (було: фото ще не прочитане — не кличемо вписувати руками те, що заповнить читання)   // фото ще не прочитане — не кличемо вписувати руками те, що заповнить читання
       const noPh = false;   // 21.12: без фото CMR форма заповнюється з рейсу — окремої підказки не треба   // фото немає, але читання працює — спершу «Додати фото CMR»
