@@ -3248,19 +3248,18 @@
      Клік по рядку — картка рейсу; «Заявка» — документ із папки рейсу; стан рахунку й акта — з «Зробити» (ті самі списки inv сервера).
      Коло 2 команди: дії рядка — в одній колонці «Документи» поруч («Заявка» · «+ Рахунок і акт»), позначка — завжди обидва №. ── */
   let zaAll = false;
-  let zaMk = '', zaLoading = false, zaTried = false, zaNeed = false, zaBusy = '', zaErr = false, zaVal = null, zaFErr = null;   // zaVal — уже введені № і дата (не губляться, коли таблиця перемальовується)   // zaMk — рейс, для якого відкрито форму; zaBusy — PDF у дорозі
+  let zaMk = '', zaLoading = false, zaTried = false, zaNeed = false, zaNoTrv = false, zaBusy = '', zaErr = false, zaVal = null, zaFErr = null;   // zaVal — уже введені № і дата (не губляться, коли таблиця перемальовується)   // zaMk — рейс, для якого відкрито форму; zaBusy — PDF у дорозі
   const zaCanMk = () => !!(bz && bz.canMark && me && !me.viewAs);   // QA: у «Подивитися як…» сервер PDF не створює — кнопку не показуємо
   /** Колонка «Документи»: «Заявка», PDF рахунку й акта (сервер list.docs — лише PDF програми), стан зі списків inv, кнопка «+ Рахунок і акт». */
   /** 21.12 (власниця): чи рейс уже в маршрутному листі з наказом («Виїзди»). Дані — сервер (trvMarks_); старий сервер без поля — нічого не показуємо. */
-  function zaTrv(id, r) {
-    const T = current && current.trv; if (!id || !T) return '';
-    const m = T[id], ud = r && tfDate(r['Дата розвантаження']), per = m ? (m.from ? ddmm(m.from) : '') + (m.to ? '–' + ddmm(m.to) : '') : '';
-    if (m && m.st === 'done') return '<button type="button" class="tag ok za-tv" data-zatrv="' + esc(id) + '" title="' + esc('Маршрутний лист' + (per ? ' ' + per : '') + ' і наказ' + (m.no ? ' № ' + m.no : '') + ' оформлено — відкрити «Виїзди»') + '"><span class="za-t">✓ Маршрутний лист і наказ</span>' + (m.no ? '<span class="za-no">наказ № ' + esc(m.no) + '</span>' : '') + '</button>';
-    if (m) return '<button type="button" class="tag warn za-tv" data-zatrv="' + esc(id) + '" title="' + esc('Рейс є в маршрутному листі' + (per ? ' ' + per : '') + ', але лист ще не позначено «Оформлено» — відкрити «Виїзди»') + '">Маршрутний лист і наказ — чернетка</button>';
-    if (!ud) return '';   // ще не розвантажено — у маршрутний лист рано
-    return '<button type="button" class="linkbtn za-wait" data-zatrv="' + esc(id) + '" title="Рейсу ще немає в жодному маршрутному листі — відкрити «Виїзди»">маршрутний лист і наказ — ще ні ›</button>';
+  function zaTrv(id) {
+    const T = current && current.trv, m = id && T ? T[id] : null; if (!m) return '';   // старий сервер без поля чи рейс поза «Виїздами» (давній, не розвантажений, переїзд) — нічого
+    const per = (m.from ? ddmm(m.from) : '') + (m.to ? '–' + ddmm(m.to) : ''), b = (cls, tip, body) => '<button type="button" class="tag ' + cls + ' za-tv" data-zatrv="' + esc(id) + '" title="' + esc(tip + ' — відкрити у «Виїздах»') + '">' + body + '</button>';
+    if (m.st === 'done') return b('ok', 'Маршрутний лист' + (per ? ' ' + per : '') + ' і наказ' + (m.no ? ' № ' + m.no : '') + ' оформлено', '<span class="za-t">✓ Маршрутний лист і наказ ›</span>' + (m.no ? '<span class="za-no">наказ № ' + esc(m.no) + '</span>' : ''));
+    if (m.st === 'draft') return b('', 'Рейс є в маршрутному листі' + (per ? ' ' + per : '') + ', але лист ще не позначено «Оформлено»', '<span class="za-t">Маршрутний лист і наказ ›</span><span class="za-no">чернетка, не оформлено</span>');
+    return b('warn', 'Рейсу ще немає в жодному маршрутному листі — він у списку «Не внесено в маршрутні листи»', '<span class="za-t">Маршрутний лист і наказ ›</span><span class="za-no">ще не внесено</span>');
   }
-  function zaActs(id, r) { return zaActs0(id) + zaTrv(id, r); }
+  function zaActs(id) { return zaActs0(id) + zaTrv(id); }
   function zaActs0(id) {
     if (!id) return '';
     const F = (current.docs || {})[id] || [], f = F[F.length - 1], out = ['<button type="button" class="btn small" data-zadoc="' + esc(id) + '" title="Документ заявки з папки рейсу">Заявка</button>'];
@@ -3319,12 +3318,15 @@
     else if (!zaAll) rows = fresh;
     // правило 1: той самий список сервера, що «Потребують рахунку й акта» в «Зробити» (inv.todo), лише заявки з цими рейсами; рейс з PDF лишається, поки в BAS немає рахунку — як у «Зробити»
     const needs = r => { const id = String(r['Рейс ID'] || ''); return !!(bz && id && bz.todo.some(t => t.id === id)); }, nNeed = bz ? new Set(current.rows.filter(needs).map(r => String(r['Рейс ID']))).size : 0;   // рейси, не заявки (дві заявки одного рейсу — один рахунок)
-    if (zaNeed && !q) rows = current.rows.filter(needs).sort((a, b) => (day(b) || '9').localeCompare(day(a) || '9'));
+    const noTrv = r => { const m = (current.trv || {})[String(r['Рейс ID'] || '')]; return !!(m && m.st === 'none'); }, nNoTrv = new Set(current.rows.filter(noTrv).map(r => String(r['Рейс ID']))).size;   // 21.12: ті самі рейси, що «Не внесено в маршрутні листи» (сервер)
+    if (zaNoTrv && !q) rows = current.rows.filter(noTrv).sort((a, b) => (day(b) || '9').localeCompare(day(a) || '9'));
+    else if (zaNeed && !q) rows = current.rows.filter(needs).sort((a, b) => (day(b) || '9').localeCompare(day(a) || '9'));
     const n = rows.length, Nd = current.need, hasF = r => { const F = (current.docs || {})[String(r['Рейс ID'] || '')]; return !!(F && F.length); };
     const nAll = Nd ? Nd.n : nNeed, nPdf = Nd ? Nd.pdf : bz ? new Set(current.rows.filter(r => needs(r) && hasF(r)).map(r => String(r['Рейс ID']))).size : 0;   // правило 1: числа — з сервера (ordersNeed_), запасне — для старого сервера
     $('count').innerHTML = (zaNeed && !q ? esc(nAll + ' ' + plural(nAll, 'рейс', 'рейси', 'рейсів') + ' ' + plural(nAll, 'потребує', 'потребують', 'потребують') + ' рахунку й акта: ' + (nAll - nPdf) + ' без PDF, ' + nPdf + ' — внести в BAS') :
       esc(n + ' ' + plural(n, 'заявка', 'заявки', 'заявок')) + (q ? ' за пошуком' : zaAll ? ' — усі, за датою завантаження: нові зверху' : ' від ' + esc(ddmm(PACK_FROM)) + ', за датою завантаження: нові зверху')) +
       (nAll || zaNeed ? ' <button type="button" class="chip za-need" data-zaneed aria-pressed="' + zaNeed + '" title="' + esc('Рейси із заявками з групи «Потребують рахунку й акта» в «Зробити»' + ((Nd ? Nd.all : bz ? bz.todo.length : nAll) !== nAll ? ' (там усього ' + (Nd ? Nd.all : bz.todo.length) + ', частина — без заявки в програмі)' : '')) + '">' + (zaNeed ? '✕ Скинути фільтр' : 'Потребують рахунку й акта: ' + nAll + (nPdf ? ' (' + (nAll - nPdf) + ' без PDF, ' + nPdf + ' внести в BAS)' : '')) + '</button>' : '') +
+      (nNoTrv || zaNoTrv ? ' <button type="button" class="chip za-need" data-zanotrv aria-pressed="' + zaNoTrv + '" title="Розвантажені рейси заявок, яких ще немає в жодному маршрутному листі — той самий список, що «Не внесено в маршрутні листи» у «Виїздах»">' + (zaNoTrv ? '✕ Скинути фільтр' : 'Без маршрутного листа: ' + nNoTrv) + '</button>' : '') +
       (zaErr && !bz ? ' <span class="za-err">стан рахунків не завантажився — оновіть сторінку</span>' : '') +
       (!q && older && !zaNeed ? ' <button type="button" class="linkbtn za-old" data-zaall>' + (zaAll ? 'лише від ' + esc(ddmm(PACK_FROM)) : 'показати давніші (' + older + ')') + '</button>' : '');
     zaBz();
@@ -3342,7 +3344,7 @@
           '<td data-l="Машина">' + (r['Авто ID'] ? '<span class="plate">' + esc(r['Авто ID']) + '</span> ' : '<span class="muted">—</span> ') + (trl[zid] ? trlCell(trl[zid], true) : '') + '</td>' +
           '<td data-l="Фрахт" class="r tnum"><b>' + (r['Фрахт'] !== '' && r['Фрахт'] != null ? esc(money(r['Фрахт'])) + ' ' + esc(cur(r)) : '<span class="muted">—</span>') + '</b></td>' +
           '<td data-l="Оплата" class="za-w">' + (r['Оплата'] ? esc(r['Оплата']) : '<span class="muted">—</span>') + '</td>' +
-          '<td data-l="Документи" class="za-a"><div class="za-acts">' + zaActs(id, r) + '</div></td></tr>' + (id && zaMk === id ? zaMkRow(id) : ''); }).join('')
+          '<td data-l="Документи" class="za-a"><div class="za-acts">' + zaActs(id) + '</div></td></tr>' + (id && zaMk === id ? zaMkRow(id) : ''); }).join('')
         : '<tr><td colspan="8" class="muted">' + (q ? 'Нічого не знайдено.' : zaNeed ? 'Усі заявки з рахунком і актом.' : 'Заявок від ' + esc(ddmm(PACK_FROM)) + ' ще немає.') + '</td></tr>') + '</tbody>';
     if (rows.length > 300) $('count').innerHTML += ' · показано 300 — уточніть пошук';
     const di = $('zaDt'), db = $('zaDtB');   // дата — як у картці «Зробити»: дд.мм.рррр, календар по кліку
@@ -3375,7 +3377,8 @@
   document.addEventListener('click', e => {
     if (!current || current.sheet !== 'Заявки' || !$('table').classList.contains('zat') || !e.target.closest('#view')) return;
     if (e.target.closest('[data-zaall]')) { zaAll = !zaAll; return renderOrdersAcc(); }
-    if (e.target.closest('[data-zaneed]')) { zaNeed = !zaNeed; return renderOrdersAcc(); }
+    if (e.target.closest('[data-zaneed]')) { zaNeed = !zaNeed; zaNoTrv = false; return renderOrdersAcc(); }
+    if (e.target.closest('[data-zanotrv]')) { zaNoTrv = !zaNoTrv; zaNeed = false; return renderOrdersAcc(); }
     const d = e.target.closest('[data-zadoc]'); if (d) return orderDocOpen(d.dataset.zadoc);
     const fl = e.target.closest('[data-zafile]'); if (fl) return packFileGet(fl.dataset.zat, fl.dataset.zafile, fl.dataset.zan);
     const mk = e.target.closest('[data-zamk]'); if (mk) { const id = mk.dataset.zamk;
@@ -3384,7 +3387,7 @@
     if (e.target.closest('[data-zamkno]')) { zaMk = ''; return renderOrdersAcc(); }
     const go = e.target.closest('[data-zamkgo]'); if (go) return zaGo(go.dataset.zamkgo);
     const td = e.target.closest('[data-zatodo]'); if (td) { bzSel = td.dataset.zatodo; return navGo('home'); }
-    if (e.target.closest('[data-zatrv]')) return navGo('trv');   // 21.12: маршрутний лист і наказ — у «Виїзди»   // «далі — внести в BAS» → картка рейсу в «Зробити»
+    const tv = e.target.closest('[data-zatrv]'); if (tv) { const m = (current.trv || {})[tv.dataset.zatrv]; if (m && m.id) { trvTab = m.st === 'done' ? 'done' : 'todo'; trvCur = { id: m.id }; } return navGo('trv'); }   // 21.12: саме цей лист у «Виїздах»; «ще не внесено» — список «Не внесено» вгорі   // «далі — внести в BAS» → картка рейсу в «Зробити»
     const ed = e.target.closest('[data-zaedit]'); if (ed) return openTrip(ed.dataset.zaedit, 'view');
     if (e.target.closest('tr.za-mk')) return;
     const r = e.target.closest('[data-zatrip]'); if (r && !e.target.closest('a,button,input,label')) openTrip(r.dataset.zatrip, 'view');
@@ -10673,7 +10676,7 @@
     ntCache = { d: null, at: 0, p: null };   // нотатки приватні — не лишаємо після виходу
     // 3-тє коло: останні розрахунки — фінансові, не лишаємо після виходу
     syncMem = {}; syncArgs = {}; store.del('token'); store.del('me'); store.del('homeDrv'); store.del('boardCache'); store.del('calcHist'); store.del('calcDraft'); if (lg) { store.del('homeL_' + lg); store.del('boss2_' + lg); store.del('k3_' + lg); store.del('l2_' + lg); } k3 = null; board = null; homeL = null; panel = null; boss2 = null; boss2Err = ''; boss2At = 0;   // v51: борги клієнтів (home.boss2) не лишаються на пристрої
-    debts = null; inv = null; basSt = null; c2 = null; pay = null; bz = null; zaTried = false; zaErr = false; zaAll = false; zaFErr = null; zaMk = ''; zaVal = null; zaNeed = false; zaBusy = ''; trv = null; trvCur = null; ex = null; bk = null; probs = null; cMktR = null; cMktKey = ''; l2 = null; calcInit = null; cTrips = [];
+    debts = null; inv = null; basSt = null; c2 = null; pay = null; bz = null; zaTried = false; zaErr = false; zaAll = false; zaFErr = null; zaMk = ''; zaVal = null; zaNeed = false; zaNoTrv = false; zaBusy = ''; trv = null; trvCur = null; ex = null; bk = null; probs = null; cMktR = null; cMktKey = ''; l2 = null; calcInit = null; cTrips = [];
     if (lg) { store.del('panel_' + lg); store.del('buh_' + lg); }
     navBadge = {};
     if (lg) { store.del('tacho_' + lg); kvDel('scr_' + lg); kvDel('draft_exp_' + lg); kvDel('draft_tdoc_' + lg); kvDel('draft_rpt_' + lg); if (me && me.role) { kvDel(shcKey(lg, me.role)); kvDel(tfKey(lg, me.role)); kvDel('sync_' + lg + '|' + me.role); kvDel(rdKey(lg, me.role)); } } SHC = null; RD = null; tfLists = null; kvDel('rmpd'); RMPD_MEM = null; store.del('rmpdFile');   // приватне — не лишаємо на телефоні (безпека-11)
