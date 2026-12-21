@@ -6885,3 +6885,4 @@ span.hz-b { cursor: default; }
 .tv-pg.on { background: var(--sky); color: var(--sky-ink); border-radius: 8px; padding-left: 8px; padding-right: 8px; } .tv-pg.on small { color: inherit; }   /* 21.12: машина рейсу, з якого прийшли із «Заявок» */
 @media (max-width: 760px) { #table.zat .za-acts > button.za-tv { flex: 1 1 100%; } }
 #tvPfGo { width: auto; margin-top: 12px; padding: 0 20px; }
+@media (max-width: 760px) { #count .za-need { margin-top: 6px; margin-bottom: 2px; } }
