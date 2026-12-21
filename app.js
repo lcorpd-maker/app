@@ -884,7 +884,7 @@
     const cap = big || l2Open.conv || window.innerHeight >= 760 ? 99 : nar ? 1 : 2;
     const cell = (L, lane, col) => L.slice(0, cap).map(x => chip(x, lane, col, L.length > 1)).join('')   /* кілька фішок у клітинці — без значка кузова (він у підказці), щоб не обрізати номер */ + (L.length > cap ? '<button type="button" class="l2-cv ' + cls(lane) + ' l2-cvm" data-l2more="conv" title="' + esc('ще ' + L.slice(cap).map(x => x.truck).join(', ') + ' · ' + col) + '">+' + (L.length - cap) + '</button>' : '');
     const full = cols.map(c => C.rows.some(r => r.lane !== 'dom' && (r.cells[c.k] || []).length));   // «Україна» має свою шкалу — на ширину міжнародних колонок не впливає
-    const gtc = '84px ' + cols.map((c, i) => 'minmax(0, ' + (full[i] || c.k === 'brd' ? 1 : big ? .6 : .45) + 'fr)').join(' ') + (big ? ' minmax(190px, 1.25fr)' : ' minmax(150px, .9fr)');
+    const gtc = '84px ' + cols.map((c, i) => 'minmax(0, ' + (full[i] || c.k === 'brd' ? 1 : big ? .6 : .45) + 'fr)').join(' ') + (big ? ' minmax(210px, 1.5fr)' : ' minmax(150px, .9fr)');
     const SHORT = { cUA: 'Митн. UA', cEU: 'Митн. ЄС' };
     const head = '<div class="l2-cvh"><span></span>' + cols.map(c => '<span class="' + (c.k === 'brd' ? 'brd' : '') + '" title="' + esc(c.l + (big && c.n != null ? ': ' + c.n + ' ' + plural(c.n, 'машина', 'машини', 'машин') : '')) + '">' + esc(nar && SHORT[c.k] ? SHORT[c.k] : c.l) + (big && c.n ? ' <b class="l2-cvn">' + c.n + '</b>' : '') + '</span>').join('') + '<span>Не в рейсі' + (big && C.n && C.n.free != null ? ' <b class="l2-cvn">' + C.n.free + '</b>' : '') + '</span></div>';
     const wide = window.innerWidth >= 1400, capU = big || l2Open.conv ? 99 : wide ? 3 : 2;
@@ -3648,8 +3648,9 @@
   function bpTodoN() { const ul = $('bpProb') || document.querySelector('#bPanel .bp-open'), n = $('bpOpenN') || document.querySelector('#bPanel .bpx-a .count-pill'); if (!ul || !n) return;
     const L = [...ul.querySelectorAll('li:not(.bp-moreli):not(.bp-allok):not(.muted)')].filter(li => !li.dataset.fgd);   // «забуті» не рахуємо, навіть якщо були під «ще N»
     const shown = L.filter(li => !li.hidden), hid = L.filter(li => li.hidden && li.classList.contains('bp-xtra'));
-    while (shown.length < 4 && hid.length) { const li = hid.shift(); li.hidden = false; li.classList.remove('bp-xtra'); shown.push(li); }   // забули верхню — підтягуємо наступну
+    while ((shown.length < 4 || hid.length === 1) && hid.length) { const li = hid.shift(); li.hidden = false; li.classList.remove('bp-xtra'); shown.push(li); }   // забули верхню — підтягуємо наступну
     { const mb = $('bpProbMore'); if (mb) { if (hid.length) mb.textContent = 'ще ' + hid.length + ' ›'; else mb.closest('li').remove(); } }
+    ul.querySelectorAll('.bp-pri').forEach(b => b.classList.remove('bp-pri')); { const f = shown.find(li => li.querySelector('.btn')); if (f) f.querySelector('.btn').classList.add('bp-pri'); }   // один головний заклик — у верхньої справи, що лишилась
     n.textContent = L.length; n.className = 'count-pill' + (L.some(li => li.querySelector(':scope > .bpr')) ? ' bad' : L.length ? ' warn' : ' ok');   // колір — за найгіршою справою, що лишилась
     if (!L.length && !ul.querySelector('.bp-allok')) ul.insertAdjacentHTML('beforeend', '<li class="bp-allok"><span class="bpg">' + svgI(BP_ICO.ok) + '</span><span>Усе закрито</span><span></span></li>');
     if (L.length) { const ok = ul.querySelector('.bp-allok'); if (ok) ok.remove(); } }

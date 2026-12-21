@@ -6834,3 +6834,7 @@ span.hz-b { cursor: default; }
 @media (max-width: 760px) { .k3-g:not(.k3-gopen):has(.k3-gb) .l2-t1::after { content: ' ›'; color: var(--muted); font-weight: 400; } }
 /* «Справ немає» в колонці Дошки — тихо */
 .b1-tk0 { font-size: 12px; }
+/* 21.12 коло 6: нотатка в розгортці — дії одним рядком, без «Видалити» окремо внизу (менше пустот поруч) */
+.bp-inl .nt-pa { flex-wrap: wrap; gap: 4px; }
+#bPanel.bp-inl .nt-pa .btn { min-height: 32px; padding: 3px 8px; font-size: 13px; }
+#bPanel.bp-inl .nt-pa .nt-del { padding: 3px 2px; min-width: 0; }
