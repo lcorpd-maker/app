@@ -7721,7 +7721,7 @@
       const P = done ? 'btn' : 'primary';
       const btns = work ? '<button type="button" class="primary" disabled aria-busy="true">' + esc(work) + '</button>' :
         // 21.12 (власниця): розширення саме забирає ці дані у формі RMPD Freetrack — після того, як логіст їх тут побачив
-        (done ? '' : '<button type="button" class="' + (badPhoto ? 'btn' : 'primary') + '" id="rpExt" title="Дані з цього вікна (з коментарем) чекатимуть на розширення 10 хв; у Freetrack відкрийте форму RMPD — плашка покаже їх перед заповненням">Передати в розширення й відкрити Freetrack ↗</button>') +
+        (done || !wide() ? '' : '<button type="button" class="' + (badPhoto ? 'btn' : 'primary') + '" id="rpExt" title="Дані з цього вікна (з коментарем) чекатимуть на розширення 10 хв; у Freetrack відкрийте форму RMPD — плашка покаже їх перед заповненням">Передати в розширення й відкрити Freetrack ↗</button>') +
         (done ? '' : badPhoto ? '<button type="button" class="primary" data-rpadd="1">Додати інше фото CMR</button>' + (c.canRead && !c.notCmr ? '<button type="button" class="btn" id="rpRead">Прочитати ще раз</button>' : '') :
           (!c.photo ? '<button type="button" class="btn" data-rpadd="1">Додати фото CMR</button>' : '') +
           (c.canRead && !c.read ? '<button type="button" class="btn" id="rpRead" title="Платно, кілька центів: програма прочитає фото CMR і порівняє з рейсом. Потрібно, коли в рейсі бракує країни чи міста або хочете перевірити">Звірити з CMR</button>' : '') +
@@ -7742,6 +7742,8 @@
         (p.warn && p.warn.length ? (done ? ''
           : '<ul class="ec-warn">' + p.warn.slice(0, 2).map(x => '<li>' + esc(x) + '</li>').join('') + (p.warn.length > 2 ? '<li class="rp-more"><details><summary>ще ' + (p.warn.length - 2) + ' ' + plural(p.warn.length - 2, 'попередження', 'попередження', 'попереджень') + ' · <u>розгорнути ▾</u></summary><ul>' + p.warn.slice(2).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details></li>' : '') + '</ul>') : '') +
         (btns ? '<div class="ec-top">' + btns + '</div>' : '') +
+        // 21.12 (сторонній, дизайнер): що буде після кнопки і де коментар
+        (!done && !work && wide() ? '<p class="muted small rp-exth">Відкриється Freetrack: на формі RMPD розширення покаже ці дані плашкою, «Заповнити форму» впише їх, «Надіслати» натискаєте ви. <button type="button" class="linkbtn" data-rpcm="1">Додати коментар ›</button></p>' : '') +
         (done ? '<details class="rp-same rp-all"><summary class="muted small">Дані заявки — ' + p.fields.length + ' ' + plural(p.fields.length, 'поле', 'поля', 'полів') + ' · <u>показати ▾</u></summary>' + secs.map(sec).join('') + '</details>' : secs.map(sec).join('')) +
         // 21.12 (власниця): коментар для поля «Коментар» у формі RMPD Freetrack — логіст вписує за потреби
         (done ? '' : '<section class="ec-b rp-cm"><h3>Додаткова інформація</h3><label for="rpCm">Коментар <span class="muted small">— за потреби, піде в поле «Коментар» форми</span></label><textarea id="rpCm" rows="2" maxlength="500">' + esc(RP_NOTE[p.tripId] || '') + '</textarea></section>') +
@@ -7824,6 +7826,7 @@
         return; }
       if (work) return;
       if (e.target.closest('#rpExt')) return sendExt();
+      if (e.target.closest('[data-rpcm]')) { const cm = box.querySelector('#rpCm'); if (cm) { cm.scrollIntoView({ block: 'center', behavior: 'smooth' }); cm.focus({ preventScroll: true }); } return; }
       if (e.target.closest('#rpRead')) return read(false);
       if (e.target.closest('#rpStrong')) return read(true);
       if (e.target.closest('#rpPhoto')) return showPhoto();

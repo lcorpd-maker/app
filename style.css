@@ -6960,3 +6960,5 @@ span.hz-b { cursor: default; }
 /* 21.12: коментар логіста для форми RMPD у Freetrack */
 .rp-cm label { display: block; margin: 0 0 4px; font-size: 14px; }
 .rp-cm textarea { width: 100%; box-sizing: border-box; min-height: 56px; resize: vertical; font: inherit; }
+.rpsheet .rp-main > p.rp-exth { margin: -4px 0 0; font-size: 14px; line-height: 1.4; }
+.rp-exth .linkbtn { min-height: 0; padding: 0; }
