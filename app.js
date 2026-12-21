@@ -1890,7 +1890,7 @@
       c.title = nhT; c.innerHTML = '<span class="nh-ar" aria-hidden="true">' + ico(window.innerWidth >= 768 ? 'left' : 'menu') + '</span><p><b>Розділи — у меню ' + (window.innerWidth >= 768 ? 'ліворуч' : '☰') + '.</b> ' + (window.innerWidth >= 768 ? 'Зірочкою закріпіть до 4 найпотрібніших, пошук — клавіша /.' : '') + '</p><button type="button" class="btn small" id="navHintOk">Зрозуміло</button>';
       w.before(c); $('navHintOk').onclick = () => { store.set('navhint_v47', '1'); c.remove(); };
     }
-    if (me.role === 'бухгалтер') { w.onclick = null; bzLoad(); return; }   // v59: «Зробити» бухгалтера
+    if (me.role === 'бухгалтер') { w.onclick = null; bzAll = false; bzLoad(); return; }   /* 21.12: «ще N рейсів» розгорнуто до наступного входу на «Зробити» */   // v59: «Зробити» бухгалтера
     if (me.role === 'механік') {
       const items = navItems(), pins = navPins().map(id => items.find(n => n.id === id)).filter(Boolean);
       // 3-тє коло: «Закріплене» дублювало меню — прибрано, місце віддано документам
@@ -6427,7 +6427,7 @@
     const row = i => '<div class="bz-ev bz-cn' + (i.late ? ' d3' : '') + (i.done ? ' done' : '') + '">' + (i.k === 'task' ? '<button type="button" class="l2-tck' + (i.done ? ' on' : '') + '" data-l2chk="' + esc(i.id) + '" data-done="' + (i.done ? 1 : 0) + '" aria-pressed="' + !!i.done + '" aria-label="Зроблено: ' + esc(i.t) + '" title="' + (i.done ? 'Зроблено. Натисніть, щоб повернути' : 'Позначити «Зроблено»') + '">' + (i.done ? '✓' : '') + '</button>' : '') +
       '<button type="button" class="bz-cnb" data-l2co="' + esc(i.id) + '" title="' + esc(i.full || i.t) + '"><b>' + esc(i.t) + '</b></button><span>' + esc(i.late ? 'прострочене' : (i.day.today ? 'сьогодні' : i.day.dow + ' ' + i.day.dd)) + '</span></div>';
     box.innerHTML = '<h3 id="bzNtT">Тиждень <span class="muted small">від логістів і керівника</span></h3>' + (rows.length ? '<div class="bz-cal side">' + rows.map(row).join('') + '</div>' : '<p class="muted small">На цей тиждень вам нічого не показували.</p>');
-    box.onclick = e => { const m = e.target.closest('[data-bznm]'); if (m) { bzNAll = !bzNAll; return bzFitNotes(); } const t = e.target.closest('[data-l2co],[data-l2chk]'); if (!t) return; e.preventDefault(); calClick(t.dataset); };
+    box.onclick = e => { const m = e.target.closest('[data-bznm]'); if (m) { bzNAll = !bzNAll; return bzRender(); } const t = e.target.closest('[data-l2co],[data-l2chk]'); if (!t) return; e.preventDefault(); calClick(t.dataset); };
     bzFitCal(); bzFitNotes();
   }
   var bzNAll = false;
@@ -6440,6 +6440,7 @@
     if (bzNAll) { const m = document.createElement('button'); m.type = 'button'; m.className = 'bz-more bz-nm l2-more'; m.dataset.bznm = '1'; m.setAttribute('aria-expanded', 'true'); m.textContent = 'згорнути'; c.appendChild(m); return; }
     let n = it.length; while (n > 1 && de.scrollHeight > de.clientHeight + 2) it[--n].hidden = true;
     if (n < it.length) { if (n > 1) { it[n - 1].hidden = true; n--; }
+      if (it.length - n === 1) { it.forEach(e => e.hidden = false); if (de.scrollHeight <= de.clientHeight + 2) return; it[n].hidden = true; }   // 21.12: «ще 1 запис» займає місце самого запису — показуємо його, якщо вміщається
       const m = document.createElement('button'); m.type = 'button'; m.className = 'bz-more bz-nm l2-more'; m.dataset.bznm = '1'; m.textContent = 'ще ' + (it.length - n) + ' ' + plural(it.length - n, 'запис', 'записи', 'записів') + ' ›';
       m.title = it.slice(n).map(e => e.textContent.replace(/\s+/g, ' ').trim()).join('\n'); it[n - 1].after(m); }
   }
@@ -6473,34 +6474,35 @@
       (bz.cert.done.length ? '<details class="bz-g"><summary><h3>Довідки видано <span class="bz-c">' + bz.cert.done.length + '</span></h3></summary>' + bz.cert.done.map(t => '<div class="bz-it bz-w"><span><b>' + esc(t.id) + '</b> · ' + esc(t.client || '—') + '</span><span class="muted small">' + esc(ddmm(t.done)) + '</span></div>').join('') + '</details>' : '');
     $('bzTl').querySelectorAll('[data-bzcert]').forEach(b => b.onclick = () => bgBtn(b, 'save', { sheet: 'Рейси', row: { 'Рейс ID': b.dataset.bzcert, 'Довідка видана': new Date().toISOString().slice(0, 10) } }, { what: 'довідка', label: '✔ Видано', row: b.closest('.bz-it'), ok: '✔ Довідку позначено виданою', after: bzLoad }));   // 10.12 (швидкість)
     $('bzTl').querySelectorAll('[data-bz]').forEach(x => { x.onclick = () => { bzSel = x.dataset.bz; bzRender(); }; x.onkeydown = e => { if (e.key === 'Enter') x.click(); }; });
-    bzCard(); bzFitCal(); bzFitNotes(); if (bzFitList()) { bzFitCal(); bzFitNotes(); }   // 21.12: рейси сховано — звільнене місце знову займають строки й «Тиждень»
+    bzCard(); bzFitCal(); bzFitNotes(); if (bzFitList()) { bzFitCal(); bzFitNotes(); }   // 21.12: спершу строки й «Тиждень» до мінімуму, потім рейси (щонайменше 2), далі звільнене місце знову займають строки й «Тиждень»
   }
   /** 09.12: головна бухгалтера — один екран (вимога №2): у календарі під лівою карткою стільки строків, скільки влазить, решта — «ще N» з переліком у підказці. */
   // 18.12: головна бухгалтера на один екран — рейси, що не вмістилися, під «ще N ›» (розгорнув сам — гортається); вибраний рейс завжди видно
-  // 21.12: на 1280 × 600 трьох рейсів забагато — лишаємо щонайменше один (вибраний), решта під «ще N ›»
+  // 21.12: на 1280 × 600 трьох рейсів забагато — лишаємо щонайменше два (вибраний серед них), решта під «ще N ›»
   let bzAll = false;
   function bzFitList() {
-    const box = $('bzTl'); if (!box || l2Phone() || bzAll) return; const de = document.documentElement;
+    const box = $('bzTl'); if (!box || l2Phone() || bzAll || bzSAll || bzNAll) return false; const de = document.documentElement;   // розгорнув строки чи «Тиждень» — гортається, рейси не ховаємо
     const it = [...box.querySelectorAll('.bz-it[data-bz]')]; let n = it.length, hid = 0;
-    while (n > 1 && de.scrollHeight > de.clientHeight + 2) { const e = it[--n]; if (e.classList.contains('on')) continue; e.hidden = true; hid++; }
+    while (n > 2 && de.scrollHeight > de.clientHeight + 2) { const e = it[--n]; if (e.classList.contains('on')) continue; e.hidden = true; hid++; }
     if (!hid) return false;
     const m = document.createElement('button'); m.type = 'button'; m.className = 'bz-more bz-lmore'; const vis = it.filter(e => !e.hidden);
     vis[vis.length - 1].after(m);
-    if (de.scrollHeight > de.clientHeight + 2) { const e = vis.filter(x => !x.classList.contains('on')).pop(); if (e && vis.length > 1) { e.hidden = true; hid++; } }
+    if (de.scrollHeight > de.clientHeight + 2) { const e = vis.filter(x => !x.classList.contains('on')).pop(); if (e && vis.length > 2) { e.hidden = true; hid++; } }
     m.textContent = 'ще ' + hid + ' ' + plural(hid, 'рейс', 'рейси', 'рейсів') + ' ›'; m.onclick = () => { bzAll = true; bzRender(); }; return true;
   }
   // 21.12: «ще N строків ›» — кнопка, як «ще N записів ›» у «Тижні»: розгортає всі строки (тоді гортається), «згорнути» — назад
   var bzSAll = false;
   function bzFitCal() {
-    const c = document.querySelector('.bz-cal.side'); if (!c || l2Phone()) return;
+    const c = document.querySelector('.bz-lcol > .bz-side:not(#bzNotes) .bz-cal.side'); if (!c || l2Phone()) return;
     const it = [...c.querySelectorAll('.bz-ev')], de = document.documentElement; it.forEach(e => e.hidden = false);
     const old = c.querySelector('.bz-more'); if (old) old.remove();
-    const btn = t => { const m = document.createElement('button'); m.type = 'button'; m.className = 'bz-more l2-more'; m.dataset.bzsm = '1'; m.textContent = t; c.onclick = e => { if (e.target.closest('[data-bzsm]')) { bzSAll = !bzSAll; bzFitCal(); bzFitNotes(); } }; return m; };
+    const btn = t => { const m = document.createElement('button'); m.type = 'button'; m.className = 'bz-more l2-more'; m.dataset.bzsm = '1'; m.textContent = t; c.onclick = e => { if (e.target.closest('[data-bzsm]')) { bzSAll = !bzSAll; bzRender(); } }; return m; };
     if (bzSAll) { const m = btn('згорнути'); m.setAttribute('aria-expanded', 'true'); c.appendChild(m); return; }
     const min = $('bzNotes') && $('bzNotes').querySelector('.bz-ev') ? 2 : 3;   // 10.12: є записи «Тижня» — строків можна лишити 2
     let n = it.length; while (n > min && de.scrollHeight > de.clientHeight + 2) { it[--n].hidden = true; }
     if (n < it.length) { const lab = k => 'ще ' + k + ' ' + plural(k, 'строк', 'строки', 'строків') + ' ›', m = btn(lab(it.length - n));
-      m.title = it.slice(n).map(e => e.textContent.replace(/\s+/g, ' ').trim()).join('\n'); it[n - 1].after(m); if (de.scrollHeight > de.clientHeight + 2 && n > min) { it[n - 1].hidden = true; m.textContent = lab(it.length - n + 1); } }
+      m.title = it.slice(n).map(e => e.textContent.replace(/\s+/g, ' ').trim()).join('\n'); it[n - 1].after(m); if (de.scrollHeight > de.clientHeight + 2 && n > min) { it[n - 1].hidden = true; m.textContent = lab(it.length - n + 1); n--; }
+      if (it.length - n === 1) { m.hidden = true; it[n].hidden = false; if (de.scrollHeight <= de.clientHeight + 2) m.remove(); else { m.hidden = false; it[n].hidden = true; } } }   // «ще 1 строк» займає місце самого строку — показуємо його, якщо вміщається
   }
   /** З-039: стан чернетки в BAS для рейсу (сервер BasDraft.gs). Немає даних або вимкнено — блок не показуємо, картка як була. */
   function bzBas(t) { const B = bz.bas; return B && B.mode && B.mode !== 'off' && B.by ? B.by[t.id] || null : null; }
