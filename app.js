@@ -7544,22 +7544,26 @@
     const tr = p.trailer, cg = p.cargo;
     /* 21.12 (власниця: «щоб розширення само підтягувало», «логісту має показатися перед цим форма із даними»): кнопка відкриття єЧерги передає розширенню
        саме ті дані, що показані в цьому вікні (з правками логіста): сервер тримає їх не довше 10 хв і віддає розширенню цієї людини один раз. */
-    const linked = () => p.extLinked !== false;   // старий сервер цього не каже — тоді пробуємо передати
+    const phone = /Android|iPhone|iPad|Mobi/.test(navigator.userAgent);   // розширення Chrome є лише на комп'ютері
+    const linked = () => !phone && p.extLinked !== false;   // старий сервер цього не каже — тоді пробуємо передати
     let sent = null, plainOnce = false;
     const NOLINK = 'Розширення не підключене, тому дані самі не передадуться. Натисніть «Підключити розширення» (один раз) або скопіюйте дані кнопкою «Скопіювати все для розширення».';
     const snap = () => { try { const o = JSON.parse(echFillJson(p)); delete o.at; return JSON.stringify(o); } catch (er) { return ''; } };   // що саме пішло розширенню (без часу)
+    const PHONE = 'Розширення працює лише в Chrome на комп\'ютері. На телефоні копіюйте поля кнопками «Копіювати».';
     let sentSnap = '', sending = false;
     const CHANGED = 'Дані змінено після передачі. Натисніть кнопку ще раз, щоб розширення отримало нові.';
-    const sentNow = () => sent && sent.kind === 'ok' && sentSnap && sentSnap !== snap() ? { kind: 'warn', text: CHANGED } : sent || (linked() ? null : { kind: 'warn', text: NOLINK });   // правка у вікні після передачі — «передано» вже неправда
-    const sentHtml = () => { const x = sentNow(); return '<p class="ec-sent' + (x ? ' ' + x.kind : '') + '" role="status">' + (x ? esc(x.text) : '') + '</p>'; };
+    const sentNow = () => sent && sent.kind === 'ok' && sentSnap && sentSnap !== snap() ? { kind: 'warn', text: CHANGED } : sent || (linked() ? null : phone ? { kind: '', text: PHONE, top: true } : { kind: 'warn', text: NOLINK, top: true });   // правка у вікні після передачі — «передано» вже неправда
+    /* Стан — коротко під обома кнопками; підказка «що робити, якщо…» (more) і стан до натискання (top) — лише вгорі, щоб не читати те саме двічі. */
+    const stFor = bot => { const x = sentNow(); return !x || (bot && x.top) ? null : { kind: x.kind, html: esc(x.text) + (!bot && x.more ? ' <span class="ec-more">' + esc(x.more) + '</span>' : '') }; };
+    const sentHtml = bot => { const x = stFor(bot); return '<p class="ec-sent' + (x ? ' ' + x.kind : '') + '" role="status">' + (x ? x.html : '') + '</p>'; };
     const goText = () => linked() ? 'Передати розширенню й відкрити єЧергу ↗' : 'Відкрити єЧергу ↗';
     const goBtn = () => '<a class="primary ec-go" href="' + ECH_URL.login + '" target="_blank" rel="noopener">' + goText() + '</a>';
-    const paintSent = () => { const x = sentNow(); w.querySelectorAll('.ec-sent').forEach(el => { el.textContent = x ? x.text : ''; el.className = 'ec-sent' + (x ? ' ' + x.kind : ''); }); w.querySelectorAll('.ec-go').forEach(a => { a.textContent = goText(); }); };
+    const paintSent = () => { w.querySelectorAll('.ec-sent').forEach((el, i) => { const x = stFor(i > 0); el.innerHTML = x ? x.html : ''; el.className = 'ec-sent' + (x ? ' ' + x.kind : ''); }); w.querySelectorAll('.ec-go').forEach(a => { a.textContent = goText(); }); };
     const putExt = () => { const sn = snap(); return api('ech.fill.put', { form: 'ech', data: JSON.parse(echFillJson(p)) }).then(r => { if (r && r.linked) sentSnap = sn; return r; }); };
-    const okText = r => '✔ Дані рейсу ' + p.tripId + ' передано розширенню (чекають на нього ' + ((r && r.min) || 10) + ' хв). Плашка «Заповнити з Л-КОРП» на сторінці єЧерги покаже цей рейс сама. Не показала? Оновіть розширення до 1.5.0 або скопіюйте дані кнопкою вгорі.';
+    const okSt = () => ({ kind: 'ok', text: '✔ Дані рейсу ' + p.tripId + ' передано розширенню.', more: 'Плашка на сайті єЧерги сама покаже цей рейс. Якщо не показала, скопіюйте дані кнопкою вище: можливо, розширення старіше за 1.5.0, нову версію дає керівник.' });
     const FAIL = 'Не вдалося передати дані розширенню. Натисніть кнопку ще раз: єЧерга відкриється без даних, а дані скопіюйте кнопкою «Скопіювати все для розширення».';
     /* «Відкрити в новій вкладці» (Ctrl, середня кнопка): вкладку відкриває браузер, дані йдуть слідом. */
-    const sendBg = () => { putExt().then(r => { if (r && r.linked === false) p.extLinked = false; sent = r && r.linked ? { kind: 'ok', text: okText(r) } : { kind: 'warn', text: NOLINK }; paintSent(); }, () => { sent = { kind: 'warn', text: FAIL }; paintSent(); }); };
+    const sendBg = () => { putExt().then(r => { if (r && r.linked === false) p.extLinked = false; sent = r && r.linked ? okSt() : { kind: 'warn', text: NOLINK }; paintSent(); }, () => { sent = { kind: 'warn', text: FAIL }; paintSent(); }); };
     /* Спершу передаємо дані (≈2 с), потім відкриваємо єЧергу: тоді розширення бере їх одразу, а якщо передати не вдалося, логіст бачить це тут, а не шукає на іншій вкладці. */
     const sendExt = async e => {
       if (!linked() || plainOnce) { plainOnce = false; return; }                               // звичайне посилання
@@ -7571,7 +7575,7 @@
       let r = null, fail = false; try { r = await putExt(); } catch (er) { fail = true; }
       sending = false;
       if (r && r.linked) {
-        sent = { kind: 'ok', text: okText(r) };
+        sent = okSt();
         let went = false; if (tab) { try { tab.opener = null; tab.location.href = ECH_URL.login; went = true; } catch (er) {} }
         if (!went) { plainOnce = true; sent.text += ' Вкладка не відкрилась: натисніть кнопку ще раз.'; }
       } else {
@@ -7581,8 +7585,8 @@
       }
       paintSent();
     };
-    const body = () => '<p class="muted small">Перевірте дані нижче: саме їх отримає розширення на сторінці <b>echerha.gov.ua</b>. Після «Стати в чергу» на сайті є 30 хв. «Стати в чергу», «Продовжити» й «Підтвердити» на сайті натискаєте ви (розширення — лише з вашими галочками).</p>' +
-      '<div class="ec-top">' + goBtn() + '<button type="button" class="btn" id="ecAll">Скопіювати все для розширення</button><button type="button" class="link" id="ecExt">Підключити розширення</button></div>' +
+    const body = () => '<p class="muted small">Перевірте дані нижче: ' + (phone ? 'їх треба внести на сайті' : 'саме їх отримає розширення на сторінці') + ' <b>echerha.gov.ua</b>. Після «Стати в чергу» на сайті є 30 хв. «Стати в чергу», «Продовжити» й «Підтвердити» на сайті натискаєте ви' + (phone ? '' : ' (розширення — лише з вашими галочками)') + '.</p>' +
+      '<div class="ec-top">' + goBtn() + (phone ? '' : '<button type="button" class="btn" id="ecAll">Скопіювати все для розширення</button><button type="button" class="link" id="ecExt">' + (p.extLinked === true ? 'Підключити заново' : 'Підключити розширення') + '</button>') + '</div>' +
       sentHtml() +
       (p.warn && p.warn.length ? '<ul class="ec-warn">' + p.warn.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul>' : '') +
       (p.missing && p.missing.length ? '<ul class="ec-warn"><li><b>Бракує в програмі:</b> ' + esc(p.missing.join(', ')) + '. Впишіть у формі єЧерги або збережіть тут.</li></ul>' : '') +
@@ -7605,7 +7609,7 @@
       '<p class="sr" aria-live="polite" id="ecLive"></p>';
     const w = document.createElement('div'); w.className = 'ask-wrap';
     const draw = () => { n = 0; w.innerHTML = '<div class="ask tsheet echsheet" role="dialog" aria-modal="true" aria-labelledby="ecT"><h2 id="ecT">Реєстрація в єЧергу · <span class="nw">' + esc(p.tripId) + '</span></h2>' + body() +
-      '<div class="ec-top ec-bot">' + goBtn() + '</div>' + sentHtml() +   // 21.12: та сама кнопка й під даними — щоб після перевірки не гортати вгору
+      '<div class="ec-top ec-bot">' + goBtn() + '</div>' + sentHtml(true) +   // 21.12: та сама кнопка й під даними — щоб після перевірки не гортати вгору
       '<div class="ask-btns one"><button class="btn" data-a="0">Закрити</button></div></div>'; };
     draw();
     /* v49.1: паспорт водія — «Зберегти для цього водія» / «Змінити» (ech.pass.save; у «Журнал змін» — лише маска) */
@@ -7665,7 +7669,7 @@
         ['citizenship', 'passport', 'passValidTo', 'passState', 'email', 'passSaved', 'passUpdated', 'passWho'].forEach(k => { if (r[k] !== undefined) d[k] = r[k]; });
         editing = -1; formMsg = { i, kind: 'ok', text: 'Паспорт видалено.' }; draw(); const c = w.querySelector('[data-pmsg="' + i + '"]'); if (c) c.focus(); return; }
       if (e.target.closest('[data-pcancel]')) { const i = editing; editing = -1; draw(); const b = w.querySelector('[data-epass="' + i + '"]'); if (b) b.focus(); return; }
-      if (e.target.closest('#ecExt')) { w.remove(); echExtOpen(); return; }
+      if (e.target.closest('#ecExt')) { if (await echExtOpen()) { p.extLinked = true; sent = null; plainOnce = false; paintSent(); const x = w.querySelector('#ecExt'); if (x) x.textContent = 'Підключити заново'; } return; }   // вікно з даними лишається відкритим: правки не губляться
       if (e.target.closest('.ec-go')) { sendExt(e); return; }   // 21.12: посилання відкриває єЧергу саме, а дані тим часом ідуть розширенню
       const c = e.target.closest('[data-ecopy]'); if (c) { const el = $(c.dataset.ecopy); copyBtnDone(c, await copyTxt(el.textContent, el)); return; }
       if (e.target.closest('#ecAll')) { const b = $('ecAll'); copyBtnDone(b, await copyTxt(echFillJson(p))); if (b.classList.contains('done')) toast('Скопійовано. На сторінці форми єЧерги: плашка «Заповнити з Л-КОРП» → Ctrl+V. Розширення заповнює поля. «Продовжити» й «Підтвердити» натискаєте ви, або розширення 1.3 — якщо в його плашці стоять галочки.' + (p.drivers.some(d => d.passport) ? '<br><b>У буфері обміну — паспорт водія.</b> Після вставки скопіюйте щось інше.' : '')); }
@@ -7678,14 +7682,14 @@
     // 18.12 (власниця): у «Подивитися як…» теж можна — сервер видає код самому адміну, код працівника не змінюється
     if (!await ask('Підключити розширення «Л-КОРП → єЧерга»?', 'Програма покаже код для налаштувань розширення. Новий код вимикає попередній (якщо підключали раніше на іншому комп\'ютері).' + (me.viewAs ? ' Ви в режимі «Подивитися як…»: код буде вашим власним, код працівника не зміниться.' : ''), 'Показати код')) return;
     busy(true); let r = null; try { r = await api('ech.ext.link'); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
-    if (!r || !r.token) return;
+    if (!r || !r.token) return false;
     const code = 'LKORP-ECH1|' + CFG.API_URL + '|' + r.token;
     const w = document.createElement('div'); w.className = 'ask-wrap';
     w.innerHTML = '<div class="ask tsheet" role="dialog" aria-modal="true" aria-labelledby="ecCodeT" aria-describedby="ecCodeD"><h2 id="ecCodeT">Код для розширення</h2><ol class="ec-steps"><li>Chrome → значок розширення «Л-КОРП → єЧерга» → <b>Налаштування</b>.</li><li>Вставте код у поле «Код з програми» → <b>Зберегти</b>.</li><li>Відкрийте «Черга зараз» (або «Стежити за чергами» в розширенні) — раз на 10 хв час черг буде на головній.</li></ol>' +
-      '<div class="ec-code" id="ecCode" tabindex="0">' + esc(code) + '</div><p class="muted small" id="ecCodeD">Код — як пароль: лише для цього розширення, ним можна тільки надсилати час черг. Не пересилайте його.</p><p class="sr" aria-live="polite" id="ecLive"></p>' +
+      '<div class="ec-code" id="ecCode" tabindex="0">' + esc(code) + '</div><p class="muted small" id="ecCodeD">Код — як пароль: лише для цього розширення, ним розширення надсилає час черг і забирає дані рейсу, які ви йому передали. Не пересилайте його.</p><p class="sr" aria-live="polite" id="ecLive"></p>' +
       '<div class="ask-btns"><button class="btn" data-a="0">Закрити</button><button class="primary" id="ecCopy">Копіювати код</button></div></div>';
     w.onclick = async e => { if (e.target === w || e.target.closest('[data-a="0"]')) { w.remove(); return; } if (e.target.closest('#ecCopy')) copyBtnDone($('ecCopy'), await copyTxt(code, $('ecCode'))); };
-    dlgOpener = document.activeElement; document.body.appendChild(w); $('ecCopy').focus();
+    dlgOpener = document.activeElement; document.body.appendChild(w); $('ecCopy').focus(); return true;
   }
   /* «Черги зараз» (віджет «Кордон і документи»): знімок від розширення + «наші: зазвичай» з листів + наші машини в черзі */
   let echW = null, echWAt = 0;
