@@ -6792,3 +6792,14 @@ span.hz-b { cursor: default; }
 /* лише червоне: етап і смужка — спокійні, червоне — тільки позначка справ і смуга рядка */
 .bcompact.b1 .bprog.bad b.btruck, .bcompact.b1 .bprog.warn b.btruck { color: var(--ink-2); }
 .bcompact.b1 .bprog.bad b, .bcompact.b1 .bprog.warn b { border-color: var(--line-strong); }
+/* 21.12: розгортка машини — не більше половини екрана; у справи одна кнопка і тихе «забути» */
+.bpanel.bp-inl { max-height: max(320px, 50vh); overflow-y: auto; }
+.bp-acts { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.bp-fg { color: var(--muted); font-size: 13px; }
+.bpx-call { text-decoration: none; }
+.bp-inl .bp-open li > span:nth-child(2) { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.bp-inl .bp-now2 .n2 { white-space: normal; }
+/* лише червоне на Дошці: «Вільна», лічильник і значки справ — спокійні; червоне — тільки справжня проблема */
+.bcompact.b1 .badge.b-warn, .bcompact.b1 .badge.b-ok { color: var(--ink-2); background: var(--card); border-color: var(--line-strong); }
+.bp-inl .bp-open .bpw { color: var(--ink-2); }
+.bp-inl .count-pill.warn { color: var(--ink-2); background: var(--card); border-color: var(--line-strong); }
