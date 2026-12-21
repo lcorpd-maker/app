@@ -1023,7 +1023,7 @@
       e.classList.remove('off'); if (!worse(e)) return;
       if (e.dataset.short) { e.textContent = e.dataset.short; if (!worse(e)) return; }
       if (vis(ico)) { ico.classList.add('l2-trlx'); if (!worse(e)) return; ico.classList.remove('l2-trlx'); }
-      if (rt && rt.offsetParent) { e.textContent = e.dataset.full; e.classList.add('off'); const t2 = document.createElement('span'); t2.className = 'l2-trl2'; t2.textContent = e.dataset.full + ' · '; rt.prepend(t2); return; }
+      if (rt && rt.offsetParent) { e.textContent = e.dataset.full; e.classList.add('off'); const t2 = document.createElement('span'); t2.className = 'l2-trl2'; t2.textContent = e.dataset.full + ' · '; rt.prepend(t2); if (e.dataset.short && rt.scrollWidth > rt.clientWidth + 1) t2.textContent = e.dataset.short + ' · '; return; }   // 21.12: на рядку з водієм — цифри причепа, щоб не обрізалось прізвище (повний — у підказці)
       // компактний Конвеєр (без рядка маршруту): лишаємо цифри причепа, ховаючи менш важливе по черзі — поки не влізе
       if (e.dataset.short) e.textContent = e.dataset.short;
       const drop = [ico, ...b.querySelectorAll('.l2-mega, .l2-cvx, .l2-eq, .l2-stay')].filter(vis);
