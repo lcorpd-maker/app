@@ -58,7 +58,7 @@
   function api(action, data = {}) {
     if (!data.force && SYNC_ACTS.indexOf(action) >= 0) { let sm = null; try { sm = syncHit(syncKey(action, data), action); } catch (e) {} if (sm) return Promise.resolve(sm); }   // 10.12: свіже з фонової синхронізації — без запиту
     if (VIEW_RO.indexOf(action) < 0 || action === 'batch' || action === 'logout') return apiRaw(action, data);
-    let k; try { k = action + '|' + JSON.stringify(data); } catch (e) { return apiRaw(action, data); }
+    let k; try { k = (store.get('token') || '') + '|' + action + '|' + JSON.stringify(data); } catch (e) { return apiRaw(action, data); }
     if (apiFly[k]) return apiFly[k].then(r => JSON.parse(JSON.stringify(r)));   // кожному — своя копія відповіді
     const p = apiRaw(action, data); apiFly[k] = p;
     const done = () => { if (apiFly[k] === p) delete apiFly[k]; }; p.then(done, done);
@@ -81,7 +81,7 @@
     const body = JSON.stringify({ action, token: store.get('token'), ...data, ...(perf.length ? { perf } : {}) });
     const send = () => { const ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), WAIT[action] || 20000) : 0;
       return fetch(CFG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body, ...(ac ? { signal: ac.signal } : {}) }).finally(() => clearTimeout(tm)); };
-    let res, lastErr;
+    let res, lastErr; const tok0 = store.get('token');
     try { res = await send(); }
     catch (e) {
       lastErr = e;
@@ -98,9 +98,10 @@
       if (out.code === 'auth' && action !== 'login.code' && action !== 'login.google') { logout(true); }
       const err = new Error(out.error || 'Помилка'); err.code = out.code; err.current = out.current; err.twin = out.twin; throw err;
     }
-    try { syncSaw(action, data, out); } catch (e) {}
+    const mine = store.get('token') === tok0;   // 22.12: поки йшла відповідь, на пристрої змінилась людина — її пам'яті й копій не торкаємось
+    if (mine) { try { syncSaw(action, data, out); } catch (e) {} }
     try { apiNorm(action, out); } catch (e) {}
-    if (action === 'save' && data.sheet) { try { shcPatch(data.sheet, out.row); } catch (e) {} }
+    if (mine && action === 'save' && data.sheet) { try { shcPatch(data.sheet, out.row); } catch (e) {} }
     if (action === 'save' && data.sheet === 'Рейси' && out.routes) { try { rsSaved(out.row, out.routes); } catch (e) {} }   // 12.12 (З-058): чи дійшла зміна до «Маршрутів»   // 11.12: копія таблиці на пристрої — з цим рядком (раніше скидалась, і наступне відкриття «Рейсів» чекало 4–20 с)
     return out;
   }
@@ -242,8 +243,9 @@
       all: st => tx(st, 'readonly', s => s.getAll()), keys: st => tx(st, 'readonly', s => s.getAllKeys()), get: (st, k) => tx(st, 'readonly', s => s.get(k)), ok: () => open().then(() => true, () => false) };
   })();
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}   // просимо Android не чистити дані програми
-  const kvGet = async k => { try { return await IDB.get('kv', k); } catch (e) { try { return JSON.parse(store.get('kv_' + k) || 'null'); } catch (e2) { return null; } } };
-  const kvSet = async (k, v) => { try { await IDB.put('kv', v, k); return true; } catch (e) { try { localStorage.setItem('kv_' + k, JSON.stringify(v)); return true; } catch (e2) { return false; } } };
+  // запасне сховище (localStorage) має запис лише тоді, коли IndexedDB відмовила, — отже він новіший
+  const kvGet = async k => { try { const l = store.get('kv_' + k); if (l) return JSON.parse(l); } catch (e) {} try { return await IDB.get('kv', k); } catch (e) { try { return JSON.parse(store.get('kv_' + k) || 'null'); } catch (e2) { return null; } } };
+  const kvSet = async (k, v) => { try { await IDB.put('kv', v, k); try { if (store.get('kv_' + k)) store.del('kv_' + k); } catch (e) {} return true; } catch (e) { try { localStorage.setItem('kv_' + k, JSON.stringify(v)); return true; } catch (e2) { return false; } } };
   const kvDel = async k => { try { await IDB.del('kv', k); } catch (e) {} store.del('kv_' + k); };
   /* Останні відповіді екранів водія — щоб без зв'язку форми відкривались (критик У1, UX-Б1, QA-4). Без фото. */
   let SCR = {}, RMPD_MEM = null;
@@ -2738,33 +2740,49 @@
   }
   function frTickAll() { if (!document.hidden) frEls.forEach(el => { if (el.offsetParent) frTick(el); }); }
   setInterval(frTickAll, 20000); document.addEventListener('visibilitychange', frTickAll);
-  /** ch — що змінилось після оновлення: {ids: Set, root, noun: [рейс, рейси, рейсів]}. Напис «змінились 4 рейси» веде до першого з них; рядки поза фільтром названо окремо.
-      Через 2 хв напис зникає (підсвітка — за 3 с). «без змін» — лише коли людина сама натиснула ↻ (ch.ids порожній). */
+  /** ch — що змінилось після оновлення: {ids: Set, n, root, noun: [рейс, рейси, рейсів]}. Напис «змінились 4 рейси» веде до першого з них: якщо він у згорнутій
+      групі — розгортає її. «видно 2» перераховується, коли людина шукає чи фільтрує. Через 2 хв напис зникає. «без змін» — лише після ручного ↻. */
   const FR_ROW = '[data-trid],[data-tbid],[data-rid],[data-crid],[data-pko]', frId = el => String(el.dataset.trid || el.dataset.tbid || el.dataset.rid || el.dataset.crid || el.dataset.pko);
   const frRows = ch => [...ch.root.querySelectorAll(FR_ROW)].filter(el => ch.ids.has(frId(el)) && el.offsetParent);
+  const frGrps = ch => [...ch.root.querySelectorAll('[data-tbm][aria-expanded="false"],[data-crm][aria-expanded="false"],[data-pkemp][aria-expanded="false"]')];
+  function frShow(ch) {
+    let L = frRows(ch);
+    if (!L.length) { const y = window.scrollY, sel = x => ['tbm', 'crm', 'pkemp'].filter(k => k in x.dataset).map(k => '[data-' + k + (x.dataset[k] ? '="' + CSS.escape(x.dataset[k]) + '"' : '') + ']')[0];
+      for (const g of frGrps(ch).map(sel)) { const b = ch.root.querySelector(g); if (!b) continue; b.click(); L = frRows(ch); if (L.length) break; const b2 = ch.root.querySelector(g); if (b2 && b2.getAttribute('aria-expanded') === 'true') b2.click(); }
+      if (!L.length) { window.scrollTo(0, y); return toast('Змінені рядки не потрапляють у вибраний фільтр чи пошук або їх вилучено.'); } }
+    L[0].scrollIntoView({ block: 'center' }); flashRows(ch);
+  }
+  function frChText(ch) {
+    const n = ch.n, seen = ch.nokey ? n : new Set(frRows(ch).map(frId)).size;
+    return plural(n, 'змінився', 'змінились', 'змінилось') + ' ' + n + ' ' + plural(n, ch.noun[0], ch.noun[1], ch.noun[2]) + (seen && seen < n ? ', видно ' + seen : '');
+  }
   function freshLine(el, at, busyNow, again, ch) {
     if (!el) return; el.hidden = false; el._fr = { at: at || 0 }; frEls.add(el);
-    if (!el.querySelector('.fr-t')) el.innerHTML = '<span class="fr-t"></span><span class="fr-s" role="status"></span><button type="button" class="linkbtn fr-again">↻ Оновити</button>';
+    if (!el.querySelector('.fr-t')) el.innerHTML = '<span class="fr-t"></span><span class="fr-s" role="status"></span><button type="button" class="linkbtn fr-again" aria-label="Оновити" title="Оновити">↻<span class="fr-w"> Оновити</span></button>';
     frTick(el);
     const s = el.querySelector('.fr-s'), b = el.querySelector('.fr-again'); b.disabled = !!busyNow; b.onclick = again || null;
-    clearTimeout(el._frT); s.textContent = busyNow ? 'оновлюю…' : ch && !ch.ids.size ? 'без змін' : '';
-    if (!busyNow && ch) {
-      if (ch.ids.size) {
-        const n = ch.ids.size, seen = new Set(frRows(ch).map(frId)).size, t = plural(n, 'змінився', 'змінились', 'змінилось') + ' ' + n + ' ' + plural(n, ch.noun[0], ch.noun[1], ch.noun[2]) + (seen === n ? '' : seen ? ', у списку ' + seen : ', у цьому списку їх немає');
-        if (seen) { s.innerHTML = '<button type="button" class="linkbtn fr-ch" title="Показати змінене"></button>'; s.firstChild.textContent = t; s.firstChild.onclick = () => { const L = frRows(ch); if (L[0]) L[0].scrollIntoView({ block: 'center' }); flashRows(ch); }; } else s.textContent = t;
-      }
-      el._frT = setTimeout(() => { s.textContent = ''; }, 120000);
+    clearTimeout(el._frT); if (el._frO) { el._frO.disconnect(); el._frO = null; }
+    s.textContent = busyNow ? 'оновлюю…' : ch && !ch.n ? 'без змін' : ''; el.classList.toggle('fr-has', !!(ch && ch.n && !busyNow));
+    if (busyNow || !ch) return;
+    if (ch.n && ch.nokey) s.textContent = frChText(ch);
+    else if (ch.n) {
+      s.innerHTML = '<button type="button" class="linkbtn fr-ch" title="Показати змінене"></button>'; const c = s.firstChild; c.textContent = frChText(ch); c.onclick = () => frShow(ch);
+      let w = 0; el._frO = new MutationObserver(() => { clearTimeout(w); w = setTimeout(() => { if (!c.isConnected) return; const t = frChText(ch); if (c.textContent !== t) c.textContent = t; }, 120); }); el._frO.observe(ch.root, { childList: true, subtree: true });
     }
+    el._frT = setTimeout(() => { s.textContent = ''; el.classList.remove('fr-has'); if (el._frO) { el._frO.disconnect(); el._frO = null; } }, 120000);
   }
   /** Після тихого оновлення: ледь помітно підсвітити рядки, що змінились (замість відчуття «усе зібралось наново»). */
   function flashRows(ch) { frRows(ch).forEach(el => { el.classList.remove('row-upd'); void el.offsetWidth; el.classList.add('row-upd'); }); }
-  /** Які рядки змінились між двома відповідями list (за колонкою «… ID»). */
+  /** Які рядки змінились між двома відповідями list: {ids, n, nokey}. Ключ — колонка «… ID», якщо вона унікальна в обох відповідях;
+      інакше (журнал, відстані, водій на авто) — лише кількість рядків, що з'явились, змінились чи зникли. */
   function rowsChanged(a, b) {
-    const cols = (b && b.columns) || [], key = cols.find(k => / ID$/.test(k)), out = new Set();
-    if (!key || !a || !Array.isArray(a.rows) || !Array.isArray(b.rows)) return out;
-    const old = {}; a.rows.forEach(r => { old[String(r[key])] = JSON.stringify(r); });
-    b.rows.forEach(r => { const id = String(r[key]); if (old[id] !== JSON.stringify(r)) out.add(id); delete old[id]; }); Object.keys(old).forEach(id => out.add(id));   // і ті, що зникли
-    return out;
+    const ids = new Set(), A = a && Array.isArray(a.rows) ? a.rows : null, B = b && Array.isArray(b.rows) ? b.rows : null; if (!A || !B) return { ids, n: 0 };
+    const uniq = (L, k) => { const u = new Set(L.map(r => String(r[k] == null ? '' : r[k]))); return u.size === L.length && !u.has(''); };
+    const key = (b.columns || []).find(k => / ID$/.test(k) && uniq(A, k) && uniq(B, k));
+    if (key) { const old = {}; A.forEach(r => { old[String(r[key])] = JSON.stringify(r); }); B.forEach(r => { const id = String(r[key]); if (old[id] !== JSON.stringify(r)) ids.add(id); delete old[id]; }); Object.keys(old).forEach(id => ids.add(id)); return { ids, n: ids.size }; }
+    const c = new Map(); A.forEach(r => { const x = JSON.stringify(r); c.set(x, (c.get(x) || 0) + 1); });
+    let plus = 0; B.forEach(r => { const x = JSON.stringify(r), v = c.get(x) || 0; if (v) c.set(x, v - 1); else plus++; }); let minus = 0; c.forEach(v => { minus += v; });
+    return { ids, n: Math.max(plus, minus), nokey: true };
   }
   /** 11.12: після «Зберегти» рядок оновлюється в копії на пристрої (новий — додається), і розділ далі відкривається одразу.
       Свіже з сервера все одно приходить у фоні при відкритті. Не вдалося знайти, який це рядок, — копію скидаємо, як раніше. */
@@ -2864,9 +2882,9 @@
       if (!me || me.login !== login) return;
       shcPut(t.sheet, out, t0);
       if (c) { if (nav !== navSeq || !current || current.sheet !== t.sheet) return;
-        const ch = { ids: rowsChanged(c, out), root: $('view'), noun: t.sheet === 'Рейси' ? ['рейс', 'рейси', 'рейсів'] : ['запис', 'записи', 'записів'] };
+        const ch = Object.assign(rowsChanged(c, out), { root: $('view'), noun: t.sheet === 'Рейси' ? ['рейс', 'рейси', 'рейсів'] : ['запис', 'записи', 'записів'] });
         if (JSON.stringify(out) !== JSON.stringify(c)) { const y = window.scrollY; put(out, true); window.scrollTo(0, y); flashRows(ch); }
-        freshLine($('viewFresh'), Date.now(), false, again, ch.ids.size || t.force ? ch : null); return; }
+        freshLine($('viewFresh'), Date.now(), false, again, ch.n || t.force ? ch : null); return; }
       if (open0 !== navSeq) return;
       put(out); show('view'); freshLine($('viewFresh'), Date.now(), false, again);
     } catch (e) { if (!c) toast(esc(errT(e)), 'err'); else if (nav === navSeq) { freshLine($('viewFresh'), shcAt(t.sheet), false, again); toast('Показано збережену копію — свіжі дані не завантажились: ' + esc(errT(e)), 'err', { label: 'Спробувати ще раз', run: again }); } }
@@ -4211,14 +4229,14 @@
     if (my !== crLoad) return;
     const openQ = () => { if (!q) return; const c = crD.circles.find(x => x.id === q); if (c) { crSt.open[c.id] = true; crPaint(); const el = document.querySelector('[data-crid="' + CSS.escape(c.id) + '"]'); if (el) el.scrollIntoView({ block: 'center' }); } };
     // 15.12 (З-070): копія молодша за 3 хв — без запиту й без перемальовування (раніше circles.boss щоразу: 4–6 с, після змін — до 56 с)
-    if (crD && !force && shcFresh('§circ')) { freshLine(fr, shcAt('§circ'), false, again); openQ(); return; }
+    if (crD && !force && shcFresh('§circ') && (!q || crD.circles.some(x => x.id === q))) { freshLine(fr, shcAt('§circ'), false, again); openQ(); return; }
     if (crD) freshLine(fr, shcAt('§circ'), true, again); else if (fr) fr.hidden = true;
     const t0 = Date.now(), who = syncWho();
     try { const r = await api('circles.boss', {}); if (my !== crLoad || syncWho() !== who) return; if (!r || !Array.isArray(r.circles)) throw new Error('Кругорейси не завантажились — спробуйте ще раз');
       const old = crD, ch = new Set(); if (old && old.circles) { const o = {}; old.circles.forEach(c => { o[c.id] = JSON.stringify(c); }); r.circles.forEach(c => { if (o[c.id] !== JSON.stringify(c)) ch.add(String(c.id)); delete o[c.id]; }); Object.keys(o).forEach(id => ch.add(id)); }
       const same = old && JSON.stringify(old) === JSON.stringify(r);
       crD = r; shcAll().then(() => shcPut('§circ', r, t0)).catch(() => {}); 
-      const chg = { ids: ch, root: $('crBody'), noun: ['кругорейс', 'кругорейси', 'кругорейсів'] };
+      const chg = { ids: ch, n: ch.size, root: $('crBody'), noun: ['кругорейс', 'кругорейси', 'кругорейсів'] };
       if (!same) { const y = window.scrollY; crPaint(); if (old) { window.scrollTo(0, y); flashRows(chg); } } openQ();
       freshLine(fr, Date.now(), false, again, old && (ch.size || force) ? chg : null); }
     catch (e) { if (my !== crLoad || syncWho() !== who) return; if (!crD) $('crBody').innerHTML = '<p class="muted">' + esc(errT(e)) + '</p>'; else { freshLine(fr, shcAt('§circ'), false, again); toast('Показано попередні дані — свіжі не завантажились: ' + esc(errT(e)), 'err'); } }
@@ -9467,11 +9485,13 @@
     const t0 = Date.now(), who = syncWho(), run = ++pkRun; pkBusy = true; pkFresh();
     try {
       const raw = await api('park', force ? { force: true } : {}); if (syncWho() !== who) return;
-      const r = pkNorm(raw), old = pk; r._at = Date.now(); pk = r; if (run === pkRun) pkBusy = false; shcAll().then(() => shcPut('§park', r, t0)).catch(() => {}); pkDraw(); navBadges();
-      if (!old || $('park').hidden) return;
+      if (run !== pkRun) return;   // уже пішло новіше читання
+      const r = pkNorm(raw), old = pk; r._at = Date.now(); pk = r; pkBusy = false; shcAll().then(() => shcPut('§park', r, t0)).catch(() => {}); navBadges();
+      if ([...$('pkList').querySelectorAll('input,textarea,select')].some(x => x.type === 'file' ? x.files.length : x.tagName === 'SELECT' ? [...x.options].some(o => o.selected !== o.defaultSelected) : x.type === 'checkbox' ? x.checked !== x.defaultChecked : x.value !== x.defaultValue)) { pkFresh(); return; }   // людина заповнює картку — список перемалюється після її наступної дії
+      pkDraw(); if (!old || $('park').hidden) return;
       const js = x => JSON.stringify(x, (k, v) => k === 'svc' ? v && v.lvl : v), o = {}, ids = new Set();   // пробіг росте щохвилини — це не «зміна», важливо лише, чи настав час ТО
       pkDiffList(old).forEach(x => { o[pkIdOf(x)] = js(x); }); pkDiffList(r).forEach(x => { const id = String(pkIdOf(x)); if (o[id] !== js(x)) ids.add(id); delete o[id]; }); Object.keys(o).forEach(id => ids.add(id));
-      const ch = { ids, root: $('pkList'), noun: pkMode === 'drivers' ? ['водій', 'водії', 'водіїв'] : pkKind === 'trailers' ? ['причіп', 'причепи', 'причепів'] : pkKind === 'tir' ? ['карнет', 'карнети', 'карнетів'] : ['тягач', 'тягачі', 'тягачів'] };
+      const ch = { ids, n: ids.size, root: $('pkList'), noun: pkMode === 'drivers' ? ['водій', 'водії', 'водіїв'] : pkKind === 'trailers' ? ['причіп', 'причепи', 'причепів'] : pkKind === 'tir' ? ['карнет', 'карнети', 'карнетів'] : ['тягач', 'тягачі', 'тягачів'] };
       flashRows(ch); if (ids.size || force) pkFresh(ch);
     } catch (e) { if (run === pkRun) pkBusy = false; if (syncWho() !== who) return; pkFresh(); if (!pk) $('pkList').innerHTML = errBox(e); else toast(esc(errT(e)), 'err'); }
     finally { if (run === pkRun) pkBusy = false; }
@@ -9813,7 +9833,7 @@
   async function openDocs2(force) {
     show('docs2'); if (!pk && !force) { try { const m = await shcAll(); if (!pk && m['§park'] && m['§park'].trucks) pk = m['§park']; } catch (e) {} }   // 11.12: з пристрою одразу
     d2Draw(); if (pk && !force && shcFresh('§park')) return;   // 22.12 (З-070): та сама копія й ті самі 3 хв, що в «Парку»
-    const t0 = Date.now(), who = syncWho(); try { const r = pkNorm(await api('park', force ? { force: true } : {})); if (syncWho() !== who) return; r._at = Date.now(); pk = r; shcAll().then(() => shcPut('§park', r, t0)).catch(() => {}); navBadges(); } catch (e) { if (syncWho() !== who) return; if (!pk) { $('d2Body').innerHTML = errBox(e); return; } toast('Показано збережені дані — свіжі не завантажились: ' + esc(errT(e)), 'err'); } d2Draw();
+    const t0 = Date.now(), who = syncWho(), run = ++pkRun; try { const r = pkNorm(await api('park', force ? { force: true } : {})); if (syncWho() !== who) return; if (run !== pkRun) { d2Draw(); return; } r._at = Date.now(); pk = r; shcAll().then(() => shcPut('§park', r, t0)).catch(() => {}); navBadges(); } catch (e) { if (syncWho() !== who) return; if (!pk) { $('d2Body').innerHTML = errBox(e); return; } toast('Показано збережені дані — свіжі не завантажились: ' + esc(errT(e)), 'err'); } d2Draw();
   }
   function d2Draw() {
     if ($('docs2').hidden) return;
@@ -10812,7 +10832,7 @@
     debts = null; inv = null; basSt = null; c2 = null; pay = null; bz = null; zaTried = false; zaErr = false; zaAll = false; zaFErr = null; zaMk = ''; zaVal = null; zaNeed = false; zaBusy = ''; trv = null; trvCur = null; ex = null; bk = null; probs = null; cMktR = null; cMktKey = ''; l2 = null; calcInit = null; cTrips = [];
     if (lg) { store.del('panel_' + lg); store.del('buh_' + lg); }
     navBadge = {};
-    if (lg) { store.del('tacho_' + lg); kvDel('scr_' + lg); kvDel('draft_exp_' + lg); kvDel('draft_tdoc_' + lg); kvDel('draft_rpt_' + lg); if (me && me.role) { shcWipe(shcKey(lg, me.role)); shcWipeView(''); kvDel(tfKey(lg, me.role)); kvDel('sync_' + lg + '|' + me.role); kvDel(rdKey(lg, me.role)); } } SHC = null; shcLoadP = null; crD = null; hzD = null; pk = null; RD = null; tfLists = null; kvDel('rmpd'); RMPD_MEM = null; store.del('rmpdFile');   // приватне — не лишаємо на телефоні (безпека-11)
+    if (lg) { store.del('tacho_' + lg); kvDel('scr_' + lg); kvDel('draft_exp_' + lg); kvDel('draft_tdoc_' + lg); kvDel('draft_rpt_' + lg); if (me && me.role) { shcWipe(shcKey(lg, me.role)); shcWipeView(''); kvDel(tfKey(lg, me.role)); kvDel('sync_' + lg + '|' + me.role); kvDel(rdKey(lg, me.role)); } } SHC = null; shcLoadP = null; Object.keys(apiFly).forEach(k => delete apiFly[k]); crD = null; hzD = null; pk = null; RD = null; tfLists = null; kvDel('rmpd'); RMPD_MEM = null; store.del('rmpdFile');   // приватне — не лишаємо на телефоні (безпека-11)
     Object.keys(localStorage).filter(k => /^rmpdSeen_|^hint_/.test(k)).forEach(k => store.del(k));
     me = null; SCR = {};
     showLogin(silent ? 'Сесія завершилась — увійдіть ще раз.' + (OB.length ? ' На телефоні є не надіслані записи (' + OB.length + ') — після входу вони надішлються.' : '') : '');

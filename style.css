@@ -6885,7 +6885,7 @@ span.hz-b { cursor: default; }
 .fresh .fr-s, .fresh .fr-s .linkbtn { color: var(--ink); font-weight: 600; }
 .fresh .linkbtn { min-height: 32px; padding: 0 4px; font-size: inherit; color: var(--ink-2); }
 .fresh .linkbtn:disabled { opacity: .55; cursor: default; }
-@media (max-width: 760px) { .fresh .linkbtn { min-height: 44px; padding: 0; } #view .bhead { flex-direction: row; flex-wrap: nowrap; align-items: center; } #view .bhead > div { flex: 1 1 auto; min-width: 0; } #view .bhead > .btn { flex: none; width: auto; } }
+@media (max-width: 760px) { .fresh .linkbtn { min-height: 44px; padding: 0; } .fresh { flex-wrap: nowrap; min-height: 44px; } .fresh .fr-again { order: -1; flex: none; width: 44px; margin-left: -10px; font-size: 20px; text-decoration: none; } .fresh .fr-w { display: none; } .fresh.fr-has .fr-t { display: none; } .fresh .fr-s { min-width: 0; line-height: 1.25; } .fresh .fr-ch { text-align: left; line-height: 1.25; } #view .bhead { flex-direction: row; flex-wrap: nowrap; align-items: center; } #view .bhead > div { flex: 1 1 auto; min-width: 0; } #view .bhead > .btn { flex: none; width: auto; } }
 @keyframes rowUpd { from, 40% { box-shadow: inset 4px 0 0 var(--accent), inset 0 0 0 100vmax var(--upd); } to { box-shadow: inset 4px 0 0 transparent, inset 0 0 0 100vmax transparent; } }
 @keyframes rowUpdC { from, 40% { background-color: var(--upd); } to { background-color: transparent; } }
 .row-upd:not(tr) { animation: rowUpd 3s ease-out; }
