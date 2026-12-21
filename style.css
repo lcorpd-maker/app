@@ -1851,6 +1851,10 @@ html[data-zoom] .wm, html[data-zoom] .wk-cur { hyphens: auto; -webkit-hyphens: a
 .echsheet h2 .nw { white-space: nowrap; }
 .ec-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .ec-top .primary { display: inline-flex; width: auto; margin-top: 0; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: var(--r); text-decoration: none; font-weight: 700; }
+.ec-sent { margin: 0; font-size: 14px; color: var(--muted); }
+.ec-sent:empty { display: none; }
+.ec-sent.ok { color: var(--ok-fg); font-weight: 600; }
+.ec-sent.warn { padding: 8px 12px; border: 1px solid var(--warn-bd); border-radius: var(--r); background: var(--warn-bg); color: var(--warn-fg); }
 .ec-warn { margin: 0; padding: 10px 12px 10px 30px; border: 1px solid var(--warn-bd); border-radius: var(--r); background: var(--warn-bg); color: var(--warn-fg); font-size: 14px; }
 .ec-b { border: 1px solid var(--line); border-radius: var(--r-lg); padding: 10px 14px 12px; }
 .ec-b h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 16px; }
