@@ -6763,3 +6763,13 @@ span.hz-b { cursor: default; }
 .d2-add select { font: inherit; font-size: 13px; min-height: 36px; padding: 0 10px; border: 1px dashed var(--line-strong); border-radius: var(--r); background: var(--card); color: var(--ink); }
 @media (max-width: 760px) { .d2-el { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) auto; } .d2-add { flex: 1 1 100%; } .d2-add select { width: 100%; } }
 .bz-lmore { display: block; width: 100%; min-height: 32px; margin-top: 4px; padding: 4px 12px; text-align: center; }
+
+/* 21.12 (власниця, «Менше шуму», А2): Конвеєр на всю ширину, під ним Термінове + Кордон; лише червоне — для справжньої проблеми */
+.l2-top.l2-one { grid-template-columns: minmax(0, 1fr); }
+.l2.l2-fix .l2-conv.l2-grow { flex: 1 1 0; min-height: 0; }
+.l2.l2-fix .l2-conv.l2-grow .l2-cvg { flex: 1 1 auto; align-content: space-evenly; }
+.l2-prob { color: var(--bad-fg); font-weight: 800; margin-left: 3px; }
+.l2-drvx { color: var(--ink-2); font-weight: 400; }
+.l2-a2 .l2-sum .l2-nhd.l2-red { color: var(--bad-fg); }
+.l2-a2 .l2-up, .l2-a2 .l2-down, .l2-a2 .l2-flat, .l2-a2 .l2-best { color: var(--ink-2); }   /* 21.12: на головній логіста колір — лише червоний для справжньої проблеми */
+.l2-a2 .l2-cv .l2-prob, .l2-a2 .l2-fr .l2-prob { color: var(--bad-fg); }
