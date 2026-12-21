@@ -6773,3 +6773,22 @@ span.hz-b { cursor: default; }
 .l2-a2 .l2-sum .l2-nhd.l2-red { color: var(--bad-fg); }
 .l2-a2 .l2-up, .l2-a2 .l2-down, .l2-a2 .l2-flat, .l2-a2 .l2-best { color: var(--ink-2); }   /* 21.12: на головній логіста колір — лише червоний для справжньої проблеми */
 .l2-a2 .l2-cv .l2-prob, .l2-a2 .l2-fr .l2-prob { color: var(--bad-fg); }
+
+/* 21.12 (власниця, «Менше шуму»): Дошка — рядок машини в ОДИН рядок; колір — лише червоний для справжньої проблеми */
+.bcompact.b1 col.w-car { width: 196px; } .bcompact.b1 col.w-drv { width: 13%; } .bcompact.b1 col.w-st { width: 26%; } .bcompact.b1 col.w-unl { width: 21%; } .bcompact.b1 col.w-pos { width: auto; } .bcompact.b1 col.w-prob { width: 76px; }
+.bcompact.b1 td { white-space: nowrap; vertical-align: middle; height: 44px; overflow: hidden; text-overflow: ellipsis; }
+.bcompact.b1 .c-car { overflow: hidden; }
+.bcompact.b1 .bopen { vertical-align: middle; }
+.b1-trl { margin-left: 8px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; vertical-align: middle; }
+.b1-st { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.b1-st > .badge { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.b1-st > .bprog { flex: 1 1 60px; min-width: 48px; max-width: 120px; margin: 0; }
+.b1-rest { font-weight: 700; }
+.b1-tk { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.b1-tk.bad { color: var(--bad-fg); }
+.b1-tk .l2-dot { width: 8px; height: 8px; margin: 0; }
+.bcompact.b1 tr.sel .b1-trl { color: var(--sky-ink); }
+.b1-fs { color: var(--muted); font-size: 13px; }
+/* лише червоне: етап і смужка — спокійні, червоне — тільки позначка справ і смуга рядка */
+.bcompact.b1 .bprog.bad b.btruck, .bcompact.b1 .bprog.warn b.btruck { color: var(--ink-2); }
+.bcompact.b1 .bprog.bad b, .bcompact.b1 .bprog.warn b { border-color: var(--line-strong); }
