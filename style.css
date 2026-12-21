@@ -6874,3 +6874,5 @@ span.hz-b { cursor: default; }
 .bcompact.b2 .b1-tk0 { font-size: inherit; }
 .bcompact.b2 .c-pos .nt-chip { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 @media (min-width: 1400px) { .bcompact.b2 col.w-st { width: 21%; } .bcompact.b2 col.w-trip { width: 20%; } }
+/* 1280: статус не обрізаємо — смужка ховається, назва етапу переноситься на 2-й рядок */
+@media (max-width: 1399px) { .bcompact.b2 .c-st .b2-prog:has(.bprog) { display: none; } .bcompact.b2 .c-st .b2-1 { white-space: normal; overflow: visible; } .bcompact.b2 .c-st .badge { white-space: normal; text-align: left; max-width: 100%; } }
