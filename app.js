@@ -7670,15 +7670,16 @@
       const cnt = (k, v) => v ? '<button type="button" class="linkbtn rp-jump" data-rpjump="' + k + '">' + (k === 'todo' ? 'вписати самому' : k === 'uns' ? 'звірити з фото' : 'з CMR') + ': ' + v + ' ›</button>' : '';
       const pre = c.canRead && !c.read && !badPhoto;   // фото ще не прочитане — не кличемо вписувати руками те, що заповнить читання
       const noPh = !c.photo && c.keySet && !c.off && c.src !== 'бот';   // фото немає, але читання працює — спершу «Додати фото CMR»
-      const st = done || note ? '' : [c.src === 'програма' ? '<b>CMR прочитано з фото водія</b>' : c.src === 'бот' ? '<b>CMR прочитав RMPD-бот</b>' : '',
-        pre ? '' : noPh ? (p.todo ? '<span>без фото CMR — ' + cnt('todo', p.todo) + '</span>' : '') : cnt('todo', p.todo), cnt('uns', p.unsure),
+      const st = done || note ? '' : [c.src === 'програма' ? '<b>CMR прочитано з фото водія:</b>' : c.src === 'бот' ? '<b>CMR прочитав RMPD-бот:</b>' : '',
+        c.read ? cnt('new', p.fields.filter(f => f.val && rpFromCmr(f)).length) : '', cnt('uns', p.unsure),
+        pre ? '' : noPh ? (p.todo ? '<span>без фото CMR — ' + cnt('todo', p.todo) + '</span>' : '') : badPhoto && p.todo ? '<span>поки CMR не прочитано — ' + cnt('todo', p.todo) + '</span>' : cnt('todo', p.todo),
         !p.todo && !p.unsure ? 'усі поля заповнено' : ''].filter(Boolean).map((x, i) => '<span class="rp-sti">' + (i ? '<span class="rp-dot" aria-hidden="true">·</span>' : '') + x + '</span>').join('');
       const P = done ? 'btn' : 'primary';
       const btns = work ? '<button type="button" class="primary" disabled aria-busy="true">' + esc(work) + '</button>' :
         (done ? '' : badPhoto ? '<button type="button" class="primary" data-rpadd="1">Додати інше фото CMR</button>' + (c.canRead && !c.notCmr ? '<button type="button" class="btn" id="rpRead">Прочитати ще раз</button>' : '') :
           (!c.photo ? '<button type="button" class="' + P + '" data-rpadd="1">Додати фото CMR</button>' : '') +
           (c.canRead && !c.read ? '<button type="button" class="' + P + '" id="rpRead">Прочитати CMR з фото</button>' : '') +
-          (c.photo && c.off && !c.read ? '<button type="button" class="primary" disabled title="Читання фото CMR зараз не працює — скажіть керівнику або адміну">Прочитати CMR з фото</button>' : '') +
+
           (c.read && c.canRead && !c.strong ? '<button type="button" class="btn" id="rpStrong" title="Читає сильнішою моделлю — повільніше й дорожче (кілька центів); для рукописних і нечітких CMR">Перечитати точніше<span class="rp-why">(рукописна CMR)</span></button>' : '')) +
         (c.photo && !done && !(phId && wide()) ? '<button type="button" class="btn" id="rpPhoto">' + (wide() ? 'Фото CMR поруч' : 'Відкрити фото CMR') + '</button>' : '') +
         (c.photo && !badPhoto && !done ? '<button type="button" class="btn" data-rpadd="1">Інше фото CMR</button>' : '');
@@ -7715,8 +7716,9 @@
       work = strong ? 'Перечитую точніше… до 1 хв' : 'Читаю CMR з фото… 10–30 с'; err = ''; errCode = ''; note = ''; draw();
       const was = {}; p.fields.forEach(f => was[f.k] = f.val);
       let q = null, e1 = null;
-      if (!RP_READING[tid]) RP_READING[tid] = api('rmpd.read', { tripId: tid, strong: !!strong }).finally(() => { delete RP_READING[tid]; });
-      try { q = await RP_READING[tid]; } catch (e) { e1 = e; }
+      const rk = tid + (strong ? '|S' : '');
+      if (!RP_READING[rk]) RP_READING[rk] = api('rmpd.read', { tripId: tid, strong: !!strong }).finally(() => { delete RP_READING[rk]; });
+      try { q = await RP_READING[rk]; } catch (e) { e1 = e; }
       if (!w.isConnected) return;   // вікно закрили — нічого не показуємо; відкрите знову вікно покаже прочитане
       work = '';
       if (q) { p = q; prev = was; const nw = p.fields.filter(f => f.val && was[f.k] !== f.val && rpFromCmr(f)).length;
@@ -7724,9 +7726,10 @@
           + (p.unsure ? ' · <button type="button" class="linkbtn" data-rpjump="uns">звірити з фото: ' + p.unsure + ' ›</button>' : '') + (p.todo ? ' · <button type="button" class="linkbtn" data-rpjump="todo">вписати самому: ' + p.todo + ' ›</button>' : ''); }
       else if (e1 && (e1.code === 'busy' || e1.timeout)) {   // фото читає хтось інший або відповідь довга — сервер дочитає сам; чекаємо й перечитуємо дані   // це фото вже читає хтось інший — чекаємо самі, а не просимо перевідкрити
         work = 'Фото вже читається — чекаю…'; draw();
-        for (let t = 0; t < 8 && w.isConnected && !(p.cmr && p.cmr.read); t++) { await new Promise(r => setTimeout(r, 15000)); await reload(true); }   // до 2 хв, щопівхвилини перевіряємо
+        const sig = () => { const k = p.cmr || {}; return [k.model, k.tries, k.notCmr, k.strong, k.read].join('|'); }, s0 = sig();
+        for (let t = 0; t < 4 && w.isConnected && sig() === s0; t++) { await new Promise(r => setTimeout(r, 30000)); await reload(true); }   // до 2 хв, щопівхвилини: чекаємо зміни прочитаного
         if (!w.isConnected) return; work = '';
-        if (p.cmr && p.cmr.read) { prev = was; jump = 'new'; note = '✔ CMR прочитано'; } else err = 'Фото ще читається — натисніть «Прочитати CMR з фото» за хвилину'; }
+        if (sig() !== s0 && p.cmr && p.cmr.read) { prev = was; jump = 'new'; note = '✔ CMR прочитано'; } else if (sig() === s0) err = 'Фото ще читається — натисніть «Прочитати CMR з фото» за хвилину'; }
       else if (e1 && e1.code === 'locked') err = 'Програма зараз зайнята — натисніть ще раз за хвилину';
       else { err = 'CMR не прочитано: ' + errT(e1); errCode = e1 && e1.code || ''; if (errCode === 'notcmr') await reload(); }
       draw();
@@ -7765,7 +7768,7 @@
     };
     draw(); dlgOpener = document.activeElement; document.body.appendChild(w);
     if (p.cmr && p.cmr.photo && wide() && !(p.rmpd && p.rmpd.linked && (p.rmpd.has || p.rmpd.state === 'ok'))) showPhoto();
-    if (RP_READING[tid]) read(false);   // вікно закривали під час читання — чекаємо те саме читання (read не починає нового), з тим самим підсумком
+    if (RP_READING[tid]) read(false); else if (RP_READING[tid + '|S']) read(true);   // вікно закривали під час читання — чекаємо те саме читання (read не починає нового), з тим самим підсумком
   }
   /** «Підключити розширення»: окремий ключ (лише для надсилання часу черг), код-рядок для вставки в налаштування розширення. */
   async function echExtOpen() {
@@ -8835,18 +8838,18 @@
       + (i.other30 ? ' · на фото не CMR: ' + i.other30 : '') + (i.priceAt ? ' · ціни ' + esc(i.priceAt) : '') + (i.who30 && i.who30.length ? '<span class="hl-who">хто читав: ' + i.who30.map(w => esc(w.who) + ' — ' + w.n).join(', ') + '</span>' : '') : 'за 30 днів CMR не читали';
     const since = er && er.at ? ' з ' + esc(tkTime(er.at)) : '', lim = 'ліміт витрат ставлять на console.anthropic.com → Limits';
     const key = !i.set ? row('warn', 'Ключ Claude не задано', 'CMR не читаються — логісти вписують відправника й одержувача з фото вручну. Ключ створюють на console.anthropic.com → API Keys (рахунок фірми), там само ' + lim.replace('ліміт витрат ставлять на console.anthropic.com → Limits', 'ставлять місячний ліміт витрат') + '.')
-      : /^ключ/.test(code) ? row('bad', 'Ключ Claude не підходить — CMR не читаються' + since, 'логісти поки вписують вручну. Вставте новий ключ нижче (console.anthropic.com → API Keys)<br>' + use)
-      : code === 'рахунок' ? row('bad', 'На рахунку Claude скінчились гроші — CMR не читаються' + since, 'поповніть рахунок на console.anthropic.com → Billing — читання відновиться саме<br>' + use)
-      : code === 'налаштування' ? row('bad', 'Читання CMR зламалось' + since, esc(er.text) + ' — скажіть розробнику<br>' + use)
+      : /^ключ/.test(code) ? row('bad', 'Ключ Claude не підходить — CMR не читаються' + since, 'логісти поки вписують вручну. Вставте новий ключ нижче (console.anthropic.com → API Keys)')
+      : code === 'рахунок' ? row('bad', 'На рахунку Claude скінчились гроші — CMR не читаються' + since, 'поповніть рахунок на console.anthropic.com → Billing — читання відновиться саме')
+      : code === 'налаштування' ? row('bad', 'Читання CMR зламалось' + since, esc(er.text) + ' — скажіть розробнику')
       : row('ok', 'Ключ Claude задано — CMR читаються', use + ' · ' + lim + (er ? '<br>остання тимчасова помилка' + esc(when) + ': ' + esc(er.text) + ' — робити нічого не треба' : ''));
     box.innerHTML = HL_AI_T + '<p class="muted small" title="Claude — сервіс штучного інтелекту Anthropic. Один CMR — близько 1 цента США, «Перечитати точніше» — кілька центів; невдало одне фото читається не більше двох разів.">Claude (ШІ) читає з фото CMR відправника, одержувача й номер — для вікна «Дані для RMPD» у рейсі ⓘ</p>' +
-      '<h3 class="hl-sub">Ключ Claude</h3>' + key +
+      '<h3 class="hl-sub">Ключ Claude</h3>' + key + (i.set && /^(ключ|рахунок|налаштування)/.test(code) ? '<p class="muted small hl-use">До збою: ' + use + '</p>' : '') +
       '<div class="hl-npf"><input id="hlAiKey" type="password" autocomplete="off" placeholder="' + (i.set ? 'новий ключ' : 'ключ (sk-ant-…)') + '" aria-label="Ключ API Claude"><button class="btn" id="hlAiSave">Зберегти ключ</button>' + (i.set ? '<button class="btn" id="hlAiOff">Прибрати ключ</button>' : '') + '</div>' +
       '<h3 class="hl-sub">Пошта перевізника для RMPD</h3>' + row(i.email ? 'ok' : 'warn', i.email ? esc(i.email) : 'Пошту не вказано', '<span title="Вписуємо в поле «Adres e-mail» форми RMPD — на неї приходять повідомлення, тож це має бути пошта, яку хтось читає">для поля «Adres e-mail» форми RMPD ⓘ</span>') +
       '<div class="hl-npf"><input id="hlAiMail" type="email" autocomplete="off" placeholder="' + (i.email ? 'інша пошта' : 'пошта для RMPD') + '" aria-label="Ел. пошта перевізника для RMPD"><button class="btn" id="hlAiMailSave">Зберегти пошту</button></div>';
     const put = async (act, data, ok, inp) => { busy(true); try { await api(act, data); if (inp) $(inp).value = ''; toast(ok); hlAiDraw(); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
     $('hlAiSave').onclick = () => { const k = $('hlAiKey').value.trim(); if (!k) return toast('Вставте ключ', 'err'); busy(true); api('ai.key', { key: k }).then(r => { $('hlAiKey').value = ''; toast(r && r.checked ? '✔ Ключ збережено й перевірено — CMR читатимуться' : '✔ Ключ збережено — перевіримо під час першого читання CMR'); hlAiDraw(); }, e => toast(esc(errT(e)), 'err')).finally(() => busy(false)); };
-    if ($('hlAiOff')) $('hlAiOff').onclick = async () => { if (!await ask('Прибрати ключ Claude?', 'Програма перестане читати CMR з фото. Логісти вписуватимуть відправника й одержувача вручну.', 'Прибрати', true)) return; put('ai.key', { key: '' }, '✔ Ключ прибрано'); };
+    if ($('hlAiOff')) $('hlAiOff').onclick = async () => { if (!await ask('Прибрати ключ Claude?', 'Програма перестане читати CMR з фото. Логісти вписуватимуть відправника й одержувача вручну.', 'Прибрати', true)) return; put('ai.key', { key: '', clear: true }, '✔ Ключ прибрано'); };
     $('hlAiMailSave').onclick = () => { const m = $('hlAiMail').value.trim(); if (!m) return toast('Вставте пошту', 'err'); put('rmpd.email', { email: m }, '✔ Пошту збережено', 'hlAiMail'); };
   }
   /* ── 11.12 (З-054): щоденна копія бази листом на пошту ІНШОГО акаунта Google — лише адмін; адресу сервер назад віддає скорочено ── */

@@ -6950,3 +6950,6 @@ span.hz-b { cursor: default; }
 .hl-who { display: block; }
 @media (max-width: 700px) { .rpsheet .rp-dot { display: none; } .rpsheet .rp-st { gap: 2px 14px; } }
 .rpsheet.rp-short .rp-foot { box-shadow: none; }
+.hl-use { margin: 4px 0 0 34px; }
+.rpsheet .rp-same > summary u, .rpsheet .rp-fold u { white-space: nowrap; }
+.rpsheet .rp-main > p.sr { position: absolute; } .rpsheet .rp-all > summary { padding: 4px 0; }
