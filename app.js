@@ -2737,7 +2737,7 @@
   async function openSheet(t) {
     const login = me.login, open0 = navSeq;
     const put = (out, again) => {
-      current = { title: t.title, sheet: t.sheet, columns: out.columns, rows: out.rows, pay: out.pay || null, rules: out.rules || null, boss: out.boss || null, trailers: out.trailers || null, docs: out.docs || null, trv: out.trv || null, need: out.need || null };   // З-035: лічильники керівника; З-036: причепи
+      current = { title: t.title, sheet: t.sheet, columns: out.columns, rows: out.rows, pay: out.pay || null, rules: out.rules || null, boss: out.boss || null, trailers: out.trailers || null, docs: out.docs || null, trv: out.trv || null, trvN: out.trvN || null, trvErr: out.trv === null, need: out.need || null };   // З-035: лічильники керівника; З-036: причепи
       if (!again) { $('viewTitle').textContent = t.title; if ($('viewSub')) { $('viewSub').hidden = true; $('viewSub').textContent = ''; } $('search').value = ''; if ($('viewNewTrip')) $('viewNewTrip').hidden = !(t.sheet === 'Рейси' && canTrip()); }
       renderTable(); };
     let c = null; try { c = SHC_NO.indexOf(t.sheet) < 0 ? (await shcAll())[t.sheet] || null : null; } catch (e) {}
@@ -3255,7 +3255,8 @@
   function zaTrv(id) {
     const T = current && current.trv, m = id && T ? T[id] : null; if (!m) return '';   // старий сервер без поля чи рейс поза «Виїздами» (давній, не розвантажений, переїзд) — нічого
     const per = (m.from ? ddmm(m.from) : '') + (m.to ? '–' + ddmm(m.to) : ''), b = (cls, tip, body) => '<button type="button" class="tag ' + cls + ' za-tv" data-zatrv="' + esc(id) + '" title="' + esc(tip + ' — відкрити у «Виїздах»') + '">' + body + '</button>';
-    if (m.st === 'done') return b('ok', 'Маршрутний лист' + (per ? ' ' + per : '') + ' і наказ' + (m.no ? ' № ' + m.no : '') + ' оформлено', '<span class="za-t">✓ Маршрутний лист і наказ ›</span>' + '<span class="za-no">' + (m.no ? 'наказ № ' + esc(m.no) : 'оформлено') + '</span>');
+    if (m.st === 'done' && !m.no) return b('', 'Маршрутний лист' + (per ? ' ' + per : '') + ' оформлено, але номер наказу не вписано', '<span class="za-t">Маршрутний лист і наказ ›</span><span class="za-no">оформлено, наказ без №</span>');
+    if (m.st === 'done') return b('ok', 'Маршрутний лист' + (per ? ' ' + per : '') + ' і наказ № ' + m.no + ' оформлено', '<span class="za-t">✓ Маршрутний лист і наказ ›</span>' + '<span class="za-no">наказ № ' + esc(m.no) + '</span>');
     if (m.st === 'draft') return b('', 'Рейс є в маршрутному листі' + (per ? ' ' + per : '') + ', але лист ще не позначено «Оформлено»', '<span class="za-t">Маршрутний лист і наказ ›</span><span class="za-no">чернетка, не оформлено</span>');
     return b('warn', 'Рейсу ще немає в жодному маршрутному листі — він у списку «Не внесено в маршрутні листи»', '<span class="za-t">Маршрутний лист і наказ ›</span><span class="za-no">не внесено в маршрутні листи</span>');
   }
@@ -3318,17 +3319,19 @@
     else if (!zaAll) rows = fresh;
     // правило 1: той самий список сервера, що «Потребують рахунку й акта» в «Зробити» (inv.todo), лише заявки з цими рейсами; рейс з PDF лишається, поки в BAS немає рахунку — як у «Зробити»
     const needs = r => { const id = String(r['Рейс ID'] || ''); return !!(bz && id && bz.todo.some(t => t.id === id)); }, nNeed = bz ? new Set(current.rows.filter(needs).map(r => String(r['Рейс ID']))).size : 0;   // рейси, не заявки (дві заявки одного рейсу — один рахунок)
-    const noTrv = r => { const m = (current.trv || {})[String(r['Рейс ID'] || '')]; return !!(m && m.st === 'none'); }, nNoTrv = new Set(current.rows.filter(noTrv).map(r => String(r['Рейс ID']))).size;   // 21.12: ті самі рейси, що «Не внесено в маршрутні листи» (сервер)
+    const noTrv = r => { const m = (current.trv || {})[String(r['Рейс ID'] || '')]; return !!(m && m.st !== 'done'); }, Nt = current.trvN || { none: 0, draft: 0 }, nTrv = Nt.none + Nt.draft, trvS = Nt.none + ' не внесено' + (Nt.draft ? ', ' + Nt.draft + ' ' + plural(Nt.draft, 'чернетка', 'чернетки', 'чернеток') : '');   // 21.12: стани й числа — з сервера (trvMarks_)
+    if (current.trvErr) zaNoTrv = false;
     if (zaNoTrv && !q) rows = current.rows.filter(noTrv).sort((a, b) => (day(b) || '9').localeCompare(day(a) || '9'));
     else if (zaNeed && !q) rows = current.rows.filter(needs).sort((a, b) => (day(b) || '9').localeCompare(day(a) || '9'));
     const n = rows.length, Nd = current.need, hasF = r => { const F = (current.docs || {})[String(r['Рейс ID'] || '')]; return !!(F && F.length); };
     const nAll = Nd ? Nd.n : nNeed, nPdf = Nd ? Nd.pdf : bz ? new Set(current.rows.filter(r => needs(r) && hasF(r)).map(r => String(r['Рейс ID']))).size : 0;   // правило 1: числа — з сервера (ordersNeed_), запасне — для старого сервера
-    $('count').innerHTML = (zaNoTrv && !q ? esc('Не внесено в маршрутні листи: ' + nNoTrv + ' ' + plural(nNoTrv, 'рейс', 'рейси', 'рейсів') + ' (із заявками, за останній місяць)') : zaNeed && !q ? esc(nAll + ' ' + plural(nAll, 'рейс', 'рейси', 'рейсів') + ' ' + plural(nAll, 'потребує', 'потребують', 'потребують') + ' рахунку й акта: ' + (nAll - nPdf) + ' без PDF, ' + nPdf + ' — внести в BAS') :
+    $('count').innerHTML = (zaNoTrv && !q ? esc(nTrv + ' ' + plural(nTrv, 'рейс', 'рейси', 'рейсів') + ' ' + plural(nTrv, 'потребує', 'потребують', 'потребують') + ' маршрутного листа: ' + trvS) : zaNeed && !q ? esc(nAll + ' ' + plural(nAll, 'рейс', 'рейси', 'рейсів') + ' ' + plural(nAll, 'потребує', 'потребують', 'потребують') + ' рахунку й акта: ' + (nAll - nPdf) + ' без PDF, ' + nPdf + ' — внести в BAS') :
       esc(n + ' ' + plural(n, 'заявка', 'заявки', 'заявок')) + (q ? ' за пошуком' : zaAll ? ' — усі, за датою завантаження: нові зверху' : ' від ' + esc(ddmm(PACK_FROM)) + ', за датою завантаження: нові зверху')) +
-      (nAll || zaNeed ? ' <button type="button" class="chip za-need" data-zaneed aria-pressed="' + zaNeed + '" title="' + esc('Рейси із заявками з групи «Потребують рахунку й акта» в «Зробити»' + ((Nd ? Nd.all : bz ? bz.todo.length : nAll) !== nAll ? ' (там усього ' + (Nd ? Nd.all : bz.todo.length) + ', частина — без заявки в програмі)' : '')) + '">' + (zaNeed ? '✕ Скинути фільтр' : 'Потребують рахунку й акта: ' + nAll + (nPdf ? ' (' + (nAll - nPdf) + ' без PDF, ' + nPdf + ' внести в BAS)' : '')) + '</button>' : '') +
-      (nNoTrv || zaNoTrv ? ' <button type="button" class="chip za-need" data-zanotrv aria-pressed="' + zaNoTrv + '" title="Рейси із заявками, розвантажені за останній місяць, яких ще немає в жодному маршрутному листі. Той самий список, що «Не внесено в маршрутні листи» у «Виїздах» (там — усі рейси, і без заявок)">' + (zaNoTrv ? '✕ Скинути фільтр' : 'Не внесено в маршрутні листи: ' + nNoTrv) + '</button>' : '') +
+      '<span class="za-chips">' + (nAll || zaNeed ? ' <button type="button" class="chip za-need" data-zaneed aria-pressed="' + zaNeed + '" title="' + esc('Рейси із заявками з групи «Потребують рахунку й акта» в «Зробити»' + ((Nd ? Nd.all : bz ? bz.todo.length : nAll) !== nAll ? ' (там усього ' + (Nd ? Nd.all : bz.todo.length) + ', частина — без заявки в програмі)' : '')) + '">' + (zaNeed ? '✕ Скинути фільтр' : 'Потребують рахунку й акта: ' + nAll + (nPdf ? ' (' + (nAll - nPdf) + ' без PDF, ' + nPdf + ' внести в BAS)' : '')) + '</button>' : '') +
+      (nTrv || zaNoTrv ? ' <button type="button" class="chip za-need" data-zanotrv aria-pressed="' + zaNoTrv + '" title="Рейси із заявками: розвантажені за останній місяць і ще не внесені в маршрутні листи (у «Виїздах» — ще й рейси без заявок) та рейси в неоформлених листах">' + (zaNoTrv ? '✕ Скинути фільтр' : 'Потребують маршрутного листа: ' + nTrv + ' (' + trvS + ')') + '</button>' : '') +
       (zaErr && !bz ? ' <span class="za-err">стан рахунків не завантажився — оновіть сторінку</span>' : '') +
-      (!q && older && !zaNeed && !zaNoTrv ? ' <button type="button" class="linkbtn za-old" data-zaall>' + (zaAll ? 'лише від ' + esc(ddmm(PACK_FROM)) : 'показати давніші (' + older + ')') + '</button>' : '');
+      (current.trvErr ? ' <span class="za-err">стан маршрутних листів не завантажився — оновіть сторінку</span>' : '') +
+      (!q && older && !zaNeed && !zaNoTrv ? ' <button type="button" class="linkbtn za-old" data-zaall>' + (zaAll ? 'лише від ' + esc(ddmm(PACK_FROM)) : 'показати давніші (' + older + ')') + '</button>' : '') + '</span>';
     zaBz();
     const t = $('table'); t.className = 'zat'; $('tableWrap').classList.add('zat-w');   // design-qa: без власної прокрутки — сторінка гортається, як «Рейси»
     const sm = v => v ? '<small>' + esc(v) + '</small>' : '';
@@ -3345,7 +3348,7 @@
           '<td data-l="Фрахт" class="r tnum"><b>' + (r['Фрахт'] !== '' && r['Фрахт'] != null ? esc(money(r['Фрахт'])) + ' ' + esc(cur(r)) : '<span class="muted">—</span>') + '</b></td>' +
           '<td data-l="Оплата" class="za-w">' + (r['Оплата'] ? esc(r['Оплата']) : '<span class="muted">—</span>') + '</td>' +
           '<td data-l="Документи" class="za-a"><div class="za-acts">' + zaActs(id) + '</div></td></tr>' + (id && zaMk === id ? zaMkRow(id) : ''); }).join('')
-        : '<tr><td colspan="8" class="muted">' + (q ? 'Нічого не знайдено.' : zaNeed ? 'Усі заявки з рахунком і актом.' : 'Заявок від ' + esc(ddmm(PACK_FROM)) + ' ще немає.') + '</td></tr>') + '</tbody>';
+        : '<tr><td colspan="8" class="muted">' + (q ? 'Нічого не знайдено.' : zaNoTrv ? 'Усі рейси із заявками вже в оформлених маршрутних листах.' : zaNeed ? 'Усі заявки з рахунком і актом.' : 'Заявок від ' + esc(ddmm(PACK_FROM)) + ' ще немає.') + '</td></tr>') + '</tbody>';
     if (rows.length > 300) $('count').innerHTML += ' · показано 300 — уточніть пошук';
     const di = $('zaDt'), db = $('zaDtB');   // дата — як у картці «Зробити»: дд.мм.рррр, календар по кліку
     const keep = () => { zaVal = { id: zaMk, inv: $('zaInv').value, act: $('zaAct').value, date: di.value }; };   // QA: введене не губиться при перемальовуванні
@@ -3369,7 +3372,7 @@
         if (r.noAddr) toast(esc(r.name || 'PDF') + ' прикріплено до рейсу ' + esc(id) + ', але без адреси клієнта: допишіть її в реквізитах клієнта й натисніть «Створити ще раз» у «Зробити» — з тими самими №, PDF заміниться', 'warn');
         else toast('✔ ' + esc(r.name || 'PDF') + ' прикріплено до рейсу ' + esc(id));
         if (r.next && bz) bz.pdf = r.next;   // наступні № від сервера одразу
-        api('list', { sheet: 'Заявки' }).then(o => { if (!me || !current || current.sheet !== 'Заявки' || !o) return; if (o.need) current.need = o.need; if (o.trv) current.trv = o.trv; if (o.docs) current.docs = Object.assign({}, current.docs, o.docs); if ($('table').classList.contains('zat')) renderOrdersAcc(); }).catch(() => {});   // лічильник — свіжий із сервера
+        api('list', { sheet: 'Заявки' }).then(o => { if (!me || !current || current.sheet !== 'Заявки' || !o) return; if (o.need) current.need = o.need; if (o.trv) { current.trv = o.trv; current.trvN = o.trvN || null; current.trvErr = false; } if (o.docs) current.docs = Object.assign({}, current.docs, o.docs); if ($('table').classList.contains('zat')) renderOrdersAcc(); }).catch(() => {});   // лічильник — свіжий із сервера
         api('inv').then(I => { if (!bz) return; bz.pdf = I.pdf || null; if (zaMk && !zaVal && current && current.sheet === 'Заявки' && $('table').classList.contains('zat')) renderOrdersAcc(); }).catch(() => {}); }   // відкрита форма без правок — свіжі №   // наступні № — після щойно виданих; у фоні, ✓ видно одразу
       catch (er) { zaFErr = { id, msg: errT(er) }; toast(esc(errT(er)), 'err'); }
       finally { zaBusy = ''; if (current && current.sheet === 'Заявки' && $('table').classList.contains('zat')) renderOrdersAcc(); } })();
@@ -6217,22 +6220,23 @@
   function tvAbroad(e, L) { let n = 0, out = (e.splitFrom || (e.start && String(e.start).toLowerCase() !== String(trv.cfg.base).toLowerCase())) && L.length && !L.some(l => l.x === 'out' && l.bd && l.bd <= (L.find(m => m.x === 'in') || {}).bd) ? e.from : null; L.filter(l => l.x && l.bd).forEach(l => { if (l.x === 'out') out = l.bd; else if (out) { n += tvDays(out, l.bd) - 1; out = null; } }); if (out && e.to) n += tvDays(out, e.to); return n; }
   async function openTrv(force) {
     show('trv'); const nav = navSeq, W = trvWant; trvWant = null; tvPendFocus = ''; trvMiss = null;   // W — прийшли із «Заявок»; з меню чи після збереження — звичайний вигляд
-    let shown = null; const ap = () => { if (W && (!shown || shown.c === trvCur)) tvWantSet(W); trvApply(); if (W && !shown && !tvPF() && matchMedia('(max-width: 760px)').matches) { const b = $('tvR'); if (b) b.scrollIntoView({ block: 'start' }); } shown = { c: trvCur }; };   // вибрав інше, поки вантажилось, — не перебиваємо
+    let shown = null; const ap = fresh => { if (W && (!shown || shown.c === trvCur)) tvWantSet(W, fresh); trvApply(); if (W && !shown && !tvPF() && matchMedia('(max-width: 760px)').matches) { const b = $('tvR'); if (b) b.scrollIntoView({ block: 'start' }); } shown = { c: trvCur }; };   // вибрав інше, поки вантажилось, — не перебиваємо
     if (W && trv) ap();
     if (!trv && !force) { const cp = await rdGet('trv.list'); if (cp && cp.exits && !trv && nav === navSeq) { trv = cp; ap(); } }   // 11.12 (З-052): з пристрою одразу
     if (!trv || force) $('trvBody').innerHTML = '<p class="muted">Завантажую виїзди водіїв…</p>';
     const had = trv;
-    try { const r = await api('trv.list'); rdPut('trv.list', r); if (nav !== navSeq) return; trv = r; } catch (e) { if (!had || force) $('trvBody').innerHTML = errBox(e); return; }
-    if (had && document.querySelector('.ask-wrap')) return;   // відкрите вікно не збиваємо
-    ap();
+    try { const r = await api('trv.list'); rdPut('trv.list', r); if (nav !== navSeq) return; trv = r; } catch (e) { if (!had || force) $('trvBody').innerHTML = errBox(e); else if (nav === navSeq && trvMiss && trvMiss.wait) { trvMiss.err = errT(e); tvRight(); } return; }
+    if (had && document.querySelector('.ask-wrap')) { if (trvMiss && trvMiss.wait) { tvWantSet(W, true); tvRight(); } return; }   // відкрите вікно не збиваємо
+    ap(true);
   }
   /** 21.12: рейс, з яким прийшли із «Заявок» (жовта позначка), — лише поки він справді в «Не внесено». */
   const tvPF = () => tvPendFocus && ((trv && trv.pending) || []).some(t => t.id === tvPendFocus) ? tvPendFocus : '';
   /** Перехід із «Заявок»: вибрати саме цей лист (W.id) або рейс без листа. Листа немає у «Виїздах» (давній) — кажемо про це, чужий не відкриваємо. */
-  function tvWantSet(W) {
+  function tvWantSet(W, fresh) {   // fresh — відповідь сервера; у копії з пристрою листа може ще не бути, тож «немає» не кажемо
+    const miss = () => { trvMiss = Object.assign({ wait: !fresh }, W); };
     tvMergeFt(trv); trvCur = null; trvMiss = null; tvPendFocus = '';
-    if (W.st === 'none') { tvPendFocus = W.trip; if (!tvPF()) trvMiss = W; return; }
-    const x = trv.exits.find(e => e.id === W.id); if (x) { trvTab = x.status; trvCur = { id: x.id }; } else trvMiss = W;
+    if (W.st === 'none') { tvPendFocus = W.trip; if (!tvPF()) miss(); return; }
+    const x = trv.exits.find(e => e.id === W.id); if (x) { trvTab = x.status; trvCur = { id: x.id }; } else miss();
   }
   function trvApply() {
     tvMergeFt(trv);
@@ -6307,9 +6311,9 @@
   }
   function tvRight() {
     const box = $('tvR'), e = trvCur; if (!box) return;
-    if (!e && trvMiss) { box.innerHTML = '<h2>Рейс ' + esc(trvMiss.trip) + '</h2><p>' + (trvMiss.st === 'none' ? 'Рейсу вже немає в списку «Не внесено в маршрутні листи».' : 'Маршрутний лист ' + esc(tvD(trvMiss.from) + (trvMiss.to ? ' → ' + tvDY(trvMiss.to) : '')) + ' давній — у «Виїздах» його вже не показуємо.') + '</p>'; return; }
+    if (!e && trvMiss) { box.innerHTML = '<h2>Рейс ' + esc(trvMiss.trip) + '</h2><p>' + (trvMiss.err ? 'Не вдалося перевірити маршрутний лист: ' + esc(trvMiss.err) + ' Натисніть «Оновити».' : trvMiss.wait ? 'Перевіряю маршрутний лист…' : trvMiss.st === 'none' ? 'Рейсу вже немає в списку «Не внесено в маршрутні листи».' : 'Маршрутний лист ' + esc(tvD(trvMiss.from) + (trvMiss.to ? ' → ' + tvDY(trvMiss.to) : '')) + ' давній — у «Виїздах» його вже не показуємо.') + '</p>'; return; }
     if (!e && tvPF()) { const g = tvPendG()[0], t = g.trips.find(x => x.id === tvPF());
-      box.innerHTML = '<h2>Рейс ' + esc(t.id) + ' не внесено в маршрутні листи</h2><p>' + esc((t.f || '?') + ' → ' + (t.t || '?')) + ' · ' + esc(tvD(t.ld)) + ' → ' + esc(tvDY(t.ud)) + ' · ' + esc(g.drv || '—') + '</p>' + (trv.canEdit ? '<button type="button" class="btn primary" id="tvPfGo">Внести в маршрутний лист</button>' : '');
+      box.innerHTML = '<h2>Рейс ' + esc(t.id) + ' не внесено в маршрутні листи</h2><p>' + esc((t.f || '?') + ' → ' + (t.t || '?')) + ' · ' + esc(tvD(t.ld)) + ' → ' + esc(tvDY(t.ud)) + ' · ' + esc(g.drv || '—') + '</p>' + (trv.canEdit ? '<button type="button" class="btn primary" id="tvPfGo">' + (g.trips.length > 1 ? 'Внести ' + g.trips.length + ' ' + plural(g.trips.length, 'рейс', 'рейси', 'рейсів') + ' цієї машини: ' + esc(tvD(g.from)) + ' → ' + esc(tvD(g.to)) : 'Внести в маршрутний лист') + '</button>' : '');
       if ($('tvPfGo')) $('tvPfGo').onclick = () => tvPeriod({ worker: g.worker, truckId: g.truck, from: g.from, to: g.to }); return; }
     if (!e) { box.innerHTML = '<p class="muted">Виберіть виїзд ліворуч.</p>'; return; }
     const { C, sum } = tvChecks(e), cfg = trv.cfg, ed = trv.canEdit && e.status === 'todo';
