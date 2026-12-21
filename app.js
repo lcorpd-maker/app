@@ -483,7 +483,7 @@
     if (!kind && /^\s*✔/.test(String(html))) kind = 'ok';   // 11.12 (З-051): «✔ …» — зелене підтвердження, однаково для всіх збережень
     let t = $('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
     if (kind !== 'err' && !t.hidden && t.dataset.bg === '1') return;   // 10.12: «не збереглося» не перекривається наступним «✔ …»
-    t.dataset.bg = ''; t.className = 'toast ' + (kind || ''); t.innerHTML = '<span>' + html + '</span>' + (action ? '<button class="btn">' + esc(action.label) + '</button>' : '') + '<button class="toast-x" aria-label="Закрити">×</button>';
+    t.dataset.bg = ''; t.dataset.fr = ''; t.className = 'toast ' + (kind || ''); t.innerHTML = '<span>' + html + '</span>' + (action ? '<button class="btn">' + esc(action.label) + '</button>' : '') + '<button class="toast-x" aria-label="Закрити">×</button>';
     t.hidden = false; toastAt = Date.now(); if (kind === 'err') vib([120, 60, 120]);
     if (action) t.querySelector('.btn').onclick = () => { t.hidden = true; action.run(); };
     t.querySelector('.toast-x').onclick = () => { t.hidden = true; };
@@ -2768,7 +2768,7 @@
     if (done.size) ch.at = null;
     const k = (L.findIndex(el => frId(el) === ch.at) + 1) % L.length, el = L[k]; ch.at = frId(el);
     el.scrollIntoView({ block: 'center' }); flashRows(ch, ch.at);
-    if (L.length > 1) toast('Зміна ' + (k + 1) + ' з ' + L.length, '', { label: k + 1 < L.length ? 'Наступна ›' : 'До першої', run: () => { if (el.isConnected || frRows(ch).length) frShow(ch); } });
+    if (L.length > 1) toast('Зміна ' + (k + 1) + ' з ' + L.length, '', { label: k + 1 < L.length ? 'Наступна ›' : 'До першої', run: () => { if (!el.isConnected && !frRows(ch).length) return; frShow(ch); const b = $('toast').querySelector('.btn'); if (b) b.focus({ preventScroll: true }); } }), $('toast').dataset.fr = '1';
   }
   function frChText(ch) {
     const n = ch.n, vis = new Set(ch.nokey ? [] : frRows(ch).map(frId)); if (!ch.nokey) frGrps(ch).forEach(el => FR_G.get(frGKey(el)).forEach(id => { if (ch.ids.has(String(id))) vis.add(String(id)); }));
@@ -2776,7 +2776,8 @@
     return plural(n, 'змінився', 'змінились', 'змінилось') + ' ' + n + ' ' + plural(n, ch.noun[0], ch.noun[1], ch.noun[2]) + (off ? ', ' + (off === n ? '' : off + ' ') + 'не в цьому списку' : '');
   }
   function freshLine(el, at, busyNow, again, ch) {
-    if (!el) return; el.hidden = false; el._fr = { at: at || 0 }; frEls.add(el);
+    if (!el) return; const tt = $('toast'); if (tt && tt.dataset.fr) { tt.hidden = true; tt.dataset.fr = ''; }   // «Зміна 1 з 4» — про попередній набір змін чи інший розділ
+    el.hidden = false; el._fr = { at: at || 0 }; frEls.add(el);
     if (!el.querySelector('.fr-t')) el.innerHTML = '<span class="fr-t"></span><span class="fr-s" role="status"></span><button type="button" class="linkbtn fr-again" aria-label="Оновити" title="Оновити">↻<span class="fr-w"> Оновити</span></button>';
     frTick(el);
     const s = el.querySelector('.fr-s'), b = el.querySelector('.fr-again'); b.setAttribute('aria-disabled', String(!!busyNow)); b.onclick = busyNow ? null : again || null;   // не disabled: інакше після ↻ губиться фокус клавіатури
