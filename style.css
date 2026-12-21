@@ -1855,6 +1855,7 @@ html[data-zoom] .wm, html[data-zoom] .wk-cur { hyphens: auto; -webkit-hyphens: a
 .echsheet .ec-sent:empty { display: none; }
 .echsheet .ec-sent.ok { color: var(--ok-fg); font-weight: 600; }
 .ec-more { display: block; color: var(--muted); font-weight: 400; }
+.ec-sent.warn .ec-more { color: inherit; }
 .echsheet .ec-sent.warn { padding: 8px 12px; border: 1px solid var(--warn-bd); border-radius: var(--r); background: var(--warn-bg); color: var(--warn-fg); }
 .ec-warn { margin: 0; padding: 10px 12px 10px 30px; border: 1px solid var(--warn-bd); border-radius: var(--r); background: var(--warn-bg); color: var(--warn-fg); font-size: 14px; }
 .ec-b { border: 1px solid var(--line); border-radius: var(--r-lg); padding: 10px 14px 12px; }

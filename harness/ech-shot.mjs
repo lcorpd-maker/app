@@ -77,11 +77,22 @@ for (const theme of themes) for (const w of widths) {
     if (process.env.SEND === 'fail') {} else if (process.env.SEND === 'nolink' ? !(/warn/.test(cls) && /не підключене/.test(st)) : !(/ok/.test(cls) && /передано розширенню/.test(st))) E.push('не той підсумок під кнопкою: ' + cls + ' · ' + st);
     await page.evaluate(() => { const s = document.querySelector('.echsheet'); if (s) s.scrollTop = 0; });
   }
+  if (process.env.HARD) {   // HARD=1: вкладку заблоковано → правка → клік передає НОВІ дані; незбережене поле не дає передати старе
+    PUT.length = 0; await page.evaluate(() => { window.open = () => null; document.addEventListener('click', e => { const a = e.target.closest('.ec-go'); if (a) queueMicrotask(() => { window.__plain = !e.defaultPrevented; e.preventDefault(); }); }); });
+    await page.click('.ec-go'); await page.waitForFunction(() => /Вкладка не відкрилась/.test(document.querySelector('.ec-sent').textContent));
+    await page.click('[data-eed="truck.brand"]'); await page.fill('[data-eform] [name=v]', 'Новамарка');
+    await page.click('.ec-go'); await page.waitForTimeout(200);
+    if (PUT.length !== 1 || !(await page.evaluate(() => document.activeElement && document.activeElement.name === 'v'))) E.push('незбережена правка: передано старе або фокус не в полі');
+    await page.evaluate(() => document.querySelectorAll('.toast, .toasts > *').forEach(x => x.remove()));
+    await page.click('[data-eform] [type=submit]'); await page.click('.ec-go'); await page.waitForTimeout(300);
+    if (PUT.length !== 2 || PUT[1].data.truck.brand !== 'Новамарка') E.push('після заблокованої вкладки й правки нові дані не передано');
+    await page.click('.ec-go'); await page.waitForTimeout(200); if (PUT.length !== 2 || !(await page.evaluate(() => window.__plain))) E.push('без правок другий клік має просто відкрити єЧергу'); }
   if (process.env.PHONE) { const t = await page.locator('.echsheet').innerText(); if (!/лише в Chrome на комп/.test(t) || /Передати розширенню|Скопіювати все|Підключити/.test(t)) E.push('на телефоні не має бути кнопок розширення'); }
   if (process.env.LINK) {   // LINK=1: «Підключити розширення» не закриває вікно й не губить правок
     await page.click('[data-eed="truck.brand"]'); await page.fill('[data-eform] [name=v]', 'Тестмарка'); await page.click('[data-eform] [type=submit]');
     await page.click('#ecExt'); await page.getByRole('button', { name: 'Показати код' }).click(); await page.waitForSelector('#ecCode');
     await page.locator('.ask-wrap').last().locator('[data-a="0"]').click();
+    await page.waitForTimeout(100); if (!(await page.evaluate(() => document.activeElement && document.activeElement.id === 'ecExt'))) E.push('після підключення фокус не на кнопці');
     const t = await page.locator('.echsheet').innerText(); if (!/Тестмарка/.test(t) || !/Передати розширенню й відкрити/.test(t) || /не підключене/.test(t)) E.push('після підключення вікно з даними мало лишитись і стати готовим до передачі'); }
   if (process.env.EXT === 'off' && !process.env.LINK && !process.env.PHONE) { const t = await page.locator('.echsheet').innerText(); if (!/Розширення не підключене/.test(t) || /Передати розширенню й відкрити/.test(t) || !/Відкрити єЧергу/.test(t)) E.push('без підключення: має бути попередження до кнопки і проста «Відкрити єЧергу»'); }
   const f = join(out, ['ech', w, theme].join('_') + '.png'); await page.locator('.echsheet').screenshot({ path: f });
