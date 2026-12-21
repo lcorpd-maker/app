@@ -3630,14 +3630,15 @@
   // число справ у рядку = пункти «Що зробити» в розгортці: разом із «дата розвантаження не вказана» і «вільна — підібрати вантаж»
   const bTasks = (x, R) => (R || mRow(x)).miss.filter(q => (q.tx === 'без дати розвантаження' || q.key === 'idle' || (q.lv !== 'info' && !bCommon(q))) && q.key !== 'gps' && q.due !== 'a' && !fgHidden(x, { tx: q.key === 'idle' ? 'вільна' : q.tx, lv: q.lv }));
   const bTaskBad = q => q.lv === 'bad' && q.due !== 'r' && q.key !== 'idle';
-  const bTkCell = (x, R) => { const TK = bTasks(x, R), bad = TK.some(bTaskBad);
-    return { bad, title: TK.length ? TK.map(q => cap(q.tx)).join('\n') : 'Справ немає', html: TK.length ? '<span class="b1-tk' + (bad ? ' bad' : '') + '" aria-label="' + esc(TK.length + ' ' + plural(TK.length, 'справа', 'справи', 'справ') + (bad ? ', є термінове' : '')) + '">' + (bad ? '<i class="l2-dot" aria-hidden="true"></i>' : '') + '<b>' + TK.length + '</b></span>' : '<span class="b1-tk0 muted">немає</span>' }; };   // порожня клітинка читалась як «не завантажилось»
+  const bTkCell = (x, R) => { const TK = bTasks(x, R).slice().sort((a, b) => bTaskBad(b) - bTaskBad(a)), bad = TK.some(bTaskBad);
+    const row = TK.length ? '<div class="b2-1 b2-tk' + (bTaskBad(TK[0]) ? ' bad' : '') + '">' + (bad ? '<i class="l2-dot" aria-hidden="true"></i>' : '') + esc(cap(TK[0].tx)) + '</div>' + (TK.length > 1 ? '<div class="b2-2">ще ' + (TK.length - 1) + ' ›</div>' : '') : '<span class="b1-tk0 muted">немає</span>';   // 21.12 (власниця: «як зараз, але компактніше»): найгостріша справа словами + «ще N»
+    return { bad, row, title: TK.length ? TK.map(q => cap(q.tx)).join('\n') : 'Справ немає', html: TK.length ? '<span class="b1-tk' + (bad ? ' bad' : '') + '" aria-label="' + esc(TK.length + ' ' + plural(TK.length, 'справа', 'справи', 'справ') + (bad ? ', є термінове' : '')) + '">' + (bad ? '<i class="l2-dot" aria-hidden="true"></i>' : '') + '<b>' + TK.length + '</b></span>' : '<span class="b1-tk0 muted">немає</span>' }; };   // порожня клітинка читалась як «не завантажилось»
   /** «забути» справу: одразу ховаємо, сервер пише в журнал змін; повернеться сама, якщо стан погіршиться. */
   function bForget(x, t, lv, li) {
     const w = fgWhat(t), same = mRow(x).miss.filter(q => fgWhat(q.tx) === w);   // рівень — найгостріший з того, що зараз показує рядок (розгортка й рядок називають справу по-різному)
     const tx = (same.find(q => fgRank(q) === 3) || {}).tx || t, lvl = lv === 'bad' || same.some(q => q.lv === 'bad') ? 'bad' : 'warn', r = fgRank({ tx, lv: lvl });
     const key = fgKey(x, t), F = board.forgot = board.forgot || {}, was = F[key];
-    const cell = () => { const tr = document.querySelector('#bRows tr.brow[data-truck="' + String(x.id).replace(/"/g, '') + '"]'), td = tr && tr.querySelector('.c-prob'); const c = bTkCell(x); if (td) { td.innerHTML = c.html; td.title = c.title; tr.classList.toggle('s-urg', c.bad); tr.classList.toggle('s-none', !c.bad); }
+    const cell = () => { const tr = document.querySelector('#bRows tr.brow[data-truck="' + String(x.id).replace(/"/g, '') + '"]'), td = tr && tr.querySelector('.c-prob'); const c = bTkCell(x); if (td) { td.innerHTML = c.row; td.title = c.title; tr.classList.toggle('s-urg', c.bad); tr.classList.toggle('s-none', !c.bad); }
       document.querySelectorAll('#bCards .bcard').forEach(cd => { const pl = cd.querySelector('.plate'), tk = cd.querySelector('.bc-tk'); if (pl && tk && pl.textContent === String(x.id)) tk.innerHTML = c.html; }); };
     const put = () => { F[key] = { r, at: Date.now() }; if (li) { li.hidden = true; li.dataset.fgd = '1'; } cell(); bpTodoN(); }, back = () => { if (was) F[key] = was; else delete F[key]; if (li) { li.hidden = false; delete li.dataset.fgd; } cell(); bpTodoN(); };
     put(); bgN++; bgMark();
@@ -3717,7 +3718,7 @@
     const TKS = {}; list.forEach(x => { const T = bTasks(x, RR[x.id]); TKS[x.id] = (T.some(bTaskBad) ? 1000 : 0) + T.length; });
     list.sort((a, c) => TKS[c.id] - TKS[a.id] || bRank(a) - bRank(c));   // 21.12: спершу машини з червоною позначкою, далі — де більше справ; усередині — порядок сервера   // v56: спершу Термінове, далі Звернути увагу; всередині — порядок сервера
     { let ft = $('bFoot1'); if (!ft) { ft = document.createElement('p'); ft.id = 'bFoot1'; ft.className = 'muted small b1-foot'; const wrap = document.querySelector('#board .bwrap'); if (wrap) wrap.after(ft); }
-      ft.innerHTML = '<span><i class="l2-dot" aria-hidden="true"></i> біля числа справ — серед них є термінове; без позначки — можуть зачекати. «≈» — оцінка, водій етап не відмічав.</span>' + (canQueue() && !(b.queue || []).length && !(b.queueDone || []).length ? ' <button type="button" class="linkbtn" id="bQueueLink">Записати причіп у чергу</button>' : '');
+      ft.innerHTML = '<span><i class="l2-dot" aria-hidden="true"></i> у «Чого бракує» — термінове; без позначки — може зачекати. «≈» — оцінка, водій етап не відмічав.</span>' + (canQueue() && !(b.queue || []).length && !(b.queueDone || []).length ? ' <button type="button" class="linkbtn" id="bQueueLink">Записати причіп у чергу</button>' : '');
       const ql = $('bQueueLink'); if (ql) ql.onclick = () => $('bQueueAdd').click(); }
     $('bEmpty').hidden = list.length > 0;
     $('bEmptyT').textContent = q ? 'Нічого не знайдено' : bFilter === 'urg' || bFilter === 'drv' ? 'Термінового немає' : 'Тут поки немає машин';
@@ -3744,12 +3745,19 @@
       const freeS = x.status === 'free' ? '<span class="b1-fs">з ' + dd(x.since) + (nd > 0 ? ' · ' + nd + ' дн' : '') + '</span>' : '';
       const tr = tb.insertRow(); tr.className = 'brow s-' + (tkBad ? 'urg' : 'none');   // лише червона смуга — справжня проблема
       tr.dataset.truck = x.id;
+      /* 21.12 (власниця після показу: «перелік авто має виглядати все ж як зараз, просто більш компактно, може бути і на два рядки»):
+         ті самі колонки, що були (Авто з причепом · Водій · Рейс · Статус · Де зараз · Чого бракує), кожна — не більше двох рядків; повне — у підказці й розгортці. */
+      const fr = t && +t.freight > 0 ? (+t.freight).toLocaleString('uk-UA') + ' ' + (DBCUR[String(t.cur || '').toUpperCase()] || t.cur || '') : '';
+      const trip2 = t ? (x.trip ? 'розвант. ' + (x.trip.unload ? esc(dd(x.trip.unload)) : x.trip.order ? '—' : '<button type="button" class="bunl" data-bunl="' + esc(x.id) + '" title="' + esc(cap(bEstWhy(x.trip))) + '. Натисніть, щоб поставити дату">≈ ' + esc(dd(bUnlEst(x))) + '</button>') : esc(t.id) + ' · останній') + (fr ? ' · <span class="tnum">' + esc(fr) + '</span>' : '') + (t.client ? ' · ' + esc(t.client) : '') : '';   // фрахт перед клієнтом — скорочується назва, а не сума
+      const tripT = t ? (t.from || '?') + ' → ' + (t.to || '?') + ' · ' + t.id + (x.trip ? (t.unload ? ' · розвантаження ' + dd(t.unload) : '') : ' · останній') + (t.client ? ' · ' + t.client : '') + (fr ? ' · ' + fr : '') : '';
+      const st2 = R.t ? bProg(R) : x.status === 'free' ? freeS + (x.next ? '<span class="b1-fs"> · далі рейс' + (x.next.load ? ' ' + esc(dd(x.next.load)) : '') + '</span>' : ' <button type="button" class="bpick" data-bpick="' + esc(x.id) + '" title="Підібрати вантаж у Калькуляторі">Підібрати ›</button>') : '';
+      const pos2 = restSoon ? '<b class="b1-rest">перерва через ' + esc(durTxt(dr.contLeft)) + '</b>' : '';   // час водія повністю — у підказці й розгортці
       tr.innerHTML = '<td class="c-car"><button type="button" class="bopen" aria-expanded="false" aria-label="Машина ' + esc(x.id) + (dName ? ', ' + esc(dName) : '') + ': деталі"><span class="plate ua">' + esc(x.id) + '</span></button>' + (x.trailer ? '<span class="b1-trl" title="' + esc('причіп ' + x.trailer) + '">' + esc(x.trailer) + '</span>' : '') + '</td>' +
-        '<td class="c-drv" title="' + esc(dName || 'водія не вказано') + '">' + (sur ? esc(sur) : '<span class="muted">не вказано</span>') + '</td>' +
-        '<td class="c-st" title="' + esc((t ? (t.from || '?') + ' → ' + (t.to || '?') + ' · ' : '') + (bStage(x) && bStage(x).approx ? STG_WHY[bStage(x).approx] : s && s.event ? 'водій: ' + s.event : stSub || '')) + '"><span class="b1-st">' + badgeOf(x) + (R.t ? bProg(R) : freeS) + '</span></td>' +
-        '<td class="c-unl"' + (t ? ' title="' + esc((t.from || '?') + ' → ' + (t.to || '?') + (unlD ? ' · розвантаження ' + unlD : '')) + '"' : '') + '>' + unlH + '</td>' +
-        '<td class="c-pos" title="' + esc(posT) + '">' + posS + (restSoon ? ' · <b class="b1-rest">перерва через ' + esc(durTxt(dr.contLeft)) + '</b>' : '') + '</td>' +
-        '<td class="c-prob"' + (TKC.title ? ' title="' + esc(TKC.title) + '"' : '') + '>' + TKC.html + '</td>';
+        '<td class="c-drv" title="' + esc(dName || 'водія не вказано') + '"><div class="b2-1">' + (dName ? esc(dName) : '<span class="muted">не вказано</span>') + (x.drivers.some(d => d.fromApp) ? ' <span class="ok-mark" title="прийняв машину в програмі">✓</span>' : '') + '</div></td>' +
+        '<td class="c-trip"' + (tripT ? ' title="' + esc(tripT) + '"' : '') + '>' + (t ? '<div class="b2-1"><b>' + tripText(t) + '</b></div><div class="b2-2">' + trip2 + '</div>' : '<span class="muted">немає рейсу</span>') + '</td>' +
+        '<td class="c-st" title="' + esc((bStage(x) && bStage(x).approx ? STG_WHY[bStage(x).approx] : s && s.event ? 'водій: ' + s.event : stSub || '')) + '"><div class="b2-1">' + badgeOf(x) + '</div>' + (st2 ? '<div class="b2-2 b2-prog">' + st2 + '</div>' : '') + '</td>' +
+        '<td class="c-pos" title="' + esc(posT) + '"><div class="b2-1">' + posS + '</div>' + (pos2 ? '<div class="b2-2">' + pos2 + '</div>' : '') + '</td>' +
+        '<td class="c-prob"' + (TKC.title ? ' title="' + esc(TKC.title) + '"' : '') + '>' + TKC.row + '</td>';
       const det = tb.insertRow(); det.className = 'bdet'; det.hidden = true;
       det.innerHTML = '<td colspan="6"><div class="bdaybox" data-bdaybox="' + esc(x.id) + '"></div></td>';   // v54: розгортка «рух і стоянки» (lt.png)
       const ob = tr.querySelector('.bopen');

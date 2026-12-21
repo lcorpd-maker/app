@@ -6838,3 +6838,18 @@ span.hz-b { cursor: default; }
 .bp-inl .nt-pa { flex-wrap: wrap; gap: 4px; }
 #bPanel.bp-inl .nt-pa .btn { min-height: 32px; padding: 3px 8px; font-size: 13px; }
 #bPanel.bp-inl .nt-pa .nt-del { padding: 3px 2px; min-width: 0; }
+/* 21.12 (власниця після показу): перелік машин — ті самі колонки, що були, компактно, до двох рядків у клітинці */
+.bcompact.b2 col.w-car { width: 196px; } .bcompact.b2 col.w-drv { width: 9%; } .bcompact.b2 col.w-trip { width: 22%; } .bcompact.b2 col.w-st { width: 17%; } .bcompact.b2 col.w-pos { width: auto; } .bcompact.b2 col.w-prob { width: 20%; }
+.bcompact.b2 td { height: auto; padding-top: 7px; padding-bottom: 7px; vertical-align: top; line-height: 1.35; }
+.b2-1, .b2-2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.b2-2 { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.b2-2 .bunl, .b2-2 .bpick { font-size: 13px; }
+.b2-trl { font-variant-numeric: tabular-nums; }
+.b2-prog { display: flex; align-items: center; gap: 6px; overflow: visible; min-height: 20px; } .b2-prog .bprog { flex: 0 1 140px; margin: 4px 0 0; }
+.b2-tk { color: var(--ink-2); } .b2-tk.bad { color: var(--bad-fg); font-weight: 600; } .b2-tk .l2-dot { width: 8px; height: 8px; margin: 0 5px 0 0; vertical-align: 1px; }
+.bcompact.b2 .c-prob .b2-2 { color: var(--muted); }
+.bcompact.b2 tr.sel .b2-2 { color: var(--ink-2); }
+@media (max-width: 1399px) { .bcompact.b2 col.w-car { width: 180px; } .bcompact.b2 col.w-drv { width: 9%; } .bcompact.b2 col.w-trip { width: 21%; } .bcompact.b2 col.w-st { width: 17%; } .bcompact.b2 col.w-prob { width: 19%; } }
+
+.bcompact.b2 .c-car { white-space: nowrap; }
+@media (max-width: 1399px) { .bcompact.b2 col.w-car { width: 112px; } .bcompact.b2 .c-car .b1-trl { display: block; margin: 3px 0 0; font-size: 12.5px; } .bcompact.b2 col.w-drv { width: 10%; } }
