@@ -1504,7 +1504,7 @@ body.nav-on main > #board { max-width: none; }
 .nav-hint { display: none; flex-direction: column; align-items: flex-start; gap: 6px; flex: none; margin: 6px 10px; padding: 8px 10px; border: 1px solid var(--act-bd); border-radius: 10px; background: var(--act-bg); }
 .nav-hint p { margin: 0; font-size: 12.5px; line-height: 1.35; color: var(--ink); }
 .nav-hint .btn { min-height: 30px; }
-@media (min-width: 1024px) { body.nav-on [data-back], body.nav-on #back { display: none; } }   /* «Назад» на комп'ютері — це меню; вкладені екрани (рейс, виписка) свою кнопку лишають */
+body.nav-on [data-back], body.nav-on #back { display: none; }   /* 21.12 власниця: і на телефоні — є меню ☰. «Назад» на комп'ютері — це меню; вкладені екрани (рейс, виписка) свою кнопку лишають */
 @media (prefers-reduced-motion: reduce) { .nav, .nav-chev { transition: none; } .hsk i { animation: none; } }
 html[data-zoom] .nav { width: min(86vw, 300px); }
 
@@ -1863,6 +1863,14 @@ html[data-zoom] .wm, html[data-zoom] .wk-cur { hyphens: auto; -webkit-hyphens: a
 .ef-v.ef-w { color: var(--muted); font-weight: 500; font-size: 14px; font-style: italic; user-select: auto; }
 .echsheet .ef-c { min-height: 40px; padding: 0 12px; } .ef-c.done, #ecAll.done, #ecCopy.done { border-color: var(--ok-fg); color: var(--ok-fg); }
 .ef-todo .tag { justify-self: end; }
+.ef-a { display: inline-flex; gap: 6px; align-items: center; justify-self: end; }
+.ef-ed { grid-column: 2 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 8px; align-items: center; }
+.ef-ed input, .ef-ed select { min-height: 44px; font-size: 16px; padding: 8px 12px; min-width: 0; }
+.ef-ed input[aria-invalid="true"] { border-color: var(--bad-fg); box-shadow: inset 0 0 0 1px var(--bad-fg); }
+.ef-ed .ef-note { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); } .ef-ed .ef-note.bad { color: var(--bad-fg); font-weight: 600; }
+.ef-editing { background: var(--surface-2); }
+.ef-a { flex-wrap: wrap; justify-content: flex-end; } .ef-a .btn.small, .ef-ed .small { min-height: 40px; } .ef-a .btn small { font-weight: 500; opacity: .8; }
+@media (max-width: 560px) { .ef-a:has(.btn + .btn) { grid-column: 1 / -1; } .ef-ed { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .ef-ed input, .ef-ed select { grid-column: 1 / -1; } }
 .echsheet .ec-hint { margin: 6px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
 .ec-steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 15px; line-height: 1.45; }
 .ec-code { padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: var(--r); background: var(--surface-2); font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
@@ -6556,6 +6564,86 @@ span.hz-b { cursor: default; }
 /* коло 8в (критик): на телефоні дата рейсу без кругорейсу видна (від неї залежить «не за порядком»); на ПК рядки груп під знаком — у тих самих колонках, що й одиночні */
 @media (max-width: 699px) { .cr-nlg .cr-nrh > :nth-child(3) { display: block; } .cr-nlg .cr-ng1 .cr-nrh { grid-template-columns: auto 72px minmax(0, 1fr) auto; } .cr-nlg .cr-ng1 .cr-nrh > :nth-child(4) { display: block; } }
 @media (min-width: 700px) { .cr-nlg .cr-ng:not(.cr-ng1) > .cr-nr:not(.cr-ngh):not(.cr-ngc) .cr-nrh { padding-left: 106px; } }
+
+/* 15.12 «Заявки» бухгалтера (renderOrdersAcc): простий список, другий рядок — сірий підпис; на вузькому — картки без гортання вбік.
+   Коло 2 команди: дії рядка в одній колонці «Документи» («Заявка» · «+ Рахунок і акт» / ✓ PDF), форма — поля як у картці «Зробити» (bz-fl) */
+#tableWrap.zat-w { max-height: none; }
+#table.zat td, #table.zat th { vertical-align: top; padding: 8px 10px; }
+#table.zat td:first-child, #table.zat th:first-child { padding-left: 14px; }
+#table.zat td[data-l="Машина"] .trl-n { display: block; margin-top: 3px; font-size: 12px; }
+#table.zat td small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+#table.zat td.za-w { white-space: normal; min-width: 90px; max-width: 220px; }
+#table.zat td[data-l="Клієнт"] { min-width: 130px; }
+#table.zat th.r, #table.zat td.r { text-align: right; }
+#table.zat td.za-a { width: 1%; }
+#table.zat .za-acts { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 150px; }
+#table.zat .za-acts > .btn, #table.zat .za-acts > .tag { margin: 0; }
+#table.zat .za-acts > .btn { height: 32px; min-height: 0; padding: 0 12px; white-space: nowrap; justify-content: center; }
+#table.zat .za-acts > .tag { text-align: center; }
+#table.zat .za-mkb { background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); font-weight: 700; }
+#table.zat .za-mkb[aria-expanded="true"] { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+#table.zat button.tag { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; }
+#table.zat button.tag.ok { border: 1px solid currentColor; background: transparent; white-space: normal; text-align: left; line-height: 1.3; border-radius: 10px; padding: 4px 8px; }
+#table.zat button.tag.ok:hover { text-decoration: underline; }
+#table.zat button.tag.ok .za-t { display: block; white-space: nowrap; margin-bottom: 1px; }
+#table.zat button.tag.ok .za-t i { font-style: normal; font-size: 10.5px; padding: 0 4px; margin-left: 2px; border: 1px solid currentColor; border-radius: 4px; vertical-align: 1px; }
+#table.zat button.tag.ok .za-no { display: block; font-weight: 600; overflow-wrap: anywhere; }
+#table.zat .za-wait { display: block; max-width: 160px; white-space: normal; line-height: 1.3; text-align: center; font-size: 12.5px; }
+#table.zat button.za-wait { color: var(--ink); align-self: center; }
+#table.zat .za-note { font-size: 13px; color: var(--ink-2); }
+#table.zat .za-dsrc { font-style: normal; font-weight: 400; color: var(--muted); }
+#table.zat .za-acts > button.za-wait { min-height: 0; padding: 0; margin: -2px 0 0; line-height: 1.3; }
+@media (max-width: 760px) { #count .za-need { margin-left: 0; } }
+#table.zat button.tag.ok .za-more { font-weight: 400; font-size: 11.5px; }
+#table.zat tr.za-mk p.bz-red { margin: 0 0 8px; } #table.zat tr.za-mk .za-vat ~ p.bz-red { margin: 6px 0 0; }
+#table.zat .za-edit { font-size: 12px; font-weight: 600; margin-left: 4px; color: var(--ink); }
+#count .za-need { margin-left: 8px; vertical-align: middle; font-weight: 600; border: 1px solid var(--line-strong); }
+#count .za-need[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+#count [data-zaall] { color: var(--ink); text-decoration-color: var(--accent); font-size: 13px; }   /* контраст ≥ 4,5 */
+/* форма під заявкою */
+#table.zat tr.za-mk td { background: var(--surface-2); white-space: normal; padding: 10px 14px 12px; }
+#table.zat tr.za-mk p { margin: 0 0 8px; }
+#table.zat .za-who { font-size: 13px; color: var(--ink); line-height: 1.35; }
+#table.zat .za-who small { display: block; color: var(--ink-2); margin-top: 2px; }
+#table.zat .za-mkf { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: flex-end; }
+#table.zat .za-mkf .bz-fl { width: 150px; flex: none; }
+#table.zat .za-mkf .bz-fl input, #table.zat .za-mkf .bz-dtb { font-size: 15px; background: var(--card); }   /* дизайнер: на сірому рядку форми поля не мають виглядати вимкненими */
+#count .za-err { margin-left: 8px; color: var(--bad-fg); font-size: 13px; }
+#table.zat .za-mkf .za-sum { width: auto; }
+#table.zat .za-mkf .za-sumv { display: flex; align-items: center; gap: 6px; height: 40px; }
+#table.zat .za-mkf .za-sum b { font-size: 15px; color: var(--ink); white-space: nowrap; }
+#table.zat .za-mkb2 { display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; margin-left: 6px; }
+#table.zat .za-mkb2 .btn, #table.zat .za-mkb2 .btn.primary { box-sizing: border-box; height: 40px; min-height: 0; margin: 0; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; line-height: 1; width: auto; flex: none; font-weight: 700; }
+#table.zat .za-mkb2 .btn.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+#table.zat .za-mkb2 .btn.primary:hover:not(:disabled) { background: var(--primary-hover); }
+#table.zat .za-mkb2 .btn:disabled { cursor: not-allowed; opacity: .45; }   /* 21.12: як вимкнені кнопки скрізь — бліда, без пунктиру */
+#table.zat tr.za-mk .za-vat { margin: 0 0 8px; font-size: 13px; color: var(--ink-2); }
+#table.zat tr.za-mk p.za-hint { margin: 4px 0 0; font-size: 12.5px; line-height: 1.35; }
+#table.zat tr.za-mk p.za-note { margin: 4px 0 0; }
+#count .za-old { margin-left: 10px; }
+@media (max-width: 760px) {
+  #table.zat thead { display: none; }
+  #table.zat, #table.zat tbody { display: block; min-width: 0; }
+  #table.zat tr { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "z f" "k k" "m m" "d d" "a a" "p p" "doc doc"; gap: 4px 12px; padding: 12px; border-bottom: 1px solid var(--line); }
+  #table.zat td, #table.zat tbody tr:nth-child(even) td { display: block; border: 0; padding: 0; white-space: normal; max-width: none; min-width: 0; background: none; }
+  #table.zat td:first-child { padding-left: 0; }
+  #table.zat td[data-l="Заявка"] { grid-area: z; } #table.zat td.za-a { grid-area: doc; align-self: start; width: auto; }
+  #table.zat td[data-l="Клієнт"] { grid-area: k; } #table.zat td[data-l="Маршрут"] { grid-area: m; }
+  #table.zat td[data-l="Дати"] { grid-area: d; } #table.zat td[data-l="Фрахт"] { grid-area: f; }
+  #table.zat td[data-l="Машина"] { grid-area: a; } #table.zat td[data-l="Оплата"] { grid-area: p; color: var(--muted); }
+  #table.zat td small { display: inline; margin: 0 0 0 6px; }
+  #table.zat td[data-l="Машина"] .trl-n { display: inline; margin: 0 0 0 6px; }
+  #table.zat td[data-l="Заявка"] small, #table.zat .za-who small { display: block; margin: 2px 0 0; }
+  #table.zat .za-acts { min-width: 0; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+  #table.zat .za-acts > .btn { flex: 1 1 140px; }
+  #table.zat .za-wait { max-width: none; text-align: left; }
+  #table.zat tr.za-mk { display: block; }
+  #table.zat tr.za-mk td { display: block; padding: 10px 12px; }
+  #table.zat .za-mkf .bz-fl { width: calc(50% - 5px); }
+  #table.zat .za-mkf .za-sum { width: calc(50% - 5px); }
+  #table.zat .za-keys { display: none; }
+  #table.zat .za-mkb2 { margin-left: 0; width: 100%; } #table.zat .za-mkb2 .btn { flex: 1 1 auto; }
+}
 /* 15.12: картка рахунку бухгалтера — рівні поля й кнопки однієї висоти 40 px (власниця: «криві й неакуратні кнопки»), «Створити рахунок і акт (PDF)»; підпис поля — усередині рамки, щоб картка лишалась на один екран */
 .bz-sec h3 .btn { min-height: 32px; padding: 0 12px; font-size: 13px; }
 .bz-f3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
@@ -6583,8 +6671,8 @@ span.hz-b { cursor: default; }
   .bz-docs .btn { flex: 1 1 auto; } .bz-docs #bzDone { width: 100%; margin-left: 0; }
 }
 .bz-docs #bzDone:not(:disabled) { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }   /* головна дія картки — залита */
-.bz-docs .btn:disabled { background: var(--card); color: var(--muted); border: 1px dashed var(--line-strong); box-shadow: none; cursor: not-allowed; opacity: 1; }   /* вимкнена кнопка — пунктир, а не сірий фон поля */
-.bz-docs #bzDone:disabled { background: var(--card); color: var(--muted); border: 1px dashed var(--line-strong); }
+.bz-docs .btn:disabled { box-shadow: none; cursor: not-allowed; opacity: .45; }   /* 21.12 власниця: вимкнена — бліда суцільна, пунктир лише у «ще N ›» */
+.bz-docs #bzDone:disabled { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); opacity: .45; }   /* бліда головна дія (opacity вище) */
 /* 15.12 (власниця: таблиця маршрутного листа обрізана справа): довгі «Звідки» / «Куди» (кілька сіл через кому) переносяться, а не розтягують аркуш */
 .tv-a4 .tv-pl { display: inline-block; max-width: 17em; }
 /* 15.12: загальне «td { white-space: nowrap }» не дозволяло переносити рядки в аркуші й у блоці заправок — текст налазив на сусідню колонку */
@@ -6714,3 +6802,145 @@ span.hz-b { cursor: default; }
 .rpsheet .rp-main > p.rp-tip { margin: 0; font-size: 14px; line-height: 1.4; }
 .rpsheet .rp-fn .linkbtn { min-height: 0; padding: 0; font-size: 14px; }
 .rpsheet .rp-foot > p.rp-fn { margin: 0; }
+/* 18.12 «Документи»: розгортка рядка — документи з номером, новою датою й файлом (не перехід у «Парк») */
+.d2-r.on { background: var(--surface-2); }
+.d2-ed { position: sticky; left: 0; width: min(100%, 100vw - 32px); box-sizing: border-box; padding: 2px 12px 8px; border-top: 1px dashed var(--line); background: var(--surface-2); }
+.d2-el { display: grid; grid-template-columns: 200px 210px 170px 160px auto; justify-content: start; gap: 4px 14px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.d2-el.miss .d2-et b { font-weight: 500; color: var(--ink-2); }
+.d2-el.dirty { box-shadow: inset 3px 0 0 var(--accent); padding-left: 8px; }
+.d2-eh { font-size: 12px; color: var(--muted); padding: 2px 0; } .d2-ehr { justify-self: end; } .d2-ef > span { display: none; }
+.d2-et { min-width: 0; }
+.d2-now { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; } .d2-now > .d2x { padding: 3px 8px; border-radius: 8px; } .d2-now small { color: var(--muted); }
+.d2-ef { display: flex; flex-direction: column; gap: 1px; font-size: 11px; color: var(--muted); min-width: 0; }
+.d2-ef input { font: inherit; font-size: 14px; color: var(--ink); min-height: 36px; padding: 2px 8px; min-width: 0; width: 100%; box-sizing: border-box; }
+.d2-ed .btn.small { min-height: 36px; padding: 0 12px; font-size: 13px; }
+.d2-file { max-width: 200px; overflow: hidden; justify-self: start; } .d2-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d2-ea { display: flex; align-items: center; gap: 12px; padding-top: 8px; } .d2-ea [data-d2close] { margin-left: auto; }
+.d2-ro { grid-column: 3 / -1; }
+@media (max-width: 760px) {
+  .d2-ed { width: 100%; } .d2-eh > span:not(.d2-ehr) { display: none; } .d2-eh { display: flex; justify-content: flex-end; } .d2-ef > span { display: block; }
+  .d2-el { grid-template-columns: 1fr 1fr auto; justify-content: stretch; gap: 6px 8px; padding: 8px 0; }
+  .d2-el > .d2-et { grid-column: 1 / 2; } .d2-el > .d2-now { grid-column: 2 / -1; justify-content: flex-end; text-align: right; }
+  .d2-mx .d2-ed .d2x.ok, .d2-mx .d2-ed .d2x.m { display: inline-block; }
+  .d2-file { max-width: 110px; align-self: end; } .d2-ro { grid-column: 1 / -1; }
+  .d2-ea { flex-wrap: wrap; } .d2-ea [data-d2save] { flex: 1 1 100%; justify-content: center; }
+}
+.d2-ed .primary { width: auto; min-height: 36px; margin-top: 0; padding: 0 16px; font-size: 14px; } .d2-ed .primary:disabled { opacity: .55; cursor: default; }
+.d2-add select { font: inherit; font-size: 13px; min-height: 36px; padding: 0 10px; border: 1px dashed var(--line-strong); border-radius: var(--r); background: var(--card); color: var(--ink); }
+@media (max-width: 760px) { .d2-el { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) auto; } .d2-add { flex: 1 1 100%; } .d2-add select { width: 100%; } }
+.bz-lmore { display: block; width: 100%; min-height: 32px; margin-top: 4px; padding: 4px 12px; text-align: center; }
+
+/* 21.12 (власниця, «Менше шуму», А2): Конвеєр на всю ширину, під ним Термінове + Кордон; лише червоне — для справжньої проблеми */
+.l2-top.l2-one { grid-template-columns: minmax(0, 1fr); }
+.l2.l2-fix .l2-conv.l2-grow { flex: 1 1 0; min-height: 0; }
+.l2.l2-fix .l2-conv.l2-grow .l2-cvg { flex: 1 1 auto; align-content: space-evenly; }
+.l2-prob { color: var(--bad-fg); font-weight: 800; margin-left: 3px; }
+.l2-drvx { color: var(--ink-2); font-weight: 400; }
+.l2-a2 .l2-sum .l2-nhd.l2-red { color: var(--bad-fg); }
+.l2-a2 .l2-up, .l2-a2 .l2-down, .l2-a2 .l2-flat, .l2-a2 .l2-best { color: var(--ink-2); }   /* 21.12: на головній логіста колір — лише червоний для справжньої проблеми */
+.l2-a2 .l2-cv .l2-prob, .l2-a2 .l2-fr .l2-prob { color: var(--bad-fg); }
+
+/* 21.12 (власниця, «Менше шуму»): Дошка — рядок машини в ОДИН рядок; колір — лише червоний для справжньої проблеми */
+.bcompact.b1 col.w-car { width: 196px; } .bcompact.b1 col.w-drv { width: 13%; } .bcompact.b1 col.w-st { width: 26%; } .bcompact.b1 col.w-unl { width: 21%; } .bcompact.b1 col.w-pos { width: auto; } .bcompact.b1 col.w-prob { width: 76px; }
+.bcompact.b1 td { white-space: nowrap; vertical-align: middle; height: 44px; overflow: hidden; text-overflow: ellipsis; }
+.bcompact.b1 .c-car { overflow: hidden; }
+.bcompact.b1 .bopen { vertical-align: middle; }
+.b1-trl { margin-left: 8px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; vertical-align: middle; }
+.b1-st { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.b1-st > .badge { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.b1-st > .bprog { flex: 1 1 60px; min-width: 48px; max-width: 120px; margin: 0; }
+.b1-rest { font-weight: 700; }
+.b1-tk { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.b1-tk.bad { color: var(--bad-fg); }
+.b1-tk .l2-dot { width: 8px; height: 8px; margin: 0; }
+.bcompact.b1 tr.sel .b1-trl { color: var(--sky-ink); }
+.b1-fs { color: var(--muted); font-size: 13px; }
+/* лише червоне: етап і смужка — спокійні, червоне — тільки позначка справ і смуга рядка */
+.bcompact.b1 .bprog.bad b.btruck, .bcompact.b1 .bprog.warn b.btruck { color: var(--ink-2); }
+.bcompact.b1 .bprog.bad b, .bcompact.b1 .bprog.warn b { border-color: var(--line-strong); }
+/* 21.12: розгортка машини — не більше половини екрана; у справи одна кнопка і тихе «забути» */
+.bpanel.bp-inl { max-height: max(320px, 50vh); overflow-y: auto; }
+.bp-acts { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.bp-fg { color: var(--muted); font-size: 13px; }
+.bpx-call { text-decoration: none; }
+.bp-inl .bp-open li > span:nth-child(2) { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.bp-inl .bp-now2 .n2 { white-space: normal; }
+/* лише червоне на Дошці: «Вільна», лічильник і значки справ — спокійні; червоне — тільки справжня проблема */
+.bcompact.b1 .badge.b-warn, .bcompact.b1 .badge.b-ok { color: var(--ink-2); background: var(--card); border-color: var(--line-strong); }
+.bp-inl .bp-open .bpw { color: var(--ink-2); }
+.bp-inl .count-pill.warn { color: var(--ink-2); background: var(--card); border-color: var(--line-strong); }
+/* 21.12, коло 2 команди: телефонна картка Дошки — як рядок; колонки на 1280; спокійні кольори; розгортка з видимим гортанням */
+.bc1 .bc-tk { margin-left: auto; } .bc2, .bc3 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; min-width: 0; }
+.bc3 .bc-call { margin-left: auto; min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+.bcard .badge.b-warn, .bcard .badge.b-ok { color: var(--ink-2); background: var(--card); border-color: var(--line-strong); }
+.bcard .badge { font-size: 14px; }
+.bcompact.b1 col.w-car { width: 178px; } .bcompact.b1 col.w-drv { width: 11%; } .bcompact.b1 col.w-st { width: 27%; } .bcompact.b1 col.w-unl { width: 19%; } .bcompact.b1 col.w-prob { width: 70px; }
+@media (max-width: 1399px) { .bcompact.b1 col.w-car { width: 164px; } .bcompact.b1 col.w-drv { width: 10%; } .bcompact.b1 col.w-st { width: 25%; } .b1-st > .bprog { display: none; } .bcompact.b1 td { padding-left: 8px; padding-right: 6px; } }
+.l2-a2 .l2-stay.warn { color: var(--ink-2); }
+.bp-inl .nt-pi { border-color: var(--line-strong); background: var(--card); min-width: 0; overflow: hidden; } .bp-inl .nt-pi > * { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+.bp-inl .nt-chip { border-color: var(--line-strong); background: var(--card); color: var(--ink-2); }
+.bpanel.bp-inl { overflow-y: scroll; scrollbar-width: thin; scrollbar-gutter: stable; scrollbar-color: var(--line-strong) transparent; background-color: inherit; }   /* дорожка прокрутки — прозора, без смужки в темній темі */
+@media (max-width: 760px) { .l2-a2 .l2-sum .l2-nhd { min-height: 44px; display: inline-flex; align-items: center; } }
+.bp-inl .bp-open .btn.bp-pri { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+.bcompact.b1 col.w-car { width: 200px; } .bcompact.b1 col.w-drv { width: 11%; }
+@media (max-width: 1399px) { .bcompact.b1 col.w-car { width: 190px; } .bcompact.b1 col.w-drv { width: 10%; } .bcompact.b1 col.w-unl { width: 18%; } }
+.bcard .bc1 .bwho { order: 3; flex-basis: 100%; }
+@media (max-width: 760px) { .l2-a2 .k3-gopen .k3-rt .k3-tx { grid-row: 1; } .l2-a2 .l2-sum .l2-sep { display: none; } .l2-a2 .l2-sum { display: flex; flex-wrap: wrap; column-gap: 14px; } .bfilters .fb, .bfilters #bFiltS { min-height: 44px; } }
+.b1-foot { margin: 8px 2px 0; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; } .b1-foot .l2-dot { width: 8px; height: 8px; vertical-align: 1px; }
+.bpx-top .bp-fullk { font-weight: 600; }
+.bp-inl .nt-pi .danger, .bp-inl .nt-pi [data-ntdel], .bp-inl .nt-pi .bz-red { color: var(--ink-2); }
+/* розгортка гортається всередині — видимий знак: тінь знизу */
+.bpanel.bp-inl { background: linear-gradient(var(--sky-bg, var(--bg)) 30%, transparent) top / 100% 20px no-repeat local, linear-gradient(transparent, var(--sky-bg, var(--bg)) 70%) bottom / 100% 20px no-repeat local, radial-gradient(farthest-side at 50% 100%, rgba(0,0,0,.22), transparent) bottom / 100% 12px no-repeat scroll; }
+.bp-inl .nt-pi .nt-del { color: var(--ink-2); }
+@media (max-width: 760px) { .l2-a2 .k3-gopen .k3-rt { min-height: 0; padding-top: 6px; padding-bottom: 6px; } .l2-a2 .k3-gopen .k3-rt .k3-tx { grid-row: auto; } }
+.bcompact.b1 .badge.b-ok, .bcompact.b1 .badge.b-warn, .bcard .badge.b-ok, .bcard .badge.b-warn { border-color: transparent; background: transparent; padding-left: 0; }
+.bp-inl .nt-pi { max-height: 190px; overflow-y: auto; }
+@media (max-width: 760px) { .b1-foot { order: 9; } #bFoot1 .linkbtn { min-height: 44px; } }
+/* 21.12 коло 5: на телефоні «усі N ›» сховано — стрілка в назві групи каже, що вона відкривається */
+@media (max-width: 760px) { .k3-g:not(.k3-gopen):has(.k3-gb) .l2-t1::after { content: ' ›'; color: var(--muted); font-weight: 400; } }
+/* «Справ немає» в колонці Дошки — тихо */
+.b1-tk0 { font-size: 12px; }
+/* 21.12 коло 6: нотатка в розгортці — дії одним рядком, без «Видалити» окремо внизу (менше пустот поруч) */
+.bp-inl .nt-pa { flex-wrap: wrap; gap: 4px; }
+#bPanel.bp-inl .nt-pa .btn { min-height: 32px; padding: 3px 8px; font-size: 13px; }
+#bPanel.bp-inl .nt-pa .nt-del { padding: 3px 2px; min-width: 0; }
+/* 21.12 (власниця після показу): перелік машин — ті самі колонки, що були, компактно, до двох рядків у клітинці */
+.bcompact.b2 col.w-car { width: 196px; } .bcompact.b2 col.w-drv { width: 9%; } .bcompact.b2 col.w-trip { width: 22%; } .bcompact.b2 col.w-st { width: 17%; } .bcompact.b2 col.w-pos { width: auto; } .bcompact.b2 col.w-prob { width: 20%; }
+.bcompact.b2 td { height: auto; padding-top: 7px; padding-bottom: 7px; vertical-align: top; line-height: 1.35; }
+.b2-1, .b2-2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.b2-2 { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.b2-2 .bunl, .b2-2 .bpick { font-size: 13px; }
+.b2-trl { font-variant-numeric: tabular-nums; }
+.b2-prog { display: flex; align-items: center; gap: 6px; overflow: visible; min-height: 20px; } .b2-prog .bprog { flex: 0 1 140px; margin: 4px 0 0; }
+.b2-tk { color: var(--ink-2); } .b2-tk.bad { color: var(--bad-fg); font-weight: 600; } .b2-tk .l2-dot { width: 8px; height: 8px; margin: 0 5px 0 0; vertical-align: 1px; }
+.bcompact.b2 .c-prob .b2-2 { color: var(--muted); }
+.bcompact.b2 tr.sel .b2-2 { color: var(--ink-2); }
+@media (max-width: 1399px) { .bcompact.b2 col.w-car { width: 180px; } .bcompact.b2 col.w-drv { width: 9%; } .bcompact.b2 col.w-trip { width: 21%; } .bcompact.b2 col.w-st { width: 17%; } .bcompact.b2 col.w-prob { width: 19%; } }
+
+.bcompact.b2 .c-car { white-space: nowrap; }
+@media (max-width: 1399px) { .bcompact.b2 col.w-car { width: 112px; } .bcompact.b2 .c-car .b1-trl { display: block; margin: 3px 0 0; font-size: 12.5px; } .bcompact.b2 col.w-drv { width: 10%; } }
+/* перелік Дошки, коло 2: дата біля маршруту; клієнт скорочується, фрахт повністю; справа — до 2 рядків, «ще N» поруч */
+.b2-unl { color: var(--ink-2); font-weight: 400; }
+.bcompact.b2 td .b2-flex { display: flex; min-width: 0; } .b2-cl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 1 auto; } .b2-fr { flex: none; white-space: nowrap; }
+.b2-pw { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.b2-pw .b2-tk { flex: 1 1 auto; min-width: 0; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bcompact.b2 .b2-more { color: var(--muted); font-size: 13px; } .bcompact.b2 .b2-more.bad { color: var(--bad-fg); }
+.b2-c2 { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bcompact.b2 .c-drv .b2-c2 { overflow-wrap: normal; word-break: normal; }
+@media (max-width: 1399px) { .bcompact.b2 col.w-drv { width: 11%; } .bcompact.b2 col.w-trip { width: 20%; } }
+.bcompact.b2 .b2-unl { flex: none; white-space: nowrap; }
+@media (max-width: 1399px) { .bcompact.b2 col.w-trip { width: 21%; } .bcompact.b2 col.w-prob { width: 22%; } .bcompact.b2 col.w-st { width: 17.5%; } }
+.bcompact.b2 .b2-prog .b1-fs { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 1 auto; } .bcompact.b2 .b2-prog .b1-fs + .b1-fs, .bcompact.b2 .b2-prog .bpick { flex: none; }
+/* перелік, коло 3: «+N» праворуч від справи; ширший «Статус» */
+.bcompact.b2 .b2-pw { display: flex; align-items: flex-start; gap: 6px; }
+.bcompact.b2 .b2-pw .b2-tk { flex: 1 1 auto; }
+.bcompact.b2 .b2-more { flex: none; font-size: 12px; font-weight: 700; color: var(--ink-2); border: 1px solid var(--line-strong); border-radius: 999px; padding: 0 6px; line-height: 18px; margin-top: 1px; }
+.bcompact.b2 .b2-more.bad { color: var(--bad-fg); border-color: var(--bad-fg); }
+@media (min-width: 1400px) { .bcompact.b2 col.w-st { width: 19%; } .bcompact.b2 col.w-trip { width: 21%; } }
+.bcompact.b2 .b1-tk0 { font-size: inherit; }
+.bcompact.b2 .c-pos .nt-chip { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+@media (min-width: 1400px) { .bcompact.b2 col.w-st { width: 21%; } .bcompact.b2 col.w-trip { width: 20%; } }
+/* 1280: статус не обрізаємо — смужка ховається, назва етапу переноситься на 2-й рядок */
+@media (max-width: 1399px) { .bcompact.b2 .c-st .b2-prog:has(.bprog) { display: none; } .bcompact.b2 .c-st .b2-1 { white-space: normal; overflow: visible; } .bcompact.b2 .c-st .badge { white-space: normal; text-align: left; max-width: 100%; } }
+/* 21.12: головна бухгалтера на 1280 × 600 — картка рейсу щільніша по висоті, щоб «Зробити» вміщалась без гортання */
+@media (min-width: 761px) and (max-height: 640px) { .bz-rc .bz-sec { margin-top: 6px; padding-top: 6px; } .bz-rc .bz-sec h3 { margin-bottom: 4px; } .bz-rc .bz-soon { margin-top: 4px; } .bz-lcol { gap: 8px; } .bz-tl .bz-it { padding-top: 4px; padding-bottom: 4px; } .bz-side { padding-top: 10px; padding-bottom: 10px; } .bz-cal.side .bz-ev { padding-top: 4px; padding-bottom: 4px; } .bz-lmore { min-height: 26px; padding-top: 2px; padding-bottom: 2px; } }

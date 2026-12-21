@@ -9,7 +9,7 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="style.css?v=59.17">
+  <link rel="stylesheet" href="style.css?v=59.25">
   <script src="config.js"></script>
   <script>/* тема ще до малювання сторінки — без «блимання» */try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
   <script>try{var z=localStorage.getItem("fontScale");if(z&&z!=="1")document.documentElement.style.setProperty("--zoom",z),document.documentElement.dataset.zoom=z}catch(e){}</script>
@@ -104,8 +104,8 @@
       </div>
       <div class="bwork"><div class="bmain">
       <div class="bfilters"><div class="bsum" id="bSum" role="group" aria-label="Зведення — натисніть, щоб відфільтрувати"></div>
-        <input id="bSearch" type="search" placeholder="Машина, водій, місто, рейс" aria-label="Пошук на дошці">
-        <details class="bfilt" id="bFilt"><summary class="fb" id="bFiltS">Фільтр</summary><div class="bfilt-pop" id="bFiltPop" role="group" aria-label="Час водія і порядок"></div></details></div>
+        <input id="bSearch" type="search" placeholder="Номер машини або водій" aria-label="Пошук на дошці: номер машини або водій">
+        <details class="bfilt" id="bFilt"><summary class="fb" id="bFiltS">Ще</summary><div class="bfilt-pop" id="bFiltPop" role="group" aria-label="Інші фільтри: справи, кордон, тип причепа, логіст, час водія"></div></details></div>
       <div class="bstg" id="bStg" role="group" aria-label="Етапи рейсу — натисніть, щоб показати лише цей етап" hidden></div>
       <div class="toolbar bsig">
         <div id="dupBar" class="dupbar" hidden></div>
@@ -113,8 +113,8 @@
         <button class="btn" id="bUnlBtn" hidden>Поставити дати розвантаження</button>
       </div>
       <div class="bwrap">
-      <div class="tablewrap bdesk"><table class="btable bcompact"><colgroup><col class="w-car"><col class="w-drv"><col class="w-trl"><col class="w-trip"><col class="w-st"><col class="w-pos"><col class="w-prob"></colgroup>
-        <thead><tr><th scope="col">Авто</th><th scope="col">Водій</th><th scope="col">Причіп</th><th scope="col">Рейс</th><th scope="col">Статус</th><th scope="col">Де зараз і час водія</th><th scope="col">Чого бракує</th></tr></thead><tbody id="bRows"></tbody></table></div>
+      <div class="tablewrap bdesk"><table class="btable bcompact b1 b2"><colgroup><col class="w-car"><col class="w-drv"><col class="w-trip"><col class="w-st"><col class="w-pos"><col class="w-prob"></colgroup>
+        <thead><tr><th scope="col">Авто</th><th scope="col">Водій</th><th scope="col">Рейс</th><th scope="col">Статус</th><th scope="col">Де зараз</th><th scope="col" title="Найгостріша справа машини; решта — «ще N», усе — в розгортці. Червона позначка — є термінове">Чого бракує</th></tr></thead><tbody id="bRows"></tbody></table></div>
       </div>
 
       <div class="bcards" id="bCards"></div>
@@ -333,7 +333,7 @@
   </main>
 
   <div id="busy" class="busy" hidden><div class="spinner"></div></div>
-  <script src="drive.js?v=59.17"></script>
-  <script src="app.js?v=59.17"></script>
+  <script src="drive.js?v=59.25"></script>
+  <script src="app.js?v=59.25"></script>
 </body>
 </html>
