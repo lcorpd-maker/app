@@ -7720,6 +7720,8 @@
         !p.todo && !p.unsure ? 'усі поля заповнено' : ''].filter(Boolean).map((x, i) => '<span class="rp-sti">' + (i ? '<span class="rp-dot" aria-hidden="true">·</span>' : '') + x + '</span>').join('');
       const P = done ? 'btn' : 'primary';
       const btns = work ? '<button type="button" class="primary" disabled aria-busy="true">' + esc(work) + '</button>' :
+        // 21.12 (власниця): розширення саме забирає ці дані у формі RMPD Freetrack — після того, як логіст їх тут побачив
+        (done ? '' : '<button type="button" class="' + (badPhoto ? 'btn' : 'primary') + '" id="rpExt" title="Дані з цього вікна (з коментарем) чекатимуть на розширення 10 хв; у Freetrack відкрийте форму RMPD — плашка покаже їх перед заповненням">Передати в розширення й відкрити Freetrack ↗</button>') +
         (done ? '' : badPhoto ? '<button type="button" class="primary" data-rpadd="1">Додати інше фото CMR</button>' + (c.canRead && !c.notCmr ? '<button type="button" class="btn" id="rpRead">Прочитати ще раз</button>' : '') :
           (!c.photo ? '<button type="button" class="btn" data-rpadd="1">Додати фото CMR</button>' : '') +
           (c.canRead && !c.read ? '<button type="button" class="btn" id="rpRead" title="Платно, кілька центів: програма прочитає фото CMR і порівняє з рейсом. Потрібно, коли в рейсі бракує країни чи міста або хочете перевірити">Звірити з CMR</button>' : '') +
@@ -7781,6 +7783,19 @@
       else { err = 'CMR не прочитано: ' + errT(e1); errCode = e1 && e1.code || ''; if (errCode === 'notcmr') await reload(); }
       draw();
     };
+    // 21.12: «Передати в розширення» — спільний механізм з єЧергою (ech.fill.put, form 'rmpd'): сервер тримає 10 хв і віддає розширенню один раз
+    const FT_URL = 'https://gps.freetrack.ua/external-services/rmpd';
+    const sendExt = async () => {
+      if (work) return;
+      let tab = null; try { tab = window.open('', '_blank'); if (tab) { tab.document.title = 'Freetrack'; tab.document.body.textContent = 'Передаю дані рейсу розширенню…'; } } catch (er) {}   // вікно — до запиту, інакше браузер заблокує
+      work = 'Передаю дані розширенню…'; err = ''; note = ''; draw();
+      let r = null; try { r = await api('ech.fill.put', { form: 'rmpd', data: Object.assign({}, p.fill, { note: RP_NOTE[p.tripId] || '' }) }); } catch (er) { err = 'Не вдалося передати: ' + errT(er) + '. Натисніть ще раз.'; }
+      work = '';
+      if (r && r.linked) { note = '✔ Дані рейсу ' + esc(p.tripId) + ' передано розширенню (чекають ' + ((r && r.min) || 10) + ' хв). У Freetrack відкрийте форму RMPD — плашка ліворуч унизу покаже їх перед заповненням.';
+        if (tab) { try { tab.opener = null; tab.location.href = FT_URL; } catch (er) {} } else window.open(FT_URL, '_blank', 'noopener'); }
+      else { try { if (tab) tab.close(); } catch (er) {} if (r && r.linked === false) err = 'Розширення ще не підключене: вікно «Реєстрація в єЧергу» → «Підключити розширення» (один раз), тоді натисніть кнопку ще раз.'; }
+      if (w.isConnected) draw();
+    };
     const addPhoto = async file => {
       if (!file) return; work = 'Додаю фото CMR…'; err = ''; draw();
       try { const photo = await shrinkPhoto(file, true);   // повтор після обриву — з тим самим id запису (сервер не продублює фото)
@@ -7808,6 +7823,7 @@
           if (cel) cel.textContent = 'скопійовано ' + nc + ' з ' + nv; else { const ft = box.querySelector('.rp-foot'); if (ft) { let fn = ft.querySelector('.rp-fn'); if (!fn) { fn = document.createElement('p'); fn.className = 'rp-fn'; fn.setAttribute('role', 'status'); ft.prepend(fn); } fn.insertAdjacentHTML('beforeend', '<span class="muted small" id="rpCp">скопійовано ' + nc + ' з ' + nv + '</span>'); } } }
         return; }
       if (work) return;
+      if (e.target.closest('#rpExt')) return sendExt();
       if (e.target.closest('#rpRead')) return read(false);
       if (e.target.closest('#rpStrong')) return read(true);
       if (e.target.closest('#rpPhoto')) return showPhoto();
