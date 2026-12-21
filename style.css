@@ -7081,3 +7081,5 @@ span.hz-b { cursor: default; }
   .tq-r > .tq-d, .tq-lgv .tq-r > .tq-d { display: block; grid-area: d; } .tq-r, .tq-lgv .tq-r { grid-template-areas: "rt f" "d d" "m s" "p p"; } .tq-d small { display: inline; margin-left: 8px; } .tq-r > .tq-p:empty { display: none; }
 }
 @media (max-width: 700px) { .tc-mt td { white-space: normal; } .tc-mt td:first-child { padding-right: 10px; } .tc-mt td small { display: block; } }
+@media (max-width: 700px) { .tq-m small { overflow-wrap: normal; white-space: nowrap; } .tb-mh, .tb-foot .linkbtn, #hvAdd { min-height: 44px; } .tb-mh { align-items: center; } }
+@media (min-width: 701px) { .tc-tel, .tq-a { min-height: 26px; display: inline-flex; align-items: center; } .tq-a { gap: 5px; } }
