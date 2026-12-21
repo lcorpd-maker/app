@@ -10,7 +10,7 @@
   --line: #DFE4E9; --line-strong: #6E777D;
   --chrome: #0C1333; --chrome-ink: #FFFFFF; --chrome-muted: #A5B0BA;
   --primary: #0C1333; --primary-ink: #FFFFFF; --primary-hover: #1B2350;
-  --accent: #856FCA; --accent-text: #5A4A9E; --sky: #D4EAFC; --sky-ink: #0C1333; --focus: #856FCA;
+  --accent: #856FCA; --accent-text: #5A4A9E; --sky: #D4EAFC; --sky-ink: #0C1333; --upd: #E9E3FA; --focus: #856FCA;
   --warn-fg: #8A4A00; --warn-bg: #FFF0D9; --warn-bd: #F2C58A;
   --bad-fg: #B0263A; --bad-bg: #FCE8EC; --bad-bd: #F0B1BE;
   --ok-fg: #0B5C3E;
@@ -31,7 +31,7 @@
     --line: #2A3360; --line-strong: #6A7590;
     --chrome: #070B20; --chrome-muted: #A5B0BA;
     --primary: #D4EAFC; --primary-ink: #0C1333; --primary-hover: #E8F3FD;
-    --accent: #9C8AD8; --accent-text: #B3A3E6; --sky: #22305E; --sky-ink: #D4EAFC; --focus: #B3A3E6;
+    --accent: #9C8AD8; --accent-text: #B3A3E6; --sky: #22305E; --sky-ink: #D4EAFC; --upd: #453C78; --focus: #B3A3E6;
     --warn-fg: #FFB867; --warn-bg: #33240F; --warn-bd: #6A4719;
     --bad-fg: #FF9AA6; --bad-bg: #3A1520; --bad-bd: #6E2B3A;
     --ok-fg: #7FD9AE;
@@ -47,7 +47,7 @@
     --line: #2A3360; --line-strong: #6A7590;
     --chrome: #070B20; --chrome-muted: #A5B0BA;
     --primary: #D4EAFC; --primary-ink: #0C1333; --primary-hover: #E8F3FD;
-    --accent: #9C8AD8; --accent-text: #B3A3E6; --sky: #22305E; --sky-ink: #D4EAFC; --focus: #B3A3E6;
+    --accent: #9C8AD8; --accent-text: #B3A3E6; --sky: #22305E; --sky-ink: #D4EAFC; --upd: #453C78; --focus: #B3A3E6;
     --warn-fg: #FFB867; --warn-bg: #33240F; --warn-bd: #6A4719;
     --bad-fg: #FF9AA6; --bad-bg: #3A1520; --bad-bd: #6E2B3A;
     --ok-fg: #7FD9AE;
@@ -6878,3 +6878,16 @@ span.hz-b { cursor: default; }
 @media (max-width: 1399px) { .bcompact.b2 .c-st .b2-prog:has(.bprog) { display: none; } .bcompact.b2 .c-st .b2-1 { white-space: normal; overflow: visible; } .bcompact.b2 .c-st .badge { white-space: normal; text-align: left; max-width: 100%; } }
 /* 21.12: головна бухгалтера на 1280 × 600 — картка рейсу щільніша по висоті, щоб «Зробити» вміщалась без гортання */
 @media (min-width: 761px) and (max-height: 640px) { .bz-rc .bz-sec { margin-top: 6px; padding-top: 6px; } .bz-rc .bz-sec h3 { margin-bottom: 4px; } .bz-rc .bz-soon { margin-top: 4px; } .bz-lcol { gap: 8px; } .bz-tl .bz-it { padding-top: 4px; padding-bottom: 4px; } .bz-side { padding-top: 10px; padding-bottom: 10px; } .bz-cal.side .bz-ev { padding-top: 4px; padding-bottom: 4px; } .bz-lmore { min-height: 26px; padding-top: 2px; padding-bottom: 2px; } }
+/* 15.12 (З-070): свіжість копії вкладки й підсвітка рядків, що змінились після тихого оновлення */
+.fresh { margin: 2px 0 0; display: flex; flex-wrap: wrap; column-gap: 8px; align-items: center; }
+.fresh[hidden] { display: none; }
+.fresh .fr-s:empty { display: none; }
+.fresh .fr-s, .fresh .fr-s .linkbtn { color: var(--ink); font-weight: 600; }
+.fresh .linkbtn { min-height: 32px; padding: 0 4px; font-size: inherit; color: var(--ink-2); }
+.fresh .linkbtn:disabled { opacity: .55; cursor: default; }
+@media (max-width: 760px) { .fresh .linkbtn { min-height: 44px; padding: 0; } #view .bhead { flex-direction: row; flex-wrap: nowrap; align-items: center; } #view .bhead > div { flex: 1 1 auto; min-width: 0; } #view .bhead > .btn { flex: none; width: auto; } }
+@keyframes rowUpd { from, 40% { box-shadow: inset 4px 0 0 var(--accent), inset 0 0 0 100vmax var(--upd); } to { box-shadow: inset 4px 0 0 transparent, inset 0 0 0 100vmax transparent; } }
+@keyframes rowUpdC { from, 40% { background-color: var(--upd); } to { background-color: transparent; } }
+.row-upd:not(tr) { animation: rowUpd 3s ease-out; }
+tr.row-upd > td { animation: rowUpdC 3s ease-out; }
+@media (prefers-reduced-motion: reduce) { .row-upd:not(tr), tr.row-upd > td { animation-timing-function: step-end; } }
