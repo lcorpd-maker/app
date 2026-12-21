@@ -3074,8 +3074,8 @@
       '<span class="tb-lg' + (tbOwn() ? ' tnum' : '') + '">' + (tbOwn() ? esc(id) : esc(lg ? tbLogLab(lg) : '—')) + '</span>' +
       '<span class="tb-f tnum">' + (trFr(r) || '<span class="muted">—</span>') + (tbLg() && km ? '<small class="tb-fk">' + km + '/км</small>' : '') + '</span>' +
       (tbLg() ? '' : '<span class="tb-k tnum">' + (km || '<span class="muted" title="ціна за км — для рейсів, розвантажених за останні ' + (current.boss.kmDays || 30) + ' днів">—</span>') + '</span>') +
-      '<span class="tb-s">' + (tbLg() && canTrip() && tbTags(r).indexOf('hand') >= 0 && st[1] === 'не передано в бухгалтерію' ? '' : '<span class="tb-st ' + st[0] + '"' + (st[3] ? ' title="' + esc(st[3]) + '"' : '') + '>' + (st[2] ? '<span class="tb-lng">' + esc(st[1]) + '</span><span class="tb-sh">' + esc(st[2]) + '</span>' : esc(st[1])) + '</span>' +
-      '</span>') + (tbLg() && canTrip() && tbTags(r).indexOf('hand') >= 0 ? '<button type="button" class="btn small primary tb-hand" data-trhand="' + esc(id) + '" title="Рейс розвантажено — передати в бухгалтерію">Передати в бухгалтерію</button>' : '') + '</span></div>';
+      '<span class="tb-s">' + (tbLg() && canTrip() && tbTags(r).indexOf('hand') >= 0 && st[1] === 'не передано в бухгалтерію' ? '' : '<span class="tb-st ' + st[0] + '"' + (st[3] ? ' title="' + esc(st[3]) + '"' : '') + '>' + (st[2] ? '<span class="tb-lng">' + esc(st[1]) + '</span><span class="tb-sh">' + esc(st[2]) + '</span>' : esc(st[1])) + '</span>') +
+      (tbLg() && canTrip() && tbTags(r).indexOf('hand') >= 0 ? '<button type="button" class="btn small primary tb-hand" data-trhand="' + esc(id) + '" title="Рейс розвантажено — передати в бухгалтерію">Передати в бухгалтерію</button>' : '') + '</span></div>';
   }
   function tbPanel(r) {
     if (!r) return '';
@@ -6473,29 +6473,34 @@
       (bz.cert.done.length ? '<details class="bz-g"><summary><h3>Довідки видано <span class="bz-c">' + bz.cert.done.length + '</span></h3></summary>' + bz.cert.done.map(t => '<div class="bz-it bz-w"><span><b>' + esc(t.id) + '</b> · ' + esc(t.client || '—') + '</span><span class="muted small">' + esc(ddmm(t.done)) + '</span></div>').join('') + '</details>' : '');
     $('bzTl').querySelectorAll('[data-bzcert]').forEach(b => b.onclick = () => bgBtn(b, 'save', { sheet: 'Рейси', row: { 'Рейс ID': b.dataset.bzcert, 'Довідка видана': new Date().toISOString().slice(0, 10) } }, { what: 'довідка', label: '✔ Видано', row: b.closest('.bz-it'), ok: '✔ Довідку позначено виданою', after: bzLoad }));   // 10.12 (швидкість)
     $('bzTl').querySelectorAll('[data-bz]').forEach(x => { x.onclick = () => { bzSel = x.dataset.bz; bzRender(); }; x.onkeydown = e => { if (e.key === 'Enter') x.click(); }; });
-    bzCard(); bzFitCal(); bzFitNotes(); bzFitList();
+    bzCard(); bzFitCal(); bzFitNotes(); if (bzFitList()) { bzFitCal(); bzFitNotes(); }   // 21.12: рейси сховано — звільнене місце знову займають строки й «Тиждень»
   }
   /** 09.12: головна бухгалтера — один екран (вимога №2): у календарі під лівою карткою стільки строків, скільки влазить, решта — «ще N» з переліком у підказці. */
   // 18.12: головна бухгалтера на один екран — рейси, що не вмістилися, під «ще N ›» (розгорнув сам — гортається); вибраний рейс завжди видно
+  // 21.12: на 1280 × 600 трьох рейсів забагато — лишаємо щонайменше один (вибраний), решта під «ще N ›»
   let bzAll = false;
   function bzFitList() {
     const box = $('bzTl'); if (!box || l2Phone() || bzAll) return; const de = document.documentElement;
     const it = [...box.querySelectorAll('.bz-it[data-bz]')]; let n = it.length, hid = 0;
-    while (n > 3 && de.scrollHeight > de.clientHeight + 2) { const e = it[--n]; if (e.classList.contains('on')) continue; e.hidden = true; hid++; }
-    if (!hid) return;
+    while (n > 1 && de.scrollHeight > de.clientHeight + 2) { const e = it[--n]; if (e.classList.contains('on')) continue; e.hidden = true; hid++; }
+    if (!hid) return false;
     const m = document.createElement('button'); m.type = 'button'; m.className = 'bz-more bz-lmore'; const vis = it.filter(e => !e.hidden);
     vis[vis.length - 1].after(m);
-    if (de.scrollHeight > de.clientHeight + 2) { const e = vis.filter(x => !x.classList.contains('on')).pop(); if (e && vis.length > 3) { e.hidden = true; hid++; } }
-    m.textContent = 'ще ' + hid + ' ' + plural(hid, 'рейс', 'рейси', 'рейсів') + ' ›'; m.onclick = () => { bzAll = true; bzRender(); };
+    if (de.scrollHeight > de.clientHeight + 2) { const e = vis.filter(x => !x.classList.contains('on')).pop(); if (e && vis.length > 1) { e.hidden = true; hid++; } }
+    m.textContent = 'ще ' + hid + ' ' + plural(hid, 'рейс', 'рейси', 'рейсів') + ' ›'; m.onclick = () => { bzAll = true; bzRender(); }; return true;
   }
+  // 21.12: «ще N строків ›» — кнопка, як «ще N записів ›» у «Тижні»: розгортає всі строки (тоді гортається), «згорнути» — назад
+  var bzSAll = false;
   function bzFitCal() {
     const c = document.querySelector('.bz-cal.side'); if (!c || l2Phone()) return;
     const it = [...c.querySelectorAll('.bz-ev')], de = document.documentElement; it.forEach(e => e.hidden = false);
     const old = c.querySelector('.bz-more'); if (old) old.remove();
+    const btn = t => { const m = document.createElement('button'); m.type = 'button'; m.className = 'bz-more l2-more'; m.dataset.bzsm = '1'; m.textContent = t; c.onclick = e => { if (e.target.closest('[data-bzsm]')) { bzSAll = !bzSAll; bzFitCal(); bzFitNotes(); } }; return m; };
+    if (bzSAll) { const m = btn('згорнути'); m.setAttribute('aria-expanded', 'true'); c.appendChild(m); return; }
     const min = $('bzNotes') && $('bzNotes').querySelector('.bz-ev') ? 2 : 3;   // 10.12: є записи «Тижня» — строків можна лишити 2
     let n = it.length; while (n > min && de.scrollHeight > de.clientHeight + 2) { it[--n].hidden = true; }
-    if (n < it.length) { const m = document.createElement('div'); m.className = 'bz-more muted small'; m.textContent = 'ще ' + (it.length - n) + ' ' + plural(it.length - n, 'строк', 'строки', 'строків') + ' ›';
-      m.title = it.slice(n).map(e => e.textContent.replace(/\s+/g, ' ').trim()).join('\n'); it[n - 1].after(m); if (de.scrollHeight > de.clientHeight + 2 && n > min) { it[n - 1].hidden = true; m.textContent = 'ще ' + (it.length - n + 1) + ' ' + plural(it.length - n + 1, 'строк', 'строки', 'строків') + ' ›'; } }
+    if (n < it.length) { const lab = k => 'ще ' + k + ' ' + plural(k, 'строк', 'строки', 'строків') + ' ›', m = btn(lab(it.length - n));
+      m.title = it.slice(n).map(e => e.textContent.replace(/\s+/g, ' ').trim()).join('\n'); it[n - 1].after(m); if (de.scrollHeight > de.clientHeight + 2 && n > min) { it[n - 1].hidden = true; m.textContent = lab(it.length - n + 1); } }
   }
   /** З-039: стан чернетки в BAS для рейсу (сервер BasDraft.gs). Немає даних або вимкнено — блок не показуємо, картка як була. */
   function bzBas(t) { const B = bz.bas; return B && B.mode && B.mode !== 'off' && B.by ? B.by[t.id] || null : null; }
@@ -6538,8 +6543,8 @@
     const today = isoDay(new Date()), day0 = /^\d{4}-\d{2}-\d{2}$/.test(t.day || '') && t.day <= today ? t.day : today, ddmmyy = v => v ? v.slice(8, 10) + '.' + v.slice(5, 7) + '.' + v.slice(0, 4) : 'дата';
     box.innerHTML = '<div class="hw-h"><h2>' + esc(t.id) + ' · ' + esc((t.from || '?') + ' → ' + (t.to || '?')) + '</h2><a href="#" class="small" id="bzTrip">картка рейсу ›</a></div>' +
       (t.check ? '<div class="bz-red">' + esc(t.check) + '</div>' : '') +
-      '<div class="bz-sec"><h3>Клієнт <button type="button" class="btn small" id="bzReq">виправити реквізити</button></h3><dl class="bz-kv"><dt>Назва</dt><dd>' + esc(t.full || t.client || '—') + '</dd><dt>Код</dt><dd>' + (t.code ? esc(t.code) + (/з назви/.test(t.note || '') ? ' <span class="muted small">· узято з назви, допишіть у реквізити</span>' : '') : '<b class="bad-t">немає — рахунок не виставити</b>') + '</dd></dl></div>' +
-      '<div class="bz-sec"><h3>Послуга <button type="button" class="btn small" id="bzCopy">копіювати</button></h3><div class="bz-tx">' + esc(t.text || '') + '</div>' +
+      '<div class="bz-sec"><h3>Клієнт <button type="button" class="btn small" id="bzReq">Виправити реквізити</button></h3><dl class="bz-kv"><dt>Назва</dt><dd>' + esc(t.full || t.client || '—') + '</dd><dt>Код</dt><dd>' + (t.code ? esc(t.code) + (/з назви/.test(t.note || '') ? ' <span class="muted small">· узято з назви, допишіть у реквізити</span>' : '') : '<b class="bad-t">немає — рахунок не виставити</b>') + '</dd></dl></div>' +
+      '<div class="bz-sec"><h3>Послуга <button type="button" class="btn small" id="bzCopy">Копіювати</button></h3><div class="bz-tx">' + esc(t.text || '') + '</div>' +
       '<p class="bz-sum">' + esc(ddmm(t.day)) + (t.rate ? ' · ПДВ ' + esc(String(t.rate).replace(/(\d)%/, '$1 %')) : '') + (typeof t.net === 'number' ? ' · ' + esc(money(t.net)) + ' + ' + esc(money(t.vat || 0)) + ' = ' : ' · ') + '<b>' + esc(bzSum(t)) + '</b></p></div>' +
       bzBasHtml(t) +
       '<div id="bzMan"' + (bzManHide(t) ? ' hidden' : '') + '><div class="bz-sec"><h3>Рахунок і акт</h3>' + bzManNote(t) +
