@@ -7542,8 +7542,21 @@
       F('Код країни', d.phoneCode || (d.phone ? '' : '+380'), { todo: d.phone && !d.phoneCode ? 'див. номер нижче' : '' }) +
       F('Номер телефону', d.phoneLocal || d.phone, { ed: 'd' + i + '.phone', todo: d.phone ? '' : 'телефону водія в базі немає', sub: d.phoneLocal ? 'без коду країни; повністю ' + d.phone : '' })).join('');
     const tr = p.trailer, cg = p.cargo;
-    const body = () => '<p class="muted small">Форма <b>echerha.gov.ua</b> → «Стати в чергу»: після цього є 30 хв на заповнення, тож підготуйте дані тут. «Стати в чергу» натискаєте ви. Розширення заповнює поля, а «Продовжити» й «Підтвердити» натискає лише з вашими галочками в його плашці.</p>' +
-      '<div class="ec-top"><a class="primary ec-go" href="' + ECH_URL.login + '" target="_blank" rel="noopener">Відкрити єЧергу ↗</a><button type="button" class="btn" id="ecAll">Скопіювати все для розширення</button><button type="button" class="link" id="ecExt">Підключити розширення</button></div>' +
+    /* 21.12 (власниця: «щоб розширення само підтягувало», «логісту має показатися перед цим форма із даними»): кнопка відкриття єЧерги передає розширенню
+       саме ті дані, що показані в цьому вікні (з правками логіста): сервер тримає їх не довше 10 хв і віддає розширенню цієї людини один раз. */
+    let sent = null;
+    const paintSent = () => { const el = w.querySelector('#ecSent'); if (el) { el.textContent = sent ? sent.text : ''; el.className = 'ec-sent' + (sent ? ' ' + sent.kind : ''); } };
+    const sendExt = async () => {
+      sent = { kind: 'wait', text: 'Передаю дані розширенню…' }; paintSent();
+      try { const r = await api('ech.fill.put', { form: 'ech', data: JSON.parse(echFillJson(p)) });
+        sent = r && r.linked ? { kind: 'ok', text: '✔ Дані рейсу ' + p.tripId + ' передано розширенню, діють ' + (r.min || 10) + ' хв. На сторінці єЧерги плашка «Заповнити з Л-КОРП» покаже цей рейс сама.' }
+          : { kind: 'warn', text: 'Розширення ще не підключене, тому дані не передано. Натисніть «Підключити розширення» або скопіюйте дані кнопкою поруч.' }; }
+      catch (er) { sent = { kind: 'warn', text: 'Не вдалося передати дані розширенню. Скопіюйте їх кнопкою «Скопіювати все для розширення».' }; }
+      paintSent();
+    };
+    const body = () => '<p class="muted small">Форма <b>echerha.gov.ua</b> → «Стати в чергу»: після цього є 30 хв на заповнення, тож підготуйте дані тут. Перевірте дані нижче: саме їх отримає розширення, коли натиснете «Передати розширенню й відкрити єЧергу». «Стати в чергу» натискаєте ви. Розширення заповнює поля, а «Продовжити» й «Підтвердити» натискає лише з вашими галочками в його плашці.</p>' +
+      '<div class="ec-top"><a class="primary ec-go" href="' + ECH_URL.login + '" target="_blank" rel="noopener">Передати розширенню й відкрити єЧергу ↗</a><button type="button" class="btn" id="ecAll">Скопіювати все для розширення</button><button type="button" class="link" id="ecExt">Підключити розширення</button></div>' +
+      '<p id="ecSent" class="ec-sent' + (sent ? ' ' + sent.kind : '') + '" role="status">' + (sent ? esc(sent.text) : '') + '</p>' +
       (p.warn && p.warn.length ? '<ul class="ec-warn">' + p.warn.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul>' : '') +
       (p.missing && p.missing.length ? '<ul class="ec-warn"><li><b>Бракує в програмі:</b> ' + esc(p.missing.join(', ')) + '. Впишіть у формі єЧерги або збережіть тут.</li></ul>' : '') +
       '<section class="ec-b" aria-labelledby="ecb1"><h3 id="ecb1"><span class="ec-n">1</span>Пункт пропуску</h3>' +
@@ -7624,6 +7637,7 @@
         editing = -1; formMsg = { i, kind: 'ok', text: 'Паспорт видалено.' }; draw(); const c = w.querySelector('[data-pmsg="' + i + '"]'); if (c) c.focus(); return; }
       if (e.target.closest('[data-pcancel]')) { const i = editing; editing = -1; draw(); const b = w.querySelector('[data-epass="' + i + '"]'); if (b) b.focus(); return; }
       if (e.target.closest('#ecExt')) { w.remove(); echExtOpen(); return; }
+      if (e.target.closest('.ec-go')) { sendExt(); return; }   // 21.12: посилання відкриває єЧергу саме, а дані тим часом ідуть розширенню
       const c = e.target.closest('[data-ecopy]'); if (c) { const el = $(c.dataset.ecopy); copyBtnDone(c, await copyTxt(el.textContent, el)); return; }
       if (e.target.closest('#ecAll')) { const b = $('ecAll'); copyBtnDone(b, await copyTxt(echFillJson(p))); if (b.classList.contains('done')) toast('Скопійовано. На сторінці форми єЧерги: плашка «Заповнити з Л-КОРП» → Ctrl+V. Розширення заповнює поля. «Продовжити» й «Підтвердити» натискаєте ви, або розширення 1.3 — якщо в його плашці стоять галочки.' + (p.drivers.some(d => d.passport) ? '<br><b>У буфері обміну — паспорт водія.</b> Після вставки скопіюйте щось інше.' : '')); }
     };

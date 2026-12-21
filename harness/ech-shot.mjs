@@ -18,10 +18,12 @@ const srv = await new Promise(res => { const s = createServer(async (q, r) => { 
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}); let errs = 0;
 const R = FX.roles[role], cols = (R['list:Рейси'] || {}).columns || [];
+const PUT = [];
 const ans = d => { if (process.env.DBG) console.log('act', d.action, d.tripId || '');
   if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me, { sheets: (R.me.sheets || []).length ? R.me.sheets : [{ name: 'Рейси', columns: cols }] });
   if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(ans) };
   if (d.action === 'ech.phone.save') return { ok: true, saved: true, workerId: d.workerId, phone: '+380501112233', phoneCode: '+380', phoneLocal: '501112233' };
+  if (d.action === 'ech.fill.put') { PUT.push(d); return process.env.SEND === 'nolink' ? { ok: true, linked: false } : { ok: true, linked: true, form: 'ech', trip: d.data && d.data.trip, min: 10 }; }   // 21.12: дані розширенню без копіювання
   if (d.action === 'ech.prep') return R['ech.prep:' + d.tripId] || { ok: false, error: 'немає в fixtures' };
   return R[d.action === 'list' ? 'list:' + d.sheet : d.action] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
 for (const theme of themes) for (const w of widths) {
@@ -50,6 +52,19 @@ for (const theme of themes) for (const w of widths) {
     if (!(o.truck && o.truck.brand === 'Тестмарка' && o.drivers[0].phone === '+380501112233' && o.drivers[0].phoneCode === '+380' && o.cargo.has === true && /для вантажівок/.test(o.checkpoint.queue) && o.v === 1)) E.push('змінене не потрапило в дані для розширення: ' + J.slice(0, 300));
     const txt = await page.locator('.echsheet').innerText(); if (!/лише для цієї реєстрації/.test(txt) || !/збережено в картці водія/.test(txt)) E.push('немає позначок «лише для цієї реєстрації» / «збережено в картці водія»');
     await page.evaluate(() => document.querySelectorAll('.toast, .toasts > *').forEach(x => x.remove()));
+  }
+  // 21.12: «Передати розширенню й відкрити єЧергу» — те саме, що показано у вікні, йде на сервер; вікно пише, що передано (SEND=1) або що розширення не підключене (SEND=nolink)
+  if (process.env.SEND) {
+    PUT.length = 0;
+    await page.evaluate(() => { const a = document.querySelector('.ec-go'); a.removeAttribute('href'); a.removeAttribute('target'); a.click(); });
+    await page.waitForFunction(() => /ok|warn/.test(document.getElementById('ecSent').className), null, { timeout: 4000 }).catch(() => E.push('немає відповіді під кнопкою'));
+    const cls = await page.evaluate(() => document.getElementById('ecSent').className), st = await page.evaluate(() => document.getElementById('ecSent').textContent);
+    const J = await page.evaluate(async () => { let t = ''; navigator.clipboard.writeText = async x => { t = x; }; document.getElementById('ecAll').click(); await new Promise(r => setTimeout(r, 300)); return t; });
+    await page.evaluate(() => document.querySelectorAll('.toast, .toasts > *').forEach(x => x.remove()));
+    const a = PUT[0] && PUT[0].data, b = JSON.parse(J || '{}'); if (a) delete a.at; delete b.at;
+    if (PUT.length !== 1 || PUT[0].form !== 'ech' || JSON.stringify(a) !== JSON.stringify(b)) E.push('розширенню передано не те, що копіює кнопка: ' + JSON.stringify(PUT[0] || null).slice(0, 200));
+    if (process.env.SEND === 'nolink' ? !(/warn/.test(cls) && /не підключене/.test(st)) : !(/ok/.test(cls) && /передано розширенню/.test(st))) E.push('не той підсумок під кнопкою: ' + cls + ' · ' + st);
+    await page.evaluate(() => { const s = document.querySelector('.echsheet'); if (s) s.scrollTop = 0; });
   }
   const f = join(out, ['ech', w, theme].join('_') + '.png'); await page.locator('.echsheet').screenshot({ path: f });
   const f2 = join(out, ['ech', w, theme, 'full'].join('_') + '.png');
