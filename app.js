@@ -7634,7 +7634,7 @@
        під час читання; фото CMR поруч з полями (комп'ютер) або кнопкою (телефон); «Додати фото CMR» — якщо водій не додав.
        18.12 (раунд 2): хрестик не зникає (перемальовуємо вміст, не вікно); «вписати / звірити» — переходи до полів; RMPD уже є — кажемо;
        «не CMR» — головна дія «Додати інше фото»; закрили під час читання — відкрите знову вікно чекає те саме читання. ── */
-  const RP_HIDE_SRC = /^(правило|програма|налаштування)$/, RP_READING = {}, RP_COPIED = {};   // RP_COPIED[рейс] — що вже скопійовано (поки вкладка відкрита)
+  const RP_HIDE_SRC = /^(правило|програма|налаштування)$/, RP_READING = {}, RP_COPIED = {}, RP_NOTE = {};   // RP_NOTE[рейс] — коментар логіста для форми Freetrack (21.12, власниця)   // RP_COPIED[рейс] — що вже скопійовано (поки вкладка відкрита)
   const rpFromCmr = f => f.from === 'cmr' || f.from === 'ref';   // походження — ознакою з сервера, не з підпису
   const RP_CODE = /^(gps|gpsBackup|tractor|trailer|carrierId|carrierZip|senderZip|recipientZip|dateFrom|dateTo|cmr)$/;
   async function rmpdPrepOpen(tid) {
@@ -7697,11 +7697,14 @@
           : '<ul class="ec-warn">' + p.warn.slice(0, 2).map(x => '<li>' + esc(x) + '</li>').join('') + (p.warn.length > 2 ? '<li class="rp-more"><details><summary>ще ' + (p.warn.length - 2) + ' ' + plural(p.warn.length - 2, 'попередження', 'попередження', 'попереджень') + ' · <u>розгорнути ▾</u></summary><ul>' + p.warn.slice(2).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details></li>' : '') + '</ul>') : '') +
         (btns ? '<div class="ec-top">' + btns + '</div>' : '') +
         (done ? '<details class="rp-same rp-all"><summary class="muted small">Дані заявки — ' + p.fields.length + ' ' + plural(p.fields.length, 'поле', 'поля', 'полів') + ' · <u>показати ▾</u></summary>' + secs.map(sec).join('') + '</details>' : secs.map(sec).join('')) +
+        // 21.12 (власниця): коментар для поля «Коментар» у формі RMPD Freetrack — логіст вписує за потреби
+        (done ? '' : '<section class="ec-b rp-cm"><h3>Додаткова інформація</h3><label for="rpCm">Коментар <span class="muted small">— за потреби, піде в поле «Коментар» форми</span></label><textarea id="rpCm" rows="2" maxlength="500">' + esc(RP_NOTE[p.tripId] || '') + '</textarea></section>') +
         '<input type="file" accept="image/*" id="rpFile" hidden><p class="sr" aria-live="polite" id="ecLive">' + esc(work) + '</p>' +
         // 18.12 (раунд 4): підсумок читання й «скопійовано N з M» — у липкому низу, видно після переходу до нових полів
         '<div class="ask-btns one rp-foot">' + (note || ncp ? '<p class="rp-fn" role="status">' + (note ? '<span class="rp-note">' + note + '</span>' : '') + (ncp ? '<span class="muted small" id="rpCp">скопійовано ' + ncp + ' з ' + nval + '</span>' : '') + '</p>' : '') + '<button class="btn" data-a="0">Закрити</button></div></div>' + ph;
       if (x) box.prepend(x); box.scrollTop = sc;
       const fi = box.querySelector('#rpFile'); if (fi) fi.onchange = () => addPhoto(fi.files && fi.files[0]);
+      const cm = box.querySelector('#rpCm'); if (cm) cm.oninput = () => { RP_NOTE[p.tripId] = cm.value; };
       if (w.isConnected && !w.contains(document.activeElement)) { const f = box.querySelector('.ec-top .primary:not([disabled])') || box.querySelector('.ec-top .btn') || x; if (f) f.focus(); }
       if (jump) { const j = jump; jump = ''; setTimeout(() => goTo(j), 30); }
     };
