@@ -6217,7 +6217,7 @@
   function tvAbroad(e, L) { let n = 0, out = (e.splitFrom || (e.start && String(e.start).toLowerCase() !== String(trv.cfg.base).toLowerCase())) && L.length && !L.some(l => l.x === 'out' && l.bd && l.bd <= (L.find(m => m.x === 'in') || {}).bd) ? e.from : null; L.filter(l => l.x && l.bd).forEach(l => { if (l.x === 'out') out = l.bd; else if (out) { n += tvDays(out, l.bd) - 1; out = null; } }); if (out && e.to) n += tvDays(out, e.to); return n; }
   async function openTrv(force) {
     show('trv'); const nav = navSeq, W = trvWant; trvWant = null; tvPendFocus = ''; trvMiss = null;   // W — прийшли із «Заявок»; з меню чи після збереження — звичайний вигляд
-    let shown = null; const ap = () => { if (W && (!shown || shown.c === trvCur)) tvWantSet(W); trvApply(); shown = { c: trvCur }; };   // вибрав інше, поки вантажилось, — не перебиваємо
+    let shown = null; const ap = () => { if (W && (!shown || shown.c === trvCur)) tvWantSet(W); trvApply(); if (W && !shown && !tvPF() && matchMedia('(max-width: 760px)').matches) { const b = $('tvR'); if (b) b.scrollIntoView({ block: 'start' }); } shown = { c: trvCur }; };   // вибрав інше, поки вантажилось, — не перебиваємо
     if (W && trv) ap();
     if (!trv && !force) { const cp = await rdGet('trv.list'); if (cp && cp.exits && !trv && nav === navSeq) { trv = cp; ap(); } }   // 11.12 (З-052): з пристрою одразу
     if (!trv || force) $('trvBody').innerHTML = '<p class="muted">Завантажую виїзди водіїв…</p>';
