@@ -6827,3 +6827,6 @@ span.hz-b { cursor: default; }
 .bpanel.bp-inl { background: linear-gradient(var(--sky-bg, var(--bg)) 30%, transparent) top / 100% 20px no-repeat local, linear-gradient(transparent, var(--sky-bg, var(--bg)) 70%) bottom / 100% 20px no-repeat local, radial-gradient(farthest-side at 50% 100%, rgba(0,0,0,.22), transparent) bottom / 100% 12px no-repeat scroll; }
 .bp-inl .nt-pi .nt-del { color: var(--ink-2); }
 @media (max-width: 760px) { .l2-a2 .k3-gopen .k3-rt { min-height: 0; padding-top: 6px; padding-bottom: 6px; } .l2-a2 .k3-gopen .k3-rt .k3-tx { grid-row: auto; } }
+.bcompact.b1 .badge.b-ok, .bcompact.b1 .badge.b-warn, .bcard .badge.b-ok, .bcard .badge.b-warn { border-color: transparent; background: transparent; padding-left: 0; }
+.bp-inl .nt-pi { max-height: 190px; overflow-y: auto; }
+@media (max-width: 760px) { .b1-foot { order: 9; } #bFoot1 .linkbtn { min-height: 44px; } }
