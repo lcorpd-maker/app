@@ -6881,3 +6881,5 @@ span.hz-b { cursor: default; }
 /* 21.12: «Маршрутний лист і наказ» у «Заявках» бухгалтера — та сама позначка, що «✓ Рахунок і акт», у трьох станах; «›» — веде у «Виїзди» */
 #table.zat button.za-tv .za-t { display: block; white-space: nowrap; margin-bottom: 1px; } #table.zat button.za-tv .za-no { display: block; font-weight: 600; overflow-wrap: anywhere; }
 #table.zat button.za-tv:not(.ok) .za-no { font-weight: 400; }
+#table.zat button.za-tv { background: none; border: 1px solid currentColor; border-radius: 8px; } #table.zat button.za-tv:not(.ok):not(.warn) { color: var(--ink-2); border-color: var(--line-strong); }   /* один вигляд у трьох станах; найсильніше — «не внесено» (warn) */
+.tv-pg.on { background: var(--sky); color: var(--sky-ink); border-radius: 8px; padding-left: 8px; padding-right: 8px; } .tv-pg.on small { color: inherit; }   /* 21.12: машина рейсу, з якого прийшли із «Заявок» */
