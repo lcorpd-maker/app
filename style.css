@@ -6871,3 +6871,6 @@ span.hz-b { cursor: default; }
 .bcompact.b2 .b2-more { flex: none; font-size: 12px; font-weight: 700; color: var(--ink-2); border: 1px solid var(--line-strong); border-radius: 999px; padding: 0 6px; line-height: 18px; margin-top: 1px; }
 .bcompact.b2 .b2-more.bad { color: var(--bad-fg); border-color: var(--bad-fg); }
 @media (min-width: 1400px) { .bcompact.b2 col.w-st { width: 19%; } .bcompact.b2 col.w-trip { width: 21%; } }
+.bcompact.b2 .b1-tk0 { font-size: inherit; }
+.bcompact.b2 .c-pos .nt-chip { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+@media (min-width: 1400px) { .bcompact.b2 col.w-st { width: 21%; } .bcompact.b2 col.w-trip { width: 20%; } }
