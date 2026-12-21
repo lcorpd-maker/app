@@ -6803,3 +6803,19 @@ span.hz-b { cursor: default; }
 .bcompact.b1 .badge.b-warn, .bcompact.b1 .badge.b-ok { color: var(--ink-2); background: var(--card); border-color: var(--line-strong); }
 .bp-inl .bp-open .bpw { color: var(--ink-2); }
 .bp-inl .count-pill.warn { color: var(--ink-2); background: var(--card); border-color: var(--line-strong); }
+/* 21.12, коло 2 команди: телефонна картка Дошки — як рядок; колонки на 1280; спокійні кольори; розгортка з видимим гортанням */
+.bc1 .bc-tk { margin-left: auto; } .bc2, .bc3 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; min-width: 0; }
+.bc3 .bc-call { margin-left: auto; min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+.bcard .badge.b-warn, .bcard .badge.b-ok { color: var(--ink-2); background: var(--card); border-color: var(--line-strong); }
+.bcard .badge { font-size: 14px; }
+.bcompact.b1 col.w-car { width: 178px; } .bcompact.b1 col.w-drv { width: 11%; } .bcompact.b1 col.w-st { width: 27%; } .bcompact.b1 col.w-unl { width: 19%; } .bcompact.b1 col.w-prob { width: 70px; }
+@media (max-width: 1399px) { .bcompact.b1 col.w-car { width: 164px; } .bcompact.b1 col.w-drv { width: 10%; } .bcompact.b1 col.w-st { width: 25%; } .b1-st > .bprog { display: none; } .bcompact.b1 td { padding-left: 8px; padding-right: 6px; } }
+.l2-a2 .l2-stay.warn { color: var(--ink-2); }
+.bp-inl .nt-pi { border-color: var(--line-strong); background: var(--card); min-width: 0; overflow: hidden; } .bp-inl .nt-pi > * { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+.bp-inl .nt-chip { border-color: var(--line-strong); background: var(--card); color: var(--ink-2); }
+.bpanel.bp-inl { overflow-y: scroll; scrollbar-width: thin; scrollbar-gutter: stable; }
+@media (max-width: 760px) { .l2-a2 .l2-sum .l2-nhd { min-height: 44px; display: inline-flex; align-items: center; } }
+.bp-inl .bp-open .btn.bp-pri { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+.bcompact.b1 col.w-car { width: 200px; } .bcompact.b1 col.w-drv { width: 11%; }
+@media (max-width: 1399px) { .bcompact.b1 col.w-car { width: 190px; } .bcompact.b1 col.w-drv { width: 10%; } .bcompact.b1 col.w-unl { width: 18%; } }
+.bcard .bc1 .bwho { order: 3; flex-basis: 100%; }

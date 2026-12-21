@@ -9,7 +9,7 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="style.css?v=59.22">
+  <link rel="stylesheet" href="style.css?v=59.23">
   <script src="config.js"></script>
   <script>/* тема ще до малювання сторінки — без «блимання» */try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
   <script>try{var z=localStorage.getItem("fontScale");if(z&&z!=="1")document.documentElement.style.setProperty("--zoom",z),document.documentElement.dataset.zoom=z}catch(e){}</script>
@@ -114,7 +114,7 @@
       </div>
       <div class="bwrap">
       <div class="tablewrap bdesk"><table class="btable bcompact b1"><colgroup><col class="w-car"><col class="w-drv"><col class="w-st"><col class="w-unl"><col class="w-pos"><col class="w-prob"></colgroup>
-        <thead><tr><th scope="col">Авто</th><th scope="col">Водій</th><th scope="col">Етап</th><th scope="col">Розвантаження</th><th scope="col">Де зараз</th><th scope="col">Справи</th></tr></thead><tbody id="bRows"></tbody></table></div>
+        <thead><tr><th scope="col">Авто</th><th scope="col">Водій</th><th scope="col">Етап</th><th scope="col">Розвантаження</th><th scope="col">Де зараз</th><th scope="col" title="Скільки справ у машини. Червона позначка — серед них є термінове">Справи</th></tr></thead><tbody id="bRows"></tbody></table></div>
       </div>
 
       <div class="bcards" id="bCards"></div>
@@ -333,7 +333,7 @@
   </main>
 
   <div id="busy" class="busy" hidden><div class="spinner"></div></div>
-  <script src="drive.js?v=59.22"></script>
-  <script src="app.js?v=59.22"></script>
+  <script src="drive.js?v=59.23"></script>
+  <script src="app.js?v=59.23"></script>
 </body>
 </html>
