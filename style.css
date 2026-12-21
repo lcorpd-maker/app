@@ -1504,7 +1504,7 @@ body.nav-on main > #board { max-width: none; }
 .nav-hint { display: none; flex-direction: column; align-items: flex-start; gap: 6px; flex: none; margin: 6px 10px; padding: 8px 10px; border: 1px solid var(--act-bd); border-radius: 10px; background: var(--act-bg); }
 .nav-hint p { margin: 0; font-size: 12.5px; line-height: 1.35; color: var(--ink); }
 .nav-hint .btn { min-height: 30px; }
-@media (min-width: 1024px) { body.nav-on [data-back], body.nav-on #back { display: none; } }   /* «Назад» на комп'ютері — це меню; вкладені екрани (рейс, виписка) свою кнопку лишають */
+body.nav-on [data-back], body.nav-on #back { display: none; }   /* 21.12 власниця: і на телефоні — є меню ☰. «Назад» на комп'ютері — це меню; вкладені екрани (рейс, виписка) свою кнопку лишають */
 @media (prefers-reduced-motion: reduce) { .nav, .nav-chev { transition: none; } .hsk i { animation: none; } }
 html[data-zoom] .nav { width: min(86vw, 300px); }
 
@@ -6616,7 +6616,7 @@ span.hz-b { cursor: default; }
 #table.zat .za-mkb2 .btn, #table.zat .za-mkb2 .btn.primary { box-sizing: border-box; height: 40px; min-height: 0; margin: 0; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; line-height: 1; width: auto; flex: none; font-weight: 700; }
 #table.zat .za-mkb2 .btn.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
 #table.zat .za-mkb2 .btn.primary:hover:not(:disabled) { background: var(--primary-hover); }
-#table.zat .za-mkb2 .btn:disabled { background: var(--card); color: var(--muted); border: 1px dashed var(--line-strong); cursor: not-allowed; opacity: 1; }
+#table.zat .za-mkb2 .btn:disabled { cursor: not-allowed; opacity: .45; }   /* 21.12: як вимкнені кнопки скрізь — бліда, без пунктиру */
 #table.zat tr.za-mk .za-vat { margin: 0 0 8px; font-size: 13px; color: var(--ink-2); }
 #table.zat tr.za-mk p.za-hint { margin: 4px 0 0; font-size: 12.5px; line-height: 1.35; }
 #table.zat tr.za-mk p.za-note { margin: 4px 0 0; }
@@ -6671,8 +6671,8 @@ span.hz-b { cursor: default; }
   .bz-docs .btn { flex: 1 1 auto; } .bz-docs #bzDone { width: 100%; margin-left: 0; }
 }
 .bz-docs #bzDone:not(:disabled) { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }   /* головна дія картки — залита */
-.bz-docs .btn:disabled { background: var(--card); color: var(--muted); border: 1px dashed var(--line-strong); box-shadow: none; cursor: not-allowed; opacity: 1; }   /* вимкнена кнопка — пунктир, а не сірий фон поля */
-.bz-docs #bzDone:disabled { background: var(--card); color: var(--muted); border: 1px dashed var(--line-strong); }
+.bz-docs .btn:disabled { box-shadow: none; cursor: not-allowed; opacity: .45; }   /* 21.12 власниця: вимкнена — бліда суцільна, пунктир лише у «ще N ›» */
+.bz-docs #bzDone:disabled { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); opacity: .45; }   /* бліда головна дія (opacity вище) */
 /* 15.12 (власниця: таблиця маршрутного листа обрізана справа): довгі «Звідки» / «Куди» (кілька сіл через кому) переносяться, а не розтягують аркуш */
 .tv-a4 .tv-pl { display: inline-block; max-width: 17em; }
 /* 15.12: загальне «td { white-space: nowrap }» не дозволяло переносити рядки в аркуші й у блоці заправок — текст налазив на сусідню колонку */
