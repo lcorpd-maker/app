@@ -7547,31 +7547,41 @@
     const linked = () => p.extLinked !== false;   // старий сервер цього не каже — тоді пробуємо передати
     let sent = null, plainOnce = false;
     const NOLINK = 'Розширення не підключене, тому дані самі не передадуться. Натисніть «Підключити розширення» (один раз) або скопіюйте дані кнопкою «Скопіювати все для розширення».';
-    const sentHtml = () => { const x = sent || (linked() ? null : { kind: 'warn', text: NOLINK }); return '<p class="ec-sent' + (x ? ' ' + x.kind : '') + '" role="status">' + (x ? esc(x.text) : '') + '</p>'; };
-    const goBtn = () => '<a class="primary ec-go" href="' + ECH_URL.login + '" target="_blank" rel="noopener">' + (linked() ? 'Передати розширенню й відкрити єЧергу ↗' : 'Відкрити єЧергу ↗') + '</a>';
-    const paintSent = () => w.querySelectorAll('.ec-sent').forEach(el => { el.textContent = sent ? sent.text : ''; el.className = 'ec-sent' + (sent ? ' ' + sent.kind : ''); });
-    const putExt = () => api('ech.fill.put', { form: 'ech', data: JSON.parse(echFillJson(p)) });
+    const snap = () => { try { const o = JSON.parse(echFillJson(p)); delete o.at; return JSON.stringify(o); } catch (er) { return ''; } };   // що саме пішло розширенню (без часу)
+    let sentSnap = '', sending = false;
+    const CHANGED = 'Дані змінено після передачі. Натисніть кнопку ще раз, щоб розширення отримало нові.';
+    const sentNow = () => sent && sent.kind === 'ok' && sentSnap && sentSnap !== snap() ? { kind: 'warn', text: CHANGED } : sent || (linked() ? null : { kind: 'warn', text: NOLINK });   // правка у вікні після передачі — «передано» вже неправда
+    const sentHtml = () => { const x = sentNow(); return '<p class="ec-sent' + (x ? ' ' + x.kind : '') + '" role="status">' + (x ? esc(x.text) : '') + '</p>'; };
+    const goText = () => linked() ? 'Передати розширенню й відкрити єЧергу ↗' : 'Відкрити єЧергу ↗';
+    const goBtn = () => '<a class="primary ec-go" href="' + ECH_URL.login + '" target="_blank" rel="noopener">' + goText() + '</a>';
+    const paintSent = () => { const x = sentNow(); w.querySelectorAll('.ec-sent').forEach(el => { el.textContent = x ? x.text : ''; el.className = 'ec-sent' + (x ? ' ' + x.kind : ''); }); w.querySelectorAll('.ec-go').forEach(a => { a.textContent = goText(); }); };
+    const putExt = () => { const sn = snap(); return api('ech.fill.put', { form: 'ech', data: JSON.parse(echFillJson(p)) }).then(r => { if (r && r.linked) sentSnap = sn; return r; }); };
     const okText = r => '✔ Дані рейсу ' + p.tripId + ' передано розширенню (чекають на нього ' + ((r && r.min) || 10) + ' хв). Плашка «Заповнити з Л-КОРП» на сторінці єЧерги покаже цей рейс сама. Не показала? Оновіть розширення до 1.5.0 або скопіюйте дані кнопкою вгорі.';
+    const FAIL = 'Не вдалося передати дані розширенню. Натисніть кнопку ще раз: єЧерга відкриється без даних, а дані скопіюйте кнопкою «Скопіювати все для розширення».';
+    /* «Відкрити в новій вкладці» (Ctrl, середня кнопка): вкладку відкриває браузер, дані йдуть слідом. */
+    const sendBg = () => { putExt().then(r => { if (r && r.linked === false) p.extLinked = false; sent = r && r.linked ? { kind: 'ok', text: okText(r) } : { kind: 'warn', text: NOLINK }; paintSent(); }, () => { sent = { kind: 'warn', text: FAIL }; paintSent(); }); };
     /* Спершу передаємо дані (≈2 с), потім відкриваємо єЧергу: тоді розширення бере їх одразу, а якщо передати не вдалося, логіст бачить це тут, а не шукає на іншій вкладці. */
     const sendExt = async e => {
       if (!linked() || plainOnce) { plainOnce = false; return; }                               // звичайне посилання
-      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) { putExt().then(r => { sent = r && r.linked ? { kind: 'ok', text: okText(r) } : { kind: 'warn', text: NOLINK }; paintSent(); }, () => {}); return; }   // «у новій вкладці» — не заважаємо, дані йдуть слідом
+      if (e.ctrlKey || e.metaKey || e.shiftKey) { sendBg(); return; }
       e.preventDefault();
-      let tab = null; try { tab = window.open('', '_blank'); } catch (er) { tab = null; }
+      if (sending) return; sending = true;
+      let tab = null; try { tab = window.open('', '_blank'); if (tab) { tab.document.title = 'єЧерга'; tab.document.body.textContent = 'Передаю дані рейсу розширенню…'; } } catch (er) {}
       sent = { kind: 'wait', text: 'Передаю дані розширенню…' }; paintSent();
       let r = null, fail = false; try { r = await putExt(); } catch (er) { fail = true; }
+      sending = false;
       if (r && r.linked) {
         sent = { kind: 'ok', text: okText(r) };
-        if (tab) { try { tab.opener = null; } catch (er) {} tab.location.href = ECH_URL.login; }
-        else { plainOnce = true; sent.text += ' Браузер не дав відкрити вкладку: натисніть кнопку ще раз.'; }
+        let went = false; if (tab) { try { tab.opener = null; tab.location.href = ECH_URL.login; went = true; } catch (er) {} }
+        if (!went) { plainOnce = true; sent.text += ' Вкладка не відкрилась: натисніть кнопку ще раз.'; }
       } else {
         if (tab) { try { tab.close(); } catch (er) {} }
-        if (r && r.linked === false) p.extLinked = false;
-        sent = { kind: 'warn', text: fail ? 'Не вдалося передати дані розширенню. Спробуйте ще раз або скопіюйте їх кнопкою «Скопіювати все для розширення».' : NOLINK };
+        if (r && r.linked === false) p.extLinked = false; else plainOnce = true;
+        sent = { kind: 'warn', text: r && r.linked === false ? NOLINK : FAIL };
       }
       paintSent();
     };
-    const body = () => '<p class="muted small">Перевірте дані нижче: саме їх отримає розширення на сторінці <b>echerha.gov.ua</b>. Після «Стати в чергу» на сайті є 30 хв; цю кнопку, «Продовжити» й «Підтвердити» натискаєте ви (розширення — лише з вашими галочками).</p>' +
+    const body = () => '<p class="muted small">Перевірте дані нижче: саме їх отримає розширення на сторінці <b>echerha.gov.ua</b>. Після «Стати в чергу» на сайті є 30 хв. «Стати в чергу», «Продовжити» й «Підтвердити» на сайті натискаєте ви (розширення — лише з вашими галочками).</p>' +
       '<div class="ec-top">' + goBtn() + '<button type="button" class="btn" id="ecAll">Скопіювати все для розширення</button><button type="button" class="link" id="ecExt">Підключити розширення</button></div>' +
       sentHtml() +
       (p.warn && p.warn.length ? '<ul class="ec-warn">' + p.warn.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul>' : '') +
@@ -7638,6 +7648,7 @@
       if (e.target.name === 'pass') { const st = e.target.selectionStart, v = e.target.value.toUpperCase(); if (v !== e.target.value) { e.target.value = v; try { e.target.setSelectionRange(st, st); } catch (er) {} } }
       if (e.target.name === 'valid') { const m = f.querySelector('.pf-date'), st = passState(e.target.value); m.textContent = st ? passWarnTxt({ passState: st, passValidTo: e.target.value }) : ''; m.className = 'pf-date' + (st ? ' ' + (st === 'expired' ? 'bad' : 'warn') : ''); }
     });
+    w.onauxclick = e => { if (e.button === 1 && e.target.closest('.ec-go') && linked()) sendBg(); };   // середня кнопка: вкладку відкриває браузер, дані йдуть слідом
     w.onclick = async e => {
       if (e.target === w || e.target.closest('[data-a="0"]')) {
         const loc = Object.keys(touched).filter(k => /лише для цієї реєстрації/.test(touched[k])).length;   // вписане лише тут зникне разом з вікном
