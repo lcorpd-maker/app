@@ -7551,8 +7551,8 @@
     const snap = () => { try { const o = JSON.parse(echFillJson(p)); delete o.at; return JSON.stringify(o); } catch (er) { return ''; } };   // що саме пішло розширенню (без часу)
     const PHONE = 'Розширення працює лише в Chrome на комп\'ютері. На телефоні копіюйте поля кнопками «Копіювати».';
     let sentSnap = '', sending = false;
-    const CHANGED = 'Дані змінено після передачі. Натисніть кнопку ще раз, щоб розширення отримало нові.';
-    const sentNow = () => sent && sent.kind === 'ok' && sentSnap && sentSnap !== snap() ? { kind: 'warn', text: CHANGED } : sent || (linked() ? null : phone ? { kind: '', text: PHONE, top: true } : Object.assign({ top: true }, NOLINK));   // правка у вікні після передачі — «передано» вже неправда
+    const CHANGED = 'Дані змінено. Натисніть кнопку ще раз, щоб розширення отримало нові.';
+    const sentNow = () => sent && sent.kind === 'ok' && sentSnap && sentSnap !== snap() ? { kind: 'warn', text: CHANGED } : sent === FAIL && plainFor !== snap() ? { kind: 'warn', text: CHANGED } : sent || (linked() ? null : phone ? { kind: '', text: PHONE, top: true } : Object.assign({ top: true }, NOLINK));   // правка у вікні після передачі — «передано» вже неправда
     /* Стан — коротко під обома кнопками; підказка «що робити, якщо…» (more) і стан до натискання (top) — лише вгорі, щоб не читати те саме двічі. */
     const stFor = bot => { const x = sentNow(); return !x || (bot && x.top) ? null : { kind: x.kind, html: esc(x.text) + (!bot && x.more ? ' <span class="ec-more">' + esc(x.more) + '</span>' : '') }; };
     const sentHtml = bot => { const x = stFor(bot); return '<p class="ec-sent' + (x ? ' ' + x.kind : '') + '" role="status">' + (x ? x.html : '') + '</p>'; };
@@ -7568,11 +7568,11 @@
     const holdDirty = e => { const x = dirty(); if (!x) return false; e.preventDefault(); const b = x.form.querySelector('[type=submit]');
       toast('Дані ще не передано: у відкритому полі незбережена зміна. Натисніть «' + esc(b ? b.textContent : 'Зберегти') + '» або «Скасувати».', 'err'); x.scrollIntoView({ block: 'center' }); x.focus(); return true; };
     /* «Відкрити в новій вкладці» (Ctrl, середня кнопка): вкладку відкриває браузер, дані йдуть слідом. */
-    const sendBg = () => { putExt().then(r => { if (r && r.linked === false) p.extLinked = false; sent = r && r.linked ? okSt() : r && r.linked === false ? NOLINK : FAIL; paintSent(); }, () => { sent = FAIL; paintSent(); }); };
+    const sendBg = () => { putExt().then(r => { if (r && r.linked === false) p.extLinked = false; sent = r && r.linked ? okSt() : r && r.linked === false ? NOLINK : PLAIN; paintSent(); }, () => { sent = PLAIN; paintSent(); }); };   // вкладка вже відкрита, тож при відмові — «відкрито без даних»
     /* Спершу передаємо дані (≈2 с), потім відкриваємо єЧергу: тоді розширення бере їх одразу, а якщо передати не вдалося, логіст бачить це тут, а не шукає на іншій вкладці. */
     const sendExt = async e => {
+      if (!linked()) return;                                                                    // звичайне посилання, нічого не передаємо
       if (holdDirty(e)) return;
-      if (!linked()) return;                                                                    // звичайне посилання
       if (plainFor && plainFor === snap()) { plainFor = ''; sent = sent && sent.kind === 'ok' ? okSt() : PLAIN; paintSent(); return; }
       plainFor = '';
       if (e.ctrlKey || e.metaKey || e.shiftKey) { sendBg(); return; }
@@ -7659,7 +7659,7 @@
       if (e.target.name === 'pass') { const st = e.target.selectionStart, v = e.target.value.toUpperCase(); if (v !== e.target.value) { e.target.value = v; try { e.target.setSelectionRange(st, st); } catch (er) {} } }
       if (e.target.name === 'valid') { const m = f.querySelector('.pf-date'), st = passState(e.target.value); m.textContent = st ? passWarnTxt({ passState: st, passValidTo: e.target.value }) : ''; m.className = 'pf-date' + (st ? ' ' + (st === 'expired' ? 'bad' : 'warn') : ''); }
     });
-    w.onauxclick = e => { if (e.button !== 1 || !e.target.closest('.ec-go') || holdDirty(e)) return; if (linked()) sendBg(); };   // середня кнопка: вкладку відкриває браузер, дані йдуть слідом
+    w.onauxclick = e => { if (e.button !== 1 || !e.target.closest('.ec-go') || !linked() || holdDirty(e)) return; sendBg(); };   // середня кнопка: вкладку відкриває браузер, дані йдуть слідом
     w.onclick = async e => {
       if (e.target === w || e.target.closest('[data-a="0"]')) {
         const loc = Object.keys(touched).filter(k => /лише для цієї реєстрації/.test(touched[k])).length;   // вписане лише тут зникне разом з вікном
@@ -7679,7 +7679,7 @@
       if (e.target.closest('#ecExt')) { if (await echExtOpen()) { p.extLinked = true; plainFor = ''; sent = { kind: 'warn', text: 'Передавайте дані після того, як вставите код у розширення.', more: 'Значок розширення → «Код з програми» → «Зберегти» → має з\'явитись «✓ Підключено».' }; paintSent(); const x = w.querySelector('#ecExt'); if (x) x.textContent = 'Підключити заново'; } return; }   // вікно з даними лишається відкритим: правки не губляться
       if (e.target.closest('.ec-go')) { sendExt(e); return; }   // 21.12: посилання відкриває єЧергу саме, а дані тим часом ідуть розширенню
       const c = e.target.closest('[data-ecopy]'); if (c) { const el = $(c.dataset.ecopy); copyBtnDone(c, await copyTxt(el.textContent, el)); return; }
-      if (e.target.closest('#ecAll')) { if (holdDirty(e)) return; const b = $('ecAll'); copyBtnDone(b, await copyTxt(echFillJson(p))); if (b.classList.contains('done')) toast('Скопійовано. На сторінці форми єЧерги: плашка «Заповнити з Л-КОРП» → Ctrl+V. Розширення заповнює поля. «Продовжити» й «Підтвердити» натискаєте ви, або розширення 1.3 — якщо в його плашці стоять галочки.' + (p.drivers.some(d => d.passport) ? '<br><b>У буфері обміну — паспорт водія.</b> Після вставки скопіюйте щось інше.' : '')); }
+      if (e.target.closest('#ecAll')) { if (holdDirty(e)) return; const b = $('ecAll'); copyBtnDone(b, await copyTxt(echFillJson(p))); if (b.classList.contains('done')) toast('Скопійовано. На сторінці форми єЧерги натисніть ліворуч унизу «Заповнити з Л-КОРП» і вставте (Ctrl+V).' + (p.drivers.some(d => d.passport) ? '<br><b>У буфері обміну — паспорт водія.</b> Після вставки скопіюйте щось інше.' : '')); }
     };
     dlgOpener = document.activeElement; document.body.appendChild(w); setTimeout(() => { const f = w.querySelector('.ec-go'); if (f) f.focus(); }, 40);
   }

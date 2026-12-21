@@ -73,7 +73,7 @@ for (const theme of themes) for (const w of widths) {
     else if (process.env.SEND === '1' && process.env.CHG) {   // CHG=1: правка після передачі — «передано» вже неправда
       await page.click('[data-eed="truck.brand"]'); await page.fill('[data-eform] [name=v]', 'Іншамарка'); await page.click('[data-eform] [type=submit]'); await page.waitForTimeout(200);
       const st2 = await page.evaluate(() => [...document.querySelectorAll('.ec-sent')].map(x => x.className + '|' + x.textContent).join(' ## '));
-      if (!/warn\|Дані змінено після передачі/.test(st2) || /✔ Дані рейсу/.test(st2)) E.push('після правки стан досі «передано»: ' + st2.slice(0, 200)); }
+      if (!/warn\|Дані змінено/.test(st2) || /✔ Дані рейсу/.test(st2)) E.push('після правки стан досі «передано»: ' + st2.slice(0, 200)); }
     if (process.env.SEND === 'fail') {} else if (process.env.SEND === 'nolink' ? !(/warn/.test(cls) && /не підключене/.test(st)) : !(/ok/.test(cls) && /передано розширенню/.test(st))) E.push('не той підсумок під кнопкою: ' + cls + ' · ' + st);
     await page.evaluate(() => { const s = document.querySelector('.echsheet'); if (s) s.scrollTop = 0; });
   }
@@ -87,6 +87,12 @@ for (const theme of themes) for (const w of widths) {
     await page.click('[data-eform] [type=submit]'); await page.click('.ec-go'); await page.waitForTimeout(300);
     if (PUT.length !== 2 || PUT[1].data.truck.brand !== 'Новамарка') E.push('після заблокованої вкладки й правки нові дані не передано');
     await page.click('.ec-go'); await page.waitForTimeout(200); if (PUT.length !== 2 || !(await page.evaluate(() => window.__plain))) E.push('без правок другий клік має просто відкрити єЧергу'); }
+  if (process.env.SEND === 'fail') {   // Ctrl+клік із відмовою: вкладка вже відкрита без даних; після правки обіцяємо передачу, а не «без даних»
+    const s0 = () => page.evaluate(() => document.querySelector('.ec-sent').textContent);
+    await page.evaluate(() => document.addEventListener('click', e => { if (e.target.closest('.ec-go')) queueMicrotask(() => e.preventDefault()); }));
+    await page.click('.ec-go'); await page.waitForTimeout(300); if (!/Наступне натискання відкриє/.test(await s0())) E.push('відмова: не той текст: ' + await s0());
+    await page.click('[data-eed="truck.brand"]'); await page.fill('[data-eform] [name=v]', 'Щемарка'); await page.click('[data-eform] [type=submit]'); if (!/Натисніть кнопку ще раз/.test(await s0())) E.push('відмова й правка: не той текст: ' + await s0());
+    await page.click('.ec-go', { modifiers: ['Control'] }); await page.waitForTimeout(300); if (!/відкрито без даних/.test(await s0())) E.push('Ctrl і відмова: не той текст: ' + await s0()); }
   if (process.env.PHONE) { const t = await page.locator('.echsheet').innerText(); if (!/лише в Chrome на комп/.test(t) || /Передати розширенню|Скопіювати все|Підключити/.test(t)) E.push('на телефоні не має бути кнопок розширення'); }
   if (process.env.LINK) {   // LINK=1: «Підключити розширення» не закриває вікно й не губить правок
     await page.click('[data-eed="truck.brand"]'); await page.fill('[data-eform] [name=v]', 'Тестмарка'); await page.click('[data-eform] [type=submit]');
