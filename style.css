@@ -6819,3 +6819,11 @@ span.hz-b { cursor: default; }
 .bcompact.b1 col.w-car { width: 200px; } .bcompact.b1 col.w-drv { width: 11%; }
 @media (max-width: 1399px) { .bcompact.b1 col.w-car { width: 190px; } .bcompact.b1 col.w-drv { width: 10%; } .bcompact.b1 col.w-unl { width: 18%; } }
 .bcard .bc1 .bwho { order: 3; flex-basis: 100%; }
+@media (max-width: 760px) { .l2-a2 .k3-gopen .k3-rt .k3-tx { grid-row: 1; } .l2-a2 .l2-sum .l2-sep { display: none; } .l2-a2 .l2-sum { display: flex; flex-wrap: wrap; column-gap: 14px; } .bfilters .fb, .bfilters #bFiltS { min-height: 44px; } }
+.b1-foot { margin: 8px 2px 0; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; } .b1-foot .l2-dot { width: 8px; height: 8px; vertical-align: 1px; }
+.bpx-top .bp-fullk { font-weight: 600; }
+.bp-inl .nt-pi .danger, .bp-inl .nt-pi [data-ntdel], .bp-inl .nt-pi .bz-red { color: var(--ink-2); }
+/* розгортка гортається всередині — видимий знак: тінь знизу */
+.bpanel.bp-inl { background: linear-gradient(var(--sky-bg, var(--bg)) 30%, transparent) top / 100% 20px no-repeat local, linear-gradient(transparent, var(--sky-bg, var(--bg)) 70%) bottom / 100% 20px no-repeat local, radial-gradient(farthest-side at 50% 100%, rgba(0,0,0,.22), transparent) bottom / 100% 12px no-repeat scroll; }
+.bp-inl .nt-pi .nt-del { color: var(--ink-2); }
+@media (max-width: 760px) { .l2-a2 .k3-gopen .k3-rt { min-height: 0; padding-top: 6px; padding-bottom: 6px; } .l2-a2 .k3-gopen .k3-rt .k3-tx { grid-row: auto; } }
