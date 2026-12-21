@@ -24,7 +24,7 @@ const ans = d => { if (process.env.DBG) console.log('act', d.action, d.tripId ||
   if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(ans) };
   if (d.action === 'ech.phone.save') return { ok: true, saved: true, workerId: d.workerId, phone: '+380501112233', phoneCode: '+380', phoneLocal: '501112233' };
   if (d.action === 'ech.fill.put') { PUT.push(d); return process.env.SEND === 'nolink' ? { ok: true, linked: false } : { ok: true, linked: true, form: 'ech', trip: d.data && d.data.trip, min: 10 }; }   // 21.12: дані розширенню без копіювання
-  if (d.action === 'ech.prep') return R['ech.prep:' + d.tripId] || { ok: false, error: 'немає в fixtures' };
+  if (d.action === 'ech.prep') { const r = R['ech.prep:' + d.tripId]; return r ? Object.assign({}, r, process.env.EXT ? { extLinked: process.env.EXT !== 'off' } : {}) : { ok: false, error: 'немає в fixtures' }; }   // EXT=off — розширення не підключене (видно до кнопки)
   return R[d.action === 'list' ? 'list:' + d.sheet : d.action] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
 for (const theme of themes) for (const w of widths) {
   const ctx = await browser.newContext({ viewport: { width: w, height: SIZES[w] || 800 }, serviceWorkers: 'block' });
@@ -56,16 +56,20 @@ for (const theme of themes) for (const w of widths) {
   // 21.12: «Передати розширенню й відкрити єЧергу» — те саме, що показано у вікні, йде на сервер; вікно пише, що передано (SEND=1) або що розширення не підключене (SEND=nolink)
   if (process.env.SEND) {
     PUT.length = 0;
-    await page.evaluate(() => { const a = document.querySelector('.ec-go'); a.removeAttribute('href'); a.removeAttribute('target'); a.click(); });
-    await page.waitForFunction(() => /ok|warn/.test(document.getElementById('ecSent').className), null, { timeout: 4000 }).catch(() => E.push('немає відповіді під кнопкою'));
-    const cls = await page.evaluate(() => document.getElementById('ecSent').className), st = await page.evaluate(() => document.getElementById('ecSent').textContent);
+    await page.evaluate(() => { window.__opened = []; window.open = () => { const t = { location: {}, close() { t.closed = true; } }; window.__opened.push(t); return t; }; document.querySelector('.ec-go').click(); });
+    await page.waitForFunction(() => /ok|warn/.test(document.querySelector('.ec-sent').className), null, { timeout: 4000 }).catch(() => E.push('немає відповіді під кнопкою'));
+    const cls = await page.evaluate(() => document.querySelector('.ec-sent').className), st = await page.evaluate(() => document.querySelector('.ec-sent').textContent);
     const J = await page.evaluate(async () => { let t = ''; navigator.clipboard.writeText = async x => { t = x; }; document.getElementById('ecAll').click(); await new Promise(r => setTimeout(r, 300)); return t; });
     await page.evaluate(() => document.querySelectorAll('.toast, .toasts > *').forEach(x => x.remove()));
     const a = PUT[0] && PUT[0].data, b = JSON.parse(J || '{}'); if (a) delete a.at; delete b.at;
     if (PUT.length !== 1 || PUT[0].form !== 'ech' || JSON.stringify(a) !== JSON.stringify(b)) E.push('розширенню передано не те, що копіює кнопка: ' + JSON.stringify(PUT[0] || null).slice(0, 200));
+    const tabs = await page.evaluate(() => window.__opened.map(t => ({ href: t.location.href || '', closed: !!t.closed })));
+    if (process.env.SEND === 'nolink' ? !(tabs.length === 1 && tabs[0].closed && !tabs[0].href) : !(tabs.length === 1 && /echerha\.gov\.ua/.test(tabs[0].href) && !tabs[0].closed)) E.push('вкладка єЧерги: ' + JSON.stringify(tabs));
+    if ((await page.locator('.ec-go').count()) !== 2) E.push('кнопка має бути і над даними, і під ними');
     if (process.env.SEND === 'nolink' ? !(/warn/.test(cls) && /не підключене/.test(st)) : !(/ok/.test(cls) && /передано розширенню/.test(st))) E.push('не той підсумок під кнопкою: ' + cls + ' · ' + st);
     await page.evaluate(() => { const s = document.querySelector('.echsheet'); if (s) s.scrollTop = 0; });
   }
+  if (process.env.EXT === 'off') { const t = await page.locator('.echsheet').innerText(); if (!/Розширення не підключене/.test(t) || /Передати розширенню й відкрити/.test(t) || !/Відкрити єЧергу/.test(t)) E.push('без підключення: має бути попередження до кнопки і проста «Відкрити єЧергу»'); }
   const f = join(out, ['ech', w, theme].join('_') + '.png'); await page.locator('.echsheet').screenshot({ path: f });
   const f2 = join(out, ['ech', w, theme, 'full'].join('_') + '.png');
   await page.evaluate(() => { const s = document.querySelector('.echsheet'); s.style.maxHeight = 'none'; s.style.overflow = 'visible'; const w = s.closest('.ask-wrap'); if (w) { w.style.position = 'absolute'; w.style.overflow = 'visible'; } });
