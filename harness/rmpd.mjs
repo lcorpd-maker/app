@@ -11,7 +11,7 @@ const FX = JSON.parse(await readFile(join(root, 'harness', 'fixtures.json'), 'ut
 const SIZES = { 390: 844, 1280: 600, 1440: 790, 1536: 730, 1920: 950 };
 const widths = (process.env.WIDTHS || '1440').split(',').map(Number), themes = (process.env.THEMES || 'light').split(',');
 const role = process.env.ROLE || 'логіст';
-// стан → рейс: CMR прочитала програма · фото є, не прочитане · після «Прочитати CMR з фото» (імітація) · фото немає · картка в «Здоров'ї» (ROLE=адмін)
+// стан → рейс: CMR прочитала програма · фото є, не прочитане · після «Звірити з CMR» (імітація) · фото немає · картка в «Здоров'ї» (ROLE=адмін)
 // done — RMPD уже є; nokey — фото є, ключа немає; notcmr — на фото не CMR; healthbad / healthnokey — картка з помилкою ключа / без ключа
 const CASES = { cmr: '1101-101', photo: '1606-101', read: '1606-101', nocmr: '1303-101', done: '1101-101', nokey: '1606-101', notcmr: '1606-101', health: '', healthbad: '', healthnokey: '' };
 const isH = st => /^health/.test(st);
@@ -23,7 +23,7 @@ const prepOf = (st, id) => { const q = J(FX.roles[role]['rmpd.prep:' + id] || { 
   if (st === 'nokey') { q.cmr.keySet = false; q.cmr.canRead = false; q.cmr.off = 'nokey'; q.tips = ['Читання фото CMR вимкнено — скажіть керівнику або адміну. Поки що відправника, одержувача й номер CMR впишіть з фото.']; }
   if (st === 'notcmr') { q.cmr.notCmr = true; q.cmr.canRead = false; q.tips = []; q.warn.unshift('На останньому фото не CMR — натисніть «Додати інше фото CMR».'); }
   return q; };
-// «Прочитати CMR з фото» (імітація): поля, які дає CMR, — з прочитаного рейсу 1101-101, решта — свої
+// «Звірити з CMR» (імітація): поля, які дає CMR, — з прочитаного рейсу 1101-101, решта — свої
 const readOf = id => { const q = prepOf('read', id), r = FX.roles[role]['rmpd.prep:1101-101'];
   q.fields = q.fields.map(f => { const o = r.fields.find(x => x.k === f.k); return o && (o.from === 'cmr' || o.from === 'ref') ? Object.assign({}, o) : f; });
   q.todo = q.fields.filter(f => f.todo).length; q.unsure = q.fields.filter(f => f.unsure).length; q.warn = r.warn.filter(w => !/Причіп/.test(w)); q.tips = [];
@@ -69,7 +69,7 @@ for (const theme of themes) for (const w of widths) for (const st of pick) { con
   await page.evaluate(id => { const a = document.createElement('a'); a.dataset.trip = id; a.href = '#'; document.body.appendChild(a); a.click(); a.remove(); }, trip);
   await page.waitForSelector('#tripRmpd', { timeout: 8000 }).catch(() => E.push('немає кнопки «Дані для RMPD»'));
   await page.click('#tripRmpd').catch(() => {}); await page.waitForSelector('.echsheet', { timeout: 8000 }).catch(() => E.push('вікно не відкрилось')); await page.waitForTimeout(500);
-  if (st === 'read') { await page.click('#rpRead').catch(() => E.push('немає «Прочитати CMR з фото»')); await page.waitForSelector('.ef-new', { timeout: 8000 }).catch(() => E.push('після читання немає позначок «нове з CMR»')); await page.waitForTimeout(500); }
+  if (st === 'read') { await page.click('#rpRead').catch(() => E.push('немає «Звірити з CMR»')); await page.waitForSelector('.ef-new', { timeout: 8000 }).catch(() => E.push('після читання немає позначок «нове з CMR»')); await page.waitForTimeout(500); }
   }
   const ov = await page.evaluate(() => [...document.querySelectorAll('.echsheet .ef')].filter(e => e.scrollWidth > e.clientWidth + 1).length); if (ov) E.push(ov + ' рядків виходять за межі');
   const hs = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth); if (hs) E.push('горизонтальна прокрутка');

@@ -7668,8 +7668,9 @@
           (same.length ? '<details class="rp-same"><summary class="muted small">ще ' + same.length + ' ' + plural(same.length, 'поле', 'поля', 'полів') + ' — завжди однакові · <u>розгорнути ▾</u></summary>' + same.map(F).join('') + '</details>' : '') + '</section>'; };
       // 18.12 (раунд 5): ті самі слова вгорі й у підсумку внизу — «вписати самому: N ›», «звірити з фото: N ›»
       const cnt = (k, v) => v ? '<button type="button" class="linkbtn rp-jump" data-rpjump="' + k + '">' + (k === 'todo' ? 'вписати самому' : k === 'uns' ? 'звірити з фото' : 'з CMR') + ': ' + v + ' ›</button>' : '';
-      const pre = c.canRead && !c.read && !badPhoto;   // фото ще не прочитане — не кличемо вписувати руками те, що заповнить читання
-      const noPh = !c.photo && c.keySet && !c.off && c.src !== 'бот';   // фото немає, але читання працює — спершу «Додати фото CMR»
+      const pre = false;   // 21.12: читання CMR — лише за бажанням, тож «вписати самому» показуємо одразу
+      // (було: фото ще не прочитане — не кличемо вписувати руками те, що заповнить читання)   // фото ще не прочитане — не кличемо вписувати руками те, що заповнить читання
+      const noPh = false;   // 21.12: без фото CMR форма заповнюється з рейсу — окремої підказки не треба   // фото немає, але читання працює — спершу «Додати фото CMR»
       const st = done || note ? '' : [c.src === 'програма' ? '<b>CMR прочитано з фото водія:</b>' : c.src === 'бот' ? '<b>CMR прочитав RMPD-бот:</b>' : '',
         c.read ? cnt('new', p.fields.filter(f => f.val && rpFromCmr(f)).length) : '', cnt('uns', p.unsure),
         pre ? '' : noPh ? (p.todo ? '<span>без фото CMR — ' + cnt('todo', p.todo) + '</span>' : '') : badPhoto && p.todo ? '<span>поки CMR не прочитано — ' + cnt('todo', p.todo) + '</span>' : cnt('todo', p.todo),
@@ -7677,8 +7678,8 @@
       const P = done ? 'btn' : 'primary';
       const btns = work ? '<button type="button" class="primary" disabled aria-busy="true">' + esc(work) + '</button>' :
         (done ? '' : badPhoto ? '<button type="button" class="primary" data-rpadd="1">Додати інше фото CMR</button>' + (c.canRead && !c.notCmr ? '<button type="button" class="btn" id="rpRead">Прочитати ще раз</button>' : '') :
-          (!c.photo ? '<button type="button" class="' + P + '" data-rpadd="1">Додати фото CMR</button>' : '') +
-          (c.canRead && !c.read ? '<button type="button" class="' + P + '" id="rpRead">Прочитати CMR з фото</button>' : '') +
+          (!c.photo ? '<button type="button" class="btn" data-rpadd="1">Додати фото CMR</button>' : '') +
+          (c.canRead && !c.read ? '<button type="button" class="btn" id="rpRead" title="Платно, кілька центів: програма прочитає фото CMR і порівняє з рейсом. Потрібно, коли в рейсі бракує країни чи міста або хочете перевірити">Звірити з CMR</button>' : '') +
 
           (c.read && c.canRead && !c.strong ? '<button type="button" class="btn" id="rpStrong" title="Читає сильнішою моделлю — повільніше й дорожче (кілька центів); для рукописних і нечітких CMR">Перечитати точніше<span class="rp-why">(рукописна CMR)</span></button>' : '')) +
         (c.photo && !done && !(phId && wide()) ? '<button type="button" class="btn" id="rpPhoto">' + (wide() ? 'Фото CMR поруч' : 'Відкрити фото CMR') + '</button>' : '') +
@@ -7745,7 +7746,7 @@
         await api('tripdoc.add', { op, tripId: tid, opId: op.id }); pendOp = null; phId = ''; phData = null; }
       catch (e) { work = ''; err = 'Фото не додано: ' + errT(e) + (e && e.timeout ? ' — оберіть те саме фото ще раз, дубля не буде' : ''); draw(); return; }
       errCode = ''; await reload(); work = ''; if (!w.isConnected) return; note = '✔ Фото CMR додано в документи рейсу';
-      if (p.cmr && p.cmr.canRead && !p.cmr.read) return read(false);
+      // 21.12 (власниця): CMR читаємо лише на кнопку «Звірити з CMR» — після фото не читаємо самі
       draw(); if (wide() && p.cmr && p.cmr.photo) showPhoto();
     };
     const showPhoto = async () => {
