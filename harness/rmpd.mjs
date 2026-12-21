@@ -18,7 +18,7 @@ const isH = st => /^health/.test(st);
 const J = o => JSON.parse(JSON.stringify(o));
 // стан вікна для випадку (лише вигадані дані з fixtures.json)
 const prepOf = (st, id) => { const q = J(FX.roles[role]['rmpd.prep:' + id] || { ok: false, error: 'немає' }); if (!q.cmr) return q;
-  if (st !== 'done' && q.rmpd && q.rmpd.state === 'ok') q.rmpd = { state: 'none', label: 'RMPD ще не надіслано боту' };   // у штучних даних рейс 1606 уже має RMPD — для інших станів показуємо «ще немає»
+  if (st !== 'done' && q.rmpd && q.rmpd.state === 'ok') q.rmpd = { state: 'none', label: 'RMPD ще немає' };   // у штучних даних рейс 1606 уже має RMPD — для інших станів показуємо «ще немає»
   if (st === 'done') q.rmpd = { state: 'ok', label: 'перевірено вручну', who: 'Тест', when: '17.12 10:00', has: true, linked: true };
   if (st === 'nokey') { q.cmr.keySet = false; q.cmr.canRead = false; q.cmr.off = 'nokey'; q.tips = ['Читання фото CMR вимкнено — скажіть керівнику або адміну. Поки що відправника, одержувача й номер CMR впишіть з фото.']; }
   if (st === 'notcmr') { q.cmr.notCmr = true; q.cmr.canRead = false; q.tips = []; q.warn.unshift('На останньому фото не CMR — натисніть «Додати інше фото CMR».'); }

@@ -6702,7 +6702,7 @@ span.hz-b { cursor: default; }
 .rpsheet .ec-top > .btn, .rpsheet .ec-top > .primary { min-height: 44px; }
 .rpsheet .ef-v .ef-tg { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; user-select: none; -webkit-user-select: none; font-style: normal; }
 .rpsheet .ef-code { white-space: nowrap; }
-.rpsheet .rp-st { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.rpsheet .rp-st { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
 .rpsheet .rp-jump { font-size: 14px; font-weight: 700; min-height: 32px; }
 .rp-done { margin: 0; padding: 10px 12px; border: 1px solid var(--ok-fg); border-radius: var(--r); background: var(--ok-bg); color: var(--ok-fg); font-size: 14px; }
 .rp-fold > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; cursor: pointer; list-style: none; min-height: 32px; }
@@ -6778,7 +6778,7 @@ span.hz-b { cursor: default; }
   .l2x-x { margin-left: auto; }
 }
 /* 18.12 (З-071, раунд 3) */
-.rpsheet .rp-dot { color: var(--muted); margin: 0 2px; }
+.rpsheet .rp-dot { display: none; }   /* 21.12: «·» на початку перенесеного рядка висіла окремо — розділяємо відступом */
 .rp-note { margin: 0; padding: 8px 12px; border-radius: var(--r); background: var(--ok-bg); color: var(--ok-fg); font-size: 14px; font-weight: 600; }
 .rp-off { display: inline-flex; flex-direction: column; gap: 2px; } .rp-off small { font-size: 12.5px; color: var(--muted); }
 .rp-same > summary { cursor: pointer; padding: 6px 0; list-style: none; } .rp-same > summary::-webkit-details-marker { display: none; }
