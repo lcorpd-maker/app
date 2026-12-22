@@ -2813,8 +2813,8 @@
     const moving = tc.cur && tc.cur.moving && !tc.cur.stale && (tc.cur.speed || 0) > 10;
     const shL = office && window.DRV.shiftLine ? window.DRV.shiftLine(ev, now).replace('відпочинок через', 'ще може їхати сьогодні') : '', dT = t => new Date(t).toLocaleDateString('uk-UA', { weekday: 'short', day: '2-digit', month: '2-digit' }) + ' ' + hm(t);   // офіс: ті самі рядки, що були в розділі «Час водія» на Дошці
     let h = '<div class="tc-top"><div class="tc-now">' + (m ? 'Зараз: <b>' + esc(TM[m][0]) + '</b> з ' + hm(ev.modeFrom) : office ? 'Водій не відмічав режими · цифри за GPS' + (tc.cur && tc.cur.at && !isNaN(new Date(tc.cur.at)) ? ', станом на ' + hm(new Date(tc.cur.at).getTime()) : '') : 'День ще не почато') + '</div>' +
-      (office ? '<span class="muted small">' + (tc.truck ? 'машина ' + esc(tc.truck) : '') + '</span>' + (tachoPh ? '<a class="btn small tc-call" href="tel:' + esc(tachoPh.replace(/[^\d+]/g, '')) + '" title="' + esc(tachoPh) + '">Подзвонити</a>' : '') : started ? '<button class="btn" id="tcEnd"' + (moving ? ' disabled' : '') + '>Кінець дня</button>' : '<button class="primary" id="tcStart">Почати день</button>') + '</div>';
-    h += '<section class="card timebox tone-' + x.tone + '"><div class="tb-main"><span class="tb-ico" aria-hidden="true">' + esc(x.icon) + '</span>' + esc(x.main) + '</div>' + (shL || x.sub ? '<div class="tb-sub">' + (shL ? shL.split(' · ').map(t => esc(cap(t))).join('<br>') + (ev.restDeadline && ev.dayStart ? '<br>Зміну закінчити до ' + hm(ev.restDeadline) : '') : esc(x.sub)) + '</div>' : '') + '</section>';
+      (office ? '<span class="muted small">' + (tc.truck ? 'машина ' + esc(tc.truck) : '') + '</span>' + (tachoPh ? '<a class="btn small tc-call" href="tel:' + esc(tachoPh.replace(/[^\d+]/g, '')) + '" title="' + esc(tachoPh) + '">Подзвонити</a>' : '') + (hzCan() && tc.worker ? '<button type="button" class="btn small tc-call" data-hsgo="driver" data-hsid="' + esc(tc.worker) + '">Документи й рейси ›</button>' : '') : started ? '<button class="btn" id="tcEnd"' + (moving ? ' disabled' : '') + '>Кінець дня</button>' : '<button class="primary" id="tcStart">Почати день</button>') + '</div>';
+    h += '<section class="card timebox tone-' + x.tone + '"><div class="tb-main"><span class="tb-ico" aria-hidden="true">' + esc(x.icon) + '</span>' + esc(x.main) + '</div>' + (shL || x.sub ? '<div class="tb-sub">' + (shL ? (shL.split(' · ').filter(t => !/^за кермом/.test(t)).map(t => esc(cap(t))).join('<br>') || esc(cap(shL))) : esc(x.sub)) + '</div>' : '') + '</section>';
     if (started) {
       h += '<p class="muted tc-hint">' + (moving ? 'Машина їде — доступні лише «Керую» і «Перерва». Виправлення — на стоянці.' : 'Змінився режим — натисніть один раз:') + '</p><div class="tc-modes">' +
         Object.keys(TM).filter(k => !moving || k === 'drive' || k === 'rest').map(k => '<button class="tc-mode' + (k === m ? ' on' : '') + '" data-mode="' + k + '">' + svgI(TM[k][2]) + '<b>' + esc(TM[k][0]) + '</b>' + (TM[k][1] ? '<small>' + esc(TM[k][1]) + '</small>' : '') + (k === m ? '<em>зараз</em>' : '') + '</button>').join('') + '</div>';
@@ -4800,7 +4800,7 @@
     if ($('hist').hidden) return;
     const D = hzD, it = hzObj(), drv = hzS.kind === 'driver', b = $('hzBody');
     $('hzH').innerHTML = drv ? 'Водій ' + esc(it ? it.name : (D && D.name) || hzS.id) : 'Машина ' + (hzS.id ? mPlate(hzS.id) : '');
-    $('hzBack').textContent = '← ' + (hzS.back === 'park' ? 'Парк' : hzS.back === 'drivers' ? 'Водії' : 'Назад');
+    $('hzBack').textContent = '← ' + (hzS.back === 'park' ? 'Парк' : hzS.back === 'drivers' ? 'Водії' : hzS.back === 'tacho' ? 'Картка водія' : 'Назад');
     // ліворуч — список машин чи водіїв (з «Парку» на пристрої)
     const q = hzS.q.toLowerCase(), L = hzList().filter(x => !q || [x.id, x.name, x.plate, x.truck].concat(x.drivers || []).join(' ').toLowerCase().indexOf(q) >= 0);
     const side = '<aside class="hz-side" aria-label="' + (drv ? 'Водії' : 'Машини') + '"><div class="hz-sw" role="group" aria-label="Що показати"><button type="button" data-hzk="truck" aria-pressed="' + !drv + '">Машини</button><button type="button" data-hzk="driver" aria-pressed="' + drv + '">Водії</button></div>' +
@@ -4899,7 +4899,7 @@
   }
   // переходи з будь-якого місця: Парк, Водії, Дошка, головні — data-hsgo="truck|driver" data-hsid="…"
   document.addEventListener('click', e => { const g = e.target.closest('[data-hsgo]'); if (!g || !hzCan()) return; e.preventDefault(); e.stopPropagation();
-    const back = !$('park').hidden ? pkMode : '';
+    const back = !$('park').hidden ? pkMode : !$('tacho').hidden ? 'tacho' : '';
     openHist(g.dataset.hsgo, g.dataset.hsid, back); }, true);
   $('hist') && $('hist').addEventListener('click', e => {
     const t = e.target;
@@ -4918,7 +4918,7 @@
   $('hist') && $('hist').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-hzr],[data-hzpay]')) { e.preventDefault(); e.target.click(); } });
   $('hist') && $('hist').addEventListener('change', e => { if (e.target.id === 'hzSel' && e.target.value) openHist(hzS.kind, e.target.value); });
   $('hist') && $('hist').addEventListener('input', e => { if (e.target.id === 'hzQ') { hzS.q = e.target.value; const pos = e.target.selectionStart; hzPaint(); const q = $('hzQ'); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {} } } });
-  $('hzBack') && $('hzBack').addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); if (hzS.back === 'park' || hzS.back === 'drivers') openPark(hzS.back); else history.back(); }, true);
+  $('hzBack') && $('hzBack').addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); if (hzS.back === 'park' || hzS.back === 'drivers') openPark(hzS.back); else if (hzS.back === 'tacho') { show('tacho'); navMark('board'); } else history.back(); }, true);
 
   function navGo(id) {
     if (!me) return;
