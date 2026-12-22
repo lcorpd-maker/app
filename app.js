@@ -8684,7 +8684,7 @@
     else if (x.lv === 'check') { cls = 'warn'; v = '<b class="tw">' + esc(x.t) + '</b>' + sub(x.s) + '<small>' + esc(x.hint) + '</small>' + acts(add, no); }
     else if (x.lv === 'ok') v = 'номер <b class="tbrd-n">' + esc(x.num) + '</b>' + sub(x.s) + acts(office ? '<button type="button" class="linkbtn" data-sentcopy="' + esc(x.num) + '">Скопіювати</button>' : '', btn('Змінити', 'num', '', x.num));
     else if (x.lv === 'off') v = 'не потрібен <span class="muted">· ' + esc(x.no) + '</span>' + acts(btn('Вписати номер', 'num'), btn('Прибрати позначку', 'clear'));
-    else if (x.lv === 'no') v = 'не потрібен <span class="muted">· ' + esc(x.s) + '</span>';
+    else if (x.lv === 'no') v = 'не потрібен <span class="muted">· ' + esc(x.s) + '</span>' + (office ? ' <button type="button" class="linkbtn" data-sent="num" data-senttrip="' + T + '">Вписати номер</button>' : '');   // клієнт усе ж дав номер
     else v = '<span class="muted">' + esc(x.t || 'Товар невідомий') + ' · ' + esc(x.s || '') + '</span>' + acts(btn('Вписати номер', 'num'), no);
     const lab = x.listAt ? '<span class="tbrd-k" title="SENT — польська система контролю перевезення окремих товарів (олія, пальне, зерно, одяг, взуття…). Перелік товарів від ' + esc(x.listAt) + '">SENT</span>' : '<span class="tbrd-k">SENT</span>';
     return '<div class="tbrd-r' + (cls ? ' ' + cls : '') + '">' + lab + '<div class="tbrd-v">' + v + '</div></div>';
