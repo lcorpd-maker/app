@@ -483,9 +483,10 @@ function fixNights(rows, cfg = CFG) {
   });
   const cut = [], stopT = over.filter(isT), touch = (t, end) => stopT.some(x => (end ? x.from : x.to) === t);
   S.filter(r => !isT(r)).forEach(r => {
+    const U = over.reduce((x, t) => x - Math.max(0, Math.min(t.to, r.to) - Math.max(t.from, r.from)), r.to - r.from);   // не вкрите точним треком
     const piece = (a, b) => {
       if (b - a < MIN) return;
-      if (r.type !== 'стоянка') { const x = Object.assign({}, r, { from: a, to: b }); if (touch(b, true) && (r.nightKm == null || nightMin(x) >= 45)) x.trace = 1; cut.push(x); return; }   // уночі до точної стоянки трек показав би кожну зупинку від 45 хв; удень коротших за 3 год не пишемо — лишається пропуск
+      if (r.type !== 'стоянка') { const x = Object.assign({}, r, { from: a, to: b }); if (touch(b, true) && (r.nightKm == null || nightMin(x) >= 45)) x.trace = 1; else if (r.nightKm != null && b - a < r.to - r.from) { x.nightKm = Math.round(r.nightKm * (b - a) / U * 10) / 10; if ((b - a) / MIN - nightMin(x) >= cfg.breakMin) x.est = 1; } cut.push(x); return; }   // уночі до точної стоянки трек показав би кожну зупинку від 45 хв; удень коротших за 3 год не пишемо — лишається пропуск
       const L = touch(a, false), R = touch(b, true);
       if ((L || R) && b - a <= NEAR) { cut.push({ type: 'рух', from: a, to: b, trace: 1 }); return; }                                    // похибка опитування (раз на 15 хв): уже їхав
       const a1 = L ? a + MIN : a, b1 = R ? b - MIN : b;
@@ -521,7 +522,7 @@ function fixNights(rows, cfg = CFG) {
     }
     const est = Math.min(len, Math.max(cfg.minMoveMin, r.nightKm / cfg.vEstKmh * 60) * MIN);
     if (len - est < cfg.breakMin * MIN) { add(r); return; }
-    if (nightMin(r) < 45) { add(Object.assign({}, r, { blind: 1 })); return; }
+    if (nightMin(r) < Math.max(45, len / MIN / 2)) { add(Object.assign({}, r, { blind: 1 })); return; }
     const p = out[out.length - 1], stood = p && p.type === 'стоянка' && r.from - p.to <= 5 * MIN;
     const tail = stood ? est : Math.min(10 * MIN, est / 2), head = est - tail, km = m => ({ nightKm: Math.round(r.nightKm * m / est * 10) / 10, est: 1 });
     put(r, 'рух', r.from, r.from + head, km(head));
@@ -642,7 +643,7 @@ function shiftLine(ev, now) {
   if (ev.dayStart == null) return 'коли почалась зміна — невідомо';
   const T = m => fmtDur(m).replace(/ /g, '\u00a0'), cap = m => Math.min(m, ev.weekLeft == null ? Infinity : ev.weekLeft, ev.twoWeekLeft == null ? Infinity : ev.twoWeekLeft, ev.restDeadline ? (ev.restDeadline - now) / MIN : Infinity);
   const left = cap(CFG.day9 - ev.day), more = cap((ev.dayLimit || CFG.day9) - ev.day);
-  return 'за кермом цієї зміни ' + (ev.conf === 'green' ? '' : '≈\u00a0') + T(ev.day) + ' · ' + (left > 5 ? 'відпочинок через ≈\u00a0' + T(left) : 'час на відпочинок' + (more > 5 ? ', можна ще ≈\u00a0' + T(more) : ''));
+  return 'за кермом цієї зміни' + (ev.conf === 'green' ? ' ' : '\u00a0≈\u00a0') + T(ev.day) + ' · ' + (left > 5 ? 'відпочинок через ≈\u00a0' + T(left) : 'час на відпочинок' + (more > 5 ? ', можна ще ≈\u00a0' + T(more) : ''));
 }
 
 return { CFG, shiftLine, shortText, MODES, K, kDate, kHM, kWhen, kDayStart, kNextDay, kWeekStart, fmtDur, parseState, buildSegments, calibrate, evaluate, boardText,

@@ -2548,7 +2548,7 @@
       '<div class="ask-btns"><button class="btn" id="gpsOk">Усе правильно</button><button class="primary" id="gpsFix">Виправити</button></div></section>';
     // перевищення — червоним і словами «понад норму на …», а не тим самим жирним, що й норма (дизайн-огляд 21.11)
     const lim = (name, v, max, of) => { v = v || 0; const over = v > max; return '<div class="' + (over ? 'bad' : '') + '"><span>' + name + '</span><b>' + fmtD(v) + ' з ' + of + (over ? '<small>⚠ понад норму на ' + fmtD(v - max) + '</small>' : '') + '</b></div>'; };
-    h += '<section class="card tc-nums"><h2>Орієнтовно за цю зміну</h2>' +
+    h += '<section class="card tc-nums"><h2>Орієнтовно</h2>' +
       lim('За кермом без перерви', ev.cont, 270, '4 год 30 хв') +
       lim('За кермом цієї зміни', ev.day, ev.dayLimit > 540 ? 600 : 540, ev.dayLimit > 540 ? '9 год (можна 10)' : '9 год') +
       lim('Цей тиждень', ev.week, 3360, '56 год') +
