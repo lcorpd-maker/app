@@ -4749,7 +4749,6 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
 .l2-cvh span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .l2-cvf { grid-column: -2; display: flex; flex-direction: column; gap: 2px; align-self: start; padding-left: 8px; min-width: 0; }
 .l2-cvf > .l2-fr { display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.l2-fr .l2-dot { margin-right: 0; }
 .l2-wh .l2-m .l2-dot { margin: 0 2px 1px 0; }
 /* Тиждень: «сьогодні» — рамка --accent 1,5 px завжди */
 .l2-wd.now, .l2-wd.now.emp { border: 1.5px solid var(--accent); }
@@ -4792,7 +4791,6 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
 @media (max-width: 760px) { .k3 #k3Conv .l2-link span, .k3 .k3-bot > .l2-link span { white-space: normal; text-align: right; min-width: 0; } .k3 #k3Conv .l2-link b, .k3 .k3-bot > .l2-link b { flex: none; } }   /* гроші в кількох валютах на телефоні переносяться, а не вилазять (звірка 11.12) */
 .l2-cv { display: inline-block; text-align: center; vertical-align: middle; white-space: nowrap; }
 .l2-cv .l2-ico { vertical-align: -1px; }
-.l2-cv .l2-dot { vertical-align: 1px; }
 .l2-wkh { flex-basis: 128px; }
 .l2 .l2-wkh .l2-m, .l2.l2-fix .l2-wkh .l2-m { white-space: normal; overflow: visible; font-size: 11.5px; line-height: 1.3; }
 .l2-cvc .l2-cv { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -7277,7 +7275,7 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 .sv-c.exp .sv-a { color: var(--exp-fg); } .sv-c.imp .sv-a { color: var(--imp-fg); } .sv-p { color: var(--bad-fg); font-weight: 800; } .sv-1 > .sv-p { font-size: 12px; }
 .sv-n { flex: 0 1 auto; min-width: 0; overflow: hidden; display: inline-flex; align-items: center; gap: 4px; } .sv-n > * { flex: none; } .sv-n b { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sv-n i { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--ink-2); } .sv-n i.sv-ok { color: var(--ok-fg); }
-.sv .l2-dot { margin: 0; width: 8px; height: 8px; } .sv .sv-n .l2-eq { color: var(--ink); border-color: var(--line-strong); background: none; margin-left: 0; }
+.sv .sv-n .l2-eq { color: var(--ink); border-color: var(--line-strong); background: none; margin-left: 0; }
 .sv-x { flex: 0 0 auto; max-width: 100%; margin-left: auto; overflow: hidden; text-overflow: ellipsis; text-align: right; font-weight: 500; }
 .sv-r.soon, .sv-r.free, .sv-s.stay { font-weight: 700; }
 .sv-d, .sv-w { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); } .sv-d { flex: 1 1 0; } .sv-d b, .sv-w b { color: var(--ink); font-weight: 700; }
@@ -7299,7 +7297,7 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 @container (max-width: 100px) { .sv-c .sv-1 > .sv-a { display: none; } }
 .sv-free > div { display: flex; flex-direction: column; gap: 4px; padding: 5px 0; } .sv-free p { margin: 0; padding: 0 6px; font-size: 12px; color: var(--ink-2); } .sv-free .l2-more { align-self: flex-start; margin-left: 6px; }
 .sv-f { display: block; width: 100%; min-height: 0; padding: 2px 6px; border: 0; border-radius: 4px; background: none; color: var(--ink-2); font: inherit; font-size: 12px; line-height: 1.3; text-align: left; cursor: pointer; }
-.sv-f > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sv-f b { color: var(--ink); font-size: 13px; } .sv-f .sv-y { color: var(--ink); } .sv .sv-f .l2-dot { margin-left: 4px; }
+.sv-f > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sv-f b { color: var(--ink); font-size: 13px; } .sv-f .sv-y { color: var(--ink); }
 .l2.l2-fix .l2-conv.l2-grow > .sv { flex: 1 1 auto; } .l2-a2 .l2-convtop:has(.sv) { flex: none; }
 .l2-a2 .l2-convtop:has(.sv) .l2-hl { white-space: nowrap; } .l2-a2 .l2-convtop:has(.sv) .l2-wh .l2-m { letter-spacing: -.1px; }
 /* високий екран (1920 × 950): місця більше — плашки й шрифт більші, без пустоти під Конвеєром */
@@ -7506,7 +7504,7 @@ html[data-zoom] .tkcur .tkbig { flex-wrap: wrap; font-size: 22px; } html[data-zo
 .docask #daNo { flex: 0 1 auto; width: auto; max-width: 112px; min-height: 48px; height: auto; margin: 0; padding: 4px 10px; font-size: 15px; line-height: 1.15; }
 :root[data-theme="dark"] .docask { background: var(--warn-bg); color: var(--warn-fg); border-color: #7A5A1A; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .docask { background: var(--warn-bg); color: var(--warn-fg); border-color: #7A5A1A; } }
-html[data-zoom] body[data-role="водій"] #stBox > .docask { order: 0; margin-bottom: 8px; }
+html[data-zoom] body[data-role="водій"] #stBox > .docask:not(.trlno) { order: 2; margin-bottom: 8px; }
 /* одна плашка без зв'язку: черга вже каже те саме */
 body:has(#outboxBar:not([hidden]) [data-ob="send"]) #offline { display: none; }
 .tkcur + .dcard { margin-top: 14px; }
@@ -7520,3 +7518,13 @@ html[data-zoom] .next-action.stuck .stnote { display: flex !important; } html[da
 html[data-zoom] body[data-role="водій"] #stBox > .trlcard { order: 0; }
 html[data-zoom] .docask { flex-wrap: wrap; } html[data-zoom] .docask-go { flex: 1 1 100%; } html[data-zoom] .docask .btn, html[data-zoom] .docask #daNo { max-width: none; width: auto; flex: 1; }
 .docask .btn[data-trlno] { width: auto; flex: none; min-height: 48px; margin: 0; }
+/* 23.12 (власниця 22.12): термінова машина на Конвеєрі — червоний обідок навколо плашки замість крапки; у легенді — той самий обідок. Товщина — всередину, щоб нічого не обрізалось */
+.l2 .l2-cv.l2-ring, .sv .sv-c.l2-ring { border-color: var(--bad-fg); box-shadow: inset 0 0 0 1px var(--bad-fg); }
+.l2 .l2-fr.l2-ring, .sv .sv-f.l2-ring { box-shadow: inset 0 0 0 2px var(--bad-fg); border-radius: 6px; } .l2 .l2-fr.l2-ring { padding-inline: 5px; }
+.sv .sv-c.mt.l2-ring { border-width: 2px; box-shadow: none; margin: -1px; width: calc(100% + 2px); }   /* порожня й термінова — пунктир лишається, але червоний */
+.l2-urk { display: inline-block; width: 15px; height: 10px; border: 2px solid var(--bad-fg); border-radius: 3px; vertical-align: -1px; }
+/* великий шрифт: після кроку «Скасувати» видно вгорі одразу */
+@media (max-width: 480px) { html[data-zoom] body[data-role="водій"] #stBox > .next-action:has(.stgo) > .stnote:has(.undo-line) { order: -1; margin: 0 0 6px; } }
+html[data-zoom] body[data-role="водій"] #stBox > .next-action > .stnote:has(.undo-line) .stmsg { display: none; }
+span.docask-go { cursor: default; } span.docask-go b { text-decoration: none; }
+html[data-zoom] body[data-role="водій"] #stBox > .trlno { order: 0; margin-bottom: 8px; }
