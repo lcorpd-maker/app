@@ -9,7 +9,7 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="style.css?v=59.29">
+  <link rel="stylesheet" href="style.css?v=59.32">
   <script src="config.js"></script>
   <script>/* тема ще до малювання сторінки — без «блимання» */try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
   <script>try{var z=localStorage.getItem("fontScale");if(z&&z!=="1")document.documentElement.style.setProperty("--zoom",z),document.documentElement.dataset.zoom=z}catch(e){}</script>
@@ -163,6 +163,7 @@
       <button class="link back" data-back>← Назад</button>
       <div class="bhead"><div><h1 id="pkH">Парк</h1><p class="muted small" id="pkSub"></p><p class="muted small fresh" id="pkFresh" hidden></p></div></div>
       <div class="toolbar"><input id="pkSearch" type="search" placeholder="Машина, держномер, водій, документ" aria-label="Пошук"><div class="seg" id="pkSeg" role="group" aria-label="Що показати"></div><div class="seg" id="pkFlt" role="group" aria-label="Фільтр"></div></div>
+      <div id="pkPush" hidden></div>
       <div id="pkList"></div>
       <p class="muted small" id="pkFoot"></p>
     </section>
@@ -333,7 +334,7 @@
   </main>
 
   <div id="busy" class="busy" hidden><div class="spinner"></div></div>
-  <script src="drive.js?v=59.29"></script>
-  <script src="app.js?v=59.29"></script>
+  <script src="drive.js?v=59.32"></script>
+  <script src="app.js?v=59.32"></script>
 </body>
 </html>
