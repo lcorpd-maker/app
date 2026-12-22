@@ -5904,7 +5904,8 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .res-t2 .r { text-align: right; }
 .res-t2 tbody tr { cursor: pointer; }
 .res-dq { display: inline-block; width: 8px; margin-left: 3px; text-align: left; color: var(--muted); text-decoration: none; cursor: help; } .res-dqn { margin: 6px 0 0; }
-@media (max-width: 480px) { .res-dqn { display: none; } }   /* на телефоні стовпця «Прибуток» немає */
+.res-list .res-qf { color: var(--warn-fg); } .res-list .res-qf[aria-pressed="true"] { color: var(--primary-ink); }
+@media (max-width: 760px) { .res-list .res-qf { min-height: 44px; } }
 .res-t2 tbody tr:hover { background: var(--surface-2); }
 .res-t2 tr.off td, .res-t2 tr.off th { color: var(--muted); }
 .res-rt { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }

@@ -1854,7 +1854,7 @@
      Блоки: підсумок (ціна, прибуток, порожній пробіг, «перевірити») · за типами кузова з розкидом рейсів · як рахується · найменша й найбільша · перевірити дані · усі рейси.
      Місце для інфографіки за загальною статистикою — resBlocks(): новий блок додається одним рядком. ── */
   const RES_P = [[7, 'Тиждень'], [14, '2 тижні'], [30, 'Місяць'], [91, '3 місяці'], [182, 'Пів року'], [365, 'Рік']];
-  let resD = null, resLoad = 0, resY = 0;
+  let resD = null, resLoad = 0, resY = 0, resW = -1;   // resW — скільки записів було на момент розрахунку: після правки рейсу перерахувати
   const resSt = { g: 'intl', type: '', sort: 'v', all: false, q: false };
   const resDays = () => { const v = +store.get('k3kmd'); return RES_P.some(p => p[0] === v) ? v : 7; };
   const resKm = (v, c) => v == null ? '—' : k3Km(v, c);
@@ -1862,13 +1862,19 @@
   async function openResult(f, days, toChk) {
     const go = () => { if (!toChk || !resD) return; const s = $('resChk'); if (s) s.scrollIntoView({ block: 'start' }); };   // з головної «перевірити ›» — одразу до списку
     show('result'); const [g, type] = String(f || '').split('|');
-    if (g) resSt.g = g === 'ua' ? 'ua' : 'intl'; resSt.type = type || ''; resSt.all = false;
+    if (g) resSt.g = g === 'ua' ? 'ua' : 'intl'; resSt.type = type || ''; resSt.all = resSt.q = false;
     if (days) store.set('k3kmd', String(days));
     const want = resDays(), my = ++resLoad;
     if (!resD || resD.pDays !== want) { resD = null; const cp = await rdGet('km|' + want); if (my !== resLoad) return; if (cp && cp.pDays === want) { resD = cp; resPaint(); go(); } else resPaint(true); }   // 11.12: з пристрою одразу (сервер до 45 с)
     else { resPaint(); go(); }
-    try { const r = await api('km.price', { days: want }); if (my !== resLoad) return; rdPut('km|' + want, r); const had = !!resD; resD = r; resPaint(); if (!had) go(); }
+    try { const w = wrSeq, r = await api('km.price', { days: want }); if (my !== resLoad) return; rdPut('km|' + want, r); const had = !!resD; resD = r; resW = w; resPaint(); if (!had) go(); }
     catch (e) { if (my !== resLoad) return; if (resD) return; $('resBody').innerHTML = resHead(want) + '<p class="muted">' + esc(errT(e)) + '</p>'; }
+  }
+  // назад із картки рейсу: показати, що було, а якщо за цей час щось записали (напр. «Напрям») — перерахувати у фоні, не збиваючи фільтрів і місця
+  function resBack() {
+    show('result'); resPaint(); window.scrollTo(0, resY); if (resW === wrSeq || !resD) return;
+    const want = resDays(), my = ++resLoad, w = wrSeq;
+    api('km.price', { days: want }).then(r => { if (my !== resLoad) return; rdPut('km|' + want, r); resD = r; resW = w; if (!$('result').hidden) { const y = window.scrollY; resPaint(); window.scrollTo(0, y); } }).catch(() => {});
   }
   function resHead(days) {
     return '<div class="res-bar"><div class="chips res-per" role="group" aria-label="Період">' + RES_P.map(p => '<button type="button" class="chip" data-resd="' + p[0] + '" aria-pressed="' + (p[0] === days) + '">' + p[1] + '</button>').join('') + '</div>' +
@@ -1894,14 +1900,14 @@
     const cur = G.cur, one = resSt.type && R.length === 1 ? R[0] : null, X = one || G, km = X.km || 0, n = X.n || 0, avg = X.avg;
     const emp = one ? one.ep : G.empty;
     const pr = X.prof || null;
-    const chk = T.filter(t => t.st === 'chk').length;
+    const chk = T.filter(t => t.st === 'chk').length, dq = T.filter(t => t.dirQ).length;
     const tab = (k, lab) => '<button type="button" class="res-tab" data-resg="' + k + '" aria-pressed="' + (g === k) + '"' + ((P[k] || { rows: [] }).rows.length ? '' : ' disabled') + '>' + lab + '</button>';
     const tile = (lab, big, sub, cls, attr) => '<div class="res-k' + (cls ? ' ' + cls : '') + '"' + (attr || '') + '><span class="res-kl">' + lab + '</span><b class="tnum res-kb">' + big + '</b>' + (sub ? '<span class="res-ks tnum">' + sub + '</span>' : '') + '</div>';
     return '<section class="card res-sum"><div class="res-sh"><div class="res-tabs" role="group" aria-label="Перевезення">' + tab('intl', 'Міжнародні, €') + tab('ua', 'Україна, ₴ без ПДВ') + '</div>' +
       (G.rows.length > 1 ? '<div class="chips res-ty" role="group" aria-label="Тип кузова"><button type="button" class="chip" data-rest="" aria-pressed="' + !resSt.type + '">Усі</button>' + G.rows.map(r => '<button type="button" class="chip" data-rest="' + esc(r.type) + '" aria-pressed="' + (resSt.type === r.type) + '">' + esc(r.type) + '</button>').join('') + '</div>' : '') + '</div>' +
       '<div class="res-ks4">' +
       tile('Ціна за км', avg != null ? (X.est ? '≈ ' : '') + esc(k3Km(avg, cur)) : '—', n ? n + ' ' + plural(n, 'рейс', 'рейси', 'рейсів') + ' · ' + money0(km) + ' км' : 'немає рейсів', '', ' data-ress="v" data-resgo="list" role="button" tabindex="0" title="Рейси за ціною за км"') +
-      tile('Прибуток ≈', pr ? esc(k3M(pr.sum, cur)) : '—', pr ? [pr.perKm != null ? esc(k3Km(pr.perKm, cur)) + ' на км' : '', pr.perDay != null ? esc(k3M(pr.perDay, cur)) + ' на день' : '', pr.perTrip != null ? esc(k3M(pr.perTrip, cur)) + ' на рейс' : ''].filter(Boolean).join(' · ') : '', (pr && pr.sum < 0 ? 'loss' : ''), ' data-ress="prof" data-resgo="list" role="button" tabindex="0" title="Рейси за прибутком"') +
+      tile('Прибуток ≈', pr ? esc(k3M(pr.sum, cur)) : '—', pr ? [pr.perKm != null ? esc(k3Km(pr.perKm, cur)) + ' на км' : '', pr.perDay != null ? esc(k3M(pr.perDay, cur)) + ' на день' : '', pr.perTrip != null ? esc(k3M(pr.perTrip, cur)) + ' на рейс' : '', dq ? '? у ' + dq + ' ' + plural(dq, 'рейсі', 'рейсах', 'рейсах') + ' напрям невідомий' : ''].filter(Boolean).join(' · ') : '', (pr && pr.sum < 0 ? 'loss' : ''), ' data-ress="prof" data-resgo="list" role="button" tabindex="0" title="Рейси за прибутком"') +
       tile('Порожній пробіг', emp != null ? emp + ' %' : '—', 'частка порожніх км у всіх км', '', ' data-resgo="how" role="button" tabindex="0" title="Як рахуються км"') +
       tile('Перевірити дані', String(chk), chk ? plural(chk, 'рейс', 'рейси', 'рейсів') + ' не в розрахунку' : 'помилок у даних не знайдено', chk ? 'warn' : '', chk ? ' data-resgo="chk" role="button" tabindex="0"' : '') +
       '</div></section>';
@@ -1968,20 +1974,20 @@
     const anyQ = T.filter(t => t.dirQ).length, only = resSt.q && anyQ > 0, L = (only ? T.filter(t => t.dirQ) : T.slice()).sort(S[resSt.sort] || S.v), show = resSt.all ? L : L.slice(0, 15);
     const ST = { short: 'до ' + P.minKm + ' км', nokm: 'без км', nofr: 'без фрахту', cur: 'невідома валюта', chk: 'перевірити' };
     const sb = (k, lab) => '<button type="button" class="chip" data-ress="' + k + '" aria-pressed="' + (resSt.sort === k) + '">' + lab + '</button>';
-    return '<section class="card res-list" id="resList"><div class="res-lh"><h2>Рейси <span class="muted small">' + T.length + '</span></h2><div class="chips" role="group" aria-label="Сортувати">' + sb('v', 'Ціна за км') + sb('U', 'Дата') + sb('prof', 'Прибуток') + '</div></div>' +
+    return '<section class="card res-list" id="resList"><div class="res-lh"><h2>Рейси <span class="muted small">' + (only ? L.length + ' з ' : '') + T.length + '</span></h2><div class="chips" role="group" aria-label="Сортувати">' + sb('v', 'Ціна за км') + sb('U', 'Дата') + sb('prof', 'Прибуток') + '</div>' + (anyQ ? '<button type="button" class="chip res-qf" data-resq="1" aria-pressed="' + only + '">? Напрям невідомий · ' + anyQ + '</button>' : '') + '</div>' +
       '<div class="res-tw"><table class="res-t2"><thead><tr><th scope="col">Рейс</th><th scope="col">Маршрут</th><th scope="col">Розвант.</th><th scope="col" class="r">Фрахт</th><th scope="col" class="r">Км: з вантажем + порожні</th><th scope="col" class="r">За км</th><th scope="col" class="r">Прибуток ≈</th></tr></thead><tbody>' +
       show.map(t => '<tr data-restrip="' + esc(t.id) + '" tabindex="0" class="' + (t.st !== 'ok' ? 'off' : '') + '"><th scope="row">' + esc(t.id) + (resSt.type ? '' : '<small class="muted"> ' + esc(t.body) + '</small>') + '</th><td class="res-rt" title="' + esc(t.from + ' → ' + t.to) + '">' + esc(t.from + ' → ' + t.to) + '</td><td class="tnum">' + esc(resD8(t.U).slice(0, 5)) + '</td>' +
         '<td class="r tnum">' + (t.fr ? esc(money0(t.fr) + ' ' + (K3CUR[t.frCur] || t.frCur)) : '—') + '</td><td class="r tnum">' + money0(t.kmL) + ' + ' + money0(t.empty) + (t.src === 'gps' ? ' <small class="muted">GPS</small>' : t.est ? ' <small class="muted">≈</small>' : '') + '</td>' +
         '<td class="r tnum">' + (t.st === 'ok' ? '<b>' + esc(resKm(t.v, cur)) + '</b>' : '<span class="res-st" title="' + esc((t.why || []).map(w => w.t).join('; ')) + '">' + esc(ST[t.st] || '') + (t.v != null ? ' · ' + esc(resKm(t.v, cur)) : '') + '</span>') + '</td>' +
         '<td class="r tnum' + (t.prof < 0 ? ' res-neg' : '') + '">' + (t.prof != null ? esc(k3M(t.prof, cur)) + (anyQ ? t.dirQ ? '<abbr class="res-dq" title="' + esc(t.dirQ) + '">?</abbr>' : '<span class="res-dq"></span>' : '') : '—') + '</td></tr>').join('') + '</tbody></table></div>' +
-      (anyQ ? '<p class="muted small res-dqn">? — програма не знає, експорт це чи імпорт (' + anyQ + ' ' + plural(anyQ, 'рейс', 'рейси', 'рейсів') + ' з ' + T.length + '), і рахує як експорт; прибуток може бути іншим. Натисніть рейс і вкажіть «Напрям» (або виправте «Тип», якщо рейс по Україні). <button type="button" class="linkbtn" data-resq="1">' + (only ? 'показати всі рейси' : 'показати лише ці') + '</button></p>' : '') +
+      (anyQ ? '<p class="muted small res-dqn">? — не знаємо напевно, експорт це чи імпорт, тому прибуток приблизний. Відкрийте рейс і вкажіть «Напрям».</p>' : '') +
       (L.length > show.length ? '<button type="button" class="link res-more" data-resall="1">усі рейси (' + L.length + ') ›</button>' : '') + '</section>';
   }
   function resClick(e) {
     const b = e.target.closest('[data-resd],[data-resg],[data-rest],[data-ress],[data-resall],[data-resq],[data-restrip],[data-resgo]'); if (!b || b.disabled) return; const d = b.dataset;
     if (d.resd) { e.preventDefault(); return openResult('', +d.resd); }
-    if (d.resg) { resSt.g = d.resg; resSt.type = ''; resSt.all = false; return resPaint(); }
-    if (d.rest != null) { resSt.type = resSt.type === d.rest ? '' : d.rest; resSt.all = false; return resPaint(); }
+    if (d.resg) { resSt.g = d.resg; resSt.type = ''; resSt.all = resSt.q = false; return resPaint(); }
+    if (d.rest != null) { resSt.type = resSt.type === d.rest ? '' : d.rest; resSt.all = resSt.q = false; return resPaint(); }
     if (d.ress) { resSt.sort = d.ress; resPaint(); if (d.resgo !== 'list') return; }
     if (d.resq) { resSt.q = !resSt.q; return resPaint(); }
     if (d.resall) { resSt.all = true; return resPaint(); }
@@ -8529,6 +8535,7 @@
     // причіп рейсу (22.12): порожньо — той, що зараз на машині («Зчіпка»); інший — записується в рейс (список, картка, підготовка єЧерги)
     const AD_PH = ' placeholder="вулиця, місто, індекс" title="Або посилання з карти — водій матиме кнопку «Навігація»"';
     const trlL = (L.trl && L.trl.length ? L.trl : ((board && board.trailers) || []).map(x => String(x.plate || '')).filter(Boolean)), trlOpts = trlL.concat(v['Причіп'] && trlL.indexOf(String(v['Причіп'])) < 0 ? [String(v['Причіп'])] : []).map(x => [x, x]);
+    const dirQ = !isNew && !!resD && (resD.trips || []).some(t => t.id === v['Рейс ID'] && t.dirQ);   // «?» у «Результаті» (З-098): поле одразу розгорнуте
     const html = '<div class="tform">' +
       (opts.queue ? '<p class="muted small">З черги причепів: <b>' + esc(opts.queue.trailer || '') + '</b>' + (opts.queue.load ? ', завантажено ' + esc(dd(opts.queue.load)) : '') + '. Оберіть машину (тягач), номер і водія — після створення запис у черзі стане «призначено» з номером рейсу.</p>' : '') +
       (z ? '<p class="muted small">З заявки <b>' + esc(z['Заявка ID']) + '</b>: перевірте поля й оберіть водія. Після створення заявка отримає позначку «рейс створено».</p>' : '') + (isNew ? '' : '<p class="muted small">Рейс <b>' + esc(v['Рейс ID']) + '</b></p>') +
@@ -8538,7 +8545,7 @@
       '<fieldset><legend>Маршрут</legend><div class="tfgrid">' + inp('Звідки', ' placeholder="місто завантаження"') + inp('Дата завантаження', '', 'date') + inp('Куди', ' placeholder="місто розвантаження"') + inp('Дата розвантаження', '', 'date') +
         inp('Перехід', ' list="tfCross" placeholder="напр. Краківець"') + inp('Вантаж') + '</div>' +
         (has('АДР') ? '<label class="tfchk"><input type="checkbox" id="tf_adr"' + (v['АДР'] ? ' checked' : '') + '> АДР (небезпечний вантаж)</label>' : '') + '<p class="muted small" id="tfType"></p>' +
-        (has('Напрям') ? '<details class="tf-dir"' + (v['Напрям'] ? ' open' : '') + '><summary>Напрям: ' + (v['Напрям'] ? esc(v['Напрям']) + ' (вказано вручну)' : 'програма визначить сама') + '</summary>' +   // v52: зазвичай не потрібно — напрям визначається з RMPD, заявки, маршруту
+        (has('Напрям') ? '<details class="tf-dir"' + (v['Напрям'] || dirQ ? ' open' : '') + '><summary>Напрям: ' + (v['Напрям'] ? esc(v['Напрям']) + ' (вказано вручну)' : dirQ ? '<b>невідомий, вкажіть</b>' : 'програма визначить сама') + '</summary>' +   // v52: зазвичай не потрібно — напрям визначається з RMPD, заявки, маршруту
           '<div class="tfgrid">' + sel('Напрям', [['експорт', 'експорт'], ['імпорт', 'імпорт']], 'визначити автоматично') + '</div><p class="muted small">Міняйте, лише якщо програма помилилась: тоді вона більше не перезапише напрям сама.</p></details>' : '') +
         (isNew && !z ? '<div id="tfMoreW" hidden><label for="tfMore">Ще такі самі рейси — дати завантаження</label><input id="tfMore" placeholder="напр. 26.11, 27.11, 29.11" autocomplete="off"><p class="muted small">Кожна дата — окремий рейс з наступним номером; маршрут, клієнт, фрахт — однакові. У переліку рейсів вони покажуться одним рядком.</p></div>' : '') + '</fieldset>' +
         (has('Контейнер') ? '<fieldset id="tfCont" hidden><legend>Контейнер</legend><div class="tfgrid">' + inp('Контейнер', ' placeholder="напр. MSKU 123456-7" autocomplete="off"') + inp('Термінал', ' placeholder="де забрати"') + inp('Повернення порожнього', ' placeholder="куди повернути"') + inp('Повернути до', '', 'date') + '</div></fieldset>' : '') +   // v57.1 (власниця 30.11): лише для контейнерних рейсів
@@ -12066,7 +12073,7 @@
   if ($('viewNewTrip')) $('viewNewTrip').onclick = () => tripForm(null);
   $('dRefresh').onclick = () => openDocs(true);
   $('dSearch').addEventListener('input', () => docs && renderDocs());
-  $('tripBack').onclick = () => tripFrom === 'home' ? renderHome() : tripFrom === 'circ' ? (show('circ'), navMark('circ'), crPaint(), window.scrollTo(0, crY)) : tripFrom === 'result' ? (show('result'), resPaint(), window.scrollTo(0, resY)) : tripFrom === 'probs' ? openProbs() : tripFrom === 'mypay' ? show('mypay') : tripFrom === 'debts' ? show('debts') : tripFrom === 'inv' ? show('inv') : tripFrom === 'view' ? (() => { const id = tripD && tripD.id; show('view'); if (current) renderTable(); if (!tbIs()) return; window.scrollTo(0, tbY); const w = [...document.querySelectorAll('#trips2 [data-tbid]')].find(x => x.dataset.tbid === id); if (w) { w.focus({ preventScroll: true }); const b = w.getBoundingClientRect(); if (b.bottom > window.innerHeight || b.top < 70) w.scrollIntoView({ block: 'center' }); } })() : (board ? (show('board')) : renderHome());
+  $('tripBack').onclick = () => tripFrom === 'home' ? renderHome() : tripFrom === 'circ' ? (show('circ'), navMark('circ'), crPaint(), window.scrollTo(0, crY)) : tripFrom === 'result' ? resBack() : tripFrom === 'probs' ? openProbs() : tripFrom === 'mypay' ? show('mypay') : tripFrom === 'debts' ? show('debts') : tripFrom === 'inv' ? show('inv') : tripFrom === 'view' ? (() => { const id = tripD && tripD.id; show('view'); if (current) renderTable(); if (!tbIs()) return; window.scrollTo(0, tbY); const w = [...document.querySelectorAll('#trips2 [data-tbid]')].find(x => x.dataset.tbid === id); if (w) { w.focus({ preventScroll: true }); const b = w.getBoundingClientRect(); if (b.bottom > window.innerHeight || b.top < 70) w.scrollIntoView({ block: 'center' }); } })() : (board ? (show('board')) : renderHome());
   $('issue').onclick = issue; if ($('issuePerm')) { $('issuePerm').onclick = () => issuePerm('on'); $('revokePerm').onclick = () => issuePerm('off'); }
   $('closeSes').onclick = async () => {   // утрачений телефон водія (безпека-10)
     const v = $('worker').value.trim(); if (!v) { toast('Оберіть, кому закрити вхід', 'err'); return; }
