@@ -486,7 +486,7 @@ function fixNights(rows, cfg = CFG) {
     const U = over.reduce((x, t) => x - Math.max(0, Math.min(t.to, r.to) - Math.max(t.from, r.from)), r.to - r.from);   // не вкрите точним треком
     const piece = (a, b) => {
       if (b - a < MIN) return;
-      if (r.type !== 'стоянка' && r.nightKm != null && touch(b, true)) {   // перед точною стоянкою точна лише ніч: кожну зупинку від 45 хв трек показав би. Збій опитування, що зачепив вечір або день, — за рештою км
+      if (r.type !== 'стоянка' && !r.trace && r.nightKm != null && touch(b, true)) {   // перед точною стоянкою точна лише ніч: кожну зупинку від 45 хв трек показав би. Збій опитування, що зачепив вечір або день, — за рештою км
         const n0 = kDayStart(b) + (+kParts(b).hour >= 22 ? 1320 : -120) * MIN, s = Math.max(a, n0), e = Math.min(b, n0 + 480 * MIN), big = cfg.breakMin * MIN;
         const D = (s - a >= big ? s - a : 0) + (b - e >= big ? b - e : 0);
         if (e - s >= 45 * MIN && D) {
@@ -498,7 +498,7 @@ function fixNights(rows, cfg = CFG) {
           return;
         }
       }
-      if (r.type !== 'стоянка') { const x = Object.assign({}, r, { from: a, to: b }); if (touch(b, true) && (r.nightKm == null || nightMin(x) >= 45)) x.trace = 1; else if (r.nightKm != null && b - a < r.to - r.from) { x.nightKm = Math.round(r.nightKm * (b - a) / U * 10) / 10; if ((b - a) / MIN - nightMin(x) >= cfg.breakMin) x.est = 1; } cut.push(x); return; }   // уночі до точної стоянки трек показав би кожну зупинку від 45 хв; удень коротших за 3 год не пишемо — лишається пропуск
+      if (r.type !== 'стоянка') { const x = Object.assign({}, r, { from: a, to: b }); if (touch(b, true) && (r.nightKm == null || nightMin(x) >= 45)) { x.trace = 1; if (!r.trace && r.nightKm != null && (b - a) / MIN - nightMin(x) >= 20) x.est = 1; } else if (r.nightKm != null && b - a < r.to - r.from) { x.nightKm = Math.round(r.nightKm * (b - a) / U * 10) / 10; if ((b - a) / MIN - nightMin(x) >= cfg.breakMin) x.est = 1; } cut.push(x); return; }   // уночі до точної стоянки трек показав би кожну зупинку від 45 хв; удень коротших за 3 год не пишемо — лишається пропуск
       const L = touch(a, false), R = touch(b, true);
       if ((L || R) && b - a <= NEAR) { cut.push({ type: 'рух', from: a, to: b, trace: 1 }); return; }                                    // похибка опитування (раз на 15 хв): уже їхав
       const a1 = L ? a + MIN : a, b1 = R ? b - MIN : b;
@@ -533,7 +533,7 @@ function fixNights(rows, cfg = CFG) {
       return;
     }
     const est = Math.min(len, Math.max(cfg.minMoveMin, r.nightKm / cfg.vEstKmh * 60) * MIN);
-    if (len - est < cfg.breakMin * MIN) { add(r); return; }
+    if (len - est < cfg.breakMin * MIN) { add(len - est >= 15 * MIN && nightMin(r) < len / MIN / 2 ? Object.assign({}, r, { est: 1 }) : r); return; }   // збій удень: міг трохи постояти — «≈»
     if (nightMin(r) < Math.max(45, len / MIN / 2)) { add(Object.assign({}, r, { blind: 1 })); return; }
     const p = out[out.length - 1], stood = p && p.type === 'стоянка' && r.from - p.to <= 5 * MIN;
     const tail = stood ? est : Math.min(10 * MIN, est / 2), head = est - tail, km = m => ({ nightKm: Math.round(r.nightKm * m / est * 10) / 10, est: 1 });
