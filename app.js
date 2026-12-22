@@ -44,7 +44,7 @@
   /* ── Сервер ── */
   const perfQ = [];
   // скільки чекати відповіді (ADR-019, Водій.md §9): довше — вважаємо, що зв'язку немає, і запис лишається в черзі на телефоні
-  const WAIT = { 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'rmpd.prep': 90000, 'rmpd.read': 150000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000, 'circles.boss': 150000, 'routes.flush': 90000 };   // 11.12: перерахунок «Кругорейсів» після зміни рейсів — до 80 с, раніше обривався на 20 с
+  const WAIT = { 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'rmpd.prep': 90000, 'rmpd.read': 150000, 'order.measure': 330000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000, 'circles.boss': 150000, 'routes.flush': 90000 };   // 11.12: перерахунок «Кругорейсів» після зміни рейсів — до 80 с, раніше обривався на 20 с
   /* Дії читання (той самий список, що VIEW.READ сервера): однакові одночасні запити склеюються, після них пам'ять синхронізації не скидається */
   const VIEW_RO = ['ft.trip', 'trv.list', 'trv.cfg', 'np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
     'tripdoc', 'tripdoc.photo', 'rmpd.file', 'rmpd.prep', 'ai.info', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'km.price', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra', 'notes', 'sync',
@@ -7396,7 +7396,7 @@
     // 11.12 (власниця): не вписувати номер, а обрати кнопкою — кругорейси цієї машини й «новий» (circ.opts); вписати вручну — лише «інший номер»
     const f = wr ? '<div class="bp-circf" hidden><p class="muted small">' + (imp ? 'Імпорт зазвичай іде в кругорейс експорту цієї машини. Оберіть його:' : 'Оберіть кругорейс цієї машини:') + '</p><div class="bp-circo"></div>' +
       '<button type="button" class="linkbtn" id="bpCircMan">інший номер…</button><span class="bp-circm" hidden><input id="bpCirc" value="' + esc(c) + '" placeholder="напр. ' + esc((truck || '0000') + '-…') + '" size="10"> <button type="button" class="btn small" id="bpCircSave">Зберегти</button></span></div>' : '';
-    return bpKv('Кругорейс', (c ? esc(c) : '<span class="muted">' + (imp ? 'не прив\'язано — експорту цієї машини в програмі немає' : 'не вказано') + '</span>') +
+    return bpKv('Кругорейс', (c ? esc(c) : '<span class="muted">' + (t.dir && t.dir.one ? 'не вказано — спершу підтвердьте напрям' : imp ? 'не прив\'язано — експорту цієї машини в програмі немає' : 'не вказано') + '</span>') +
       (wr ? ' <button type="button" class="linkbtn" id="bpCircEd">' + (c ? 'змінити' : 'обрати кругорейс') + '</button>' + f : ''));
   }
   function bpQueueSec(t, wr) {
@@ -9944,11 +9944,26 @@
       '<h3 class="hl-sub">Ключ Claude</h3>' + key + (i.set && /^(ключ|рахунок|налаштування)/.test(code) ? '<p class="muted small hl-use">До збою: ' + use + '</p>' : '') +
       '<div class="hl-npf"><input id="hlAiKey" type="password" autocomplete="off" placeholder="' + (i.set ? 'новий ключ' : 'ключ (sk-ant-…)') + '" aria-label="Ключ API Claude"><button class="btn" id="hlAiSave">Зберегти ключ</button>' + (i.set ? '<button class="btn" id="hlAiOff">Прибрати ключ</button>' : '') + '</div>' +
       '<h3 class="hl-sub">Пошта перевізника для RMPD</h3>' + row(i.email ? 'ok' : 'warn', i.email ? esc(i.email) : 'Пошту не вказано', '<span title="Вписуємо в поле «Adres e-mail» форми RMPD — на неї приходять повідомлення, тож це має бути пошта, яку хтось читає">для поля «Adres e-mail» форми RMPD ⓘ</span>') +
-      '<div class="hl-npf"><input id="hlAiMail" type="email" autocomplete="off" placeholder="' + (i.email ? 'інша пошта' : 'пошта для RMPD') + '" aria-label="Ел. пошта перевізника для RMPD"><button class="btn" id="hlAiMailSave">Зберегти пошту</button></div>';
+      '<div class="hl-npf"><input id="hlAiMail" type="email" autocomplete="off" placeholder="' + (i.email ? 'інша пошта' : 'пошта для RMPD') + '" aria-label="Ел. пошта перевізника для RMPD"><button class="btn" id="hlAiMailSave">Зберегти пошту</button></div><div id="hlOrd"></div>';
+    if (i.set) hlOrdDraw();
     const put = async (act, data, ok, inp) => { busy(true); try { await api(act, data); if (inp) $(inp).value = ''; toast(ok); hlAiDraw(); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
     $('hlAiSave').onclick = () => { const k = $('hlAiKey').value.trim(); if (!k) return toast('Вставте ключ', 'err'); busy(true); api('ai.key', { key: k }).then(r => { $('hlAiKey').value = ''; toast(r && r.checked ? '✔ Ключ збережено й перевірено — CMR читатимуться' : '✔ Ключ збережено — перевіримо під час першого читання CMR'); hlAiDraw(); }, e => toast(esc(errT(e)), 'err')).finally(() => busy(false)); };
     if ($('hlAiOff')) $('hlAiOff').onclick = async () => { if (!await ask('Прибрати ключ Claude?', 'Програма перестане читати CMR з фото. Логісти вписуватимуть відправника й одержувача вручну.', 'Прибрати', true)) return; put('ai.key', { key: '', clear: true }, '✔ Ключ прибрано'); };
     $('hlAiMailSave').onclick = () => { const m = $('hlAiMail').value.trim(); if (!m) return toast('Вставте пошту', 'err'); put('rmpd.email', { email: m }, '✔ Пошту збережено', 'hlAiMail'); };
+  }
+  /* ── 22.12 (З-096): замір, як точно програма читає заявки клієнтів, — на заявках, з яких рейси вже внесли. Рейсів не чіпає. ── */
+  async function hlOrdDraw(run) {
+    const box = $('hlOrd'); if (!box) return; const T = '<h3 class="hl-sub">Читання заявок: перевірка точності</h3>';
+    if (run) box.innerHTML = T + '<p class="muted small">Читаю заявки, це до 5 хвилин. Вікно можна закрити: прочитане збережеться.</p>';
+    let m = null, er = ''; try { m = await api('order.measure', run ? { run: true } : {}); } catch (e) { er = e && e.timeout ? 'Заявки ще читаються. Натисніть «Оновити» за кілька хвилин.' : errT(e); if (!run) { box.innerHTML = ''; return; } }   // сервер ще без цієї дії — розділу немає
+    if (!$('hlOrd')) return; if (m && !m.by) { box.innerHTML = ''; return; }
+    if (!m) { box.innerHTML = T + '<p class="msg">' + esc(er) + '</p><button class="btn" id="hlOrdGo">Оновити</button>'; $('hlOrdGo').onclick = () => hlOrdDraw(); return; }
+    const c = k => { const x = m.by[k], n = x.ok + x.flag + x.bad + x.miss, p = [x.flag && 'інше, але позначено: ' + x.flag, x.miss && 'не знайдено: ' + x.miss, x.bad && '<b class="hl-err">інше без позначки: ' + x.bad + '</b>'].filter(Boolean).join(' · ');
+      return '<li><span>' + esc(k === 'Авто ID' ? 'Машина' : k) + '</span><b>' + (n ? x.ok + ' з ' + n : '—') + '</b>' + (p ? '<small>' + p + '</small>' : '') + '</li>'; };
+    box.innerHTML = T + (m.n ? '<ul class="hl-ordt">' + Object.keys(m.by).map(c).join('') + '</ul>' +
+      '<p class="muted small">Прочитано заявок: ' + m.n + (m.failed ? ', не вдалося: ' + m.failed : '') + ' · одна заявка ≈ $' + String(m.money).replace('.', ',') + ' і ' + m.sec + ' с. Цифри: у скількох заявках прочитане збіглося з рейсом. Рейс могли змінити пізніше, тому «інше» не завжди помилка читання.</p>' : '<p class="muted small">Програма прочитає до ' + m.max + ' останніх заявок, з яких рейси вже внесли, і порівняє з рейсами. Самі рейси не змінюються.</p>') +
+      (m.left ? '<button class="btn" id="hlOrdGo">' + (m.n ? 'Прочитати ще (до ' + m.left + ')' : 'Перевірити на справжніх заявках') + '</button>' : '');
+    if ($('hlOrdGo')) $('hlOrdGo').onclick = () => hlOrdDraw(true);
   }
   /* ── 11.12 (З-054): щоденна копія бази листом на пошту ІНШОГО акаунта Google — лише адмін; адресу сервер назад віддає скорочено ── */
   async function hlBkDraw() {
