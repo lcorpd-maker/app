@@ -7529,14 +7529,23 @@
     const A = p.querySelector('.bpx-a'), B = p.querySelector('.bpx-b'), C = p.querySelector('.bpx-c'), R = $('bpRejs'); if (!A || !B || !C || !R) return;
     const F = p.querySelector('.bpx .bp-folds'), N = p.querySelector('.bpx [data-bpmv]');
     const M = [[N, [A, B]], [R, [A, B]], [F, [C, B]]].filter(m => m[0]);   // «Далі», «Рейс» — у першу або другу колонку; згорнуті розділи — у третю або другу
-    p.classList.add('bpx-meas'); M.forEach(m => m[0].remove());
+    { const g = p.querySelector('.bpx'); g && g.classList.remove('bpx-w'); } p.classList.add('bpx-meas'); M.forEach(m => m[0].remove());
     const H = el => { const k = [...el.children]; return k.reduce((a, c) => a + c.offsetHeight, 0) + 10 * Math.max(0, k.length - 1); };
     const base = [H(A), H(B), H(C)], cols = [A, B, C];
     const hs = M.map(m => { m[1][1].appendChild(m[0]); const h = m[0].offsetHeight + 10; m[0].remove(); return h; });
     let best = null, bs = Infinity;
     const ord = [...Array(1 << M.length).keys()], m0 = M.reduce((a, x, i) => a | (x[0] === F ? 1 << i : 0), 0); ord.sort((a, b) => (b === m0) - (a === m0));   // спершу — звичний порядок
     for (const m of ord) { const v = base.slice(); M.forEach((x, i) => { v[cols.indexOf(x[1][m >> i & 1 ? 0 : 1])] += hs[i]; }); const sc = Math.max(...v) + (Math.max(...v) - Math.min(...v)) / 2; if (sc < bs - 4) { bs = sc; best = m; } }
-    M.forEach((x, i) => x[1][best >> i & 1 ? 0 : 1].appendChild(x[0]));
+    // 22.12: коли справ і «Де зараз» мало, під «Де зараз» лишалась порожня смуга — тоді «Рейс» лягає під ними на ширину обох колонок
+    const G = p.querySelector('.bpx'), W = p.querySelector('.bpx-r'), three = getComputedStyle(G).gridTemplateColumns.split(' ').length === 3;
+    let wide = -1;
+    if (W && three) {
+      G.classList.add('bpx-w'); W.appendChild(R); const hr = R.offsetHeight + 10; R.remove(); G.classList.remove('bpx-w');
+      for (const side of N ? [0, 1] : [0]) { const a = base[0] + (N && side ? hs[M.findIndex(x => x[0] === N)] : 0), b = base[1] + (N && !side ? hs[M.findIndex(x => x[0] === N)] : 0), c = base[2], left = Math.max(a, b) + hr;
+        const sc = Math.max(left, c) + (Math.abs(a - b) + Math.abs(left - c)) / 2; if (sc < bs - 4) { bs = sc; wide = side; } }
+    }
+    G.classList.toggle('bpx-w', wide >= 0);
+    M.forEach((x, i) => { const to = wide < 0 ? x[1][best >> i & 1 ? 0 : 1] : x[0] === R ? W : x[0] === F ? C : wide ? A : B; to.appendChild(x[0]); });
     p.classList.remove('bpx-meas');
   }
   /** Нотатка з минулою датою — теж справа: пунктом у «Що зробити» (кнопка — та сама форма, що й у нотатці). */
@@ -7645,6 +7654,7 @@
       '<div class="bpx-a">' + bpSecC('open', 'Що зробити <span class="count-pill" id="bpOpenN">…</span>', '<ul class="bp-open" id="bpProb"><li class="muted"><span></span><span>Перевіряю RMPD, адреси, проблеми…</span></li></ul>', ' id="bpOpenSec"', '', true) +
         '<div id="bpPackBox" hidden>' + bpHandoff(t, tid) + '</div>' + (x.prev && !prevHand ? bpHandoff(x.prev, x.prev.id) : '') + bpNtI(x) +
         '</div>' +
+      '<div class="bpx-r"></div>' +
       '<div class="bpx-b">' + bpSec('Де зараз', nowI) + nextH +
         bpSec('Рейс <span class="muted">' + esc(tid) + '</span>', '<div class="bp-rsub">' + [t.client ? '<b title="' + esc(t.client) + '">' + esc(String(t.client).split(',')[0]) + '</b>' : '', t.freight ? bFreight(t) : ''].filter(Boolean).join(' · ') + '</div>' + '<dl class="bp-kv bpx-kvi">' + kvI + '</dl>' +
           '<div class="bp-act bpx-act">' + (ct ? '<button type="button" class="btn" id="bpEdit" title="Виправити рейс">' + svgI('M4 20h4L19 9l-4-4L4 16zM14 6l4 4') + 'Виправити</button>' : '') + '<button type="button" class="btn" data-tfold="' + esc(tid) + '" title="Документи рейсу">' + svgI(BP_ICO.folder) + 'Документи рейсу</button></div>', ' id="bpRejs"') +

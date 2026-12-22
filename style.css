@@ -7369,3 +7369,10 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
   .tc-of #tcBody > .tc-nums { grid-column: 2; grid-row: span 3; }
   .tc-of #tcBody:not(:has(> .tc-gps)) { grid-template-rows: auto auto auto 1fr; }
 }
+/* 22.12 (З-080): «Рейс» на ширину двох колонок, коли під «Де зараз» інакше порожньо (bpBalance) */
+.bp-inl .bpx-r { display: none; }
+.bp-inl .bpx-w { grid-template-rows: 1fr auto; } .bp-inl .bpx-w > .bpx-r { display: block; grid-column: 1 / 3; grid-row: 2; min-width: 0; }
+.bp-inl .bpx-w > .bpx-a { grid-column: 1; grid-row: 1; } .bp-inl .bpx-w > .bpx-b { grid-column: 2; grid-row: 1; } .bp-inl .bpx-w > .bpx-c { grid-column: 3; grid-row: 1 / 3; }
+.bp-inl .bpx-w > .bpx-a > .bp-sec:last-of-type, .bp-inl .bpx-w > .bpx-b > .bp-sec:last-child, .bp-inl .bpx-w > .bpx-c > .bpx-stgs { flex: 1 1 auto; }
+.bp-inl .bpx-w > .bpx-r > .bp-sec { grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; }
+.bp-inl .bpx-w > .bpx-r > .bp-sec > * { grid-column: 1; } .bp-inl .bpx-w > .bpx-r .bpx-act { grid-column: 2; grid-row: 1 / 4; align-self: center; margin: 0; flex-wrap: nowrap; } .bp-inl .bpx-w > .bpx-r .bpx-act > button { flex: 0 0 auto; padding: 4px 14px; }
