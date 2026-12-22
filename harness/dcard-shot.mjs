@@ -36,7 +36,7 @@ for (const s of shots) {
   await page.waitForSelector('.pk-i', { timeout: 20000 });
   await page.click('.pk-i[data-pko="' + id + '"]');
   await page.waitForSelector('#park [data-hsgo="driver"]'); await page.click('#park [data-hsgo="driver"]'); }
-  await page.waitForSelector('#dcBody .dc-r2', { timeout: 20000 });
+  await page.waitForSelector('#dcBody .dc-tr', { timeout: 20000 });
   const check = async name => { await page.waitForTimeout(300);
     const a = await page.evaluate(() => { const de = document.documentElement, o = [];
       document.querySelectorAll('#dcard .card').forEach(c => { const cr = c.getBoundingClientRect();
