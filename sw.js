@@ -1,6 +1,6 @@
 // Офлайн-оболонка: екрани відкриваються навіть без зв'язку; дані завжди беруться з сервера.
-const VERSION = 'v59.34';   // змінюйте при кожному оновленні вигляду — телефони підхоплять нову версію   // ⚠ разом з VERSION міняйте ?v= в SHELL нижче та в index.html
-const SHELL = ['./', 'index.html', 'app.js?v=59.34', 'drive.js?v=59.34', 'style.css?v=59.34', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const VERSION = 'v59.36';   // змінюйте при кожному оновленні вигляду — телефони підхоплять нову версію   // ⚠ разом з VERSION міняйте ?v= в SHELL нижче та в index.html
+const SHELL = ['./', 'index.html', 'app.js?v=59.36', 'drive.js?v=59.36', 'style.css?v=59.36', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 // v57.0: оминаємо кеш браузера (GitHub Pages тримає файли 10 хв) — інакше нова версія ставала зі старим app.js.
 // v58.6: коментар стояв посеред рядка й «з'їдав» закривальні дужки — файл не розбирався, і нова версія воркера не ставилась (з v57.0). Виправлено.
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });
@@ -26,10 +26,13 @@ self.addEventListener('fetch', e => {
 // Сповіщення (ADR-064): текст приходить зашифрованим від сервера через Cloudflare Worker.
 self.addEventListener('push', e => {
   let m = {}; try { m = e.data ? e.data.json() : {}; } catch (er) { m = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(m.title || 'Л-КОРП', { body: m.body || '', tag: m.tag || undefined, renotify: !!m.tag, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: m.url || './' } }));
+  e.waitUntil(self.registration.showNotification(m.title || 'Л-КОРП', { body: m.body || '', tag: m.tag || undefined, renotify: !!m.tag, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: m.url || './', tag: m.tag || '', trip: m.trip || '' } }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => { const w = ws.find(x => x.url.startsWith(self.registration.scope)); return w ? w.focus() : self.clients.openWindow(url); }));
+  // З-085: відкриваємо саме те, про що сповіщення: відкритій програмі — повідомлення, закритій — адреса з міткою й рейсом
+  const d = e.notification.data || {}, u = new URL(d.url || './', self.registration.scope);
+  if (d.tag) { u.searchParams.set('push', d.tag); if (d.trip) u.searchParams.set('trip', d.trip); }
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => { const w = ws.find(x => x.url.startsWith(self.registration.scope));
+    if (!w) return self.clients.openWindow(u.href); w.postMessage({ type: 'push', tag: d.tag, trip: d.trip }); return w.focus(); }));
 });
