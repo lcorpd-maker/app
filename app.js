@@ -8637,6 +8637,8 @@
       if (wi) { if (x.t) { wi.value = x.t; tplSet.wt = x.t; } else if (was.wt && wi.value === was.wt) wi.value = ''; }
       TPL_F.forEach(c => { const e = q('[data-c="' + c + '"]'), nv = t[c] == null ? '' : String(t[c]); if (e && nv !== '') { e.value = nv; tplSet[c] = nv; } else if (e && was[c] != null && e.value === was[c]) e.value = c === 'Валюта' ? 'EUR' : c === 'Оплата' ? 'безгот' : ''; });
       { const a = q('#tf_adr'); if (a) { if (t['АДР']) { a.checked = true; tplSet.adr = 1; } else if (was.adr) a.checked = false; } }   // позначене людиною шаблон не знімає
+      
+      { const e = q('[data-c="Відстрочка, днів"]'); if (e && (tplSet['Відстрочка, днів'] || tplSet['Клієнт (як записано)'])) { if (!tplSet['Відстрочка, днів']) e.value = ''; delete e.dataset.hand; } }   // клієнт із шаблону — і строк його, а не вписаний раніше
       typeUpd(); moreUpd(); invUpd(); tplUpd(); clLast = ''; clUpd(!!String(t['Відстрочка, днів'] == null ? '' : t['Відстрочка, днів'])); wtUpd(); xOpen(); };
     /** «Заповнити з»: шаблони й заявки без рейсу — одним списком у шапці. Свіже приходить у фоні, поки людина вже заповнює рейс (вибране не чіпаємо). */
     const srcDraw = () => { const h = q('#tfSrcW'); if (!h || !isNew || z || !canTrip()) return; const W = (board && board.waiting) || [], cur = q('#tfSrc'); if (cur && (cur.value !== '' || document.activeElement === cur)) return; h.hidden = !TPL.length && !W.length; if (h.hidden) return;
@@ -8667,7 +8669,7 @@
         if (own || (c && v['Клієнт ID'] && c.id === String(v['Клієнт ID']))) { if (!tr.dataset.hand) tr.value = v0t || (isNew ? tm : ''); }
         else if (c) { if (c.id !== clLast) { tr.value = tm; delete tr.dataset.hand; } }   // поставила програма — далі знову міняється разом із клієнтом
         else if (!clIn.value.trim()) tr.value = ''; }
-      clLast = c ? c.id : '';
+      if (c || !clIn.value.trim()) clLast = c ? c.id : '';   // назву ще дописують — клієнт поки той самий
       if (c) { if (!own && clIn.value !== c.name) clIn.value = c.name; if (clId) clId.value = (same && v['Клієнт ID']) || c.id;
         h.textContent = '✓ з довідника' + (c.code ? ' · код ' + c.code + '.' : ' · ⚠ без ЄДРПОУ — рахунок не виставиться, допишіть у «Клієнти».'); h.className = 'muted small tfclhint'; }
       else { if (clId) clId.value = same ? String(v['Клієнт ID'] || '') : ''; h.textContent = clIn.value.trim() ? '⚠ Такого клієнта немає в довіднику — оберіть зі списку або «+ Новий клієнт».' : ''; h.className = 'small tfclhint warn'; }
@@ -8832,10 +8834,10 @@
         if (!w.isConnected) { toast('Не збереглося: ' + esc(errT(e)) + '. Відкрийте «Виправити» ще раз.', 'err'); return; }   // вікно закрили хрестиком, поки зберігалось
         // 11.12 (З-051): хтось змінив інші поля рейсу (напр. «Напрям» кнопкою в панелі) — зберігаємо ваші поля поверх, без «закрийте й відкрийте заново»
         if (e.code === 'conflict' && !isNew && !hash && e.current && e.current._h) {
-          const cur = e.current, same = Object.keys(row).filter(k => k !== 'Рейс ID').every(k => String(cur[k] == null ? '' : cur[k]) === String(v0[k] == null ? '' : v0[k]));
+          const cur = e.current, LINK = [['Клієнт ID', 'Клієнт (як записано)', 'Відстрочка, днів'], ['Фрахт', 'Валюта', 'Сума для рахунку', 'Готівкою', 'Оплата', 'Причина різниці']];   // зв'язані поля: мій строк не пишемо чужому клієнту, моє «готівкою» — до чужого фрахту
+          const ks = [...new Set(Object.keys(row).filter(k => k !== 'Рейс ID').flatMap(k => LINK.find(g => g.indexOf(k) >= 0) || [k]))], both = ks.filter(k => String(cur[k] == null ? '' : cur[k]) !== String(v0[k] == null ? '' : v0[k])), same = !both.length;
           if (same) return save(reason, cur._h);
-          const both = Object.keys(row).filter(k => k !== 'Рейс ID' && String(cur[k] == null ? '' : cur[k]) !== String(v0[k] == null ? '' : v0[k]));
-          q('#tfMsg').textContent = 'Не збережено: поки вікно було відкрите, хтось інший змінив ' + both.join(', ') + '. Закрийте вікно (×) і відкрийте рейс заново — побачите нове значення.'; return; }
+          q('#tfMsg').textContent = 'Не збережено: поки вікно було відкрите, хтось інший змінив ' + both.filter(k => k !== 'Клієнт ID' || both.length === 1).map(k => k.replace(' (як записано)', '').replace(' ID', '')).join(', ') + '. Закрийте вікно (×) і відкрийте рейс заново — побачите нове значення.'; return; }
         if (e.code === 'reason') { const m = String(e.message || ''), both = /Фрахт/.test(m) && /Сума для рахунку/.test(m); const why = /Авто ID/.test(m) && !/Фрахт|Сума для рахунку|Готівкою/.test(m) ? await askText('Чому рейс переходить на іншу машину?', 'Напр. 1105 зламалась — завантажує 1951') : await askText('Чому змінюється ' + (both ? 'фрахт і сума для рахунку' : /Сума для рахунку/.test(m) ? 'сума для рахунку' : 'фрахт') + '?', 'Напр. клієнт погодив доплату за простій'); if (why) return save(why); q('#tfMsg').textContent = 'Без причини змінити суму не можна.'; }
         else if (e.code === 'dup') { if (await ask('Схоже, такий рейс уже є', e.message + '. Якщо це справді окремий рейс — створіть.', 'Так, окремий рейс')) return save('окремий рейс'); if (e.twin) { close(); openTrip(e.twin, tripFrom); } }   // логіст №1
         else if (e.code === 'conflict') { q('#tfMsg').textContent = 'Не збережено: поки ви редагували, рейс змінив хтось інший. Закрийте вікно (×) і відкрийте рейс заново.'; }
