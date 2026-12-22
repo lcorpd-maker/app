@@ -9,7 +9,7 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="style.css?v=59.16">
+  <link rel="stylesheet" href="style.css?v=59.34">
   <script src="config.js"></script>
   <script>/* тема ще до малювання сторінки — без «блимання» */try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
   <script>try{var z=localStorage.getItem("fontScale");if(z&&z!=="1")document.documentElement.style.setProperty("--zoom",z),document.documentElement.dataset.zoom=z}catch(e){}</script>
@@ -89,7 +89,7 @@
     <!-- Перегляд аркуша (поки лише читання) -->
     <section id="view" hidden>
       <button class="link back" id="back">← Назад</button>
-      <div class="bhead"><div><h1 id="viewTitle"></h1><p class="muted small" id="viewSub" hidden></p></div><button class="btn primary" id="viewNewTrip" hidden>+ Новий рейс</button></div>
+      <div class="bhead"><div><h1 id="viewTitle"></h1><p class="muted small" id="viewSub" hidden></p><p class="muted small fresh" id="viewFresh" hidden></p></div><button class="btn primary" id="viewNewTrip" hidden>+ Новий рейс</button></div>
       <div class="toolbar"><input id="search" type="search" placeholder="Пошук…"><span id="count" class="muted small"></span></div>
       <div class="tablewrap" id="tableWrap"><table id="table"></table></div>
       <div id="trips2" hidden></div>
@@ -104,8 +104,8 @@
       </div>
       <div class="bwork"><div class="bmain">
       <div class="bfilters"><div class="bsum" id="bSum" role="group" aria-label="Зведення — натисніть, щоб відфільтрувати"></div>
-        <input id="bSearch" type="search" placeholder="Машина, водій, місто, рейс" aria-label="Пошук на дошці">
-        <details class="bfilt" id="bFilt"><summary class="fb" id="bFiltS">Фільтр</summary><div class="bfilt-pop" id="bFiltPop" role="group" aria-label="Час водія і порядок"></div></details></div>
+        <input id="bSearch" type="search" placeholder="Номер машини або водій" aria-label="Пошук на дошці: номер машини або водій">
+        <details class="bfilt" id="bFilt"><summary class="fb" id="bFiltS">Ще</summary><div class="bfilt-pop" id="bFiltPop" role="group" aria-label="Інші фільтри: справи, кордон, тип причепа, логіст, час водія"></div></details></div>
       <div class="bstg" id="bStg" role="group" aria-label="Етапи рейсу — натисніть, щоб показати лише цей етап" hidden></div>
       <div class="toolbar bsig">
         <div id="dupBar" class="dupbar" hidden></div>
@@ -113,8 +113,8 @@
         <button class="btn" id="bUnlBtn" hidden>Поставити дати розвантаження</button>
       </div>
       <div class="bwrap">
-      <div class="tablewrap bdesk"><table class="btable bcompact"><colgroup><col class="w-car"><col class="w-drv"><col class="w-trl"><col class="w-trip"><col class="w-st"><col class="w-pos"><col class="w-prob"></colgroup>
-        <thead><tr><th scope="col">Авто</th><th scope="col">Водій</th><th scope="col">Причіп</th><th scope="col">Рейс</th><th scope="col">Статус</th><th scope="col">Де зараз і час водія</th><th scope="col">Чого бракує</th></tr></thead><tbody id="bRows"></tbody></table></div>
+      <div class="tablewrap bdesk"><table class="btable bcompact b1 b2"><colgroup><col class="w-car"><col class="w-drv"><col class="w-trip"><col class="w-st"><col class="w-pos"><col class="w-prob"></colgroup>
+        <thead><tr><th scope="col">Авто</th><th scope="col">Водій</th><th scope="col">Рейс</th><th scope="col">Статус</th><th scope="col">Де зараз</th><th scope="col" title="Найгостріша справа машини; решта — «ще N», усе — в розгортці. Червона позначка — є термінове">Чого бракує</th></tr></thead><tbody id="bRows"></tbody></table></div>
       </div>
 
       <div class="bcards" id="bCards"></div>
@@ -129,7 +129,7 @@
 
     <!-- Картка рейсу (етап 2, перегляд) -->
     <section id="trip" hidden>
-      <button class="link back" id="tripBack"><span aria-hidden="true">←</span> <span id="tripBackT">Дошка</span></button>
+      <div class="tc-top"><button class="link back" id="tripBack"><span aria-hidden="true">←</span> <span id="tripBackT">Дошка</span></button><span class="tc-nav" id="tripNav"></span></div>
       <div id="tripBody"></div>
     </section>
 
@@ -161,7 +161,7 @@
     <!-- v53: «Парк» і «Водії» (рішення 27.11) -->
     <section id="park" hidden>
       <button class="link back" data-back>← Назад</button>
-      <div class="bhead"><div><h1 id="pkH">Парк</h1><p class="muted small" id="pkSub"></p></div><button class="btn" id="pkRefresh">↻ Оновити</button></div>
+      <div class="bhead"><div><h1 id="pkH">Парк</h1><p class="muted small" id="pkSub"></p><p class="muted small fresh" id="pkFresh" hidden></p></div></div>
       <div class="toolbar"><input id="pkSearch" type="search" placeholder="Машина, держномер, водій, документ" aria-label="Пошук"><div class="seg" id="pkSeg" role="group" aria-label="Що показати"></div><div class="seg" id="pkFlt" role="group" aria-label="Фільтр"></div></div>
       <div id="pkList"></div>
       <p class="muted small" id="pkFoot"></p>
@@ -280,7 +280,7 @@
     <!-- 11.12: «Кругорейси» керівника -->
     <section id="circ" hidden>
       <button class="link back" data-back>← Назад</button>
-      <h1>Кругорейси</h1>
+      <div class="bhead"><div><h1>Кругорейси</h1><p class="muted small fresh" id="crFresh" hidden></p></div></div>
       <div class="toolbar"><input id="crSearch" type="search" placeholder="Кругорейс, машина, водій, місто" aria-label="Пошук кругорейсу"><span id="crBar" class="cr-bar"></span></div>
       <div id="crBody"></div>
     </section>
@@ -333,7 +333,7 @@
   </main>
 
   <div id="busy" class="busy" hidden><div class="spinner"></div></div>
-  <script src="drive.js?v=59.16"></script>
-  <script src="app.js?v=59.16"></script>
+  <script src="drive.js?v=59.34"></script>
+  <script src="app.js?v=59.34"></script>
 </body>
 </html>

@@ -12,7 +12,7 @@ const SIZES = { 390: 844, 1280: 600, 1440: 790, 1536: 730, 1920: 950 };
 const widths = (process.env.WIDTHS || '1536').split(',').map(Number), themes = (process.env.THEMES || 'light').split(','), role = process.env.ROLE || 'логіст';
 const R = FX.roles[role], rows0 = (R['list:Рейси'] || { rows: [] }).rows, cols = (R['list:Рейси'] || {}).columns || [];
 const base = rows0.find(x => x['Рейс ID'] === '1101-101');
-const XTRA = Object.assign({}, base, { 'Рейс ID': '1101-103', 'Номер': 103, 'Звідки': 'Самбір', 'Куди': 'Познань', 'Клієнт ID': 'K4', 'Клієнт (як записано)': 'ТОВ «Дельта Агро»', 'Фрахт': 9000, 'Валюта': 'UAH', 'Примітки': 'Довантаження до № 101. 4 палети, верхнє завантаження' });
+const XTRA = Object.assign({}, base, { 'Рейс ID': '1101-103', 'Номер': 103, 'Звідки': 'Самбір', 'Куди': 'Познань', 'Клієнт ID': 'K4', 'Клієнт (як записано)': 'ТОВ «Дельта Агро»', 'Фрахт': 9000, 'Валюта': 'UAH', 'Примітки': 'Довантаження до рейсу 1101-101. 4 палети, верхнє завантаження' });
 const NONUM = Object.assign({}, base, { 'Рейс ID': '1101-104', 'Номер': 104, 'Звідки': 'Київ', 'Куди': 'Львів', 'Клієнт (як записано)': 'ПП «Бета Трейд»', 'Примітки': 'Тент 22т ДОВАНТАЖЕННЯ | Фото CMR протягом 24 год' });
 const rows = rows0.concat([XTRA, NONUM]);
 const br = r => ({ id: r['Рейс ID'], num: String(r['Номер']), from: r['Звідки'], to: r['Куди'], client: r['Клієнт (як записано)'], load: String(r['Дата завантаження'] || '').slice(0, 10) });
@@ -53,9 +53,9 @@ for (const theme of themes) for (const w of widths) for (const st of pick) {
     await page.waitForSelector('#tfXl option[value="101"]', { state: 'attached', timeout: 8000 }).catch(() => E.push('у полі немає рейсу № 101'));
     await page.selectOption('#tfXl', '101').catch(() => {});
     const note = await page.$eval('[data-c="Примітки"]', e => e.value).catch(() => '');
-    if (!/^Довантаження до № 101\. Тент 22т ДОВАНТАЖЕННЯ/.test(note)) E.push('примітки: ' + note);
+    if (!/^Довантаження до рейсу 1101-101\. Тент 22т ДОВАНТАЖЕННЯ/.test(note)) E.push('примітки: ' + note);
     const hn = await page.$eval('#tfXlNote', e => e.textContent).catch(() => ''); if (!/дописано/.test(hn)) E.push('немає «дописано»: ' + hn);
-    if (process.env.TRUCKSWAP) { await page.selectOption('[data-c="Авто ID"]', '1202'); await page.waitForTimeout(300); const n2 = await page.$eval('[data-c="Примітки"]', e => e.value); if (/Довантаження до №/.test(n2)) E.push('зміна машини не прибрала позначку: ' + n2); }
+    if (process.env.TRUCKSWAP) { await page.selectOption('[data-c="Авто ID"]', '1202'); await page.waitForTimeout(300); const n2 = await page.$eval('[data-c="Примітки"]', e => e.value); if (/Довантаження до/.test(n2)) E.push('зміна машини не прибрала позначку: ' + n2); }
     await page.$eval('#tfXl', e => e.scrollIntoView({ block: 'center' }));
     await page.waitForTimeout(200);
   }
