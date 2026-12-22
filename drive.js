@@ -460,46 +460,68 @@ function mergeSegs(gps, man, now, gpsNow) {
 /**
  * З-080 (22.12): ніч без опитувань Freetrack (22:00–06:00) — не суцільна їзда. 4373, 17→18.12: стояв з 19:48 до 05:12 (9 год 24 хв), проїхав 46 км,
  * а в журналі було «рух 21:57–06:04» — зміна не починалась заново і за день набігало 18 год. Чиста функція; повторний виклик нічого не міняє.
- *  1. Рядки trace (стоянки з точного треку, TrvFt.js) важливіші за опитування: накладаємо їх зверху.
+ *  1. Рядки trace (стоянки з точного треку, TrvFt.js) важливіші за опитування. Скінчилась точна стоянка — машина з місця поїхала, тож із сусідньою
+ *     вона не зливається. Між двома точними стоянками вночі — їзда (кожну нічну стоянку від 45 хв трек уже показав).
  *  2. Рух через ніч з відомою відстанню: їзда = км / 65 км/год, решта (якщо ≥ 45 хв) — стоянка. Стояв увечері → їхав перед ранком;
  *     їхав увечері → доїжджав одразу, далі стояв; останні хвилини перед ранковою стоянкою — теж їзда (машина зрушила).
- *  3. Старі рядки без відстані: до 06:00 — «немає даних», після — їзда.
- * rows: [{type:'рух'|'стоянка', from, to, nightKm?, trace?, est?}] → такі самі, без перекриттів; est — межу оцінено.
+ *     Удень (збій опитування) відпочинку не вигадуємо: пропуск, їзда — за відстанню (blind).
+ *  3. Старі рядки без відстані: 22:00–06:00 — «немає даних», решта — їзда.
+ * rows: [{type:'рух'|'стоянка', from, to, nightKm?, trace?, est?, blind?}] → такі самі, без перекриттів; est — межу оцінено.
  */
 function fixNights(rows, cfg = CFG) {
-  const S = (rows || []).filter(r => r.to > r.from).sort((a, b) => a.from - b.from), tr = [], isT = r => r.trace && r.type === 'стоянка', obs = S.filter(r => !isT(r));
+  const S = (rows || []).filter(r => r.to > r.from).sort((a, b) => a.from - b.from), isT = r => r.trace && r.type === 'стоянка', NEAR = 20 * MIN;
+  const nightH = t => { const h = +kParts(t).hour; return h >= 22 || h < 6; };
+  const nightMin = r => { let x = 0; for (let d = kDayStart(r.from) - 120 * MIN; d < r.to; d += 1440 * MIN) x += Math.max(0, Math.min(r.to, d + 480 * MIN) - Math.max(r.from, d)); return x / MIN; };
+  const tr = [];
   S.filter(isT).forEach(r => { const p = tr[tr.length - 1]; if (p && r.from <= p.to) p.to = Math.max(p.to, r.to); else tr.push(Object.assign({}, r)); });
-  const cut = [];
-  obs.forEach(r => {
-    let a = r.from;
-    tr.forEach(t => { if (t.to <= a || t.from >= r.to) return; if (t.from - a >= MIN) cut.push(Object.assign({}, r, { from: a, to: t.from }, r.type === 'стоянка' ? {} : { trace: 1 })); a = Math.max(a, t.to); });
-    if (r.to - a >= MIN) cut.push(a === r.from ? r : Object.assign({}, r, { from: a }));
+  const over = [];                                                      // точні стоянки + нічна їзда між ними — опитування під ними не потрібне
+  tr.forEach((r, i) => {
+    const p = tr[i - 1];
+    if (p && r.from - p.to < MIN) { p.to = r.from - MIN; }
+    if (p && r.from - p.to <= 480 * MIN && (r.from - p.to <= 5 * MIN || (nightH(p.to) && nightH(r.from)))) over.push({ type: 'рух', from: p.to, to: r.from, trace: 1 });
+    over.push(r);
   });
-  const all = cut.concat(tr).sort((a, b) => a.from - b.from), out = [];
-  const blindEnd = r => { const d = new Date(r.from); d.setUTCHours(1, 0, 0, 0); if (d.getTime() < r.from) d.setUTCDate(d.getUTCDate() + 1); return d.getTime() <= r.to && r.to - r.from >= 270 * MIN ? kDayStart(d.getTime()) + 360 * MIN : null; };
-  const put = (r, type, a, b, x) => { if (b - a >= MIN) out.push(Object.assign({}, r, { type, from: a, to: b }, x)); };
+  const cut = [], stopT = over.filter(isT), touch = (t, end) => stopT.some(x => (end ? x.from : x.to) === t);
+  S.filter(r => !isT(r)).forEach(r => {
+    const piece = (a, b) => {
+      if (b - a < MIN) return;
+      if (r.type !== 'стоянка') { const x = Object.assign({}, r, { from: a, to: b }); if (touch(b, true) && (r.nightKm == null || nightMin(x) >= 45)) x.trace = 1; cut.push(x); return; }   // уночі до точної стоянки трек показав би кожну зупинку від 45 хв; удень коротших за 3 год не пишемо — лишається пропуск
+      const L = touch(a, false), R = touch(b, true);
+      if ((L || R) && b - a <= NEAR) { cut.push({ type: 'рух', from: a, to: b, trace: 1 }); return; }                                    // похибка опитування (раз на 15 хв): уже їхав
+      const a1 = L ? a + MIN : a, b1 = R ? b - MIN : b;
+      if (L) cut.push({ type: 'рух', from: a, to: a1, trace: 1 });
+      cut.push(Object.assign({}, r, { from: a1, to: b1 }));
+      if (R) cut.push({ type: 'рух', from: b1, to: b, trace: 1 });
+    };
+    let a = r.from;
+    over.forEach(t => { if (t.to <= a || t.from >= r.to) return; if (t.from > a) piece(a, t.from); a = Math.max(a, t.to); });
+    if (a < r.to) piece(a, r.to);
+  });
+  const all = cut.concat(over).sort((a, b) => a.from - b.from), out = [];
+  const add = r => { const p = out[out.length - 1];                      // шматки їзди впритул, з яких хоч один із точного треку, — один рядок
+    if (p && r.type === 'рух' && p.type === 'рух' && (p.trace || r.trace) && !p.blind && !r.blind && r.from - p.to < MIN) { p.to = r.to; p.trace = 1; if (r.est) p.est = 1; if (r.nightKm != null) p.nightKm = r.nightKm; return; }
+    out.push(Object.assign({}, r)); };
+  const put = (r, type, a, b, x) => { if (b - a >= MIN) add(Object.assign({}, r, { type, from: a, to: b }, x)); };
   all.forEach(r => {
     if (r.type === 'стоянка') {
-      const p = out[out.length - 1];
-      // дві точні стоянки впритул — машина переставилась (≥ 250 м: черга, майданчик): це не один відпочинок
-      if (r.trace && p && p.trace && r.from - p.to < 5 * MIN) {
-        p.to = Math.min(p.to, r.from - MIN); out.push({ type: 'рух', from: p.to, to: r.from, trace: 1, nightKm: 0.3 });
-      }
-      if (!r.trace && r.nightKm >= cfg.nightMoveKm) {                 // опитування записало ніч стоянкою, а машина зрушила (черга на кордоні)
+      if (!r.trace && r.nightKm >= cfg.nightMoveKm) {                    // опитування записало ніч стоянкою, а машина зрушила (черга на кордоні)
         const m = Math.min((r.to - r.from) / 2, Math.max(cfg.minMoveMin, r.nightKm / cfg.vEstKmh * 60) * MIN);
-        put(r, 'стоянка', r.from, r.to - m, { nightKm: undefined, est: 1 }); put(r, 'рух', r.to - m, r.to, { est: 1 });
-      } else out.push(r);
+        put(r, 'стоянка', r.from, r.to - m, { nightKm: undefined, est: 1 }); put(r, 'рух', r.to - m, r.to, { nightKm: undefined, est: 1 });
+      } else add(!r.trace && r.nightKm != null ? Object.assign({}, r, { nightKm: undefined, est: 1 }) : r);   // початок стоянки вночі змінився, а місце те саме — напевно не знаємо
       return;
     }
-    if (r.trace) { out.push(r); return; }                              // рух до точної стоянки: трек показав би кожну зупинку від 45 хв
+    if (r.trace || r.blind) { add(r); return; }
+    const len = r.to - r.from;
     if (r.nightKm == null) {
-      const e = blindEnd(r);
-      if (e == null) { out.push(r); return; }
-      if (e < r.to) put(r, 'рух', e, r.to, { est: 1 });              // до 06:00 — дірка («немає даних»)
+      const n0 = kDayStart(r.from) + 1320 * MIN, a = +kParts(r.from).hour < 6 ? n0 - 1440 * MIN : n0, b = a + 480 * MIN;   // найближча ніч 22–06
+      if (len < 270 * MIN || nightMin(r) < 180) { add(r); return; }
+      if (a - r.from >= 45 * MIN) put(r, 'рух', r.from, a);             // останнє опитування ≈ 21:57 — це ще не їзда
+      put(r, 'рух', Math.max(r.from, b), r.to, { est: 1 });
       return;
     }
-    const len = r.to - r.from, est = Math.min(len, Math.max(cfg.minMoveMin, r.nightKm / cfg.vEstKmh * 60) * MIN);
-    if (len - est < cfg.breakMin * MIN) { out.push(r); return; }
+    const est = Math.min(len, Math.max(cfg.minMoveMin, r.nightKm / cfg.vEstKmh * 60) * MIN);
+    if (len - est < cfg.breakMin * MIN) { add(r); return; }
+    if (nightMin(r) < 45) { add(Object.assign({}, r, { blind: 1 })); return; }
     const p = out[out.length - 1], stood = p && p.type === 'стоянка' && r.from - p.to <= 5 * MIN;
     const tail = stood ? est : Math.min(10 * MIN, est / 2), head = est - tail, km = m => ({ nightKm: Math.round(r.nightKm * m / est * 10) / 10, est: 1 });
     put(r, 'рух', r.from, r.from + head, km(head));
@@ -511,7 +533,7 @@ function fixNights(rows, cfg = CFG) {
 
 /** Рядки «Рух машин» (+ поточний стан FT_POS) → відрізки для evaluate. rows: [{type:'рух'|'стоянка', from, to}] (мс). */
 function gpsSegs(rows, cur, now) {
-  const segs = fixNights(rows).map(r => fin({ type: r.type === 'стоянка' ? 'stop' : 'drive', start: r.from, end: r.to, startErr: 1, endErr: 5, km: 0, night: !!r.est }));
+  const segs = fixNights(rows).map(r => fin({ type: r.type === 'стоянка' ? 'stop' : r.blind ? 'gap' : 'drive', start: r.from, end: r.to, startErr: r.trace ? 0 : 1, endErr: r.trace ? 0 : 5, km: r.blind ? Math.max(CFG.crawlKm, r.nightKm || 0) : 0, night: !!r.est }));
   const out = [];
   segs.forEach(s => {                                                   // дірки між відрізками — «немає даних» (km 0 → ймовірно стоянка)
     const p = out[out.length - 1];
@@ -577,7 +599,7 @@ function shortText(ev, now, who) {
   const D = who === 'driver', w = t => kWhen(t, now);
   if (!ev) return null;
   if (ev.crew >= 2) return { icon: '👥', tone: 'grey', main: 'Пара водіїв · машина в русі сьогодні ' + fmtDur(ev.machineDrive || 0), sub: 'Час кожного водія — за тахографом' };
-  const day = 'сьогодні ' + fmtDur(ev.day || 0) + ' з 9' + (ev.dayLimit > 540 ? ' (можна 10)' : '');
+  const day = 'за зміну ' + fmtDur(ev.day || 0) + ' з 9' + (ev.dayLimit > 540 ? ' (можна 10)' : '');
   const week = ev.week != null ? 'тиждень ' + fmtDur(ev.week) + ' з 56' : '';
   if (ev.status === 'nodata' && ev.source === 'gps')
     return D ? { icon: '▶', tone: 'start', main: 'Почніть день — відмітьте час і спідометр', sub: '' } : { icon: '…', tone: 'grey', main: ev.statusText || 'Немає даних', sub: '' };
@@ -606,20 +628,21 @@ function shortText(ev, now, who) {
     return D ? { icon: '♥', tone: 'red', main: 'Ви за кермом ' + fmtDur(cont) + ' без перерви', sub: 'Схоже, час відпочити. Зупиніться, коли буде безпечно, — і відмітьте «Перерва».' }
              : { icon: '⚠', tone: 'red', main: 'Без перерви ' + fmtDur(cont) + ' — зателефонуйте водію', sub: day };
   if (ev.day > (ev.dayLimit || 540) + 15)
-    return D ? { icon: '♥', tone: 'red', main: 'Сьогодні за кермом уже ' + fmtDur(ev.day), sub: 'Схоже, на сьогодні досить. Плануйте відпочинок.' }
-             : { icon: '⚠', tone: 'red', main: 'За день ' + fmtDur(ev.day) + ' — зателефонуйте водію', sub: week };
+    return D ? { icon: '♥', tone: 'red', main: 'За зміну за кермом уже ' + (ev.conf === 'green' ? '' : '≈ ') + fmtDur(ev.day), sub: 'Схоже, на цю зміну досить. Плануйте відпочинок.' }
+             : { icon: '⚠', tone: 'red', main: 'За кермом за зміну ' + (ev.conf === 'green' ? '' : '≈ ') + fmtDur(ev.day) + ' — зателефонуйте водію', sub: week };
   if (left <= 30) return { icon: '⏱', tone: 'soon', main: 'Скоро перерва — ≈ через ' + fmtDur(left), sub: D ? 'Підшукайте місце для стоянки. ' + day : sub };
   return { icon, tone: 'ok', main: (D ? '' : (mode === 'work' ? 'Інша робота · ' : mode === 'avail' ? 'Очікування · ' : 'За кермом · ')) + 'перерва через ≈ ' + fmtDur(left), sub: D ? (mode && mode !== 'drive' ? MODES[mode] + ' · ' : '') + day + (week ? ' · ' + week : '') : sub };
 }
 
-/** З-080: рядок «цієї зміни їде … · відпочинок через …» для Дошки. Зміна — від кінця відпочинку ≥ 9 год.
- *  Відпочинок — коли раніше: 9 год за кермом (далі — подовжений день, якщо можна) або межа 24 год від початку зміни. Вже відпочиває / пара / немає даних — ''. */
+/** З-080: рядок «за кермом цієї зміни … · відпочинок через …» для Дошки. Зміна — від кінця відпочинку ≥ 9 год.
+ *  Відпочинок — коли раніше: 9 год за кермом, тижнева (56 / 90 год) чи добова межа; після 9 год — скільки ще можна, якщо дозволено 10. Вже відпочиває / пара / немає даних — ''. */
 function shiftLine(ev, now) {
   if (!ev || ev.crew >= 2 || ev.status === 'nodata' || ev.day == null) return '';
   if (['longstop', 'daily', 'weekly'].indexOf(ev.status) >= 0 || ev.need === 'daily' || ev.need === 'weekly') return '';
   if (ev.dayStart == null) return 'коли почалась зміна — невідомо';
-  const lim = ev.day < CFG.day9 ? CFG.day9 : ev.dayLimit || CFG.day9, left = Math.min(lim - ev.day, ev.restDeadline ? (ev.restDeadline - now) / MIN : Infinity);
-  return 'цієї зміни їде ' + fmtDur(ev.day) + ' · ' + (left > 5 ? 'відпочинок через ≈ ' + fmtDur(left) : 'час на відпочинок');
+  const T = m => fmtDur(m).replace(/ /g, '\u00a0'), cap = m => Math.min(m, ev.weekLeft == null ? Infinity : ev.weekLeft, ev.twoWeekLeft == null ? Infinity : ev.twoWeekLeft, ev.restDeadline ? (ev.restDeadline - now) / MIN : Infinity);
+  const left = cap(CFG.day9 - ev.day), more = cap((ev.dayLimit || CFG.day9) - ev.day);
+  return 'за кермом цієї зміни ' + (ev.conf === 'green' ? '' : '≈\u00a0') + T(ev.day) + ' · ' + (left > 5 ? 'відпочинок через ≈\u00a0' + T(left) : 'час на відпочинок' + (more > 5 ? ', можна ще ≈\u00a0' + T(more) : ''));
 }
 
 return { CFG, shiftLine, shortText, MODES, K, kDate, kHM, kWhen, kDayStart, kNextDay, kWeekStart, fmtDur, parseState, buildSegments, calibrate, evaluate, boardText,

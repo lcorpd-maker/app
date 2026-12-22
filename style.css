@@ -6855,6 +6855,7 @@ span.hz-b { cursor: default; }
 .b1-st > .badge { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .b1-st > .bprog { flex: 1 1 60px; min-width: 48px; max-width: 120px; margin: 0; }
 .b1-rest { font-weight: 700; }
+.drv-red { font-weight: 700; color: var(--bad-fg); }
 .b1-tk { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .b1-tk.bad { color: var(--bad-fg); }
 .b1-tk .l2-dot { width: 8px; height: 8px; margin: 0; }

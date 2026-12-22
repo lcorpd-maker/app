@@ -2548,9 +2548,9 @@
       '<div class="ask-btns"><button class="btn" id="gpsOk">Усе правильно</button><button class="primary" id="gpsFix">Виправити</button></div></section>';
     // перевищення — червоним і словами «понад норму на …», а не тим самим жирним, що й норма (дизайн-огляд 21.11)
     const lim = (name, v, max, of) => { v = v || 0; const over = v > max; return '<div class="' + (over ? 'bad' : '') + '"><span>' + name + '</span><b>' + fmtD(v) + ' з ' + of + (over ? '<small>⚠ понад норму на ' + fmtD(v - max) + '</small>' : '') + '</b></div>'; };
-    h += '<section class="card tc-nums"><h2>Орієнтовно на сьогодні</h2>' +
+    h += '<section class="card tc-nums"><h2>Орієнтовно за цю зміну</h2>' +
       lim('За кермом без перерви', ev.cont, 270, '4 год 30 хв') +
-      lim('За кермом сьогодні', ev.day, ev.dayLimit > 540 ? 600 : 540, ev.dayLimit > 540 ? '9 год (можна 10)' : '9 год') +
+      lim('За кермом цієї зміни', ev.day, ev.dayLimit > 540 ? 600 : 540, ev.dayLimit > 540 ? '9 год (можна 10)' : '9 год') +
       lim('Цей тиждень', ev.week, 3360, '56 год') +
       lim('Два тижні', ev.twoWeek, 5400, '90 год') +
       (ev.source !== 'manual' ? '<p class="muted small">' + (ev.source === 'gps' ? 'Поки за GPS. Відмічайте режими — буде точніше.' : 'Частина часу — за GPS (схоже, режим не перемкнули).') + '</p>' : '') + '</section>';
@@ -4045,9 +4045,14 @@
   const DRV_SRC = { manual: 'за відмітками водія', mixed: 'відмітки водія + GPS', gps: 'за GPS' };
   function bpDrvSum(x) {
     const d = x.drive; if (!d) return '';
-    if (d.line != null) {   // З-080: зміна — від відпочинку ≥ 9 год, рядок рахує сервер. Перерва — видно, коли скоро або пора; інакше — у підказці
-      const src = DRV_SRC[d.src] || 'за GPS', known = /^цієї зміни/.test(d.line), alarm = d.tone === 'soon' || d.tone === 'red';
-      return '<span title="' + esc(d.main + (d.sub ? ' · ' + d.sub : '') + ' · ' + src) + '">' + (known ? (alarm ? '<b class="b1-rest">' + esc(d.main) + '</b> · ' + esc(d.line) : esc(cap(d.line))) : esc(d.main)) + '</span>';
+    if (d.line != null) {   // З-080: зміна — від відпочинку ≥ 9 год, рядок рахує сервер. Перерва — коли скоро або пора; інакше — у підказці й у «Час водія»
+      const src = DRV_SRC[d.src] || 'за GPS', nb = t => String(t).replace(/(≈ )?(\d+) год( \d+ хв)?/g, m => m.replace(/ /g, '\u00a0')).replace(/(\d+) хв/g, '$1\u00a0хв');
+      const line = nb(d.line), known = /цієї зміни/.test(line), alarm = d.tone === 'soon' || d.tone === 'red', over = /^За кермом за зміну/.test(d.main);
+      const L = known && over ? line.split(' · ').slice(1).join(' · ') : line;   // понад норму: число вже в попередженні — двічі не пишемо
+      const two = t => t.split(' · ').map(x => /^час на відпочинок$/i.test(x) ? '<b>' + esc(cap(x)) + '</b>' : esc(cap(x))).join('<br>');   // кожна думка — своїм рядком
+      const head = alarm ? '<b class="' + (d.tone === 'red' ? 'drv-red' : 'b1-rest') + '">' + esc(nb(d.main)) + '</b>' : esc(nb(d.main));
+      const txt = !known ? head : alarm ? head + '<br>' + two(L) : d.tone === 'rest' ? head + '<br>' + esc(cap(L.split(' · ')[0])) : two(L);
+      return '<span title="' + esc(d.main + (d.sub ? ' · ' + d.sub : '') + ' · ' + src) + '">' + txt + ' <span class="muted">· ' + esc(src) + '</span></span>';
     }
     const left = d.dayLeft != null ? ' · сьогодні лишилось за кермом ' + hTxt(Math.max(0, d.dayLeft - (d.dayLeft > 540 ? 60 : 0))) : '';
     return esc(d.main + left) + ' · <span class="muted">' + esc(DRV_SRC[d.src] || 'за GPS') + '</span>';
@@ -4063,7 +4068,7 @@
     if (!window.DRV) return '<p class="msg">Оновіть програму.</p>';
     const now = Date.now(), cur = T.cur ? Object.assign({}, T.cur, { stale: T.cur.stale || now - T.now > 40 * 60000 }) : null;
     const R = DRV.driverTime({ now, recs: T.log || [], rows: T.rows || [], cur, dailyMovingSec: T.daily || {} }), ev = R.ev, tx = DRV.shortText(ev, now, 'logist');
-    { const bx = $('bpDrvB'); if (bx) bx._sum = ev.status === 'nodata' ? esc(tx.main) + ' · <span class="muted">за GPS</span>' : esc(tx.main) + (DRV.shiftLine(ev, now) ? ' · ' + esc(DRV.shiftLine(ev, now)) : '') + ' · <span class="muted">' + esc(DRV_SRC[ev.source] || 'за GPS') + '</span>'; }   // один стан для згорнутого й розгорнутого
+    { const bx = $('bpDrvB'); if (bx) bx._sum = bpDrvSum({ drive: { main: tx.main, sub: tx.sub, tone: tx.tone, src: ev.source, line: DRV.shiftLine(ev, now) } }); }   // один рядок для згорнутого, розгорнутого й «Де зараз»
     const src = ' <span class="bp-src">' + esc(DRV_SRC[ev.source] || 'за GPS') + '</span>';
     const dl = ev.dayLimit > 540 ? 600 : 540, d0 = new Date(now); d0.setHours(0, 0, 0, 0);
     const row = (k, v, sub) => '<div class="kv"><span>' + k + '</span><b>' + v + (sub ? '<small>' + sub + '</small>' : '') + '</b></div>';
