@@ -5524,7 +5524,7 @@ body.bexp-on #bRows tr.brow.sel > td { border-bottom: 0; }
 .bp-inl .bpx-s .n { flex: none; width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--surface-2); color: var(--ink-2); }
 .bp-inl .bpx-s.done .n { background: var(--ink-2); color: var(--card); }
 .bp-inl .bpx-s .d { margin-left: auto; color: var(--ink-2); white-space: nowrap; }
-.bp-inl .bpx-sd { padding: 0 10px 8px 36px; font-size: 13px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; overflow-wrap: anywhere; }
+.bp-inl .bpx-sd { padding: 0 10px 8px 36px; font-size: 13px; white-space: normal; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; overflow-wrap: anywhere; }
 .bp-inl .bpx-act { position: static; margin: 6px 0 0; padding: 0; border: 0; background: none; display: flex; flex-wrap: wrap; gap: 6px; }
 .bp-inl .bpx-act > button { flex: 1 1 auto; }
 .bp-inl .bpx-act .bp-fullk { flex: 0 0 100%; text-align: left; }
@@ -7395,6 +7395,7 @@ div.tfn:not(:has(> :not(:empty))) { display: none; }
 @media (max-width: 860px) {   /* макет З-094, «5 телефон»: місто й дата, час і №, далі адреса й контакт на всю ширину */
   .tfpt > .tff:nth-of-type(1) { grid-column: auto; } .tfpt:not(.tfpt-u) > .tff:nth-of-type(4) { order: 2; } .tfpt:not(.tfpt-u) > .tff:nth-of-type(5) { order: 3; grid-column: 1 / -1; } .tfpt:not(.tfpt-u) > .tff:nth-of-type(6) { order: 1; }
 }
-/* великий шрифт у водія: підказка під прилиплою кнопкою не закриває «Навігацію»; слова не рвуться */
-html[data-zoom] body[data-role="водій"] .next-action:has(.stgo) > .stgo + p { display: none; }
+/* великий шрифт у водія: кнопка кроку — одразу під адресою, а не прилипла поверх «Навігації»; слова не рвуться */
+html[data-zoom] body[data-role="водій"] #stBox > .next-action:has(.stgo) { position: static; order: 2; margin: 0 0 12px; padding: 0; box-shadow: none; }
 html[data-zoom] .drvinstr .kv { flex-wrap: wrap; } html[data-zoom] .drvinstr .kv span { overflow-wrap: normal; }
+html[data-zoom] body[data-role="водій"] .next-action .stgo { font-size: 16px; min-height: 52px; padding-inline: 10px; gap: 6px; }   /* «Я на розвантаженні 2 з 2» — не більше двох рядків */
