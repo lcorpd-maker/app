@@ -59,6 +59,7 @@ for (const theme of themes) for (const w of widths) for (const cs of cases) {
   else {
     if (cs !== 'valid') await page.selectOption('[data-c="Оплата"]', 'безгот');
     await page.fill('[data-c="Вантаж"]', 'брезент у контейнері 40');
+    if (cs === 'valid') await page.fill('#tfWt', 'багато');   // помилка заповнення: раніше тут чекали порожню «Оплату», але в зразку вона вже є
     await page.click('.tfsheet [data-a="1"]'); await page.waitForTimeout(400);
     const lbl = await page.textContent('.tfsheet [data-a="1"]'); if (cs !== 'valid' && !/Зберігаю/.test(lbl)) E.push('кнопка під час збереження: ' + lbl);
     if (cs === 'saving') await shot('during');
@@ -66,7 +67,7 @@ for (const theme of themes) for (const w of widths) for (const cs of cases) {
     if (cs === 'saving' || cs === 'ok' || cs === 'conflict-auto') { if (await page.$('.tfsheet')) E.push('вікно не закрилось'); const t = await page.textContent('#toast'); if (!/збережено/.test(t || '') || await page.$eval('#toast', x => x.hidden)) E.push('немає підтвердження: ' + t); }
     if (cs === 'conflict-auto' && !(saves.length === 2 && saves[1].ifHash === 'h2' && !('Напрям' in saves[1].row))) E.push('автоповтор неправильний: ' + JSON.stringify(saves.map(s => [s.ifHash, Object.keys(s.row)])));
     if (cs === 'err' || cs === 'conflict-same' || cs === 'valid') { const m = await page.textContent('#tfMsg'); if (cs !== 'valid' && !/Не збережено/.test(m)) E.push('немає помилки: ' + m);
-      const vis = await page.$eval('#tfMsg', el => { const r = el.getBoundingClientRect(), b = el.closest('.tfsheet').getBoundingClientRect(); const k = el.closest('.tfsheet').querySelector('.ask-btns').getBoundingClientRect(); return r.top >= b.top && r.bottom <= Math.min(b.bottom, k.top); }); if (!vis) E.push('помилка поза екраном'); }
+      const vis = await page.$eval('#tfMsg', el => { const r = el.getBoundingClientRect(), b = el.closest('.tfsheet').getBoundingClientRect(); const k = el.closest('.tfsheet').querySelector('.ask-btns').getBoundingClientRect(); return r.height > 0 && r.top >= b.top && r.bottom <= Math.min(b.bottom, innerHeight) && r.top >= k.top; }); if (!vis) E.push('помилка поза екраном'); }
     await shot('after');
   }
   const hs = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth); if (hs) E.push('горизонтальна прокрутка');

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// З-091 (22.12): «Новий рейс» — миттєве відкриття, номер з поясненням, вага, рейс із заявки, швидке збереження, запис у «Маршрути» у фоні. Дані вигадані.
-// CHROME=… WIDTHS=1536,390 THEMES=light,dark node harness/new-trip.mjs [cold,number,save,order,edit,old] · знімки — harness/out/newtrip_*.png
+// З-094 (22.12): «Новий рейс» — миттєве відкриття, номер з поясненням, вага, рейс із заявки, швидке збереження, запис у «Маршрути» у фоні. Дані вигадані.
+// CHROME=… WIDTHS=1536,390 THEMES=light,dark node harness/new-trip.mjs [cold,number,save,taken,moved,typed,cancel,movededit,order,edit,old,form,swap,keep,back] · знімки — harness/out/newtrip_*.png
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -10,7 +10,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = join(roo
 const FX = JSON.parse(await readFile(join(root, 'harness', 'fixtures.json'), 'utf8'));
 const SIZES = { 390: 844, 1280: 600, 1440: 790, 1536: 730, 1920: 950 };
 const widths = (process.env.WIDTHS || '1536').split(',').map(Number), themes = (process.env.THEMES || 'light').split(','), role = process.env.ROLE || 'логіст';
-const cases = (process.argv[2] || 'cold,number,save,taken,moved,typed,cancel,movededit,order,edit,old').split(',');
+const cases = (process.argv[2] || 'cold,number,save,taken,moved,typed,cancel,movededit,order,edit,old,form,swap,keep,back').split(',');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const srv = await new Promise(res => { const s = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]);
   try { const b = await readFile(join(root, p === '/' ? 'index.html' : p.slice(1))); r.writeHead(200, { 'content-type': TYPES[extname(p)] || 'text/html' }); r.end(b); } catch { r.writeHead(404); r.end(); } })
@@ -22,7 +22,7 @@ const Z = { 'Заявка ID': 'Z-9', 'Звідки': 'Ковель', 'Куди'
 for (const theme of themes) for (const w of widths) for (const cs of cases) {
   const E = [], calls = [], T = JSON.parse(JSON.stringify(T0)); T.columns = cols; const old = cs === 'old';
   const ok = (c, t) => { if (!c) E.push(t); };
-  const row0 = T.rows.find(x => /^1101-/.test(x['Рейс ID'])); row0['Вантаж'] = 'метал — 22 т'; row0._h = 'h1';
+  const row0 = T.rows.find(x => /^1101-/.test(x['Рейс ID'])); row0['Вантаж'] = 'метал — 22 т'; row0._h = 'h1'; if (cs === 'keep') Object.assign(row0, { 'Водій ID': '', 'Водій (як записано)': 'Колишній Водій', 'Клієнт ID': 'K1', 'Клієнт (як записано)': 'Стара назва клієнта', 'Відстрочка, днів': '' }); if (cs === 'back') Object.assign(row0, { 'Клієнт ID': 'K1', 'Клієнт (як записано)': 'тов «альфа логістик»', 'Відстрочка, днів': 14 });
   const maxN = Math.max(...T.rows.filter(x => String(x['Авто ID']) === '1101').map(x => +x['Номер'] || +String(x['Рейс ID']).split('-')[1]));
   let taken = cs === 'taken';
   const ans = d => { calls.push(d);
@@ -39,6 +39,7 @@ for (const theme of themes) for (const w of widths) for (const cs of cases) {
     if (d.action === 'save') return { ok: true, saved: true, row: Object.assign({ 'Шаблон ID': 'T-1' }, d.row) };
     if (d.action === 'trip.status') return { trip: null, steps: [] };
     if (d.action === 'tripdoc') return { ok: true, trip: { id: d.tripId }, list: [], kinds: [], addr: {}, need: [] };
+    if (d.action === 'list' && d.sheet === 'Шаблони рейсів' && cs === 'form') return { ok: true, columns: [], rows: [{ 'Шаблон ID': 'T-1', 'Назва': 'Зразок · Одеса → Гданськ', 'Звідки': 'Одеса', 'Куди': 'Гданськ', 'Вантаж': 'зерно — 20 т', 'Використано': 3, _h: 't1' }] };
     if (d.action === 'list' && d.sheet === 'Заявки' && d.filter) return { ok: true, columns: Object.keys(Z), rows: d.filter['Заявка ID'] ? [Z] : [] };
     if (d.action === 'list' && d.sheet === 'Рейси') { const f = d.filter || {}, k = Object.keys(f)[0]; return { ok: true, columns: cols, rows: k ? T.rows.filter(x => String(x[k]) === String(f[k])) : T.rows }; }
     return R[d.action === 'list' ? 'list:' + d.sheet : d.action] || (d.action === 'list' ? { ok: true, columns: [], rows: [] } : { ok: true }); };
@@ -56,7 +57,17 @@ for (const theme of themes) for (const w of widths) for (const cs of cases) {
   try {
     await page.goto(srv.url + '/', { waitUntil: 'domcontentloaded' }); await page.fill('#code', '1234567890'); await page.press('#code', 'Enter');
     await page.waitForFunction(() => !!document.body.dataset.role); await page.waitForTimeout(slow ? 100 : 700);
-    if (cs === 'edit') {
+    if (cs === 'keep') {   // виправили лише примітку — водія, клієнта й відстрочку не чіпаємо, навіть коли водія немає в рейсі, а назви клієнта — в довіднику
+      await page.evaluate(id => { const a = document.createElement('a'); a.dataset.trip = id; a.href = '#'; document.body.appendChild(a); a.click(); a.remove(); }, row0['Рейс ID']);
+      await page.waitForSelector('#tripEdit:not([disabled])'); await page.click('#tripEdit'); await page.waitForSelector('#tfWt', { timeout: 6000 }); await page.waitForTimeout(500);
+      ok(await val('Водій ID') === '' && !await txt('#tfTk'), 'водія підставлено або зайва підказка: ' + await txt('#tfTk')); await fill({ 'Примітки': 'нова примітка' }); await page.click('.tfsheet [data-a="1"]'); await page.waitForSelector('.tfsheet', { state: 'detached', timeout: 5000 });
+      const s = calls.filter(c => c.action === 'save' && c.sheet === 'Рейси').pop(), k = Object.keys(s.row).filter(x => x !== 'Рейс ID' && x !== 'Тип').join(); ok(k === 'Примітки', 'разом із приміткою збереглось: ' + JSON.stringify(s.row));
+    } else if (cs === 'back') {   // клієнта змінили й повернули — ID, назва й відстрочка знову ті, що в рейсі
+      await page.evaluate(id => { const a = document.createElement('a'); a.dataset.trip = id; a.href = '#'; document.body.appendChild(a); a.click(); a.remove(); }, row0['Рейс ID']);
+      await page.waitForSelector('#tripEdit:not([disabled])'); await page.click('#tripEdit'); await page.waitForSelector('#tfWt', { timeout: 6000 }); await page.waitForTimeout(300);
+      await fill({ 'Клієнт (як записано)': 'Gamma GmbH' }); ok(await val('Відстрочка, днів') === '30' && await page.inputValue('[data-c="Клієнт ID"]') === 'K3', 'новий клієнт: ' + await val('Відстрочка, днів')); await fill({ 'Клієнт (як записано)': 'тов «альфа логістик»', 'Примітки': 'нова примітка' }); await page.click('.tfsheet [data-a="1"]'); await page.waitForSelector('.tfsheet', { state: 'detached', timeout: 5000 });
+      const s = calls.filter(c => c.action === 'save' && c.sheet === 'Рейси').pop(), k = Object.keys(s.row).filter(x => x !== 'Рейс ID' && x !== 'Тип').join(); ok(k === 'Примітки', 'разом із приміткою збереглось: ' + JSON.stringify(s.row));
+    } else if (cs === 'edit') {
       await page.evaluate(id => { const a = document.createElement('a'); a.dataset.trip = id; a.href = '#'; document.body.appendChild(a); a.click(); a.remove(); }, row0['Рейс ID']);
       await page.waitForSelector('#tripEdit:not([disabled])'); await page.click('#tripEdit'); await page.waitForSelector('#tfWt', { timeout: 6000 });
       ok(await val('Вантаж') === 'метал' && await page.inputValue('#tfWt') === '22', 'вага не відділилась: ' + await val('Вантаж') + ' / ' + await page.inputValue('#tfWt'));
@@ -71,13 +82,39 @@ for (const theme of themes) for (const w of widths) for (const cs of cases) {
       const t0 = Date.now(); await open(); await page.waitForSelector('.tfsheet'); const ms = Date.now() - t0; ok(ms < 600, 'вікно відкрилось за ' + ms + ' мс');
       if (cs === 'cold') { ok(await page.$('.tfwait'), 'немає вікна очікування'); await shot('wait'); }
       await page.waitForSelector('#tfWt', { timeout: 9000 }); ok(await page.$('.tfsheet > .dlg-x'), 'немає хрестика');
-      if (cs !== 'cold') {
-        if (cs === 'number') { await page.waitForSelector('#tfOrd'); await shot('empty'); }
+      if (cs === 'form') {   // 22.12: вигляд рядками — усе на одному екрані, помилка біля поля й кнопки, «Ще», контейнер, шаблон
+        const over = () => page.evaluate(() => { const b = document.querySelector('.tform'); return b.scrollHeight - b.clientHeight; });
+        if (w >= 1280) ok(await over() <= 1, 'звичайний рейс не вміщається на екран: ' + await over());
+        ok(await page.evaluate(() => document.activeElement.dataset.c === 'Авто ID'), 'вікно відкрилось не на полі «Машина»');
+        await page.click('.tfsheet [data-a="1"]'); ok(/Не вистачає: машина, місто завантаження, дата завантаження, місто розвантаження/.test(await txt('#tfMsg')), 'помилка: ' + await txt('#tfMsg')); ok(await page.evaluate(() => document.querySelectorAll('.tf-bad').length === 4 && document.activeElement.dataset.c === 'Авто ID'), 'порожні поля не позначено'); await shot('empty_err');
+        await page.waitForSelector('#tfSrc option[value="t:0"]', { state: 'attached' }); await page.fill('#tfWt', '23'); await page.check('#tf_adr'); await page.selectOption('#tfSrc', 't:0'); await page.waitForSelector('.askq', { timeout: 2000 }); await page.click('.askq [data-a="0"]'); await page.waitForTimeout(200); ok(await page.inputValue('#tfWt') === '23' && await page.isChecked('#tf_adr'), 'шаблон затер вагу чи АДР'); await page.fill('#tfWt', ''); await page.uncheck('#tf_adr');
+        await fill({ 'Авто ID': '1101' }); await page.waitForTimeout(1300); if (w >= 1280) ok(await over() <= 1, 'після вибору машини не вміщається: ' + await over());
+        await fill({ 'Звідки': 'Львів', 'Куди': 'Краків', 'Дата завантаження': '2026-12-29', 'Дата розвантаження': '2026-12-28', 'Фрахт': '1450' }); ok(!await page.$('.tf-bad') && !await txt('#tfMsg'), 'помилка лишилась після виправлення');
+        await page.click('.tfsheet [data-a="1"]'); ok(/раніше за завантаження/.test(await txt('#tfMsg')), 'дати не перевірено'); await fill({ 'Дата розвантаження': '2026-12-30', 'Оплата': 'безгот + готівка', 'Готівкою': '450', 'Сума для рахунку': '1200' }).catch(() => {});
+        await page.evaluate(() => { document.getElementById('tfExtra').open = true; }); await fill({ 'Сума для рахунку': '1200' }); await page.evaluate(() => { document.getElementById('tfExtra').open = false; }); await page.click('.tfsheet [data-a="1"]');
+        ok(/причину різниці/.test(await txt('#tfMsg')) && await page.evaluate(() => document.getElementById('tfExtra').open && document.activeElement.dataset.c === 'Причина різниці'), '«Ще» не відкрилось на помилці'); ok(await page.evaluate(() => { const e = document.activeElement.getBoundingClientRect(), k = document.querySelector('.tfsheet .ask-btns').getBoundingClientRect(); return e.top > 0 && e.bottom <= k.top && k.bottom <= innerHeight + 1; }), 'поле з помилкою за межами екрана'); await shot('extra');
+        await fill({ 'Перехід': 'Контейнеровоз' }); await page.fill('#tfMore', '02.01, 03.01'); ok(await txt('.tfsheet [data-a="1"]') === 'Створити 3 рейси', 'кнопка: ' + await txt('.tfsheet [data-a="1"]')); ok(await page.isVisible('#tfCont'), 'немає контейнера'); await page.evaluate(() => document.querySelector('.tform').scrollTo(0, 0)); await shot('container');
+        await fill({ 'Перехід': 'Краківець' }); ok(await txt('.tfsheet [data-a="1"]') === 'Створити рейс', 'кнопка не повернулась');
+        await page.waitForSelector('#tfSrc option[value="t:0"]', { state: 'attached' }); await page.selectOption('#tfSrc', 't:0'); await page.waitForSelector('.askq'); await page.click('.askq [data-a="0"]'); await page.waitForTimeout(200); ok(await val('Звідки') === 'Львів' && await page.inputValue('#tfSrc') === '', 'шаблон затер вписане');
+        await page.selectOption('#tfSrc', 't:0'); await page.waitForSelector('.askq'); await page.click('.askq [data-a="1"]'); await page.waitForTimeout(200); ok(await val('Звідки') === 'Одеса' && await page.inputValue('#tfWt') === '20', 'шаблон не підставився');
+      } else if (cs === 'swap') {   // передумали: інша машина, інший клієнт, не контейнер — старе не лишається мовчки, вписане людиною — лишається
+        const more = () => page.evaluate(() => { document.getElementById('tfExtra').open = true; });
+        await fill({ 'Авто ID': '1101' }); await page.waitForTimeout(300); ok(await val('Водій ID') === 'D01', 'водія не підставлено'); await fill({ 'Авто ID': '1202' }); await page.waitForTimeout(300); ok(await val('Водій ID') === 'D02', 'лишився водій попередньої машини: ' + await val('Водій ID'));
+        await fill({ 'Водій ID': 'D03' }); ok(/На 1202 зараз Петренко — перевірте/.test(await txt('#tfTk')), 'немає поради про водія: ' + await txt('#tfTk')); await fill({ 'Авто ID': '1101' }); await page.waitForTimeout(1300); ok(await val('Водій ID') === 'D03', 'затерто обраного водія'); await shot('driver');
+        await fill({ 'Клієнт (як записано)': 'ТОВ «Альфа Логістик»' }); ok(await val('Відстрочка, днів') === '14', 'відстрочка першого клієнта'); await fill({ 'Клієнт (як записано)': 'Gamma GmbH' }); ok(await val('Відстрочка, днів') === '30', 'лишилась відстрочка попереднього клієнта: ' + await val('Відстрочка, днів'));
+        await fill({ 'Клієнт (як записано)': '' }); ok(await val('Відстрочка, днів') === '', 'клієнта стерли, а відстрочка лишилась'); await fill({ 'Фрахт': '100', 'Оплата': 'готівка' }); ok(/рахунок не виставляється/.test(await txt('#tfInv')), 'обіцяє рахунок при готівці'); await fill({ 'Оплата': 'безгот' });
+        await fill({ 'Відстрочка, днів': '21', 'Клієнт (як записано)': 'ТОВ «Альфа Логістик»' }); ok(await val('Відстрочка, днів') === '21', 'затерто вписану відстрочку');
+        await fill({ 'Звідки': 'Львів', 'Куди': 'Краків', 'Дата завантаження': '2026-12-29', 'Фрахт': '1450', 'Перехід': 'Контейнеровоз', 'Контейнер': 'MSKU 1' }); ok(/на 1.450 EUR/.test(await txt('#tfInv')), 'сума без валюти: ' + await txt('#tfInv'));
+        await page.fill('#tfMore', '29.12, 31.12'); ok(await txt('.tfsheet [data-a="1"]') === 'Створити 2 рейси', 'кнопка: ' + await txt('.tfsheet [data-a="1"]')); await page.fill('#tfMore', ''); await fill({ 'Перехід': 'Краківець' });
+        await more(); ok(await page.isVisible('#tfSaveTpl'), '«Зберегти як шаблон» не видно'); await page.click('.tfsheet [data-a="1"]'); await page.waitForSelector('.tfsheet', { state: 'detached', timeout: 6000 });
+        const s = calls.filter(c => c.action === 'save' && c.sheet === 'Рейси').pop(); ok(!s.row['Контейнер'] && s.row['Водій ID'] === 'D03' && s.row['Клієнт ID'] === 'K1', 'збереглось не те: ' + JSON.stringify(s.row));
+      } else if (cs !== 'cold') {
+        if (cs === 'number') { await page.waitForSelector('#tfSrc option[value="o:Z-9"]', { state: 'attached' }); await shot('empty'); }
         await fill({ 'Авто ID': '1101' }); await page.waitForTimeout(1300);
         const want = maxN + (old ? 1 : 3); ok(await val('Номер') === String(want), 'номер ' + await val('Номер') + ', а має бути ' + want); const why = await txt('#tfNo'); ok(why.includes('Тому новий — № ' + want), 'немає пояснення: ' + why);
         if (cs === 'number') { await shot('why'); await fill({ 'Номер': '900' }); ok((await txt('#tfNo')).includes('Поставити ' + want), 'немає поради'); await shot('own'); await page.click('#tfNoSet'); ok(await val('Номер') === String(want), 'порада не спрацювала'); await page.fill('#tfWt', '30'); ok(/перевірте/.test(await txt('#tfWtH')), 'немає підказки про вагу'); }
-        else if (cs === 'order' || cs === 'old') { if (cs === 'order') { await page.selectOption('#tfOrd', 'Z-9'); await page.waitForFunction(() => /З заявки/.test((document.querySelector('.tfsheet') || {}).textContent || '')); }
-          if (cs === 'order') { await page.waitForTimeout(1000); ok(await val('Куди') === 'Познань' && await val('Авто ID') === '1101' && await page.inputValue('#tfWt') === '21,5', 'із заявки підставлено не все'); await shot('form'); ok(await val('Номер') === String(want), 'номер у рейсі із заявки: ' + await val('Номер')); }
+        else if (cs === 'order' || cs === 'old') { if (cs === 'order') { await page.selectOption('#tfSrc', 'o:Z-9'); await page.waitForFunction(() => /З заявки/.test((document.querySelector('.tfsheet') || {}).textContent || '')); }
+          if (cs === 'order') { await page.waitForTimeout(1000); ok(await val('Куди') === 'Познань' && await val('Авто ID') === '1101' && await page.inputValue('#tfWt') === '21,5', 'із заявки підставлено не все'); await shot('form'); ok(await val('Номер') === String(want), 'номер у рейсі із заявки: ' + await val('Номер')); await fill({ 'Авто ID': '1202' }); await page.waitForTimeout(300); ok(await val('Водій ID') === 'D02', 'після заявки водій не змінився за машиною'); await fill({ 'Авто ID': '1101' }); await page.waitForTimeout(1300); }
         }
         if (cs !== 'number') {
           if (cs !== 'order') await fill({ 'Звідки': 'Львів', 'Куди': 'Краків', 'Дата завантаження': '2026-12-29', 'Вантаж': 'метал' }), await page.fill('#tfWt', cs === 'taken' ? '20' : '22');
