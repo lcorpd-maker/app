@@ -62,6 +62,11 @@ async function run([role, W_, H, theme]) {
   await nav('park'); await page.click('[data-pdtab="docs"]'); await page.click('[data-pkk="trucks"]'); const deep = page.locator('.pd-r:not(.pd-h) .pd-who').nth(9); await deep.scrollIntoViewIfNeeded(); await page.evaluate(() => scrollBy(0, 200)); const y0 = await page.evaluate(() => scrollY); await deep.click(); await snap('10-гортання');
   chk(await page.evaluate(() => { const b = [...document.querySelectorAll('[data-pdx]')].find(y => y.offsetParent), r = b.getBoundingClientRect(), h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!h && !!h.closest('[data-pdx]'); }), 'закриття панелі не під шапкою');
   await page.click('[data-pdx]:visible'); chk(Math.abs(await page.evaluate(() => scrollY) - y0) < 60, 'список лишився на тому ж місці');
+  // старі посилання на «Документи» ведуть у нові вкладки; у меню окремого пункту немає
+  chk(!await page.$('#nav [data-nav="docs"]'), 'пункту «Документи» в меню немає');
+  await page.evaluate(() => { location.hash = '#home'; }); await page.waitForTimeout(500); await page.evaluate(() => { location.hash = '#docs'; }); await page.waitForTimeout(700);
+  chk(await page.evaluate(() => !document.querySelector('#park').hidden && document.querySelector('[data-pdtab="docs"]').getAttribute('aria-pressed') === 'true'), 'адреса #docs відкриває «Документи парку»');
+  const go2 = await page.$('[data-pdgo]'); if (go2) { await go2.click(); await page.waitForTimeout(400); chk(await page.textContent('#pkH') === 'Водії' && !!await page.$('.pd-mx'), 'посилання «у водіїв прострочено» веде до водіїв'); await snap('13-перехід'); }
   await ctx.close();
 }
 await Promise.all([['логіст', 1536, 730, 'light'], ['логіст', 1536, 730, 'dark'], ['керівник', 1280, 600, 'light'], ['керівник', 390, 844, 'light']].filter(x => !process.env.ONLY || x.join('-').includes(process.env.ONLY)).map(x => run(x).catch(e => { bad++; console.log('✗', x.join('-'), e.message.slice(0, 300)); })));

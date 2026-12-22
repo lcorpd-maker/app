@@ -2971,21 +2971,7 @@ h2.bp-rt { margin: 12px 0 2px; font-size: 20px; font-weight: 800; letter-spacing
 /* ── v57.1 · «Документи» ── */
 .d2-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 6px 0 10px; } .d2-bar input { max-width: 340px; }
 .d2-n { font-style: normal; font-size: 11px; font-weight: 800; color: #fff; background: var(--bad-fg); border-radius: 999px; padding: 0 6px; margin-left: 4px; }
-.d2-sum { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; } .d2c { font-size: 13px; border-radius: 8px; padding: 3px 10px; border: 1px solid var(--line); background: var(--card); } .d2c b { font-weight: 800; }
-.d2-mx { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: auto; }
-.d2-r { display: grid; grid-template-columns: 170px repeat(calc(var(--n) + var(--extra, 0)), minmax(92px, 1fr)); gap: 4px; align-items: stretch; padding: 5px 10px; border: 0; border-top: 1px solid var(--line); background: none; width: 100%; text-align: left; font: inherit; color: var(--ink); cursor: pointer; min-width: max-content; }
-.d2-r:hover { background: var(--surface-2); } .d2-r.d2-h { cursor: default; background: var(--surface-2); border-top: 0; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-.d2-h span { display: flex; align-items: flex-end; } .d2-who { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; } .d2-who small { font-size: 12px; color: var(--muted); }
-.d2x { display: flex; flex-direction: column; justify-content: center; border-radius: 6px; padding: 3px 7px; font-size: 13px; font-weight: 700; line-height: 1.15; background: var(--surface-2); min-height: 38px; }
-.d2x small { font-weight: 500; opacity: .7; } .d2x em { font-style: normal; font-size: 11px; font-weight: 600; }
-.d2x.ok { background: none; font-weight: 500; color: var(--ink-2); } .d2x.na { background: none; } .d2x.m { color: var(--muted); font-weight: 500; background: repeating-linear-gradient(135deg, var(--surface-2) 0 6px, var(--card) 6px 10px); }
 /* строк — один набір токенів (--due-*, див. «08.12 крок 2 вкладок» унизу): прострочено — червоне, ≤15 — бурштин, 16–30 — тихий текст */
-.d2x.y, .d2c.y { background: none; color: var(--due-a-fg); font-weight: 500; } .d2x.a, .d2c.a { background: none; color: var(--due-a-fg); } .d2x.r, .d2c.r { background: var(--due-r-bg); color: var(--due-r-fg); } .d2x.x, .d2c.x { background: var(--due-x-bg); color: var(--due-x-fg); }
-.d2c.ok { color: var(--ok-fg); } .d2c.m { color: var(--muted); }
-.d2-tir { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-.d2-t { display: grid; grid-template-columns: 170px 120px 1fr 140px 110px; gap: 10px; align-items: center; padding: 7px 12px; border-top: 1px solid var(--line); font-size: 14px; } .d2-t.d2-h { border-top: 0; background: var(--surface-2); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-.d2-foot { margin-top: 10px; }
-@media (max-width: 760px) { .d2-t { grid-template-columns: 1fr 1fr; } .d2-t.d2-h { display: none; } }
 /* ── v57.1 · «Клієнти» ── */
 .c2-l { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .c2-r { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 190px 170px; gap: 12px; align-items: center; width: 100%; padding: 10px 14px; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
@@ -2993,7 +2979,6 @@ h2.bp-rt { margin: 12px 0 2px; font-size: 20px; font-weight: 800; letter-spacing
 .c2-r:hover:not(.th) { background: var(--surface-2); } .c2-r small { display: block; font-size: 12.5px; color: var(--muted); }
 .c2-x.open { background: var(--surface-2); } .c2-d { padding: 4px 14px 12px; } .c2-d .dbrow { background: var(--card); border-radius: 10px; margin-bottom: 6px; }
 @media (max-width: 760px) { .c2-r { grid-template-columns: 1fr auto; } .c2-r.th { display: none; } .c2-r > span:nth-child(2) { grid-column: 1 / -1; order: 3; font-size: 13px; } }
-.d2-ees .d2-eb { display: block; font-style: normal; font-size: 11px; font-weight: 600; margin-top: 2px; } .d2-ees .d2-eb b { color: var(--accent-text); text-decoration: underline; cursor: pointer; font-weight: 600; }
 
 /* v57.1: картка рейсу = розгорнута бічна панель */
 #trip .tlay { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 12px; align-items: start; }
@@ -3109,16 +3094,7 @@ h2.bp-rt { margin: 12px 0 2px; font-size: 20px; font-weight: 800; letter-spacing
 #trip .ttl .primary { width: auto; margin: 0; min-height: 38px; padding: 0 16px; }
 .tt td small.tpay { display: block; }
 /* ── v57.1 (01.12) · Документи: «не внесено» словом, «не ведемо» — порожньо; телефон — перша колонка не прокручується ── */
-.d2x.m { background: none; } .d2x i { font-style: normal; font-size: 12px; font-weight: 500; color: var(--muted); }
 /* 01.12 (власниця): на телефоні «Документи» — на екран, без прокрутки вбік: кожна машина/водій — картка, документи списком «назва — дата» */
-@media (max-width: 760px) {
-  .d2-mx { overflow: visible; min-width: 0; } .d2-mx .d2-h { display: none; }
-  .d2-mx .d2-r { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; padding: 12px 14px; min-width: 0; width: 100%; text-align: left; }
-  .d2-mx .d2-r > .d2-who { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; } .d2-mx .d2-r > .d2-who small { margin: 0; }
-  .d2-mx .d2x { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; min-height: 0; padding: 6px 8px; border-radius: 8px; text-align: left; }
-  .d2-mx .d2x::before { content: attr(data-t); font-size: 11px; font-weight: 600; color: var(--ink-2); margin-bottom: 2px; }
-  .d2-mx .d2x.na { display: none; } .d2-mx .d2x.ok { background: var(--surface-2); }
-}
 
 /* ══ v57.1 (01.12) · Сітка кабінету — дизайнер + UX-розробник ══════════════════════════════════
    Ритм 4/8: 8 — всередині рядка, 16 — картка і проміжок між картками, 24 — між групами й від шапки, 32 — поле сторінки (телефон 16).
@@ -3142,17 +3118,15 @@ main > section .bhead p.muted.small, #viewSub, .lh-sub { font-size: 15px; line-h
 .toolbar input[type=search], .d2-bar input[type=search], .bfilters #bSearch { height: var(--ctl); min-height: 0; max-width: 340px; font-size: 15px; padding: 0 12px 0 38px; background: var(--card) var(--ico-search) 11px 50% / 18px no-repeat; border-radius: 10px; }
 @media (max-width: 760px) { .toolbar input[type=search], .d2-bar input[type=search] { max-width: none; flex: 1 1 100%; } .toolbar .seg, .d2-bar .seg { flex: 1 1 100%; } .toolbar .seg button, .d2-bar .seg button { flex: 1; } }
 .toolbar .seg, .d2-bar .seg, #view .seg { height: var(--ctl); padding: 3px; box-sizing: border-box; align-items: stretch; }
-.toolbar .seg button, .d2-bar .seg button, #view .seg button { min-height: 0; font-size: 14px; padding: 0 12px; }
-.d2-sum, .tt-bar { margin: 0 0 var(--s4); }
+.toolbar .seg button, .d2-bar .seg button, #view .seg button { min-height: 0; font-size: 14px; padding: 0 12px; } .tt-bar { margin: 0 0 var(--s4); }
 /* підписи груп — один стиль */
 .pk-g, .tt-h, .tc-m { font-size: 13px; line-height: 20px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); margin: var(--s6) 0 var(--s2); }
 .pk-g small, .tt-h small, .tc-m small { color: var(--muted); font-weight: 600; letter-spacing: 0; }
 .tt-h.bad { color: var(--bad-fg); }
 .pk-wrap > div > .pk-g:first-child, #pkList > .pk-g:first-child, #trips2 > .tt-h:first-child, #trips2 > .tc-m:first-child { margin-top: 0; }
 /* картки */
-.pk-list, .tn-l, .tt-wrap, .tt-strip, .d2-mx, .d2-tir, .c2-l, .tablewrap.bdesk, .lw4, #trip .card, .cbox, .ctrip, .pk-panel { border-radius: var(--rc); }
+.pk-list, .tn-l, .tt-wrap, .tt-strip, .c2-l, .tablewrap.bdesk, .lw4, #trip .card, .cbox, .ctrip, .pk-panel { border-radius: var(--rc); }
 .pk-i, .c2-r { padding: 12px 16px; }
-.d2-r { padding: 6px 12px; }
 /* Водії / Парк: список + панель */
 .pk-wrap { gap: var(--gap); }
 .pk-wrap > .pk-panel { margin-top: var(--glab); padding: var(--pad) 20px; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
@@ -3208,8 +3182,6 @@ body.nav-on #board .bhead .btn, #board .bhead .btn { min-height: var(--ctl); pad
 .c2-req .kv { display: flex; gap: 12px; justify-content: space-between; padding: 4px 0; } .c2-req .kv span { color: var(--muted); } .c2-req .kv b { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
 .c2-nr { color: var(--warn-fg); }
 .linkbtn { background: none; border: 0; padding: 0 0 0 6px; color: var(--violet, #856FCA); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: underline; }
-@media (max-width: 760px) { .d2-mx .d2-r.d2-h { display: none !important; } .d2-mx .d2-r > .d2-who { flex-direction: row; justify-content: flex-start; align-items: center; text-align: left; } .d2-mx .d2-r > .d2-who small { display: inline; } }
-@media (max-width: 760px) { .d2-mx .d2x.x::before { color: rgba(255,255,255,.85); } }
 /* 01.12 (власниця) · Рейси: активні (заплановано / в рейсі) — чітко виділені */
 .tt tr.tt-act > td { background: #F3F8FE; } .tt tr.tt-act > td:first-child { box-shadow: inset 4px 0 0 var(--violet, #856FCA); }
 .tt tr.tt-act.tt-plan > td:first-child { box-shadow: inset 4px 0 0 #B9AAE6; }
@@ -3253,19 +3225,13 @@ body.nav-on #board .bhead .btn, #board .bhead .btn { min-height: var(--ctl); pad
 .tc.tt-act { border-left-color: var(--ink, #0C1333); } .tc.tt-act.tt-plan { border-left-color: #9DB7D6; }
 .tt-h { color: var(--ink-2); }
 /* 01.12 (критик, тест-логіст) · Документи на телефоні: у картці лише те, що потребує уваги; решта — одним рядком; шапка коротша */
-.d2-okn { display: none; }
-@media (max-width: 760px) {
-  .d2-mx .d2x.ok { display: none; } .d2-mx .d2-okn { display: block; grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
-  #d2Sub { display: none; } .d2-sum { display: flex; flex-wrap: wrap; gap: 6px; } .d2-sum .d2c { font-size: 12px; padding: 3px 8px; }
-}
-@media (max-width: 760px) { #d2Sum { display: flex !important; flex-wrap: wrap; gap: 6px; } #d2Sum .d2c { display: inline-flex; } }
 /* 01.12 · прохід 2 команди */
 .cq-why { display: block; color: var(--muted); font-size: 12px; margin: -6px 0 8px; }
 .cq-main.good > span { color: var(--ink, #0C1333); }
 .cq-legs { margin: 8px 0 12px; padding: 10px 12px; background: var(--surface-2); border-radius: 10px; } .cq-legs small { color: var(--muted); }
 .cq-leg { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 4px 0; font-size: 14px; } .cq-leg + .cq-leg { border-top: 1px solid var(--line); }
 .tt-stp.chk { background: var(--warn-bg); color: var(--warn-fg); border: 1px solid var(--warn-bd); font-weight: 600; }
-@media (max-width: 760px) { .d2-mx .d2x.m { display: none; } .cfr { flex-wrap: wrap; } .cfr input { flex: 1 1 100%; min-width: 0; } }
+@media (max-width: 760px) { .cfr { flex-wrap: wrap; } .cfr input { flex: 1 1 100%; min-width: 0; } }
 /* 01.12 (методика) · прибутковість у % — кругорейс і кожен рейс */
 .cpm { margin: 0 0 12px; padding: 0 0 12px; border-bottom: 1px solid var(--line); }
 .cpm-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; } .cpm-main > span { flex: 1 1 100%; font-weight: 700; color: var(--ink-2); }
@@ -3361,8 +3327,7 @@ body.bpanel-full { overflow: hidden; }
 .bpanel details.bp-kvd > summary .bp-more, .pk-panel .pk-more, .pk-panel details > summary { color: var(--accent-text) !important; }
 /* 01.12 фінальна перевірка */
 #trip .kv > span:first-child { flex: 0 0 160px; min-width: 120px; }
-#view.trv .toolbar { margin-bottom: var(--s6); }
-.d2-none, #trip .tlay + p.muted.small { margin-top: var(--s4); }
+#view.trv .toolbar { margin-bottom: var(--s6); } #trip .tlay + p.muted.small { margin-top: var(--s4); }
 @media (min-width: 761px) { .c2-r { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 170px minmax(220px, auto); } }
 @media (min-width: 1200px) { body.nav-on:has(#home:not([hidden]) #lh) main { padding-left: var(--page-x); padding-right: var(--page-x); } }
 #bRefresh { display: inline-flex; align-items: center; }
@@ -4288,11 +4253,9 @@ body[data-role="водій"] .next-action.stuck > p { display: none; }
 
 /* ── 07.12 · контраст, знайдений перевіркою екранів на штучних даних (правило 2) ──
    У темній темі --bad-fg — світло-рожевий (для тексту на темному). Коли він же — тло плашки, текст має бути темним, а не білим. */
-:root[data-theme="dark"] .sg-b, :root[data-theme="dark"] .d2-n, :root[data-theme="dark"] .d2x.x, :root[data-theme="dark"] .d2c.x { color: #2A0710; }
-:root[data-theme="dark"] .d2-mx .d2x.x::before { color: rgba(42,7,16,.8); }
+:root[data-theme="dark"] .sg-b, :root[data-theme="dark"] .d2-n{ color: #2A0710; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .sg-b, :root:not([data-theme="light"]) .d2-n, :root:not([data-theme="light"]) .d2x.x, :root:not([data-theme="light"]) .d2c.x { color: #2A0710; }
-  :root:not([data-theme="light"]) .d2-mx .d2x.x::before { color: rgba(42,7,16,.8); }
+  :root:not([data-theme="light"]) .sg-b, :root:not([data-theme="light"]) .d2-n{ color: #2A0710; }
 }
 /* «Нагальне» керівника — темна картка в обох темах: спокійний стан пишемо світлим */
 #pnlCalm .pn-q { color: rgba(255,255,255,.78); } #pnlCalm .pn-l { color: #fff; } #pnlCalm .pn-l .link { color: #FFB4BE; }
@@ -4973,11 +4936,8 @@ body.bpanel-on .bcompact td.c-trip .bdist-alt { display: block; }
 .pk-i.lv-r { box-shadow: inset 4px 0 0 var(--bar-warn); }
 .hw.mech.bw-alert { border-color: var(--line); border-left: 4px solid var(--bar-bad); box-shadow: none; }
 
-/* порожнє — одним рядком, що розгортається */
-.d2-emp, .pk-emp { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; padding: 9px 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent-text); cursor: pointer; }
-.pk-emp { border: 0; border-top: 1px solid var(--line); border-radius: 0; margin: 0; }
-.d2-emp small, .pk-emp small { font-size: 12px; font-weight: 400; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
-.d2-emp:hover, .pk-emp:hover { background: var(--surface-2); }
+/* порожнє — одним рядком, що розгортається */ .pk-emp { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; padding: 9px 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent-text); cursor: pointer; }
+.pk-emp { border: 0; border-top: 1px solid var(--line); border-radius: 0; margin: 0; } .pk-emp small { font-size: 12px; font-weight: 400; color: var(--muted); min-width: 0; overflow-wrap: anywhere; } .pk-emp:hover { background: var(--surface-2); }
 
 /* фішка машини — менша, для підрядків і списків */
 .plate.ua.pl-s { font-size: 12px; line-height: 18px; vertical-align: middle; border-width: 1px; }
@@ -5116,12 +5076,9 @@ abbr[title] { text-decoration: none; cursor: help; }
 }
 @media (max-width: 560px) { #d2Seg { display: flex !important; flex-wrap: wrap; height: auto; } #d2Seg button { flex: 1 1 40%; } }
 /* Одна голова таблиці — спокійна: тло surface-2, 12 px, звичайні літери */
-#board .bcompact th, .d2-r.d2-h, .d2-t.d2-h, .c2-r.th, .tt th, .hl-tab th, .b2tab th { background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+#board .bcompact th, .c2-r.th, .tt th, .hl-tab th, .b2tab th { background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
 /* Документи: «до 15 дн» — значком, не заливкою клітинки; лічильник круглий */
-.d2x.r { background: none; color: var(--ink); }
-.d2x.r em { align-self: flex-start; margin-top: 2px; padding: 0 6px; border-radius: 6px; background: var(--due-r-bg); color: var(--due-r-fg); border: 1px solid var(--due-r-bd); font-size: 11px; line-height: 16px; }
 .d2-n { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; line-height: 1; box-sizing: border-box; }
-@media (max-width: 760px) { .d2-mx .d2x.r { background: var(--surface-2); } }
 /* Клієнти: без контакту — не окремим рядком на телефоні */
 @media (max-width: 760px) { .c2-r > .c2-noct { display: none; } }
 /* Боржники: «ще N рейсів» — кнопка, що розгортає; на 390 кнопка під назвою */
@@ -5209,12 +5166,6 @@ a.hl-up { text-decoration: none; color: inherit; } a.hl-up b { color: var(--bad-
 .bz-cal.side .bz-ev b { font-size: 13px; } .bz-cal.side .bz-ev span { font-size: 12px; white-space: nowrap; }
 @media (min-width: 1100px) { .bz-top { display: none; } .bz-side { display: block; } }
 /* Документи: прострочене — суцільна червона плашка-значок, клітинка без заливки */
-:root .d2x.x { background: none; color: var(--ink); }
-:root[data-theme="dark"] .d2x.x { color: var(--ink); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .d2x.x { color: var(--ink); } }
-.d2x.x em { align-self: flex-start; margin-top: 2px; padding: 0 6px; border-radius: 6px; background: var(--due-x-bg); color: var(--due-x-fg); font-size: 11px; line-height: 16px; font-weight: 700; }
-@media (max-width: 760px) { .d2-mx .d2x.x { background: var(--surface-2); } .d2-mx .d2x.x::before, :root[data-theme="dark"] .d2-mx .d2x.x::before { color: var(--ink-2); } }
-@media (max-width: 760px) and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .d2-mx .d2x.x::before { color: var(--ink-2); } }
 /* Клієнти: без колонки «Контакт» */
 @media (min-width: 761px) { .c2-l.noct .c2-r { grid-template-columns: minmax(0, 1.6fr) 170px minmax(200px, auto) 16px; } }
 /* Парк і Водії: «де зараз» / «на дошці ›» */
@@ -5289,8 +5240,6 @@ body[data-role="механік"] #homeWork:has(#mechBox) { max-width: none; }   
 .pk-panel { max-height: calc(100vh - 90px); top: 72px; }
 .c2-codewarn { margin: 0 0 10px; padding: 6px 10px; border-radius: 8px; background: var(--due-r-bg); color: var(--due-r-fg); border: 1px solid var(--due-r-bd); font-size: 13px; }
 /* Документи: «16–30 дн» — тихий обведений чип */
-.d2x.a em, .d2x.y em { align-self: flex-start; margin-top: 2px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--due-a-bd); color: var(--ink-2); font-size: 11px; line-height: 16px; font-weight: 600; background: none; }
-.d2c.a { border-color: var(--due-a-bd); }
 .pk-c.pk-a { padding: 1px 7px; border: 1px solid var(--due-a-bd); border-radius: 6px; }
 /* Дошка: клієнт у колонці «Рейс» */
 .bcompact td.c-trip .bcl2 { color: var(--muted); }
@@ -6807,31 +6756,6 @@ span.hz-b { cursor: default; }
 .rpsheet .rp-fn .linkbtn { min-height: 0; padding: 0; font-size: 14px; }
 .rpsheet .rp-foot > p.rp-fn { margin: 0; }
 /* 18.12 «Документи»: розгортка рядка — документи з номером, новою датою й файлом (не перехід у «Парк») */
-.d2-r.on { background: var(--surface-2); }
-.d2-ed { position: sticky; left: 0; width: min(100%, 100vw - 32px); box-sizing: border-box; padding: 2px 12px 8px; border-top: 1px dashed var(--line); background: var(--surface-2); }
-.d2-el { display: grid; grid-template-columns: 200px 210px 170px 160px auto; justify-content: start; gap: 4px 14px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
-.d2-el.miss .d2-et b { font-weight: 500; color: var(--ink-2); }
-.d2-el.dirty { box-shadow: inset 3px 0 0 var(--accent); padding-left: 8px; }
-.d2-eh { font-size: 12px; color: var(--muted); padding: 2px 0; } .d2-ehr { justify-self: end; } .d2-ef > span { display: none; }
-.d2-et { min-width: 0; }
-.d2-now { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; } .d2-now > .d2x { padding: 3px 8px; border-radius: 8px; } .d2-now small { color: var(--muted); }
-.d2-ef { display: flex; flex-direction: column; gap: 1px; font-size: 11px; color: var(--muted); min-width: 0; }
-.d2-ef input { font: inherit; font-size: 14px; color: var(--ink); min-height: 36px; padding: 2px 8px; min-width: 0; width: 100%; box-sizing: border-box; }
-.d2-ed .btn.small { min-height: 36px; padding: 0 12px; font-size: 13px; }
-.d2-file { max-width: 200px; overflow: hidden; justify-self: start; } .d2-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.d2-ea { display: flex; align-items: center; gap: 12px; padding-top: 8px; } .d2-ea [data-d2close] { margin-left: auto; }
-.d2-ro { grid-column: 3 / -1; }
-@media (max-width: 760px) {
-  .d2-ed { width: 100%; } .d2-eh > span:not(.d2-ehr) { display: none; } .d2-eh { display: flex; justify-content: flex-end; } .d2-ef > span { display: block; }
-  .d2-el { grid-template-columns: 1fr 1fr auto; justify-content: stretch; gap: 6px 8px; padding: 8px 0; }
-  .d2-el > .d2-et { grid-column: 1 / 2; } .d2-el > .d2-now { grid-column: 2 / -1; justify-content: flex-end; text-align: right; }
-  .d2-mx .d2-ed .d2x.ok, .d2-mx .d2-ed .d2x.m { display: inline-block; }
-  .d2-file { max-width: 110px; align-self: end; } .d2-ro { grid-column: 1 / -1; }
-  .d2-ea { flex-wrap: wrap; } .d2-ea [data-d2save] { flex: 1 1 100%; justify-content: center; }
-}
-.d2-ed .primary { width: auto; min-height: 36px; margin-top: 0; padding: 0 16px; font-size: 14px; } .d2-ed .primary:disabled { opacity: .55; cursor: default; }
-.d2-add select { font: inherit; font-size: 13px; min-height: 36px; padding: 0 10px; border: 1px dashed var(--line-strong); border-radius: var(--r); background: var(--card); color: var(--ink); }
-@media (max-width: 760px) { .d2-el { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) auto; } .d2-add { flex: 1 1 100%; } .d2-add select { width: 100%; } }
 .bz-lmore { display: block; width: 100%; min-height: 32px; margin-top: 4px; padding: 4px 12px; text-align: center; }
 
 /* 21.12 (власниця, «Менше шуму», А2): Конвеєр на всю ширину, під ним Термінове + Кордон; лише червоне — для справжньої проблеми */
