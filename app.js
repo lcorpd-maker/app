@@ -8637,7 +8637,7 @@
       if (wi) { if (x.t) { wi.value = x.t; tplSet.wt = x.t; } else if (was.wt && wi.value === was.wt) wi.value = ''; }
       TPL_F.forEach(c => { const e = q('[data-c="' + c + '"]'), nv = t[c] == null ? '' : String(t[c]); if (e && nv !== '') { e.value = nv; tplSet[c] = nv; } else if (e && was[c] != null && e.value === was[c]) e.value = c === 'Валюта' ? 'EUR' : c === 'Оплата' ? 'безгот' : ''; });
       { const a = q('#tf_adr'); if (a) { if (t['АДР']) { a.checked = true; tplSet.adr = 1; } else if (was.adr) a.checked = false; } }   // позначене людиною шаблон не знімає
-      typeUpd(); moreUpd(); invUpd(); tplUpd(); clUpd(!!String(t['Відстрочка, днів'] == null ? '' : t['Відстрочка, днів'])); wtUpd(); xOpen(); };
+      typeUpd(); moreUpd(); invUpd(); tplUpd(); clLast = ''; clUpd(!!String(t['Відстрочка, днів'] == null ? '' : t['Відстрочка, днів'])); wtUpd(); xOpen(); };
     /** «Заповнити з»: шаблони й заявки без рейсу — одним списком у шапці. Свіже приходить у фоні, поки людина вже заповнює рейс (вибране не чіпаємо). */
     const srcDraw = () => { const h = q('#tfSrcW'); if (!h || !isNew || z || !canTrip()) return; const W = (board && board.waiting) || [], cur = q('#tfSrc'); if (cur && (cur.value !== '' || document.activeElement === cur)) return; h.hidden = !TPL.length && !W.length; if (h.hidden) return;
       h.innerHTML = '<label for="tfSrc">Заповнити з</label><select id="tfSrc"><option value="">' + (TPL.length && W.length ? 'шаблону або заявки' : TPL.length ? 'шаблону' : 'заявки') + '</option>' +
@@ -8664,8 +8664,8 @@
       const same = clLow(clIn.value) === clLow(v['Клієнт (як записано)']), own = same && (!isNew || !!clIn.value.trim());   // клієнта не міняли (або повернули) — ID і відстрочка лишаються, як записано в рейсі
       // відстрочка — від неї строк оплати: інший клієнт — його строк; вписану людиною чи шаблоном лишаємо
       if (tr && tplTerms !== true && !(tr.dataset.hand && tr.value)) {
-        if (own) { if (!tr.dataset.hand) tr.value = v0t || (isNew ? tm : ''); }
-        else if (c) { if (c.id !== clLast) tr.value = tm; }
+        if (own || (c && v['Клієнт ID'] && c.id === String(v['Клієнт ID']))) { if (!tr.dataset.hand) tr.value = v0t || (isNew ? tm : ''); }
+        else if (c) { if (c.id !== clLast) { tr.value = tm; delete tr.dataset.hand; } }   // поставила програма — далі знову міняється разом із клієнтом
         else if (!clIn.value.trim()) tr.value = ''; }
       clLast = c ? c.id : '';
       if (c) { if (!own && clIn.value !== c.name) clIn.value = c.name; if (clId) clId.value = (same && v['Клієнт ID']) || c.id;
@@ -8697,7 +8697,7 @@
       if (q('#tfTk')) { q('#tfTk').innerHTML = h.replace(/⚠.*$/, '<span class="tf-tkw">$&</span>'); } };
     w.querySelectorAll('[data-c="Авто ID"], [data-c="Водій ID"], [data-c="Дата завантаження"]').forEach(e => e.addEventListener('change', truckHint));
     if (board) setTimeout(truckHint, 50); else api('board').then(b => { if (!board) board = b; if (w.isConnected) truckHint(); }).catch(() => {});   // дошку ще не відкривали (шлях «Заявки → + рейс») — підтягуємо (логіст r2-3)
-    if (!isNew && q('[data-c="Авто ID"]')) q('[data-c="Авто ID"]').addEventListener('change', e => { const o = e.target.value !== String(v['Авто ID'] || ''), m = q('#tfMsg'); m.classList.toggle('tf-mw', o); m.innerHTML = !o ? '' : '⚠ Рейс лишиться з номером ' + esc(v['Рейс ID']) + '. Поки головні — «Маршрути»: перенесіть там рядок на аркуш ' + esc(e.target.value) + ' з тим самим номером, інакше вночі з\'явиться дубль.'; });
+    if (!isNew && q('[data-c="Авто ID"]')) q('[data-c="Авто ID"]').addEventListener('change', e => { const o = e.target.value !== String(v['Авто ID'] || ''), m = q('#tfMsg'); if (!o && !m.classList.contains('tf-mw')) return; m.classList.toggle('tf-mw', o); m.innerHTML = !o ? '' : '⚠ Рейс лишиться з номером ' + esc(v['Рейс ID']) + '. Поки головні — «Маршрути»: перенесіть там рядок на аркуш ' + esc(e.target.value) + ' з тим самим номером, інакше вночі з\'явиться дубль.'; });
     if (app) Object.keys(app.marks || {}).forEach(c => { const e = q('[data-c="' + c + '"]'); if (!e) return; const m = document.createElement('small'); m.className = 'tf-mk'; m.id = e.id + '_m'; m.textContent = app.marks[c] || 'перевірте'; e.after(m); e.classList.add('tf-chk'); e.setAttribute('aria-describedby', m.id); const d = e.closest('details'); if (d) d.open = true;
       e.addEventListener('change', () => { m.remove(); e.classList.remove('tf-chk'); e.removeAttribute('aria-describedby'); }, { once: true }); });
     if (opts.keep) [['Водій ID', opts.keep.drv], ['Причіп', opts.keep.trl]].forEach(([c, x]) => { const e = q('[data-c="' + c + '"]'); if (e && x) { e.value = x; e.dataset.hand = '1'; } });
@@ -8747,7 +8747,7 @@
     w._guard = () => { if (!dirty) { close(); return true; } if (popClosing) try { history.pushState({ dlg: 1, s: history.state && history.state.s }, ''); dlgEntries++; } catch (e) {}
       if (!asking) { asking = true; setTimeout(() => ask('Закрити без збереження?', isNew ? 'Заповнене в новому рейсі пропаде.' : 'Ваші зміни в рейсі не збережуться.', 'Закрити', true).then(ok => { asking = false; if (ok) setTimeout(close, 120); }), 60); } return true; };
     w._moved = mv => { if (isNew || String(v['Рейс ID']) !== mv.from) return; v['Рейс ID'] = mv.to; const b = q('#tfId'); if (b) b.textContent = mv.to; };   // рейс отримав інший №, поки це вікно відкрите
-    const save = async (reason, hash) => { q('#tfMsg').textContent = ''; w.querySelectorAll('.tf-bad').forEach(e => { e.classList.remove('tf-bad'); e.removeAttribute('aria-invalid'); });   // hash — свіжий відбиток рядка, коли інший змінив інші поля (З-051)
+    const save = async (reason, hash) => { q('#tfMsg').textContent = ''; q('#tfMsg').classList.remove('tf-mw'); w.querySelectorAll('.tf-bad').forEach(e => { e.classList.remove('tf-bad'); e.removeAttribute('aria-invalid'); });   // hash — свіжий відбиток рядка, коли інший змінив інші поля (З-051)
       const row = {}; w.querySelectorAll('[data-c]').forEach(e => { if (isNew && e.closest('#tfCont[hidden]')) return; const c = e.dataset.c; let val = e.value.trim(); if (c === 'Фрахт' || c === 'Сума для рахунку' || c === 'Готівкою' || c === 'Відстрочка, днів' || c === 'Номер' || c === 'Простій, днів' || c === 'Допомога, грн') val = val.replace(/\s/g, '').replace(',', '.');
         const old = c in v ? (e.type === 'date' ? tfDate(v[c]) : String(v[c] == null ? '' : v[c])) : ''; if (isNew || val !== old) row[c] = val; });
       cgSplit(); if (q('#tfWt')) { const n = tfWNum(q('#tfWt').value), c = q('[data-c="Вантаж"]').value.trim(); if (n != null && q('#tfWt').value.trim() !== wt0 && (isNaN(n) || n < 0 || n > 60)) { err('Вага — числом, у тоннах (напр. 22 або 21,5)', '#tfWt'); return; }
