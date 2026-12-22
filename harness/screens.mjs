@@ -92,6 +92,7 @@ async function mockRoute(ctx, role) {
   const answer = d => {
     if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me, VIEWAS && R.me.me ? { me: Object.assign({}, R.me.me, { viewAs: true, name: 'Власниця як ' + role }) } : {});   // VIEWAS=1 — «Подивитися як…»
     if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(c => answer(c)) };
+    if (d.action === 'list' && d.filter && R['list1:' + d.sheet + ':' + d.filter['Рейс ID']]) return R['list1:' + d.sheet + ':' + d.filter['Рейс ID']];   // 21.12: картка рейсу
     const key = d.action === 'list' ? 'list:' + d.sheet : d.action === 'hist' ? 'hist:' + (d.kind || 'truck') : d.action;
     if (R[key]) return R[key];
     miss.add(key); return d.action === 'list' ? { ok: true, rows: [] } : { ok: true };
