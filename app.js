@@ -952,7 +952,7 @@
     if (!start && n.from) setTimeout(() => toast('Дата з нотатки вже минула — оберіть нову дату завантаження.'), 400);
   }
   /* КОНВЕЄР — вигляд «до полірування» (рішення власниці 08.12), нове — тихо: фішка ~18 px, бліда заливка й тонка рамка лише за напрямком;
-     одна ознака стану — крапка 6 px перед номером (машина в «Терміновому», лише в логіста); значок кузова 12 px приглушений (title — тип), «M» — мега (title);
+     одна ознака стану — червоний обідок (машина в «Терміновому», лише в логіста); значок кузова 12 px приглушений (title — тип), «M» — мега (title);
      «2 дні» — лише простій понад норму (сервер: stay/stayLvl), «≈ ср» — звільниться за 3 доби (сервер: soon). Кордон — жирний заголовок і лінія 2 px.
      «Україна» — своя шкала етапів, фішка без значка напрямку. «Не в рейсі» — простим списком. Усі ознаки рахує сервер; сайт лише показує. */
   const L2W = '<circle cx="5" cy="10.3" r="1.1"/><circle cx="12" cy="10.3" r="1.1"/>';
@@ -961,24 +961,24 @@
     'реф': '<path d="M4.2 1.8H15v6.8H4.2z"/><path d="M1 3h2.2v4.4H1z" fill="currentColor"/><path d="M9.6 3v4.4M7.7 4.1l3.8 2.2M11.5 4.1 7.7 6.3" stroke-width="1"/>' + L2W };
   const l2Body = c => !c.body ? '' : '<svg class="l2-ico" viewBox="0 0 16 12" role="img" aria-label="' + esc(c.body) + '" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"><title>' + esc(c.body) + '</title>' + (L2BODY[c.body] || '<path d="M1.5 1.8h13.5v6.8H1.5z"/>' + L2W) + '</svg>';
   const l2Trl = t => { const d = String(t).replace(/\D/g, ''); return '<span class="l2-trl" data-full="' + esc(t) + '"' + (d.length >= 3 && d.length < String(t).length ? ' data-short="' + esc(d) + '"' : '') + '>' + esc(t) + '</span>'; };
-  // 21.12: червона крапка — лише машина з «Термінового» логіста (сервер: hotL); старий сервер без hotL — як було (hot)
+  // 21.12: червоний обідок — лише машина з «Термінового» логіста (сервер: hotL); старий сервер без hotL — як було (hot)
   const l2Hot = c => l2 && l2.head && l2.head.urgentL != null ? !!c.hotL : !!c.hot;
   // 21.12 (власниця): поломка чи проблема водія — спецзначок на фішці (з «Термінового» прибрано); 22.12 — той самий знак і для решти, що чекає дії; конверт — нове від водія
   const l2Prob = c => dnMark(c) ? '<span class="l2-prob" title="' + esc(dnTip(c)) + '" aria-label="' + esc(dnTip(c)) + '">' + dnIco(c) + '</span>' : '';
-  // o.hot — показувати крапку «у Терміновому» (логіст так, керівник ні); o.bare — міні-конвеєр телефона (без стрілок і значка); o.txt — підпис у фішці
+  // o.hot — показувати червоний обідок «у Терміновому» (логіст так, керівник ні); o.bare — міні-конвеєр телефона (без стрілок і значка); o.txt — підпис у фішці
   function l2Chip(c, lane, col, o) {
     o = o || {}; const cls = lane === 'imp' ? 'imp' : lane === 'dom' ? 'dom' : 'exp', bare = !!o.bare, hot = o.hot && l2Hot(c), est = c.est && !o.hot;   // 21.12: у логіста «≈» без пунктирної рамки
     const tip = c.truck + (c.trl ? ' · причіп ' + c.trl : '') + (c.body ? ' · ' + c.body + (c.mega ? ', мега' : '') : c.mega ? ' · мега' : '') + (c.drv && o.hot ? ' · водій ' + c.drv : '') + (o.hot && dnMark(c) ? ' · ' + dnTip(c) : '') + (c.done ? ' — розвантажено' : c.est ? ' — оцінка: GPS мовчить, водій не відмічав' : c.guess ? ' — етап за GPS (водій не відмітив)' : ' — етап відмітив водій') +
       (c.sub ? ' · ' + c.sub : '') + (c.stay ? ' · стоїть на етапі ' + c.stay + ' (понад норму)' : '') + (c.soon && o.hot ? ' · вільна ' + c.soon + ', наступного рейсу немає' : '') + (hot ? ' · у «Терміновому»' : '') + (col ? ' · ' + col : '') + (c.q ? ' · ' + l2QTxt(c.q) : '');
-    const lab = (hot ? '<span class="l2-dot" aria-label="у Терміновому"></span>' : '') + (c.est ? '≈ ' : '') + (bare ? '' : lane === 'imp' ? '◀ ' : '')   /* «Україна» — без значка ↔ (власниця 08.12) */ + '<b>' + esc(c.truck) + '</b>' + (o.hot ? l2Prob(c) : '') + (c.trl && !bare && (o.rt != null || !o.hot || !dnMark(c)) ? l2Trl(c.trl) : '')   /* З-062 (власниця 14.12): причіп — легким сірим підписом одразу після номера, перед ▶ і значками (сервер: trl); на вузькій — цифри або в підказці (l2TrlFit) */ +
+    const lab = (hot ? '<span class="sr">термінове, </span>' : '') + (c.est ? '≈ ' : '') + (bare ? '' : lane === 'imp' ? '◀ ' : '')   /* «Україна» — без значка ↔ (власниця 08.12) */ + '<b>' + esc(c.truck) + '</b>' + (o.hot ? l2Prob(c) : '') + (c.trl && !bare && (o.rt != null || !o.hot || !dnMark(c)) ? l2Trl(c.trl) : '')   /* З-062 (власниця 14.12): причіп — легким сірим підписом одразу після номера, перед ▶ і значками (сервер: trl); на вузькій — цифри або в підказці (l2TrlFit) */ +
       (c.q && o.rt != null ? '<span class="l2-eq ' + esc(c.q.st) + '" aria-label="' + esc(l2QTxt(c.q)) + '">Ч</span>' : '') +   // 10.12: машина в єЧерзі (сервер lh2Q_) — одразу після номера, щоб не обрізалась; лише у великому Конвеєрі керівника (у логіста черги — у «Кордоні»)
       (bare || o.ico === false || (c.q && o.rt != null) ? '' : l2Body(c))   /* машина в єЧерзі — замість значка кузова «Ч» (кузов — у підказці), щоб «2 дні» не обрізались */ + (c.mega && !bare ? '<span class="l2-mega" title="мега">M</span>' : '') + (lane === 'exp' && !bare ? ' ▶' : '') + (c.done ? ' ✓' : '') +
       (c.stay ? '<span class="l2-stay ' + (c.stayLvl === 'bad' ? 'bad' : 'warn') + '"> ' + esc(c.stay) + '</span>' : '');
     // підпис етапу («· дорога») — перед «≈ ср», щоб на вузькій колонці обрізалось менш важливе
     const drvOn = c.drv && o.hot && !bare, extra = (drvOn && o.rt == null ? '<span class="l2-cvx l2-drvx"> ' + esc(c.drv) + '</span>' : '') + (o.txt ? '<span class="l2-cvx"> · ' + esc(o.txt) + '</span>' : '') + (c.soon && o.hot && !o.soonOff ? '<span class="l2-cvx l2-soonx"> вільна ' + esc(c.soon) + '</span>' : '');
     // o.rt — великий Конвеєр керівника (макет A, 10.12): маршрут другим рядком фішки
-    if (o.rt != null) return '<button type="button" class="l2-cv big ' + cls + (est ? ' est' : '') + (c.done ? ' done' : '') + '" data-l2truck="' + esc(c.truck) + '" title="' + esc(tip) + '"><span class="l2-cv1">' + lab + extra + '</span>' + (o.rt || drvOn ? '<span class="l2-cvrt">' + esc([drvOn ? c.drv : '', o.rt].filter(Boolean).join(' · ')) + '</span>' : '') + '</button>';
-    return '<button type="button" class="l2-cv ' + cls + (est ? ' est' : '') + (c.done ? ' done' : '') + '" data-l2truck="' + esc(c.truck) + '" title="' + esc(tip) + '">' + lab + extra + '</button>';
+    if (o.rt != null) return '<button type="button" class="l2-cv big ' + cls + (est ? ' est' : '') + (c.done ? ' done' : '') + (hot ? ' l2-ring' : '') + '" data-l2truck="' + esc(c.truck) + '" title="' + esc(tip) + '"><span class="l2-cv1">' + lab + extra + '</span>' + (o.rt || drvOn ? '<span class="l2-cvrt">' + esc([drvOn ? c.drv : '', o.rt].filter(Boolean).join(' · ')) + '</span>' : '') + '</button>';
+    return '<button type="button" class="l2-cv ' + cls + (est ? ' est' : '') + (c.done ? ' done' : '') + (hot ? ' l2-ring' : '') + '" data-l2truck="' + esc(c.truck) + '" title="' + esc(tip) + '">' + lab + extra + '</button>';
   }
   // 10.12: стан у єЧерзі словами (підказка фішки й легенда)
   function l2QTxt(q) { return 'єЧерга: ' + (q.st === 'call' ? 'викликано' : q.st === 'prep' ? 'готуйтесь' : 'у черзі' + (q.h != null ? ' ' + q.h + ' год' : '')) + (q.cp ? ' · ' + q.cp : ''); }
@@ -987,7 +987,7 @@
     const nar = window.innerWidth < 1400 && window.innerWidth > 760;   // ноутбук: короткі формулювання, щоб легенда не обрізалась
     const all = C.rows.flatMap(r => Object.keys(r.cells).flatMap(k => r.cells[k]));
     const has = f => all.some(f), L = ['<span class="l2-exp">▶ експорт</span>', '<span class="l2-imp">◀ імпорт</span>'];
-    if (hotOn && (has(l2Hot) || (C.free || []).some(l2Hot))) L.push('<span class="l2-dot"></span> ' + (nar ? 'Термінове' : 'у Терміновому'));
+    if (hotOn && (has(l2Hot) || (C.free || []).some(l2Hot))) L.push('<span class="l2-urk"></span> ' + (nar ? 'Термінове' : 'у Терміновому'));
     if (hotOn) L.push(...dnLeg(all.concat(C.free || []), nar));
     if (has(c => c.est)) L.push('≈ оцінка'); if (has(c => c.done)) L.push(nar ? '✓ розвант.' : '✓ розвантажено'); if (has(c => c.mega)) L.push('M мега'); if (big && has(c => c.q)) { L.push('<span class="l2-eq">Ч</span> ' + (nar ? 'єЧерга' : 'в єЧерзі')); if (has(c => c.q && c.q.st === 'prep')) L.push('<span class="l2-eq prep">Ч</span> готуйтесь'); if (has(c => c.q && c.q.st === 'call')) L.push('<span class="l2-eq call">Ч</span> викликано'); }   // колір «Ч» — лише з підписом
     if (hotOn && has(c => c.soon)) L.push(nar ? 'вільна ср — без рейсу' : 'вільна ср — звільниться без рейсу'); if (has(c => c.stay)) L.push(nar ? '2 дні — понад норму' : '2 дні — стоїть на етапі понад норму');
@@ -1017,15 +1017,15 @@
       v.s ? (v.sk === 'stay' ? 'на етапі ' + c.stay + ' — понад норму' + (/^(митниця|замитн|розмитн)/.test(v.s) ? ', ' + v.s.replace(/ .*/, '').replace(/итн\.$/, 'итнено') : '') : v.s) : '', v.r && !e ? v.r + (v.rk === 'soon' ? ' — наступного рейсу немає' : '') : '',
       hot ? 'Термінове' + (why.length ? ': ' + why.join('; ') : '') : '', dnTip(c), c.q ? l2QTxt(c.q) : ''].filter(Boolean).join(' · ');
     // короткі слова на вузькій плашці перемикає ширина самої плашки (style.css, @container): «вільна ≈ вт» → «віл. ≈ вт» → «≈ вт»; день і «≈» видно завжди, повні слова — у підказці
-    const lf = t => '<span class="sv-lf">' + esc(t) + '</span>', ls = t => '<span class="sv-ls">' + esc(t) + '</span>', mk = [hot, c.q, c.done, c.mega, c.est && !/≈/.test(v.r || '')].filter(Boolean).length;
+    const lf = t => '<span class="sv-lf">' + esc(t) + '</span>', ls = t => '<span class="sv-ls">' + esc(t) + '</span>', mk = [c.q, c.done, c.mega, c.est && !/≈/.test(v.r || '')].filter(Boolean).length;
     const T = '<span class="sv-t">' + (trl ? esc(dg.length >= 3 ? dg : trl) : '—') + '</span>';
     const day = t => esc(t).replace('сьогодні', 'сьог' + lf('одні') + ls('.'));
     const rs = v.r || '', R = rs ? '<span class="sv-x sv-r ' + esc(v.rk || '') + (mk || /сьогодні/.test(rs) ? ' mk1' : '') + (mk > 1 ? ' mk2' : '') + '">' + (/^вільна /.test(rs) ? '<span class="sv-wf">віл<span class="sv-wl">ьна</span><span class="sv-wd">.</span> </span>' + day(rs.slice(7)) : /^ще /.test(rs) ? lf('ще ') + esc(rs.slice(3)) : /^далі рейс /.test(rs) ? '<span class="sv-wf">далі ' + lf('рейс ') + '</span>' + esc(rs.slice(10)) : rs === 'без рейсу' ? 'без р<span class="sv-wl">ейсу</span><span class="sv-wd">.</span>' : day(rs)) + '</span>' : '';
     const ss = v.s || '', S = ss ? '<span class="sv-x sv-s ' + esc(v.sk || '') + '">' + (/итнено$/.test(ss) ? esc(ss.slice(0, -3)) + lf('ено') + ls('.') : /^митниця \d/.test(ss) ? '<span class="sv-wc">мит<span class="sv-wl">н</span>' + lf('иця') + ls('.') + ' </span>' + esc(ss.slice(8)) : ss === 'митниця' && (mk || R) ? 'митн<span class="sv-wl">иця</span><span class="sv-wd">.</span>' : /^вже /.test(ss) ? lf('вже ') + esc(ss.slice(4)) : esc(ss)) + '</span>' : '';
     const ar = ' <span class="sv-ar">→</span> ';
     const W = e ? '<b>порожня</b>' + ar + esc(e.to) + (e.then ? '<span class="sv-lf">, далі ' + esc(e.then) + '</span>' : '') : rt ? (two ? [c.from, c.to].filter(Boolean).map(esc).join(ar) : [c.from, c.to].filter(Boolean).map(x => '<span class="sv-c1">' + esc(x) + '</span>').join('<span class="sv-ar">→</span>')) : '—';
-    return '<button type="button" aria-haspopup="dialog" class="sv-c ' + lane + (e ? ' mt' : '') + (two ? ' two' : '') + '" data-l2truck="' + esc(c.truck) + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"><span class="sv-1">' +
-      '<span class="sv-a" aria-hidden="true">' + (lane === 'imp' ? '◀' : lane === 'exp' ? '▶' : '') + '</span><span class="sv-n"><b>' + esc(c.truck) + '</b>' + (hot ? '<span class="l2-dot"></span>' : '') + (two ? T : '') + (c.q ? '<span class="l2-eq">Ч</span>' : '') + (c.mega ? '<i class="sv-mg">M</i>' : '') + (c.est && !/≈/.test(v.r || '') ? '<i>≈</i>' : '') + (c.done ? '<i class="sv-ok">✓</i>' : '') + '</span>' + (R || S) + '</span>' +
+    return '<button type="button" aria-haspopup="dialog" class="sv-c ' + lane + (e ? ' mt' : '') + (two ? ' two' : '') + (hot ? ' l2-ring' : '') + '" data-l2truck="' + esc(c.truck) + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"><span class="sv-1">' +
+      '<span class="sv-a" aria-hidden="true">' + (lane === 'imp' ? '◀' : lane === 'exp' ? '▶' : '') + '</span><span class="sv-n"><b>' + esc(c.truck) + '</b>' + (two ? T : '') + (c.q ? '<span class="l2-eq">Ч</span>' : '') + (c.mega ? '<i class="sv-mg">M</i>' : '') + (c.est && !/≈/.test(v.r || '') ? '<i>≈</i>' : '') + (c.done ? '<i class="sv-ok">✓</i>' : '') + '</span>' + (R || S) + '</span>' +
       '<span class="sv-1"><span class="sv-p" aria-hidden="true">' + dnIco(c) + '</span><span class="sv-d">' + (two ? (c.drv ? esc(c.drv) + ' · ' : '') + W : T + esc(c.drv || '')) + '</span>' + (R ? S : '') + '</span>' +
       (two ? '' : '<span class="sv-w' + (e || !rt ? '' : ' rt') + '">' + W + '</span>') + '</button>';
   }
@@ -1059,7 +1059,7 @@
     const FMAX = V.free.length > 10 ? 9 : 10;
     const FR = V.free.length > FMAX ? dnSort(V.free.map(id => by[id] || { truck: id })).map(f => f.truck) : V.free;   // позначена машина не ховається за «ще N»
     const free = FR.slice(0, FMAX).map(id => { const f = by[id], hot = l2Hot(f), why = hot ? l2SvWhy(h, id) : [], tip = [id + (f.trl ? ' · причіп ' + f.trl : ''), f.drv ? 'водій ' + f.drv : '', f.why, hot ? 'Термінове' + (why.length ? ': ' + why.join('; ') : '') : '', dnTip(f)].filter(Boolean).join(' · ');
-      return '<button type="button" class="sv-f" data-l2truck="' + esc(id) + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"><span><b>' + esc(id) + '</b>' + (hot ? '<span class="l2-dot"></span>' : '') + (dnMark(f) ? '<span class="l2-prob" aria-hidden="true">' + dnIco(f) + '</span>' : '') + ' ' + esc(f.drv || '') + '</span>' + '<span class="sv-y">' + esc(f.why || '') + '</span>' + '</button>'; }).join('') + (V.free.length > FMAX ? '<button type="button" class="l2-more" data-l2go="board" title="' + esc(FR.slice(FMAX).join(', ')) + '">ще ' + (V.free.length - FMAX) + dnMore(FR.slice(FMAX).map(id => by[id] || { truck: id })) + ' ›</button>' : '');
+      return '<button type="button" class="sv-f' + (hot ? ' l2-ring' : '') + '" data-l2truck="' + esc(id) + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"><span><b>' + esc(id) + '</b>' + (dnMark(f) ? '<span class="l2-prob" aria-hidden="true">' + dnIco(f) + '</span>' : '') + ' ' + esc(f.drv || '') + '</span>' + '<span class="sv-y">' + esc(f.why || '') + '</span>' + '</button>'; }).join('') + (V.free.length > FMAX ? '<button type="button" class="l2-more" data-l2go="board" title="' + esc(FR.slice(FMAX).join(', ')) + '">ще ' + (V.free.length - FMAX) + dnMore(FR.slice(FMAX).map(id => by[id] || { truck: id })) + ' ›</button>' : '');
     return l2H('l2ConvT', 'Конвеєр', l2SvLegend(h, by), dnRest() + '<button type="button" class="l2-hl" data-l2go="board">Дошка машин ›</button>') +
       '<div class="sv" style="--sv-free: ' + FREE + 'px"><div class="sv-m">' + P.map(block).join('') + '</div>' +
       '<section class="sv-free"><h3 class="sv-h">Не в рейсі <b>' + V.free.length + '</b></h3><div>' + (free || '<p>усі в рейсі</p>') + '</div></section></div>';
@@ -1069,7 +1069,7 @@
     const V = h.conv.view, nar = short || window.innerWidth < 1500, ids = V.rows.flatMap(r => r.st.flatMap(x => x.t)), all = ids.map(id => by[id]).filter(Boolean), any = f => all.some(f), ch = f => ids.some(id => V.chips[id] && f(V.chips[id])), fr = V.free.map(id => by[id]);
     const L = [], n = k => V.rows.some(r => r.lane === k && r.n);
     if (n('exp')) L.push('<span class="l2-exp">▶ експорт</span>'); if (n('imp')) L.push('<span class="l2-imp">◀ імпорт</span>');
-    if (any(l2Hot) || fr.some(l2Hot)) L.push('<span class="l2-dot"></span> ' + (nar ? 'Термінове' : 'у Терміновому'));
+    if (any(l2Hot) || fr.some(l2Hot)) L.push('<span class="l2-urk"></span> ' + (nar ? 'Термінове' : 'у Терміновому'));
     L.push(...dnLeg(all.concat(fr), window.innerWidth < 1500 || !!dnRest()));
     if (any(c => c.est) || ch(v => /≈/.test(v.r || ''))) L.push('≈ орієнтовно'); if (any(c => c.done)) L.push('✓ розвантажено'); if (any(c => c.mega)) L.push('M мега'); if (any(c => c.q)) L.push('<span class="l2-eq">Ч</span> ' + (nar ? 'єЧерга' : 'в єЧерзі'));
     if (ch(v => v.rk === 'soon')) L.push('вільна ср — ' + (nar || window.innerWidth < 1500 || dnRest() ? '' : 'далі ') + 'без рейсу'); if (ch(v => v.sk === 'stay')) L.push('2 дні — понад норму');
@@ -1083,7 +1083,7 @@
     const cls = lane => lane === 'imp' ? 'imp' : lane === 'dom' ? 'dom' : 'exp';
     const DSH = { 'завантаження': 'завант.', 'розмитнення': 'розмитн.', 'дорога': 'дор.', 'розвантаження': 'розвант.' };   // вузький екран: коротко, повна назва — у title
     const chip = (c, lane, col, multi) => l2Chip(c, lane, col, { rt: lane === 'dom' ? null : rtOf(c), hot: hotOn, ico: big || !multi, soonOff: lane === 'dom' && !ph, txt: lane === 'dom' && c.sub ? (nar && !ph && DSH[c.sub] ? DSH[c.sub] : c.sub) + (c.to ? ' → ' + c.to : '') : ph && col ? col : '' });
-    const freeH = (C.free || []).map(f => '<button type="button" class="l2-fr" data-l2truck="' + esc(f.truck) + '" title="' + esc(f.truck + (f.trl ? ' · причіп ' + f.trl : '') + ' — ' + f.why + (f.body ? ' · ' + f.body : '')) + '">' + (hotOn && l2Hot(f) ? '<span class="l2-dot"></span>' : '') + '<b>' + esc(f.truck) + '</b>' + (hotOn ? l2Prob(f) : '') + (f.trl && !(hotOn && dnMark(f)) ? l2Trl(f.trl) : '') + (hotOn && f.drv ? '<span class="l2-s l2-drvx"> ' + esc(f.drv) + '</span>' : '') + ' <span class="l2-s">' + esc(f.why) + '</span></button>').join('');
+    const freeH = (C.free || []).map(f => '<button type="button" class="l2-fr' + (hotOn && l2Hot(f) ? ' l2-ring' : '') + '" data-l2truck="' + esc(f.truck) + '" title="' + esc(f.truck + (f.trl ? ' · причіп ' + f.trl : '') + ' — ' + f.why + (f.body ? ' · ' + f.body : '') + (hotOn && l2Hot(f) ? ' · у «Терміновому»' : '')) + '">' + '<b>' + esc(f.truck) + '</b>' + (hotOn ? l2Prob(f) : '') + (f.trl && !(hotOn && dnMark(f)) ? l2Trl(f.trl) : '') + (hotOn && f.drv ? '<span class="l2-s l2-drvx"> ' + esc(f.drv) + '</span>' : '') + ' <span class="l2-s">' + esc(f.why) + '</span></button>').join('');
     const freeAll = freeH || '<span class="l2-s">усі в рейсі</span>';
     const top = l2H('l2ConvT', title || 'Конвеєр', l2Legend(C, hotOn, big), (hotOn ? dnRest() : '') + '<button type="button" class="l2-hl" data-l2go="board">Дошка машин ›</button>');
     if (ph) return top + C.rows.map(r => '<div class="l2-cvp"><b class="l2-cvl ' + r.lane + '">' + esc(l2Lab(r)) + '</b>' + cols.filter(c => (r.cells[c.k] || []).length).map(c => r.cells[c.k].map(x => chip(x, r.lane, c.l)).join('')).join('') + '</div>').join('') +
@@ -1114,7 +1114,7 @@
     const rows = C.rows.map(r => (r.lane === 'dom' ? '<span class="l2-mn-ul">по Україні</span>' : '<span class="l2-cvl ' + r.lane + '" aria-label="' + esc(r.label) + '">' + esc(r.label.split(' ').pop()) + '</span>') + (r.lane === 'dom'
       ? '<span class="l2-mn-d">' + l2UaStages(r).map(st => '<span class="l2-mns' + (st.L.length ? '' : ' emp') + '"><small>' + esc(st.sh) + '</small>' + st.L.map(x => l2Chip(x, 'dom', 'Україна · ' + st.l, { bare: true, hot: true, soonOff: true, txt: x.to ? '→ ' + x.to : '' }).replace('<span class="l2-cvx"> · ', '<span class="l2-cvx"> ')).join('') + '</span>').join('') + '</span>'
       : '<span class="l2-mn-a">' + side(r, 0, bi) + '</span><span class="l2-mn-b">' + side(r, bi, bi + 1) + '</span><span class="l2-mn-c">' + side(r, bi + 1, cols.length) + '</span>')).join('');
-    const park = (C.free || []).length ? '<div class="l2-mn-p"><span class="l2-s">не в рейсі</span>' + C.free.map(f => '<button type="button" class="l2-cv free" data-l2truck="' + esc(f.truck) + '" title="' + esc(f.truck + ' — ' + f.why) + '">' + (l2Hot(f) ? '<span class="l2-dot"></span>' : '') + '<b>' + esc(f.truck) + '</b>' + l2Prob(f) + '</button>').join('') + '</div>' : '';
+    const park = (C.free || []).length ? '<div class="l2-mn-p"><span class="l2-s">не в рейсі</span>' + C.free.map(f => '<button type="button" class="l2-cv free' + (l2Hot(f) ? ' l2-ring' : '') + '" data-l2truck="' + esc(f.truck) + '" title="' + esc(f.truck + ' — ' + f.why + (l2Hot(f) ? ' · у «Терміновому»' : '')) + '">' + '<b>' + esc(f.truck) + '</b>' + l2Prob(f) + '</button>').join('') + '</div>' : '';
     return '<div class="l2-wh"><h2 id="l2ConvT">' + esc(title || 'Конвеєр') + '</h2><button type="button" class="l2-q l2-qt" popovertarget="l2Leg" title="Що означають позначки">? Позначки</button><div id="l2Leg" class="l2-legp" popover>' + l2Legend(C, true).split(' · ').map(x => '<div>' + x + '</div>').join('') + '</div>' + dnRest() + '<button type="button" class="l2-hl" data-l2more="conv" aria-expanded="false">усі етапи ›</button></div>' +
       '<div class="l2-mini"><span></span><span class="l2-mn-h">до кордону</span><span class="l2-mn-h brd">кордон</span><span class="l2-mn-h">після</span>' + rows + '</div>' + park;
   }
@@ -1662,7 +1662,7 @@
     const PFc = Object.keys(PR.profit || {}).sort((a, b) => (a === 'EUR' ? -1 : 1));
     $('k3Prof').innerHTML = ph && !l2Open.price ? row('price', 'Прибуток', PFc.length ? PFc.map(c => '≈ ' + esc(k3M(PR.profit[c].sum, c))).join(' · ') : 'немає даних') : k3ProfHtml(h, ph);   // телефон: рядок «Прибуток ≈ 3 305 € · ≈ −18 871 ₴ ›» (розгортає ціну й прибуток)
     $('k3Prof').classList.toggle('l2-row', ph && !l2Open.price);
-    // керівник (нарада 08.12): без крапки «у Терміновому» і без «≈ ср» (справи логіста); телефон — рядок-підсумок «7 у рейсі · 1 на кордоні · 2 не в рейсі ›»
+    // керівник (нарада 08.12): без обідка «у Терміновому» і без «≈ ср» (справи логіста); телефон — рядок-підсумок «7 у рейсі · 1 на кордоні · 2 не в рейсі ›»
     $('k3Conv').innerHTML = ph && !l2Open.conv ? row('conv', 'Конвеєр парку', k3Split(H)) : l2ConvHtml(h, ph, 'Конвеєр парку', false, !ph);   // !ph — великий Конвеєр (макет A): маршрут на фішці, числа над етапами
     { const c0 = box.querySelector('.l2-cvbig .l2-cvc .l2-cv.big'); if (c0) box.style.setProperty('--k3cw', c0.offsetWidth + 'px'); }   // фішки «України» — тієї ж ширини, що й міжнародні (власниця: блоки авто однакові)
     l2WkCap = 0;
