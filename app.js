@@ -3962,7 +3962,7 @@
   /* З-026 (власниця 10.12): етап рейсу словами — від сервера (boardStage_ = та сама tripStage_, що в Конвеєрі); «≈» — етап припущено, водій не відмітив */
   const bStage = x => x.status === 'trip' && x.stage && x.stage.lab ? x.stage : null;
   /** Між точками рейсу (З-092): «розвантажено 1 з 2» — каже більше за етап «Дорога ЄС». */
-  const stMid = x => { const s = x.status === 'trip' && x.trip && x.trip.st && x.trip.st.stop; return s && s.mid ? s.lbl : ''; };
+  const stMid = x => { const s = x.status === 'trip' && x.trip && x.trip.st && x.trip.st.stop; return s && s.mid ? s.lbl.replace(' з ', '\u00a0з\u00a0') : ''; };
   const STG_WHY = { gps: '≈ за GPS — водій не відмітив', est: '≈ за датами — водій не відмітив' };
   const stgWhyS = x => { const sg = bStage(x); return sg && sg.approx ? (sg.approx === 'gps' ? 'етап за GPS' : 'етап за датами') : ''; };
   const stgLab = s => (s.approx ? '≈\u00a0' : '') + String(s.lab).replace(' · ', '\u00a0· ');   // перенос лише після «·»
