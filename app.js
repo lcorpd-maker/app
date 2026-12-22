@@ -568,7 +568,7 @@
     try { for (let n = 0; n < 3; n++) { const seq = wrSeq, r = await api('drivers.new', { hov: true, exp: true }); if (!me || me.login !== login) return; if (!r || !Array.isArray(r.list)) return; dnew = r; dnewAt = Date.now(); dnewWho = login; dnewSeq = seq; dnewErr = false; dnewTry = 0; if (seq === wrSeq) break; } show(); }   // поки читали, щось записали — читаємо ще раз
     catch (e) { if (me && me.login === login && !homeNoAction(e)) { dnewErr = true; show(); if (dnewTry < 3) { clearTimeout(dnewT); dnewT = setTimeout(() => { if (me && $('l2') && !$('home').hidden) dnewLoad(true); }, 12000 * ++dnewTry); } } }   // старий сервер дії не знає — позначок просто немає
   }
-  function dnewSoon() { clearTimeout(dnewT); dnewT = setTimeout(() => { if (me && dnew && $('l2') && !$('home').hidden && dnewSeq !== wrSeq) dnewLoad(); }, 400); }   // запис завершився, коли логіст уже на головній
+  function dnewSoon() { clearTimeout(dnewT); dnewT = setTimeout(() => { if (me && (dnew || dnewErr) && $('l2') && !$('home').hidden && dnewSeq !== wrSeq) dnewLoad(); }, 400); }   // запис завершився, коли логіст уже на головній
   const dnewOn = () => dnew && me && dnewWho === me.login && Array.isArray(dnew.list);
   const dnAct = x => x.k === 'problem' || x.k === 'hov';   // чекає дії офісу; решта — просто нове
   const dnFyi = x => x.k === 'problem' && !!x.boss && me.role === 'логіст';   // вирішує керівник — логісту до відома: ⚠ контуром
@@ -586,10 +586,10 @@
   const dnSign = m => m === '!' || m === 'b' ? '<span class="dn-bad' + (m === 'b' ? ' dn-fyi' : '') + '">' + DN_BAD + '</span>' : m ? '<span class="dn-env">' + DN_ENV + '</span>' : '';
   const dnIco = c => dnSign(dnMark(c));
   const DN_ORD = ['!', 'b', 'n', ''];   // що важливіше
-  const dnLeg = (L, nar) => { const M = L.filter(Boolean).map(dnMark), T = { '!': nar ? 'питання водія' : 'проблема, питання водія', b: nar ? 'у керівника' : 'вирішує керівник', n: nar ? 'від водія' : 'нове від водія' };
+  const dnLeg = (L, nar) => { const M = L.filter(Boolean).map(dnMark), T = { '!': nar ? 'проблема, питання' : 'проблема, питання водія', b: nar ? 'у керівника' : 'вирішує керівник', n: nar ? 'від водія' : 'нове від водія' };
     return DN_ORD.filter(m => m && M.indexOf(m) >= 0).map(m => dnSign(m) + ' ' + T[m]); };
   const dnRest = () => { const n = l2 && l2.conv ? dnOf('*').filter(dnLit).length : 0;
-    return (n ? '<button type="button" class="l2-hl dn-rest" data-l2truck="*" aria-haspopup="dialog" title="Водії надіслали, але плашки на Конвеєрі немає: рейс без машини або машина без логіста">' + dnIco({ truck: '*' }) + ' ще ' + n + ' поза Конвеєром ›</button>' : '') + (dnewErr && Date.now() - dnewAt > 15 * 60000 ? '<span class="l2-s">нове від водіїв не оновилось</span>' : ''); };
+    return (n ? '<button type="button" class="l2-hl dn-rest" data-l2truck="*" aria-haspopup="dialog" title="Водії надіслали, але плашки на Конвеєрі немає: рейс без машини або машина без логіста">' + dnIco({ truck: '*' }) + ' від водіїв: ще ' + n + ' без плашки ›</button>' : '') + (dnewErr && Date.now() - dnewAt > 15 * 60000 ? '<span class="l2-s">нове від водіїв не оновилось</span>' : ''); };
   const dnMore = L => { const m = DN_ORD.find(k => k && L.some(c => dnMark(c) === k)); return m ? ' ' + dnSign(m) : ''; };   // знак на «+N», якщо позначені сховані
   const dnSort = L => { const q = c => DN_ORD.indexOf(dnMark(c)); return L.slice().sort((a, b) => q(a) - q(b)); };   // позначені — першими, щоб не ховались за «+N»
   /** Розділ «Від водія» у віконці машини. */
@@ -597,7 +597,7 @@
     const L = dnOf(id), f = l2 && l2.conv ? (l2.conv.rows || []).flatMap(r => Object.keys(r.cells).flatMap(k => r.cells[k])).concat(l2.conv.free || []).find(c => c.truck === id) : null, P = f && f.prob && !dnewOn();
     if (!L.length && !P) return '';
     const btn = (x, l, k) => '<button type="button" class="l2-b' + (k === 'hovok' ? ' pri' : '') + '" data-dnew="' + (k || x.k) + '" data-dtruck="' + esc(id === '*' ? x.truck || '' : id) + '" data-dtrip="' + esc(x.trip || '') + '" data-did="' + esc(x.id || '') + '">' + l + '</button>';
-    const ro = me.viewAs, row = x => '<div class="l2x-ti ' + (dnAct(x) ? 'bad' : 'new') + (x.k === 'hov' ? ' dn-w' : '') + '"><span class="l2x-tt"><span>' + (id === '*' ? '<b>' + esc(x.truck || 'Машину не вказано') + '</b> · ' : '') + '<b>' + esc(dnSay(x)) + '</b> <small class="dn-t">' + esc([x.k === 'hov' ? '' : x.name, tkTime(new Date(x.at).toISOString())].filter(Boolean).join(' · ')) + '</small></span>' + (dnSub(x) ? '<span class="dn-s">' + esc(dnSub(x)) + '</span>' : '') + (x.from && x.k !== 'exp' ? '<small>' + esc(x.from + ' → ' + x.to) + '</small>' : '') + '</span><span class="l2x-ta">' +
+    const ro = me.viewAs, row = x => '<div class="l2x-ti ' + (dnAct(x) && !dnFyi(x) ? 'bad' : 'new') + (x.k === 'hov' ? ' dn-w' : '') + '"><span class="l2x-tt"><span>' + (id === '*' ? '<b>' + esc(x.truck || 'Машину не вказано') + '</b> · ' : '') + (dnAct(x) ? dnSign(dnFyi(x) ? 'b' : '!') + ' ' : '') + '<b>' + esc(dnSay(x)) + '</b> <small class="dn-t">' + esc([x.k === 'hov' ? '' : x.name, tkTime(new Date(x.at).toISOString())].filter(Boolean).join(' · ')) + '</small></span>' + (dnSub(x) ? '<span class="dn-s">' + esc(dnSub(x)) + '</span>' : '') + (x.from && x.k !== 'exp' ? '<small>' + esc(x.from + ' → ' + x.to) + '</small>' : '') + '</span><span class="l2x-ta">' +
       (x.tels || []).map(t => '<a class="l2-b" href="tel:' + esc(String(t.t).replace(/[^\d+]/g, '')) + '">Дзвонити: ' + esc(t.n) + '</a>').join('') +
       (x.k === 'hov' && x.say === 'confirm' && !ro ? btn(x, 'Підтвердити', 'hovok') + btn(x, 'Детальніше') : btn(x, x.k === 'docs' || x.k === 'exp' ? 'Переглянути' : x.k === 'report' ? 'До звіту' : x.k === 'problem' ? (dnFyi(x) ? 'Деталі' : 'Відповісти') : x.k === 'hov' ? 'Перевірити' : 'Відкрити рейс')) + '</span></div>';
     return '<div class="l2x-todo l2x-dn"><span class="l2x-sh">Від водія</span>' + (P ? '<div class="l2x-ti bad"><span class="l2x-tt"><span>' + esc(f.prob) + '</span></span><span class="l2x-ta">' + btn({ k: 'probs' }, 'Відкрити') + '</span></div>' : '') + L.map(row).join('') + '</div>';
@@ -1328,7 +1328,7 @@
   const l2xLeft = n => n < 0 ? 'прострочено ' + (-n) + ' дн.' : n === 0 ? 'спливає сьогодні' : 'ще ' + n + ' дн.';
   function l2xHtml(id) {
     const B = l2xBoard(), x = B && B.trucks.find(y => y.id === id), X = '<button type="button" class="l2x-x" data-l2xclose aria-label="Закрити віконце">✕</button>';
-    if (id === '*') return '<div class="l2x-ph"><b class="dn-h">Поза Конвеєром</b>' + X + '</div>' + (dnHtml(id) || '<div class="l2x-pb"><p class="muted">Нового немає.</p></div>');
+    if (id === '*') return '<div class="l2x-ph"><b class="dn-h">Від водіїв, без плашки на Конвеєрі</b>' + X + '</div>' + (dnHtml(id) || '<div class="l2x-pb"><p class="muted">Нового немає.</p></div>');
     if (!x) return '<div class="l2x-ph"><b class="l2x-tk">' + esc(id) + '</b>' + X + '</div><div class="l2x-pb"><p class="muted">' + (B ? 'Машини ' + esc(id) + ' немає на дошці.' : 'Завантажую дані машини…') + '</p></div>' + dnHtml(id);
     const tr = x.trip, drv = (x.drivers || []).find(d => d.phone) || (x.drivers || [])[0], pos = B.pos || {}, P = pos.trucks && pos.trucks[id], at = pos.at ? new Date(pos.at) : null, st = l2xStage(id);
     const U = l2 && (l2.urgent || []).find(u => u.truck === id), todo = U ? U.items.filter(i => (i.act || []).some(a => a.a !== 'tel') && !(i.k === 'drv' && dnOf(id).some(q => q.k === 'problem'))).slice(0, 3) : [];
