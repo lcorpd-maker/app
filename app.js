@@ -8738,7 +8738,7 @@
       (has('Примітки') && ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0 ? sec('Довантаження', '<div class="tff tf-wide"><label for="tfXl">Це довантаження до іншого рейсу?</label><select id="tfXl"><option value="">— ні, це не довантаження —</option></select></div>', '<p id="tfXlHint">Цей рейс — вантаж іншого клієнта, докладений у машину до основного рейсу? У списку — рейси цієї машини. Оберіть основний — програма сама допише це в «Примітки» (вони переносяться й у таблицю «Маршрути»).</p><p class="tfxl-n" id="tfXlNote" role="status"></p>', ' id="tfXlW"') : '') +   // З-040
       sec('<span id="tfRepT">Контейнер</span>', (has('Контейнер') ? '<div class="tfgrp" id="tfCont" hidden>' + inp('Контейнер', ' placeholder="напр. MSKU 123456-7" autocomplete="off"') + inp('Термінал', ' placeholder="де забрати"') + inp('Повернення порожнього', ' placeholder="куди повернути"') + inp('Повернути до', '', 'date', 'tf-d') + '</div>' : '') +   // v57.1 (власниця 30.11): лише для контейнерних рейсів
         (isNew && !z ? '<div class="tff tf-wide" id="tfMoreW" hidden><label for="tfMore">Ще такі самі, на дати</label><input id="tfMore" placeholder="напр. 26.11, 27.11" title="Кожна дата — окремий рейс з наступним номером; маршрут, клієнт, фрахт — однакові." autocomplete="off"></div>' : ''),
-        isNew && !z ? '<p id="tfMoreH">«Ще такі самі»: кожна дата — окремий рейс з наступним номером; маршрут, клієнт, фрахт — однакові.</p>' : '', ' id="tfRepW" hidden') +
+        isNew && !z ? '<p id="tfMoreH">«Ще такі самі»: кожна дата — окремий рейс з наступним номером; маршрут, клієнт, фрахт — однакові, простій не копіюється.</p>' : '', ' id="tfRepW" hidden') +
       (has('Фрахт') ? sec('Клієнт і оплата', cell(inpR('Клієнт (як записано)', ' list="tfClients" autocomplete="off" placeholder="почніть вводити назву"') + (has('Клієнт ID') ? '<input type="hidden" data-c="Клієнт ID" value="' + esc(v['Клієнт ID'] || '') + '">' : ''), 'tf-l tf-wide') + inp('Фрахт', ' inputmode="decimal"', '', 'tf-m') + sel('Валюта', ['EUR', 'UAH', 'USD', 'PLN'].map(x => [x, x]), '', 'tf-s') +
         sel('Оплата', TF_PAY.concat(v['Оплата'] && TF_PAY.indexOf(String(v['Оплата'])) < 0 ? [String(v['Оплата'])] : []).map(x => [x, TF_PAY.indexOf(x) < 0 ? x + ' (як було записано)' : x]), 'оберіть') + '<div class="tff tf-m" id="tfCashW">' + inpR('Готівкою', ' inputmode="decimal" placeholder="сума"') + '</div>' + inp('Відстрочка, днів', ' inputmode="numeric"', '', 'tf-m'),
         '<p id="tfClHint" role="status"></p>' + (has('Сума для рахунку') ? '<p id="tfInv"></p>' : '') + '<button type="button" class="linkbtn" id="tfNewCl">+ Новий клієнт</button>') : '') +
@@ -9018,7 +9018,7 @@
           const made = [], shift = more.length && row['Дата розвантаження'] ? Math.round((new Date(row['Дата розвантаження'] + 'T00:00:00') - new Date(row['Дата завантаження'] + 'T00:00:00')) / 864e5) : null;
           let num = +out.row['Номер'] || +row['Номер'];
           for (const d of more) {
-            const r2 = Object.assign({}, row); do num++; while (gone.indexOf(row['Авто ID'] + '-' + num) >= 0); r2['Номер'] = String(num); r2['Дата завантаження'] = d; if (r2['Точки']) r2['Точки'] = ptShift(r2['Точки'], row['Дата завантаження'], d);
+            const r2 = Object.assign({}, row); [IDL.days, IDL.how, IDL.sum, 'Причина простою'].forEach(c => delete r2[c]); do num++; while (gone.indexOf(row['Авто ID'] + '-' + num) >= 0); r2['Номер'] = String(num); r2['Дата завантаження'] = d; if (r2['Точки']) r2['Точки'] = ptShift(r2['Точки'], row['Дата завантаження'], d);
             if (shift != null) { const u = new Date(d + 'T00:00:00'); u.setDate(u.getDate() + shift); r2['Дата розвантаження'] = u.getFullYear() + '-' + String(u.getMonth() + 1).padStart(2, '0') + '-' + String(u.getDate()).padStart(2, '0'); }
             try { const o2 = await api('save', { sheet: 'Рейси', row: r2, routesLater: true, numAuto: true }); made.push(o2.row['Рейс ID']); ids.push(String(o2.row['Рейс ID'])); }
             catch (e) { bad = true; msg += ' Рейс на ' + d.split('-').reverse().join('.') + ' і пізніші дати не створено: ' + esc(errT(e)) + '.'; break; }
@@ -11811,11 +11811,11 @@
   /* 3-тє коло: «Оплачено» прямо в рядку (debt.paid; адмін, керівник, бухгалтер) — рядок зникає, «Скасувати» знімає позначку */
   const dbCanPaid = () => !!me && ['адмін', 'керівник', 'бухгалтер'].indexOf(me.role) >= 0;
   async function dbPaid(key) {
-    const [trip, part] = String(key).split('#'), what = (part ? 'простою ' : '') + 'рейсу ' + trip;
+    const [trip, part] = String(key).split('#'), no = part && debts ? (debts.clients.flatMap(g => g.trips).find(t => c2Key(t) === key) || {}).no : undefined, what = (part ? 'простою ' : '') + 'рейсу ' + trip;
     const v = await askForm('Оплату ' + what + ' отримано', [{ id: 'date', label: 'Дата оплати', type: 'date', value: isoDay(new Date()), req: true }], 'Відмітити оплачено'); if (!v) return;
     // 10.12 (швидкість): рядок зникає одразу, позначка зберігається у фоні; не вдалося — список перечитується як був
     const snap = debts ? JSON.stringify(debts) : null;
-    bgDo('debt.paid', { trip, part: part || 'main', date: v.date }, { what: 'оплата ' + what,
+    bgDo('debt.paid', { trip, part: part || 'main', no, date: v.date }, { what: 'оплата ' + what,
       apply: () => { if (debts) { debts.clients.forEach(g => { g.trips = g.trips.filter(t => c2Key(t) !== key); }); debts.clients = debts.clients.filter(g => g.trips.length); renderDebts(); } },
       undo: () => { if (snap) { debts = JSON.parse(snap); if (!$('debts').hidden) renderDebts(); } },
       done: () => { toast('Оплату відмічено · ' + (part ? 'простій рейсу ' : 'рейс ') + esc(trip), '', { label: 'Скасувати', run: () => bgDo('debt.paid', { trip, undo: true }, { what: 'позначка оплати', ok: 'Позначку оплати знято', done: dbReload }) }); dbReload(); } });
@@ -11927,7 +11927,7 @@
     const card = p => { const sel = bk.pick[p.i];
       const head = '<div class="bkp"><b>' + esc(money(p.amount)) + ' ' + esc(p.cur) + '</b> · ' + esc(fd(p.date)) + ' · ' + esc(p.payer || 'платник не вказаний') + (p.code ? ' <span class="muted small">' + esc(p.code) + '</span>' : '') + '<div class="muted small bkpur">' + esc(p.purpose) + '</div></div>';
       if (p.done) return '<div class="bkrow done">' + head + '<p class="muted small">Уже розібрано раніше: ' + esc(p.done) + '</p></div>';
-      const cs = p.cands.map((c, k) => '<label class="bkc"><input type="radio" name="bk' + p.i + '" value="' + k + '"' + (sel === k ? ' checked' : '') + '><span><b>' + c.trips.map(t => esc(t.trip) + (t.part === 'idle' ? ' (простій)' : t.part === 'all' ? ' (перевезення й простій)' : '')).join(' + ') + '</b> · ' + esc(c.trips[0].client || '') + (c.trips.length === 1 ? ' · ' + esc(c.trips[0].route || '') + (c.trips[0].unload ? ', розвант. ' + esc(fd(c.trips[0].unload)) : '') : ' · ' + c.trips.length + ' рейси') +
+      const cs = p.cands.map((c, k) => '<label class="bkc"><input type="radio" name="bk' + p.i + '" value="' + k + '"' + (sel === k ? ' checked' : '') + '><span><b>' + c.trips.map(t => esc(t.trip) + (t.part === 'idle' ? ' (простій)' : t.part === 'all' ? (t.idles ? ' (усі рахунки за простій)' : ' (перевезення й простій)') : '')).join(' + ') + '</b> · ' + esc(c.trips[0].client || '') + (c.trips.length === 1 ? ' · ' + esc(c.trips[0].route || '') + (c.trips[0].unload ? ', розвант. ' + esc(fd(c.trips[0].unload)) : '') : ' · ' + c.trips.length + ' рейси') +
         ' <span class="pill ' + (c.sure ? 'st-ok' : 'st-idle') + '">' + (c.sure ? 'впевнено' : 'перевірте') + '</span></span></label>').join('');
       return '<div class="bkrow">' + head + (cs ? cs + '<label class="bkc"><input type="radio" name="bk' + p.i + '" value=""' + (sel == null ? ' checked' : '') + '><span class="muted">не цей / пропустити</span></label>' : '<p class="muted small">Рейс не знайдено — платіж лишиться нерозібраним.</p>') + '</div>'; };
     const sure = P.filter(p => !p.done && p.cands[0] && p.cands[0].sure), check = P.filter(p => !p.done && p.cands.length && !(p.cands[0].sure)), none = P.filter(p => !p.done && !p.cands.length), done = P.filter(p => p.done);
@@ -11940,7 +11940,7 @@
   function bankSum() { const n = Object.keys(bk.pick).length, trips = Object.keys(bk.pick).reduce((a, i) => a + bk.res.payments[i].cands[bk.pick[i]].trips.length, 0);
     $('bkBar').hidden = !n; $('bkSum').textContent = n ? n + ' платежів → ' + trips + ' рейсів' : ''; }
   async function bankApply() {
-    const items = Object.keys(bk.pick).map(i => { const p = bk.res.payments[i]; return { key: p.key, date: p.date, amount: p.amount, cur: p.cur, payer: p.payer, code: p.code, purpose: p.purpose, trips: p.cands[bk.pick[i]].trips.map(t => t.trip) }; });
+    const items = Object.keys(bk.pick).map(i => { const p = bk.res.payments[i]; return { key: p.key, date: p.date, amount: p.amount, cur: p.cur, payer: p.payer, code: p.code, purpose: p.purpose, trips: p.cands[bk.pick[i]].trips.map(t => t.trip), parts: p.cands[bk.pick[i]].trips.map(t => t.part || 'main') }; });
     const n = items.reduce((a, x) => a + x.trips.length, 0);
     if (!await ask('Позначити оплаченими ' + n + ' рейсів?', 'У рейсах з\'явиться дата оплати й примітка «оплата за випискою». Зміни видно в журналі змін; помилкову позначку можна виправити в рейсі.', 'Так, позначити')) return;
     $('bkApply').disabled = true;
