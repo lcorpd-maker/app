@@ -5044,7 +5044,7 @@
     const num = d => d.num ? (d.pass && d.num.length > 4 ? '•••' + d.num.slice(-3) : (/^\d+$/.test(d.num) ? '№ ' : '') + d.num) : '';
     return '<section class="card"><h2>Документи</h2><div class="dc-doc">' + cut.map(d => { const i = E.indexOf(d), n = num(d), hot = d.lvl && d.lvl !== 'y';
       return '<span>' + esc(d.type) + (n ? '<small class="mu tnum dc-n2">' + esc(n) + '</small>' : '') + '</span><span class="mu tnum dc-n1" title="' + esc(n) + '">' + esc(n) + '</span><span class="tnum dc-u">' + (d.missing ? '<span class="mu">не внесено</span>' : !d.until ? '<span class="mu">без терміну</span>' : hot ? pkChip(d.lvl, (d.left < 0 ? 'сплив ' : 'до ') + pkDs(d.until) + ' · ' + pkWhen(d)) : 'до ' + esc(pkD(d.until))) + '</span>' +
-        '<span class="r">' + (d.file && d.id ? dcA('data-dcfile="' + esc(d.id) + '" data-n="' + esc(D.name + ' · ' + d.type) + '"', 'Файл') : D.can.edit ? dcA('data-dced="' + i + '"', d.missing ? 'Внести' : 'Оновити') : '') + '</span>'; }).join('') + '</div>' +
+        '<span class="r">' + (d.file && d.id ? dcA('data-dcfile="' + esc(d.id) + '" data-n="' + esc(D.name + ' · ' + d.type) + '"', 'Файл') + (hot && D.can.edit ? ' ' : '') : '') + (D.can.edit && (hot || !(d.file && d.id)) ? dcA('data-dced="' + i + '"', d.missing ? 'Внести' : 'Оновити') : '') + '</span>'; }).join('') + '</div>' +
       (cut.length < L.length ? '<div class="dc-more">' + dcA('data-dced=""', 'Ще ' + (L.length - cut.length) + ' ' + plural(L.length - cut.length, 'документ', 'документи', 'документів') + ' ›') + '</div>' : '') + '</section>';
   }
   function dcNow(D) {
@@ -11159,7 +11159,7 @@
     return s.sort((a, b) => (PK_RANK[a.lvl] - PK_RANK[b.lvl]) || (a.left - b.left));
   }
   const pkGrp = it => { const w = pkSig(it)[0]; return !w ? 'ok' : w.lvl === 'x' || w.lvl === 'r' ? 'bad' : 'warn'; };
-  const pkList = () => !pk ? [] : pkMode === 'drivers' ? pk.drivers : pkKind === 'trailers' ? pk.trailers : pkKind === 'tir' ? (pk.tir || []) : pk.trucks.filter(t => t.active);
+  const pkList = (m = pkMode, kd = pkKind) => !pk ? [] : m === 'drivers' ? pk.drivers : kd === 'trailers' ? pk.trailers : kd === 'tir' ? (pk.tir || []) : pk.trucks.filter(t => t.active);
   const pkIdOf = it => pkKind === 'tir' && pkMode === 'park' ? it.num : it.id;
   async function openPark(mode, force, tab) {
     const was = pkMode; pkMode = mode === 'drivers' ? 'drivers' : 'park'; SCR_NAV.park = pkMode;
@@ -11173,11 +11173,13 @@
   }
   let pkBusy = false, pkRun = 0;
   const pkDiffList = p => pkMode === 'drivers' ? p.drivers || [] : pkKind === 'trailers' ? p.trailers || [] : pkKind === 'tir' ? p.tir || [] : (p.trucks || []).filter(t => t.active);
-  async function pkLoad(force) {
+  let pkLoadP = null;
+  const pkLoad = force => pkLoadP = pkLoad0(force);
+  async function pkLoad0(force) {
     const who = syncWho(), run = ++pkRun; pkBusy = true; pkFresh();
     try {
       const { out: raw, t0 } = await apiAfter('park', force ? { force: true } : {}); if (syncWho() !== who) return;
-      if (run !== pkRun) return;   // уже пішло новіше читання
+      if (run !== pkRun) return pkLoadP;   // уже пішло новіше читання — чекаємо його: хто просив свіже, має його дочекатись
       const r = pkNorm(raw), old = pk; r._at = t0; pk = r; pkBusy = false; shcAll().then(() => shcPut('§park', r, t0)).catch(() => {}); navBadges();
       if ([...$('pkList').querySelectorAll('input,textarea,select')].some(x => (x === document.activeElement && x.closest('.pd-f, .pk-ed')) || (x.validity && x.validity.badInput) || (x.type === 'file' ? x.files.length : x.tagName === 'SELECT' ? [...x.options].some(o => o.selected !== o.defaultSelected) : x.type === 'checkbox' ? x.checked !== x.defaultChecked : x.value !== x.defaultValue))) { pkFresh(); return; }   // людина заповнює картку — список перемалюється після її наступної дії
       pkDraw(); if (!old || $('park').hidden) return;
@@ -11275,24 +11277,25 @@
   /** Недописана дата («12.__.____») для браузера — порожнє поле: без цієї перевірки зберігся б лише номер, а дата мовчки загубилась би. */
   const pkHalfDate = u => { if (!u || !u.validity || !u.validity.badInput) return false; u.setAttribute('aria-invalid', 'true'); u.focus(); toast('Допишіть дату повністю: день, місяць і рік', 'err'); return true; };
   /** Знімок форми документа. Береться до першого очікування: поки сервер відповідає, на екрані вже може бути інший документ. */
-  const pkForm = () => { const u = $('pkEdUntil'), n = $('pkEdNum'), f = $('pkEdFile'); return { until: u.value, until0: u.defaultValue, num: n.value, num0: n.defaultValue, file: f && f.files[0] || null }; };
+  const pkForm = it => { const u = $('pkEdUntil'), n = $('pkEdNum'), f = $('pkEdFile'); return { until: u.value, until0: u.defaultValue, num: n.value, num0: n.defaultValue, file: f && f.files[0] || null, who: pkWho(it) }; };   // who — чий документ: після переходу на «Причепи» чи у «Водії» той самий it назвався б інакше
   async function pdSave(btn) {
     if (pkHalfDate($('pkEdUntil'))) return;
     const t = btn.dataset.pdsave, doc = x => (x.docs || []).find(y => y.type === t) || { type: t, missing: true }; let it = pkFind(pdOpen); if (!it) return; let d = doc(it);
-    const u = $('pkEdUntil'), F = pkForm(), num = F.num.trim(), hid = /^…/.test(d.num || ''), id = pdOpen, k = pdKey(id, t), here = () => pdOpen === id && pdEd === t;
+    const u = $('pkEdUntil'), F = Object.assign(pkForm(it), { pass: pkPassEd(d) }), num = F.num.trim(), hid = /^…/.test(d.num || ''), id = pdOpen, k = pdKey(id, t), md = pkMode, kd = pkKind, here = () => pdOpen === id && pdEd === t && pkMode === md && (md === 'drivers' || pkKind === kd), find = () => pkList(md, kd).find(x => x.id === id);
     if (!F.until && !F.file && (hid ? !num : num === (d.num || ''))) { u.setAttribute('aria-invalid', 'true'); u.focus(); return toast('Вкажіть нову дату, номер або додайте скан', 'err'); }
     pdKeep(); const X = pdDr[k]; if (!X) return;
     if (F.until && (F.until < isoDay(new Date()) || (d.until && F.until < String(d.until).slice(0, 10))) && !(await ask('Дата раніша, ніж була або ніж сьогодні', t + ': ' + pkD(F.until) + (d.until ? ' (зараз до ' + pkD(d.until) + ')' : '') + '. Зберегти так?', 'Так, зберегти'))) return;
     btn.disabled = true; btn.textContent = 'Зберігаю…';
     const L = X.lost;
     if (L && L.op !== X.op) {   // минула спроба лишилась без відповіді, а вміст уже інший: спершу дивимось, чи вона не записалась — інакше другий рядок або хибне «змінив хтось інший»
-      await pkLoad(true); const x = pkFind(id), y = x && doc(x);
-      if (y) { it = x; d = y; if (String(y.until || '').slice(0, 10) === (L.until || L.was) && (L.num == null || L.num.trim() === (y.num || ''))) X.h = y.h || ''; }
+      const old = pk; await pkLoad(true); const x = find(), y = x && doc(x);
+      if (pk === old || !x) { pkDraw(); return; }   // не перечиталось (помилку вже показано) — навмання не пишемо, внесене лишається чернеткою
+      if (y) { it = x; d = y; if (String(y.until || '').slice(0, 10) === (L.until || L.was) && (L.num == null ? L.id || !y.num : L.num.trim() === (y.num || ''))) X.h = y.h || ''; }
     }
     const was = { id: d.id || '', was: String(d.until || '').slice(0, 10) }, r = await pkDocSave(it, d, X.h, X.op, F), D = pdDr[k];
-    if (r === true || r === 'same') { if (!D || D.op === X.op) { delete pdDr[k]; if (here()) pdEd = ''; } if (r === true) pdDone[id + '|' + t] = 1; return pkDraw(); }
+    if (r === true || r === 'same') { if (!D || D.op === X.op) { delete pdDr[k]; if (here()) pdEd = ''; } else { const x = find(), y = x && doc(x); D.h = y && y.h || ''; D.lost = null; }   /* поки зберігалось, людина виправила ще раз: далі порівнюємо зі щойно записаним */ if (r === true) pdDone[id + '|' + t] = 1; return pkDraw(); }
     if (D) D.lost = r === false ? Object.assign(was, { op: X.op, until: X.until, num: X.num }) : null;
-    if (D && (r === 'conflict' || r === 'row')) { const x = pkFind(id), y = x && (x.docs || []).find(z => z.type === t); D.h = y && y.h || ''; D.cf = r === 'conflict'; }   // нову версію показано — далі порівнюємо з нею
+    if (D && (r === 'conflict' || r === 'row')) { const x = find(), y = x && doc(x); D.h = y && y.h || ''; D.cf = r === 'conflict'; }   // нову версію показано — далі порівнюємо з нею
     pkDraw(); if (here()) pdSee();   // не збереглося — внесене лишається у формі (чернетка)
   }
   $('park').addEventListener('click', e => {
@@ -11482,8 +11485,8 @@
     busy(true); try { await api('save', { sheet, row }); toast(msg || '✔ Збережено'); await pkLoad(true); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
   }
   async function pkDocSave(it, d, h, op, F) {
-    if (!F) { if (pkHalfDate($('pkEdUntil'))) return false; F = pkForm(); }
-    if (pkPassEd(d)) return pkPassSave(it, d, F);
+    if (!F) { if (pkHalfDate($('pkEdUntil'))) return false; F = pkForm(it); }
+    if (F.pass != null ? F.pass : pkPassEd(d)) return pkPassSave(it, d, F);
     const num = F.num === F.num0 ? d.num || '' : F.num.trim(), until = F.until === F.until0 ? String(d.until || '').slice(0, 10) : F.until, file = F.file, was = { num: d.num || '', until: String(d.until || '').slice(0, 10) };
     if (file && file.size > 10 * 1024 * 1024) return toast('Файл завеликий — до 10 МБ', 'err');
     if (d.missing && !num && !until && !file) return toast('Внесіть номер, дату або файл', 'err');
@@ -11492,7 +11495,7 @@
       let id = d.id;
       if (!id || num !== was.num || until !== was.until) {
         const row = {}; if (!id || num !== was.num) row['Номер'] = num; if (!id || until !== was.until) row['Діє до'] = until;   // лише змінене: стара копія екрана не затирає чужу зміну
-        if (id) row['Документ ID'] = id; else { row['Чий'] = pkWho(it); row['Тип'] = d.type; }
+        if (id) row['Документ ID'] = id; else { row['Чий'] = F.who; row['Тип'] = d.type; }
         const r = await api('save', Object.assign({ sheet: 'Терміни документів', row }, op ? { opId: op } : {}, d.id && d.h ? { ifHash: h === undefined ? d.h : h || 'new' } : {})); id = (r.row && r.row['Документ ID']) || id;
         // записане — одразу на екран: якщо список не перечитається чи скан не запишеться, дата вже правильна, а повтор не створить другий рядок
         if (id) { Object.assign(d, { id, num, until, h: (r.row && r.row._h) || '' }); delete d.missing; delete d.odd; docNorm([d]); if (it.docs && it.docs.indexOf(d) < 0) it.docs.push(d); rowOk = true; }
