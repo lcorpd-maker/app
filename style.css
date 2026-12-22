@@ -5576,10 +5576,10 @@ body.bexp-on #bRows tr.brow.sel > td { border-bottom: 0; }
 /* раунд 2 (команда): компактніше, без повторів, вирівнювання */
 .bp-inl #bpOpenSec > summary, .bp-inl .bpx > div > .bp-sec > h3 { min-height: 0; padding-top: 0; margin-top: 0; }
 .bp-inl #bpOpenSec { padding-top: 10px; }
-.bp-inl .bpx-kvi { display: block; margin-top: 4px; font-size: 13px; line-height: 20px; }
+.bp-inl .bpx-kvi { display: block; margin-top: 4px; font-size: 13px; line-height: 20px; white-space: normal; overflow-wrap: break-word; }
 .bp-inl .bpx-kvi dt, .bp-inl .bpx-kvi dd { display: inline; margin: 0; }
 .bp-inl .bpx-kvi dt::after { content: ': '; }
-.bp-inl .bpx-kvi dd { font-weight: 500; } .bp-inl .bpx-kvi dd::after { content: ''; display: block; }
+.bp-inl .bpx-kvi dd { font-weight: 500; } .bp-inl .bpx-kvi dd::after { content: ''; display: block; } .bp-inl .bpx-kvi .bp-dirb { display: flex; margin: 4px 0 6px; }
 .bp-inl .bpx-a .bpx-act { margin-top: 8px; }
 .bp-inl .bpx-s .d { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; text-align: right; }
 .bp-inl .bpx-s > summary b { flex: none; }
