@@ -6917,3 +6917,11 @@ span.hz-b { cursor: default; }
 body[data-role="водій"] #stBox > .drvinstr { margin-bottom: 12px; }
 .probdlg .ask { scroll-padding-bottom: 150px; }
 .probdlg textarea { font-family: inherit; font-size: 17px; width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); }
+.l2-new { flex: none; } .l2-nwr { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); } .l2-nwt { flex: 1; min-width: 0; font-size: 14px; } .l2-nwt small { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.l2-nwp { margin-top: 6px; font-size: 14px; } .l2-nwp summary { cursor: pointer; color: var(--muted); min-height: 32px; display: flex; align-items: center; } .l2-nwp p { margin: 4px 0 0; }
+.tdoff { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
+.exhist { display: block; margin-top: 4px; padding: 4px 8px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-fg) !important; width: fit-content; }
+.exfix label { display: block; margin: 12px 0 4px; } .exfix input { width: 100%; }
+@media (max-width: 760px) { .l2-nwr { flex-wrap: wrap; } .l2-nwt { flex: 1 1 60%; } .l2-nwr .l2-b { margin-left: auto; min-height: 44px; } }
+.l2-nwf { padding-top: 8px; border-top: 1px solid var(--line); }
+#tripTd { scroll-margin-top: 76px; }
