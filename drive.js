@@ -486,6 +486,11 @@ function fixNights(rows, cfg = CFG) {
     const U = over.reduce((x, t) => x - Math.max(0, Math.min(t.to, r.to) - Math.max(t.from, r.from)), r.to - r.from);   // не вкрите точним треком
     const piece = (a, b) => {
       if (b - a < MIN) return;
+      const n0 = kDayStart(b) + (+kParts(b).hour >= 22 ? 1320 : -120) * MIN;                                                             // остання 22:00 перед кінцем
+      if (r.type !== 'стоянка' && r.nightKm != null && touch(b, true) && b - n0 >= 45 * MIN && n0 - a >= cfg.breakMin * MIN) {           // збій опитування ще ввечері: точна лише ніч, вечір — за рештою км
+        cut.push(Object.assign({}, r, { from: a, to: n0, est: 1, nightKm: Math.max(0, Math.round((r.nightKm * (b - a) / U - (b - n0) / MIN / 60 * cfg.vEstKmh) * 10) / 10) }), Object.assign({}, r, { from: n0, to: b, trace: 1 }));
+        return;
+      }
       if (r.type !== 'стоянка') { const x = Object.assign({}, r, { from: a, to: b }); if (touch(b, true) && (r.nightKm == null || nightMin(x) >= 45)) x.trace = 1; else if (r.nightKm != null && b - a < r.to - r.from) { x.nightKm = Math.round(r.nightKm * (b - a) / U * 10) / 10; if ((b - a) / MIN - nightMin(x) >= cfg.breakMin) x.est = 1; } cut.push(x); return; }   // уночі до точної стоянки трек показав би кожну зупинку від 45 хв; удень коротших за 3 год не пишемо — лишається пропуск
       const L = touch(a, false), R = touch(b, true);
       if ((L || R) && b - a <= NEAR) { cut.push({ type: 'рух', from: a, to: b, trace: 1 }); return; }                                    // похибка опитування (раз на 15 хв): уже їхав
@@ -526,7 +531,9 @@ function fixNights(rows, cfg = CFG) {
     const p = out[out.length - 1], stood = p && p.type === 'стоянка' && r.from - p.to <= 5 * MIN;
     const tail = stood ? est : Math.min(10 * MIN, est / 2), head = est - tail, km = m => ({ nightKm: Math.round(r.nightKm * m / est * 10) / 10, est: 1 });
     put(r, 'рух', r.from, r.from + head, km(head));
-    put(r, 'стоянка', r.from + head, r.to - tail, { nightKm: undefined, est: 1 });
+    const go = stood && p.trace ? MIN : 0;                              // точна стоянка скінчилась — машина зрушила, нова стоянка окрема
+    put(r, 'рух', r.from, r.from + go, { nightKm: undefined, trace: 1 });
+    put(r, 'стоянка', r.from + head + go, r.to - tail, { nightKm: undefined, est: 1 });
     put(r, 'рух', r.to - tail, r.to, km(tail));
   });
   return out;
