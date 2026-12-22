@@ -7518,3 +7518,5 @@ html[data-zoom] .next-action.stuck .stnote { display: flex !important; } html[da
 .trlwait { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin: 8px 0; padding: 8px 12px; border-radius: 12px; background: var(--warn-bg); color: var(--warn-fg); font-size: 16px; }
 .trlwait .btn { width: auto; min-height: 48px; margin: 0; }
 html[data-zoom] body[data-role="водій"] #stBox > .trlcard { order: 0; }
+html[data-zoom] .docask { flex-wrap: wrap; } html[data-zoom] .docask-go { flex: 1 1 100%; } html[data-zoom] .docask .btn, html[data-zoom] .docask #daNo { max-width: none; width: auto; flex: 1; }
+.docask .btn[data-trlno] { width: auto; flex: none; min-height: 48px; margin: 0; }
