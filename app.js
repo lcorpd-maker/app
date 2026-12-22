@@ -1967,7 +1967,7 @@
     const S = { v: (a, b) => (b.v == null) - (a.v == null) || (b.v || 0) - (a.v || 0), U: (a, b) => b.U.localeCompare(a.U), prof: (a, b) => (b.prof == null) - (a.prof == null) || (b.prof || 0) - (a.prof || 0) };
     const L = T.slice().sort(S[resSt.sort] || S.v), show = resSt.all ? L : L.slice(0, 15);
     const ST = { short: 'до ' + P.minKm + ' км', nokm: 'без км', nofr: 'без фрахту', cur: 'невідома валюта', chk: 'перевірити' };
-    const anyQ = show.some(t => t.dirQ);
+    const anyQ = L.filter(t => t.dirQ).length;
     const sb = (k, lab) => '<button type="button" class="chip" data-ress="' + k + '" aria-pressed="' + (resSt.sort === k) + '">' + lab + '</button>';
     return '<section class="card res-list" id="resList"><div class="res-lh"><h2>Рейси <span class="muted small">' + T.length + '</span></h2><div class="chips" role="group" aria-label="Сортувати">' + sb('v', 'Ціна за км') + sb('U', 'Дата') + sb('prof', 'Прибуток') + '</div></div>' +
       '<div class="res-tw"><table class="res-t2"><thead><tr><th scope="col">Рейс</th><th scope="col">Маршрут</th><th scope="col">Розвант.</th><th scope="col" class="r">Фрахт</th><th scope="col" class="r">Км: з вантажем + порожні</th><th scope="col" class="r">За км</th><th scope="col" class="r">Прибуток ≈</th></tr></thead><tbody>' +
@@ -1975,7 +1975,7 @@
         '<td class="r tnum">' + (t.fr ? esc(money0(t.fr) + ' ' + (K3CUR[t.frCur] || t.frCur)) : '—') + '</td><td class="r tnum">' + money0(t.kmL) + ' + ' + money0(t.empty) + (t.src === 'gps' ? ' <small class="muted">GPS</small>' : t.est ? ' <small class="muted">≈</small>' : '') + '</td>' +
         '<td class="r tnum">' + (t.st === 'ok' ? '<b>' + esc(resKm(t.v, cur)) + '</b>' : '<span class="res-st" title="' + esc((t.why || []).map(w => w.t).join('; ')) + '">' + esc(ST[t.st] || '') + (t.v != null ? ' · ' + esc(resKm(t.v, cur)) : '') + '</span>') + '</td>' +
         '<td class="r tnum' + (t.prof < 0 ? ' res-neg' : '') + '">' + (t.prof != null ? esc(k3M(t.prof, cur)) + (anyQ ? t.dirQ ? '<abbr class="res-dq" title="' + esc(t.dirQ) + '">?</abbr>' : '<span class="res-dq"></span>' : '') : '—') + '</td></tr>').join('') + '</tbody></table></div>' +
-      (anyQ ? '<p class="muted small res-dqn">? — не вказано, експорт це чи імпорт, тому прибуток може бути іншим. Вкажіть «Напрям» у рейсі.</p>' : '') +
+      (anyQ ? '<p class="muted small res-dqn">? — програма не певна, експорт це чи імпорт (' + anyQ + ' ' + plural(anyQ, 'рейс', 'рейси', 'рейсів') + ' з ' + L.length + '), тому прибуток може бути іншим. Натисніть рейс і вкажіть «Напрям».</p>' : '') +
       (L.length > show.length ? '<button type="button" class="link res-more" data-resall="1">усі ' + L.length + ' ' + plural(L.length, 'рейс', 'рейси', 'рейсів') + ' ›</button>' : '') + '</section>';
   }
   function resClick(e) {
