@@ -6395,6 +6395,7 @@ span.hz-b { cursor: default; }
 .tbrd-stale { margin-top: 6px; padding: 6px 10px; border-radius: var(--r); background: var(--warn-bg); color: var(--warn-fg); border: 1px solid var(--warn-bd); font-size: 13.5px; }
 .tbrd-stale a { color: inherit; }
 .tbrd-act { margin-top: 8px; } .tbrd-act .btn { width: auto; min-height: 40px; }
+.sent-act { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }   /* 22.12: рядок SENT */
 @media (max-width: 520px) { .tbrd-r { grid-template-columns: 1fr; gap: 2px; } .tbrd-k { max-width: none; } }
 .tv-fu table { table-layout: fixed; } .tv-fu td.n { width: 84px; vertical-align: top; }   /* 14.12: підпис відрізку переноситься, літри не наїжджають */
 /* 14.12 (пріоритет 5): «Логіст змінив рейс» — смужка в «Мій рейс» і рядок у роботі водія */
