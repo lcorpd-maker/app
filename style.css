@@ -7453,3 +7453,14 @@ div.tfn:not(:has(> :not(:empty))) { display: none; }
 html[data-zoom] body[data-role="водій"] #stBox > .next-action:has(.stgo) { position: static; order: 2; margin: 0 0 12px; padding: 0; box-shadow: none; }
 html[data-zoom] .drvinstr .kv { flex-wrap: wrap; } html[data-zoom] .drvinstr .kv span { overflow-wrap: normal; }
 html[data-zoom] body[data-role="водій"] .next-action .stgo { font-size: 16px; min-height: 52px; padding-inline: 10px; gap: 6px; }   /* «Я на розвантаженні 2 з 2» — не більше двох рядків */
+
+/* ── 22.12 · кабінети, друга перевірка ── */
+/* документ є, строку не вписано (техпаспорт): спокійно, як чинний, без штрихування «не внесено» */
+.d2x.n { background: none; color: var(--ink-2); font-weight: 500; }
+@media (max-width: 1100px) { .d2-mx .d2x.n { background: var(--surface-2); } }
+@media (max-width: 760px) { .d2-mx .d2x.n { display: none; } .d2-mx .d2-ed .d2x.n { display: inline-block; } }
+/* водій без зв'язку: смужка черги не закриває кнопку кроку — кнопка прилипає над нею */
+body.drvbar-on[data-role="водій"]:has(#outboxBar:not([hidden])) .next-action:has(.stgo) { bottom: calc(var(--barh) + var(--obh, 0px) + 14px + env(safe-area-inset-bottom, 0px)); }
+.tktrl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 10px 0 4px; }
+.tktrl .btn { min-height: 44px; }
+.wlead { color: var(--ink-2); margin-top: 4px; }
