@@ -51,7 +51,7 @@ for (const s of shots) {
     if (await page.$('[data-dc="marks"]')) { await page.click('[data-dc="marks"]'); await page.waitForTimeout(500); await check('відмітки'); await page.click('[data-dc="marks"]'); }
     if (await page.$('[data-dc="add"]')) { await page.click('[data-dc="add"]'); await page.waitForTimeout(500); const ok = await page.$('.tsheet'); console.log('  внести режим:', !!ok); await check('внести'); await page.keyboard.press('Escape'); await page.evaluate(() => { const t = document.querySelector('.tsheet'); if (t) t.remove(); }); }
     if (await page.$('[data-dc="send"]')) { await page.click('[data-dc="send"]'); await check('надіслати'); await page.click('.dc-send [data-a="0"]'); }
-    if (await page.$('[data-dc="pay"]')) { await page.click('[data-dc="pay"]'); await check('нарахування'); } }
+    if (await page.$('[data-dc="pay"]')) { await page.click('[data-dc="pay"]'); const v = await page.$('[data-dcpays]'); if (v) await v.click(); await check('нарахування'); } }
   await ctx.close();
 }
 await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
