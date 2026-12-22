@@ -7377,7 +7377,7 @@ div.tfn:not(:has(> :not(:empty))) { display: none; }
   .ask.tfsheet > .ask-btns { grid-template-columns: 1fr 1fr; } .tfsheet .ask-btns > p { grid-column: 1 / -1; } .tfsheet .ask-btns > .tfhint { display: none; } .tfsheet .ask-btns > .btn { grid-column: 1; grid-row: 2; } .tfsheet .ask-btns > .primary { grid-column: 2; grid-row: 2; }
 }
 /* 22.12 (З-095): доплата клієнта за простій — розділ форми, «Гроші» картки, «Зробити» бухгалтера */
-.tc-idw { margin: 8px 0; }
+.tfsheet .tfn > p.st-warn { color: var(--warn-fg); font-weight: 600; } .tc-idw { margin: 8px 0; }
 .bz-ln { white-space: nowrap; margin-left: 6px; } .bz-idn { margin: 6px 0 0; } .bz-it.bz-w small.st-warn { color: var(--warn-fg); } .bz-it .bz-fx { width: auto; margin: 4px 0 6px; }
 @media (max-width: 700px) { .bz-it .bz-fx { min-height: 44px; } }
 .ask .ask-btns > .primary { margin-top: 0; } .bz-it.bz-w > .small { white-space: nowrap; }   /* кнопки вікна на одному рівні; «1 дн» не ламається */
