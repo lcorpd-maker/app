@@ -7372,3 +7372,24 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 .l2-a2 .l2-due { white-space: nowrap; }
 @media (max-width: 760px) { .l2-a2 .l2-wt { align-items: center; } .l2-a2 .l2-wkh .l2-calb { margin-right: 20px; } .l2-a2 .l2-wd.now > b > .l2-tdy { display: inline; } }
 @media (min-width: 761px) { .l2-a2 .l2-note .l2-nadd { margin-left: 14px; } .l2-a2 .l2-note .l2-mf { margin-left: auto; } }   /* «згорнути» — поруч із «+ Нотатка», не посеред шапки */
+
+/* Кілька завантажень і розвантажень у рейсі (З-092, 22.12) — блоки точок у формі */
+.tff[hidden] { display: none; }
+.pt { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px 12px; margin: 0 0 10px; background: var(--surface-2); min-width: 0; }
+.pt-h { display: flex; align-items: center; gap: 8px; min-height: 36px; font-weight: 700; flex-wrap: wrap; }
+.pt-h .sp { flex: 1; } .pt-h .btn { min-height: 36px; padding: 0 10px; font-size: 14px; }
+.pt-g { display: grid; grid-template-columns: minmax(0, 1fr) 146px minmax(0, .95fr) minmax(0, .95fr); gap: 0 12px; }
+.pt-g2 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 12px; }
+.pt label { margin-top: 6px; } .pt input { width: 100%; min-width: 0; font-size: 16px; padding: 10px; } .pt input.bad { border-color: var(--bad-fg); }
+.pt-add { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; grid-column: 1 / -1; }
+.pt-gone { margin: 0 0 10px; font-size: 14px; } .pt-gone .linkbtn { font-size: inherit; min-height: 36px; padding: 0 4px; text-decoration: underline; }
+.pt-nw { white-space: nowrap; } .pt-warn { margin: 0; color: var(--warn-fg); } .pt-warn:empty { display: none; }
+.rlab.rl-pt { text-transform: none; letter-spacing: 0; font-size: 14px; }   /* великими «1 З 2» читалось як «1 3 2» */
+.ptok { margin: 0; font-size: 14px; color: var(--ink-2); } .raddr small { color: var(--muted); font-size: 14px; }
+@media (max-width: 600px) {
+  .pt-h { min-height: 46px; } .pt-h .btn, .pt-add .btn, .pt-gone .linkbtn { min-height: 44px; }
+  .pt-w { display: none; } .pt-h .badge { order: 5; } .pt-add .btn { flex: 1 1 0; min-width: 0; padding: 0 6px; font-size: 14px; white-space: nowrap; }
+  .tc-hd.tc-pts h1 { grid-column: 1 / -1; } .tc-hd.tc-pts .tc-stg { grid-column: 1 / -1; grid-row: auto; }
+  .pt-h { gap: 6px; font-size: 15px; } .pt-h .btn { font-size: 13px; padding: 0 9px; min-width: 44px; justify-content: center; text-align: center; gap: 0; } .pt-h .sp { margin-left: -6px; }
+  .pt-g { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } .pt-g2 { grid-template-columns: minmax(0, 1fr); }
+}
