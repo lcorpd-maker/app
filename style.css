@@ -7335,10 +7335,10 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 @media (max-width: 420px) { .ask.exphotobox .ask-btns:not(.one) { grid-template-columns: 1fr 1fr; } }
 
 /* ── З-085 (22.12, власниця): позначка від водія на Конвеєрі й розділ «Від водія» у віконці машини ── */
-.dn-env, .dn-bad { display: inline-flex; vertical-align: -2px; } .dn-env { color: var(--ink); } .dn-env svg { width: 15px; height: 12px; } .dn-env path:first-child { fill: var(--card); } .dn-bad svg { width: 15px; height: 13.5px; } .dn-tri { fill: var(--bad-fg); stroke: var(--bad-fg); stroke-width: 1.2; stroke-linejoin: round; } .dn-ex { stroke: var(--card); stroke-width: 2; stroke-linecap: round; fill: none; }
+.dn-env, .dn-bad { display: inline-flex; vertical-align: -2px; } .dn-env { color: var(--ink-2); } .dn-env svg { width: 15px; height: 12px; } .dn-env path:first-child { fill: var(--card); } .dn-bad svg { width: 15px; height: 13.5px; } .dn-tri { fill: var(--bad-fg); stroke: var(--bad-fg); stroke-width: 1.2; stroke-linejoin: round; } .dn-ex { stroke: var(--card); stroke-width: 2; stroke-linecap: round; fill: none; }
 .dn-fyi .dn-tri { fill: var(--card); stroke: var(--ink); stroke-width: 1.6; } .dn-fyi .dn-ex { stroke: var(--ink); }   /* вирішує керівник: контуром, логісту до відома */
 /* на плашці знак — на своєму місці під стрілкою (стовпчик 16 px, на найвужчих 13) */
-.sv-p > span { display: flex; justify-content: center; } .sv-p .dn-bad svg { width: 15px; height: 13.5px; } .sv-p .dn-env svg { width: 15px; height: 12px; } .sv-f .l2-prob { margin-left: 4px; }
+.sv-p > span { display: flex; justify-content: center; } .sv-p .dn-bad svg { width: 15px; height: 13.5px; } .sv-p .dn-env svg { width: 15px; height: 12px; } .sv-f .l2-prob { margin-left: 4px; } .sv-p + .sv-d { padding-left: 1px; }
 @container (max-width: 110px) { .sv-p .dn-bad svg, .sv-p .dn-env svg { width: 13px; } }
 .l2x-dn { border-top: 0; border-bottom: 1px solid var(--line); } .l2x-ti.new { border-left-color: var(--line-strong); }
 .l2x-dn .l2x-tt { font-size: 13px; } .l2x-dn .l2x-tt small { font-size: 12px; } .l2x-dn .dn-s { overflow-wrap: anywhere; } .l2x-dn .l2x-ta { display: flex; flex-wrap: wrap; gap: 6px; }
