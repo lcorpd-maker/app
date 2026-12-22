@@ -70,8 +70,9 @@ for (const s of shots) {
   // 21.12: рейс з можливим дублем і простроченою оплатою — стрічка рейсів машини і «Нагадати» в картці
   { await page.evaluate(() => { const a = document.createElement('button'); a.dataset.trip = '1808-100'; document.body.appendChild(a); a.click(); a.remove(); }); await page.waitForSelector('#trip:not([hidden]) .tc-sec', { timeout: 20000 }); await page.waitForTimeout(900);
     await check('картка-рейсу-дубль-і-борг', '#tripBody', true);
-    const t = await page.evaluate(() => ({ dup: !!document.querySelector('#tripDup [data-tcdrop]') && document.querySelector('#tripDup [data-tcdok]'), rem: !!document.querySelector('#tripRemind') }));
-    if (!t.dup) { bad++; console.log('✗ у картці немає стрічки дублів з «Окремі рейси» / «Це дубль»'); }
+    const t = await page.evaluate(() => ({ dup: !!document.querySelector('#tripDup [data-tcdok]'), drop: !!document.querySelector('#tripDup [data-tcdrop]'), rem: !!document.querySelector('#tripRemind') }));
+    if (!t.dup) { bad++; console.log('✗ у картці немає стрічки дублів з «Окремі рейси»'); }
+    if (t.drop !== (ROLE === 'керівник' || ROLE === 'адмін')) { bad++; console.log('✗ «прибрати дубль» — лише адміну й керівнику: ' + ROLE + ' → ' + t.drop); }   // 22.12: до проби власниці
     // «Нагадати» — лише коли рахунок уже міг бути в клієнта: давній борг 1606-080
     await page.evaluate(() => { const a = document.createElement('button'); a.dataset.trip = '1606-080'; document.body.appendChild(a); a.click(); a.remove(); }); await page.waitForTimeout(1200); await check('картка-рейсу-борг', '#tripBody', true);
     if (!await page.$('#tripRemind')) { bad++; console.log('✗ у картці немає «Нагадати клієнту»'); }
