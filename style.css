@@ -7106,7 +7106,8 @@ span.hz-b { cursor: default; }
 .sv-st.emp { background: none; border-style: dashed; }
 .sv-h { grid-row: 1; margin: 0; padding: 0 9px; font-size: 13px; line-height: 20px; font-weight: 700; color: var(--ink); background: var(--line); border-radius: 8px 8px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; }
 .sv-h b { margin-left: 4px; font-variant-numeric: tabular-nums; }
-.sv-h.emp { background: none; padding: 5px 1px; font-size: 11.5px; line-height: 14px; font-weight: 500; color: var(--ink-2); text-align: center; white-space: normal; }
+.sv-h small { margin-left: 6px; font-size: 12px; font-weight: 500; }
+.sv-h.emp { background: none; padding: 5px 3px; font-size: 11.5px; line-height: 14px; font-weight: 500; color: var(--ink-2); text-align: center; white-space: normal; }
 .sv-h.emp b { display: block; margin: 0; }
 .sv-l { grid-column: 1; align-self: center; font-size: 12px; line-height: 1.3; font-weight: 700; white-space: nowrap; color: var(--ink); }
 .sv-l.exp { color: var(--exp-fg); } .sv-l.imp { color: var(--imp-fg); }
@@ -7114,11 +7115,11 @@ span.hz-b { cursor: default; }
 .sv-cell { display: grid; gap: 3px 4px; align-content: start; padding: 3px 4px; min-width: 0; position: relative; }
 .sv-c { container-type: inline-size; display: block; width: 100%; min-width: 0; min-height: 0; padding: 0 5px 1px 4px; border: 1px solid var(--exp-bd); border-radius: 7px; background: var(--exp-bg); color: var(--ink); font: inherit; font-size: 12px; font-weight: 400; text-align: left; cursor: pointer; }
 .sv-c.imp { border-color: var(--imp-bd); background: var(--imp-bg); }
-.sv-c.dom { border-color: var(--ink-2); background: none; }
+.sv-c.dom { border-color: var(--line-strong); background: none; }
 .sv-c.hot { border-left: 4px solid var(--bad-fg); padding-left: 1px; }
 .sv-c:hover, .sv-f:hover { filter: brightness(.97); } .sv-c:focus-visible, .sv-f:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .sv-1 { display: flex; gap: 4px; align-items: center; height: 15px; line-height: 15px; white-space: nowrap; } .sv-1:first-child { height: 17px; }
-.sv-1 > .sv-a, .sv-1 > .sv-p { flex: 0 0 15px; } .sv-1 > .sv-n, .sv-1 > .sv-r, .sv-1 > .sv-s { flex: none; } .sv-1 > .sv-r, .sv-1 > .sv-s { margin-left: auto; }
+.sv-1 > .sv-a, .sv-1 > .sv-p { flex: 0 0 15px; } .sv-1 > .sv-n { flex: none; } .sv-1 > .sv-r, .sv-1 > .sv-s { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-left: auto; } .sv-1 > .sv-d { flex: 0 9999 auto; } .sv-s.wait { font-weight: 700; }
 .sv-d, .sv-w { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sv-a, .sv-p { text-align: center; font-size: 11px; } .sv-c.exp .sv-a { color: var(--exp-fg); } .sv-c.imp .sv-a { color: var(--imp-fg); } .sv-p { color: var(--bad-fg); font-weight: 800; font-size: 12px; }
 .sv-n b { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; } .sv-n i { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--ink-2); margin-left: 4px; } .sv-n i.sv-ok { color: var(--ok-fg); }
@@ -7128,6 +7129,7 @@ span.hz-b { cursor: default; }
 .sv-w { display: block; padding-left: 19px; line-height: 15px; white-space: nowrap; }
 @container (max-width: 205px) { .sv-1 { gap: 3px; } .sv-1, .sv-w { font-size: 11.5px; letter-spacing: -.15px; } .sv-1 > .sv-a, .sv-1 > .sv-p { flex-basis: 13px; } .sv-w { padding-left: 16px; } .sv-tf { display: none; } .sv-ts { display: inline; } .sv-t { min-width: 27px; margin-right: 4px; } .sv-1 > .sv-s { font-size: 11px; } .sv-n i, .sv .sv-n .l2-eq { margin-left: 3px; } }
 @container (max-width: 160px) { .sv-sf { display: none; } .sv-ss { display: inline; } }
+.sv-free > .sv-h { margin-top: -1px; } .sv-free .l2-more { align-self: flex-start; margin-left: 6px; }
 .sv-free > div { display: flex; flex-direction: column; gap: 5px; padding: 5px 4px; } .sv-free p { margin: 0; padding: 0 5px; font-size: 12px; color: var(--ink-2); }
 .sv-f { display: block; width: 100%; min-height: 0; padding: 0 3px 1px 6px; border: 0; border-left: 4px solid transparent; border-radius: 4px; background: none; color: var(--ink-2); font: inherit; font-size: 12px; line-height: 15px; text-align: left; cursor: pointer; }
 .sv-f.hot { border-left-color: var(--bad-fg); }
