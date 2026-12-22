@@ -4998,7 +4998,7 @@
   async function openDrv(id, o) {
     if (!hzCan()) return toast('Картка водія — для керівника, логіста й механіка.');
     o = o || {}; id = String(id || '');
-    if (id !== dc.id) { dcD = null; dc.all = dc.pay = dc.marks = false; }
+    if (id !== dc.id) { dcD = null; dc.all = dc.pay = dc.marks = false; dc.wk = 0; }
     dc.id = id; if (o.back != null) dc.back = o.back; if (o.back != null || o.truck) dc.truck = o.truck || '';
     SCR_NAV.dcard = navItems().some(n => n.id === 'drivers') ? 'drivers' : 'hist';   // у механіка вкладки «Водії» немає
     show('dcard'); navMark(SCR_NAV.dcard); const my = ++dcSeq, who = syncWho(), gone = () => my !== dcSeq || who !== syncWho();   // вийшли чи зайшов інший — чужої відповіді не показуємо
@@ -5154,8 +5154,32 @@
     return '<section class="card dc-tr"><h2>Рейси й машини <small>' + n + ' ' + plural(n, 'рейс', 'рейси', 'рейсів') + (nT > 1 ? ' · ' + nT + ' ' + plural(nT, 'машина', 'машини', 'машин') : '') + ' · ' + (S.kmEst ? '≈ ' : '') + dcNb(kmF(S.km) + ' км') + miss(S.miss) + (S.open ? ', з поточним' : '') + '</small><span class="sp"></span><span class="dc-seg" role="group" aria-label="Період">' + DC_PER.map(p => '<button type="button" data-dcp="' + p[0] + '" aria-pressed="' + (dc.per === p[0]) + '">' + p[1] + '</button>').join('') + '</span></h2>' +
       '<p class="mu dc-days">' + (S.dFrom ? 'З ' + esc(dd(S.dFrom)) + ', коли почались рейси в програмі' : 'За ' + ({ m: '30 днів', q: '90 днів', y: 'рік' }[dc.per])) + ': у рейсах ' + S.tripDays + ' ' + plural(S.tripDays, 'день', 'дні', 'днів') + ', між рейсами ' + S.idle + ', вдома\u00a0' + S.offDays + '</p>' +
       (H.circError ? '<p class="muted small">Кругорейси не завантажились: ' + esc(H.circError) + '</p>' : '') +
+      dcMap(D, M) +
       (body ? '<div class="dc-t' + (fr ? '' : ' nofr') + '"><div class="th"><span>Дати</span><span>Рейс</span><span>Маршрут</span><span>Причіп</span><span>Скільки вів</span><span class="r">Км</span>' + (fr ? '<span class="r">Фрахт</span>' : '') + '</div>' + body + '</div>' : '<p class="hcalm">За цей період рейсів немає.</p>') +
       '<div class="dc-more">' + (rest > 0 || hidG || dc.all && all > max ? dcA('data-dc="all" aria-expanded="' + dc.all + '"', dc.all ? 'Згорнути' : 'Ще ' + [rest > 0 ? rest + ' ' + plural(rest, 'рейс', 'рейси', 'рейсів') : '', hidG ? hidG + ' ' + plural(hidG, 'машина', 'машини', 'машин') : ''].filter(Boolean).join(', ') + ' ›') + ' ' : '') + (H.hovErr ? '<span class="dc-bad">Пересадки не завантажились — оновіть сторінку.</span>' : unk && H.hovFrom ? '<span class="mu">«Невідомо» — рейс почався до ' + esc(dd(H.hovFrom)) + ': пересадок програма тоді ще не записувала.</span>' : '') + '</div></section>';
+  }
+  /** Календар рейсів (власниця 22.12: «видно, де дні накладаються»): рядок — машина, відрізок — його дні в рейсі. Дати ті самі, що в таблиці нижче. */
+  function dcMap(D, M) {
+    const H = D.hist, wn = innerWidth < 768 ? 2 : innerWidth < 1500 ? 4 : 5, N = wn * 7, dn = iso => Math.floor(Date.parse(iso.slice(0, 10) + 'T12:00:00Z') / 864e5), iso = n => new Date(n * 864e5).toISOString().slice(0, 10), mon = n => n - (n + 3) % 7, td = dn(H.today);
+    const T = Object.values(M).filter(t => t.L).map(t => { const h = t.hov || {}, f = dn(h.f || t.L), open = !t.U && !h.to; return { t, f, to: Math.max(f, open ? td : dn(h.to || t.U)), open, k: t.truck || '', odd: !!h.other }; }).filter(x => !x.t.order);
+    const O = (H.off || []).map(o => ({ o, f: dn(o.f), to: dn(o.to), k: '§' }));
+    if (!T.length) return '';
+    const last = mon(Math.max(td, ...T.filter(x => x.f <= td).map(x => x.to))), first = mon(Math.min(...T.map(x => x.f))), z = Math.min(last, Math.max(first + (wn - 1) * 7, last - (dc.wk || 0) * 7)), wk = (last - z) / 7, a = z - (wn - 1) * 7, b = a + N - 1, inW = x => x.f <= b && x.to >= a;
+    // накладаються: разом два дні й більше, або хоч день, коли машини різні (розвантажився і того ж дня завантажив ту саму — звичайна річ)
+    const every = T.concat(O).sort((x, y) => x.f - y.f || x.to - y.to), all = every.filter(inW), bad = [], S = H.per[dc.per] || H.per.q, p0 = Math.min(a, dn(S.from));
+    every.forEach((x, i) => every.slice(i + 1).forEach(y => { if (x.odd || y.odd || x.o && y.o || Math.min(x.to, y.to) < p0) return; const f = Math.max(x.f, y.f), to = Math.min(x.to, y.to), n = to - f + 1; if (n >= 2 || n === 1 && !x.o && !y.o && x.k !== y.k) bad.push({ f, to, x, y }); }));
+    const rows = []; all.forEach(x => { let r = rows.find(q => q.k === x.k); if (!r) rows.push(r = { k: x.k, L: [] }); let i = 0; while (r.L[i] && r.L[i].slice(-1)[0].to > x.f) i++; (r.L[i] = r.L[i] || []).push(x); });
+    rows.sort((x, y) => (x.k === '§') - (y.k === '§') || Math.max(...y.L.flat().map(q => q.to)) - Math.max(...x.L.flat().map(q => q.to)));
+    const pc = n => (n / N * 100).toFixed(2) + '%', half = (r, x, e) => r.some(q => q !== x && (e ? q.f === x.to : q.to === x.f)) ? .5 : 0;
+    const bar = (r, x) => { const s = Math.max(0, x.f - a + half(r, x)), e = Math.min(N, x.to - a + 1 - half(r, x, 1)), p = 'style="left:' + pc(s) + ';width:' + pc(e - s) + '"', cls = (x.f < a ? ' cl' : '') + (x.to > b ? ' cr' : '');
+      if (x.o) return '<span class="bx off' + cls + '" ' + p + ' title="' + esc(x.o.t + ' ' + hzRange(x.o.f, x.o.to)) + '">' + (e - s > N / 10 ? '<span>' + esc(x.o.t) + '</span>' : '') + '</span>';
+      const t = x.t; return '<button type="button" class="bx' + cls + (x.odd ? ' odd' : '') + '" data-trip="' + esc(t.id) + '" ' + p + ' title="' + esc(t.id + ' · ' + hzRange(iso(x.f), x.open ? '' : iso(x.to)) + ' · ' + (t.from || '?') + ' → ' + (t.to || '?') + (t.hov ? ' · частина рейсу' : '')) + '"><span>' + esc(t.from || '?') + '</span><span>→ ' + esc(t.to || '?') + '</span></button>'; };
+    const bands = bad.filter(inW).map(q => '<s style="left:' + pc(Math.max(0, q.f - a)) + ';width:' + pc(Math.min(b, q.to) - Math.max(a, q.f) + 1) + '"></s>').join(''), grid = Array.from({ length: wn }, (_, i) => '<i style="left:' + pc(i * 7) + '"></i>').join('') + bands, now = td >= a && td <= b ? '<u style="left:' + pc(td - a + .5) + '"></u>' : '';
+    const nm = x => x.o ? esc(x.o.t) : dcA('data-trip="' + esc(x.t.id) + '"', esc(x.t.id)), rg = q => esc(q.f === q.to ? dd(iso(q.f)) : hzRange(iso(q.f), iso(q.to)));
+    return '<div class="dc-map"><div class="mh"><b>Календар</b> <span class="mu tnum">' + esc(hzRange(iso(a), iso(b))) + '</span><span class="sp"></span><button type="button" class="btn small" data-dcw="' + (wk + wn - 1) + '" aria-label="Раніше"' + (z <= first + (wn - 1) * 7 ? ' disabled' : '') + '>‹<span> Раніше</span></button><button type="button" class="btn small" data-dcw="' + Math.max(0, wk - wn + 1) + '" aria-label="Пізніше"' + (z >= last ? ' disabled' : '') + '><span>Пізніше </span>›</button></div>' +
+      '<div class="ln hd"><span class="mm">Машина</span><div class="dcm-t">' + Array.from({ length: wn }, (_, i) => '<em class="tnum" style="left:' + pc(i * 7) + '">пн ' + dd(iso(a + i * 7)) + '</em>').join('') + (now ? '<em class="td" style="left:' + pc(td - a + .5) + '">сьогодні</em>' : '') + '</div></div>' +
+      (rows.length ? rows.map(r => '<div class="ln"><b class="tnum">' + (r.k === '§' ? '<span class="mu">Не в рейсі</span>' : esc(r.k || '—')) + '</b><div class="dcm-t" style="--n:' + r.L.length + '">' + grid + now + r.L.map((q, i) => '<div class="sl" style="--i:' + i + '">' + q.map(x => bar(q, x)).join('') + '</div>').join('') + '</div></div>').join('') : '<p class="mu">У ці тижні рейсів не було.</p>') +
+      (bad.length ? '<p class="ov"><b>Дні накладаються:</b> ' + bad.slice(-3).reverse().map(q => '<span>' + (inW(q) ? '<b class="tnum">' + rg(q) + '</b>' : dcA('data-dcw="' + Math.max(0, (last - mon(q.to)) / 7 - 1) + '"', rg(q), 'Показати в календарі')) + ' ' + nm(q.x) + ' і ' + nm(q.y) + '</span>').join('; ') + (bad.length > 3 ? ' і ще ' + (bad.length - 3) : '') + '. Перевірте дати або водія в рейсі.</p>' : '') + '</div>';
   }
   function dcOff(D) {
     const H = D.hist, S = H.per[dc.per] || H.per.q, O = H.off || [], nx = O.filter(o => o.to >= H.today)[0], was = O.filter(o => o.to < H.today).slice(-2).reverse(), n = o => Math.round((new Date(o.to) - new Date(o.f)) / 864e5) + 1;
@@ -5186,10 +5210,11 @@
   }
   if ($('dcard')) {
     $('dcard').addEventListener('click', async e => {
-      const t = e.target.closest('[data-dc],[data-dcp],[data-dcfile],[data-dced],[data-dccirc],[data-dcpays],[data-retry]'); if (!t) return; const d = t.dataset, D = dcD;
+      const t = e.target.closest('[data-dc],[data-dcp],[data-dcw],[data-dcfile],[data-dced],[data-dccirc],[data-dcpays],[data-retry]'); if (!t) return; const d = t.dataset, D = dcD;
       if ('retry' in d) return openDrv(dc.id);
       if (!D) return;
       const re = sel => { const y = scrollY; dcPaint(); scrollTo(0, y); const f = sel && $('dcard').querySelector(sel); if (f) f.focus({ preventScroll: true }); };
+      if (d.dcw) { dc.wk = Number(d.dcw) || 0; return re('.dc-map .mh [aria-label="' + (t.getAttribute('aria-label') || 'Раніше') + '"]'); }
       if (d.dcp) { dc.per = d.dcp; dc.all = false; return re('[data-dcp="' + d.dcp + '"]'); }
       if (d.dcfile) return pkFile(d.dcfile, d.n || 'документ');
       if ('dced' in d) { const i = d.dced; await openPark('drivers'); pkOpen = dc.id; pkMore = true; pkMiss = true; pkEd = i === '' ? '' : dc.id + '|' + i; pkDraw(); const n = $('pkEdNum'); if (n) n.focus(); return; }
