@@ -7162,10 +7162,35 @@ body[data-role="водій"] #stBox > .drvinstr { margin-bottom: 12px; }
 .l2-npr { color: var(--bad-fg); } .exst.nochk { background: var(--warn-bg); color: var(--warn-fg); }
 .l2-nwf { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 18px; } .l2-nwf .l2-nwp { margin: 0; }
 .hintcard .ask-btns { margin-top: 2px; } .hintcard .ask-btns button { margin: 0; }
-.tdgo { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 5; background: var(--card); padding: 8px 0 4px; } .tdgo #tdSave { width: 100%; padding: 0 8px; } body.kbd .tdgo { position: static; }
+.tdgo { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 5; background: var(--card); padding: 8px 0 4px; } .tdgo #tdSave { width: 100%; padding: 0 8px; } body.kbd .tdgo { position: static; }
 .probsel { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--ink); color: var(--card); } .probsel b { font-size: 18px; } .probsel .btn { flex: none; }
 #tdoc .tdform .phbtn { min-height: 52px; }
 .rpdf { font-weight: 700; color: var(--ok-fg); } .rpdf.bad { color: var(--bad-fg); } #rpt .kv b .nw { white-space: nowrap; color: inherit; } #rpt .kv b:has(.nw) { flex: 0 0 auto; max-width: none; min-width: max-content; }
 .l2-nwf .l2-nwp summary { padding: 0; } .l2-nwp a { color: var(--accent-text); white-space: nowrap; } #tripPb { scroll-margin-top: 76px; }
 .stnote .undo-line .link { min-height: 44px; } @media (max-width: 420px) { .stnote { gap: 0 10px; } .next-action .stnote .stmsg { font-size: 14px; } .next-action .stnote .undo-line .link { font-size: 15px; } }
 .msg.info:not(:empty) { color: var(--ink); background: var(--bg); border-color: var(--line); }
+
+/* ── «Гроші» водія (З-085, макет погоджено 22.12) ── */
+#tkHov { scroll-margin-top: 76px; }
+.mnh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 12px; } .mnh h1 { margin: 0; } .mnh .btn { width: auto; gap: 8px; } .mnh .ico { width: 20px; height: 20px; }
+.mnseg { display: grid; grid-template-columns: repeat(4, auto); gap: 4px; padding: 4px; margin-bottom: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.mnseg button { min-height: 48px; width: auto; padding: 0 4px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; line-height: 1.15; } .mnseg [aria-selected="true"] { background: var(--ink); color: var(--card); }
+.mnc { padding: 16px; } .mnc h2, .mnq { display: block; margin: 0 0 10px; font-size: 18px; font-weight: 700; color: var(--ink); } .mnc input.exsum + label { margin-top: 16px; }
+.mnk { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mnk button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 66px; width: auto; padding: 6px 4px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.mnk .ico { width: 22px; height: 22px; } .mnk button:last-child { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
+.mnav { width: 100%; margin-top: 8px; justify-content: center; }
+.mnone { display: flex; align-items: center; gap: 10px; margin: -4px 0 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); font-size: 19px; } .mnone b { flex: 1; min-width: 0; } .mnone .ico { width: 26px; height: 26px; flex: none; } .mnone .link { margin: 0; width: auto; }
+.mncur { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.mncur button, .mnpay button, .mnwhy button { min-height: 52px; width: auto; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 18px; font-weight: 700; }
+.mnpay button { min-height: 48px; font-size: 16px; } .mnwhy button { min-height: 48px; font-size: 15px; font-weight: 600; }
+.mncur [aria-pressed="true"], .mnpay [aria-pressed="true"], .mnwhy [aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.mnpay { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; } .mnpay span { flex: 1; font-weight: 600; }
+.mnph { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; } .mnph .phbtn { justify-content: center; min-height: 52px; margin: 0; } .mnn { margin: 8px 0 0; width: auto; }
+.mnc .msg:empty { display: none; } .mnc .msg { margin: 8px 0 0; }
+.mngo { position: sticky; bottom: 0; z-index: 5; margin: 0 -16px 12px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--bg); box-shadow: 0 -8px 14px -10px rgba(12, 19, 51, .4); } .mngo .primary { width: 100%; min-height: 60px; margin: 0; font-size: 19px; } body.kbd .mngo { position: static; box-shadow: none; }
+.mnr { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px 10px; align-items: start; padding: 14px 0; border-top: 1px solid var(--line); font-size: 16px; } .mnr:last-child { padding-bottom: 0; } .mnr .ico { width: 22px; height: 22px; } .mnr small { display: block; color: var(--muted); font-size: 14px; } .mnr > .btn { width: auto; } .mnr .exst { display: inline-block; margin: 4px 0 0; }
+.mnhist { grid-column: 2 / -1; } .mnhist .exhist { width: auto; margin: 0 0 4px; }
+.xfl { margin: 14px 0 8px; font-weight: 600; } .mnwhy { display: flex; flex-wrap: wrap; gap: 8px; } .mnwhy + input { margin-top: 8px; } .exfix .xfdel { display: block; margin: 8px auto 0; min-height: 48px; color: var(--ink); font-size: 16px; }
+html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[data-zoom] .mnseg { grid-template-columns: 1fr 1fr; } html[data-zoom] .mncur { grid-template-columns: 1fr 1fr; } html[data-zoom] .mnph { grid-template-columns: 1fr; } html[data-zoom] .mnr { grid-template-columns: 24px minmax(0, 1fr); } html[data-zoom] .mnr > .btn { grid-column: 2; }
+.mnseg.mn2 { grid-template-columns: 1fr 1fr; } .mncur button { padding: 0 4px; white-space: nowrap; } .mncur + .mnq, .mnc .mncur ~ .mnq { margin-top: 16px; } #exRate { margin: 8px 0 0; } .exfix .xfl { margin: 16px 0 8px; } .exfix .mncur { margin-top: 8px; }
