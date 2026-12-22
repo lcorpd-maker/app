@@ -7350,3 +7350,6 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 @media (max-width: 760px) { .l2-a2 .l2-week .l2-wkh { flex: none; } .l2-a2 .l2-lw { display: none; } }
 .l2x-ph .dn-h { font-size: 15px; } .l2x-pop > .l2x-pf { position: sticky; bottom: 0; background: var(--card); border-top: 1px solid var(--line); }
 .l2-cvc.dn-wr { flex-wrap: wrap; } .dn-wr .l2-cv { flex: 0 0 auto; }   /* низький екран: машини з ⚠ не за «+N», а поруч, лише номер і знак */
+.l2-a2 .l2-due { white-space: nowrap; }
+@media (max-width: 760px) { .l2-a2 .l2-wt { align-items: center; } .l2-a2 .l2-wkh .l2-calb { margin-right: 20px; } .l2-a2 .l2-wd.now > b > .l2-tdy { display: inline; } }
+@media (min-width: 761px) { .l2-a2 .l2-note .l2-nadd { margin-left: 14px; } .l2-a2 .l2-note .l2-mf { margin-left: auto; } }   /* «згорнути» — поруч із «+ Нотатка», не посеред шапки */
