@@ -51,7 +51,7 @@ for (const theme of themes) for (const w of widths) for (const st of pick) {
   if (S.form) {
     await page.click('#tripXlFix').catch(() => E.push('немає кнопки «Вказати основний рейс»'));
     await page.waitForSelector('#tfXl option[value="101"]', { state: 'attached', timeout: 8000 }).catch(() => E.push('у полі немає рейсу № 101'));
-    await page.selectOption('#tfXl', '101').catch(() => {});
+    await page.$eval('#tfExtra', e => { e.open = true; }).catch(() => {}); await page.selectOption('#tfXl', '101').catch(() => {});
     const note = await page.$eval('[data-c="Примітки"]', e => e.value).catch(() => '');
     if (!/^Довантаження до рейсу 1101-101\. Тент 22т ДОВАНТАЖЕННЯ/.test(note)) E.push('примітки: ' + note);
     const hn = await page.$eval('#tfXlNote', e => e.textContent).catch(() => ''); if (!/дописано/.test(hn)) E.push('немає «дописано»: ' + hn);

@@ -8735,7 +8735,6 @@
       sec('Вантаж', inp('Вантаж', ' placeholder="напр. метал"', '', 'tf-l') + wtCell() + inp('Перехід', ' list="tfCross" placeholder="напр. Краківець"') + (has('АДР') ? '<div class="tff tf-adr"><span class="tflab" aria-hidden="true">АДР</span><label class="tfchk"><input type="checkbox" id="tf_adr"' + (v['АДР'] ? ' checked' : '') + '><span class="sr">АДР, </span> небезпечний</label></div>' : ''),
         '<p class="warn" id="tfWtH" role="status"></p><p id="tfType"></p>' + (has('Напрям') ? '<details class="tf-dir"><summary>' + (v['Напрям'] ? 'Напрям: ' + esc(v['Напрям']) + '.' : 'Напрям програма визначить сама.') + ' <u>Змінити напрям</u></summary>' +   // v52: зазвичай не потрібно — напрям визначається з RMPD, заявки, маршруту
           '<div class="tfrw">' + sel('Напрям', [['експорт', 'експорт'], ['імпорт', 'імпорт']], 'визначити автоматично') + '</div><p>Міняйте, лише якщо програма помилилась: тоді вона більше не перезапише напрям сама.</p></details>' : '')) +
-      (has('Примітки') && ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0 ? sec('Довантаження', '<div class="tff tf-wide"><label for="tfXl">Це довантаження до іншого рейсу?</label><select id="tfXl"><option value="">— ні, це не довантаження —</option></select></div>', '<p id="tfXlHint">Цей рейс — вантаж іншого клієнта, докладений у машину до основного рейсу? У списку — рейси цієї машини. Оберіть основний — програма сама допише це в «Примітки» (вони переносяться й у таблицю «Маршрути»).</p><p class="tfxl-n" id="tfXlNote" role="status"></p>', ' id="tfXlW"') : '') +   // З-040
       sec('<span id="tfRepT">Контейнер</span>', (has('Контейнер') ? '<div class="tfgrp" id="tfCont" hidden>' + inp('Контейнер', ' placeholder="напр. MSKU 123456-7" autocomplete="off"') + inp('Термінал', ' placeholder="де забрати"') + inp('Повернення порожнього', ' placeholder="куди повернути"') + inp('Повернути до', '', 'date', 'tf-d') + '</div>' : '') +   // v57.1 (власниця 30.11): лише для контейнерних рейсів
         (isNew && !z ? '<div class="tff tf-wide" id="tfMoreW" hidden><label for="tfMore">Ще такі самі, на дати</label><input id="tfMore" placeholder="напр. 26.11, 27.11" title="Кожна дата — окремий рейс з наступним номером; маршрут, клієнт, фрахт — однакові." autocomplete="off"></div>' : ''),
         isNew && !z ? '<p id="tfMoreH">«Ще такі самі»: кожна дата — окремий рейс з наступним номером; маршрут, клієнт, фрахт — однакові, простій не копіюється.</p>' : '', ' id="tfRepW" hidden') +
@@ -8744,8 +8743,9 @@
         '<p id="tfClHint" role="status"></p>' + (has('Сума для рахунку') ? '<p id="tfInv"></p>' : '') + '<button type="button" class="linkbtn" id="tfNewCl">+ Новий клієнт</button>') : '') +
       sec('Примітки', area('Примітка водію', 'водій побачить: брама, пломба…') + area('Примітки', 'водій не бачить')) +
       (isNew ? '' : idleSec()) +
-      '<details class="tfr tfmore" id="tfExtra"><summary><b>Ще:</b> митниця, контакт клієнта, інша сума рахунку' + (isNew ? ', простій' + (z || !canTrip() ? '' : '<span id="tfXT">, зберегти як шаблон</span>') : '') + '</summary>' +
+      '<details class="tfr tfmore" id="tfExtra"><summary><b>Ще:</b> ' + (has('Примітки') && ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0 ? 'довантаження, ' : '') + 'митниця, контакт клієнта, інша сума рахунку' + (isNew ? ', простій' + (z || !canTrip() ? '' : '<span id="tfXT">, зберегти як шаблон</span>') : '') + '</summary>' +
         '<div class="tfrw">' + inp('Замитнення', ' placeholder="адреса митниці"') + inp('Розмитнення', ' placeholder="адреса митниці"') + inp('Контакт клієнта', ' placeholder="телефон, ім\'я"') + '</div>' +
+        (has('Примітки') && ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0 ? '<div id="tfXlW"><div class="tfrw">' + '<div class="tff tf-wide"><label for="tfXl">Це довантаження до іншого рейсу?</label><select id="tfXl"><option value="">— ні, це не довантаження —</option></select></div>' + '</div><div class="tfn"><p id="tfXlHint">Цей рейс — вантаж іншого клієнта, докладений у машину до основного рейсу? У списку — рейси цієї машини. Оберіть основний — програма сама допише це в «Примітки» (вони переносяться й у таблицю «Маршрути»).</p><p class="tfxl-n" id="tfXlNote" role="status"></p></div></div>' : '') +   // З-040: довантаження — рідко, тому в «Ще» (форма — на один екран)
         '<div class="tfrw">' + inp('Сума для рахунку', ' inputmode="decimal" placeholder="порожньо — фрахт без готівки"') + inp('Причина різниці', ' placeholder="напр. повернення"') +
           (isNew && !z && canTrip() ? '<div class="tff" id="tfSaveTplW"><label class="tfchk"><input type="checkbox" id="tfSaveTpl"> Зберегти як шаблон</label><input id="tfTplName" aria-label="Назва шаблону" placeholder="назва шаблону"></div>' : '') + '</div>' +
         '<p class="tfn">Зарплата водію рахується від фрахту, рахунок клієнту — на «Суму для рахунку» (більша, коли є повернення).</p>' + (isNew ? idleSec() : '') + '</details>' +
@@ -8801,7 +8801,7 @@
             ids[n] = String(x['Рейс ID']); full[n] = 'Рейс ' + ids[n] + ' · ' + rt + ' · ' + d + (x['Клієнт (як записано)'] ? ' · ' + x['Клієнт (як записано)'] : '');
             return [n, narrow ? ids[n] + ' · ' + d + ' · ' + (x['Куди'] || rt) : full[n]]; });
           if (cur && !cm.cand && !o.some(x => x[0] === cur)) o.unshift([cur, '№ ' + cur + ' з приміток — такого рейсу поруч немає']);
-          xs.innerHTML = opt('', NONE, !cur) + o.map(x => opt(x[0], x[1], x[0] === cur)).join(''); xs.disabled = false; tip(); perm();
+          xs.innerHTML = opt('', NONE, !cur) + o.map(x => opt(x[0], x[1], x[0] === cur)).join(''); xs.disabled = false; tip(); perm(); if (cur && q('#tfExtra')) q('#tfExtra').open = true;   // рейс уже позначено — розділ «Ще» відкритий
           if (fail) { hint.innerHTML = 'Не вдалося завантажити рейси машини. <button type="button" class="btn small" id="tfXlRe">Спробувати ще раз</button>'; q('#tfXlRe').onclick = fill; return; }
           hint.textContent = msg || (o.length ? '' : 'У машини ' + truck + ' немає інших рейсів, близьких за датою завантаження.'); msg = ''; };
         fill();
@@ -8813,7 +8813,7 @@
           const mk = n ? 'Довантаження до ' + (ids[n] ? 'рейсу ' + ids[n] : '№ ' + n) + '.' : '';   // номер рейсу програми — той самий, що скрізь; сервер читає й «№ N» з «Маршрутів»
           note.value = n ? mk + (t ? ' ' + t : '') : t; note.dispatchEvent(new Event('input')); tip();
           hint.innerHTML = n ? '<b class="tfxl-o">Обрано: ' + esc(full[n] || xs.options[xs.selectedIndex].text) + '.</b> У «Примітки» дописано «' + esc(mk) + '» Запишеться, коли натиснете «Зберегти зміни».' : had ? 'Довантаження з «Приміток» прибрано. Запишеться, коли натиснете «Зберегти зміни».' : ''; perm(); };
-        if (opts.focus === 'xl') setTimeout(() => { xs.scrollIntoView({ block: 'center' }); xs.focus(); }, 50);
+        if (opts.focus === 'xl') setTimeout(() => { if (q('#tfExtra')) q('#tfExtra').open = true; xs.scrollIntoView({ block: 'center' }); xs.focus(); }, 50);
         if (opts.focus === 'date') setTimeout(() => { const d = q('[data-c="Дата завантаження"]'); if (d) { d.scrollIntoView({ block: 'center' }); d.focus(); } }, 50);
       } }
     typeUpd(); moreUpd(); w.querySelectorAll('[data-c="Перехід"], #tf_adr').forEach(e => e.oninput = e.onchange = () => { typeUpd(); moreUpd(); });
