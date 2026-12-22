@@ -6936,3 +6936,10 @@ body[data-role="водій"] #stBox > .drvinstr { margin-bottom: 12px; }
 .l2-npr { color: var(--bad-fg); } .exst.nochk { background: var(--warn-bg); color: var(--warn-fg); }
 .l2-nwf { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 18px; } .l2-nwf .l2-nwp { margin: 0; }
 .hintcard .ask-btns { margin-top: 2px; } .hintcard .ask-btns button { margin: 0; }
+.tdgo { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 5; background: var(--card); padding: 8px 0 4px; } .tdgo #tdSave { width: 100%; padding: 0 8px; } body.kbd .tdgo { position: static; }
+.probsel { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--ink); color: var(--card); } .probsel b { font-size: 18px; } .probsel .btn { flex: none; }
+#tdoc .tdform .phbtn { min-height: 52px; }
+.rpdf { font-weight: 700; color: var(--ok-fg); } .rpdf.bad { color: var(--bad-fg); } #rpt .kv b .nw { white-space: nowrap; color: inherit; } #rpt .kv b:has(.nw) { flex: 0 0 auto; max-width: none; min-width: max-content; }
+.l2-nwf .l2-nwp summary { padding: 0; } .l2-nwp a { color: var(--accent-text); white-space: nowrap; } #tripPb { scroll-margin-top: 76px; }
+.stnote .undo-line .link { min-height: 44px; } @media (max-width: 420px) { .stnote { gap: 0 10px; } .next-action .stnote .stmsg { font-size: 14px; } .next-action .stnote .undo-line .link { font-size: 15px; } }
+.msg.info:not(:empty) { color: var(--ink); background: var(--bg); border-color: var(--line); }
