@@ -7528,3 +7528,8 @@ html[data-zoom] .docask { flex-wrap: wrap; } html[data-zoom] .docask-go { flex: 
 html[data-zoom] body[data-role="водій"] #stBox > .next-action > .stnote:has(.undo-line) .stmsg { display: none; }
 span.docask-go { cursor: default; } span.docask-go b { text-decoration: none; }
 html[data-zoom] body[data-role="водій"] #stBox > .trlno { order: 0; margin-bottom: 8px; }
+.l2x-dn .dn-trl[data-trlans="1"] { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+/* великий шрифт: доки водій відповідає про причіп, кнопка кроку не накриває «Так» і «Ні»; відповідь — угорі */
+@media (max-width: 480px) { html[data-zoom] body[data-role="водій"] #stBox:has(> .trlcard) > .next-action > .stgo { position: static; } html[data-zoom] body[data-role="водій"] #stBox:has(> .trlcard) > .next-action:has(.stgo) > .stnote { order: 2; } }
+html[data-zoom] body[data-role="водій"] .toast { top: 12px; bottom: auto; }
+html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
