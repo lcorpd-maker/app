@@ -9512,14 +9512,14 @@
     show('exp'); const nav = navSeq;
     exDraft = { report: report || '', back: !!back, mode: 'exp', type: type || '', sum: '', cur: '', pay: '', liters: '', odo: '', note: '', photo: '', uah: '', more: false };
     if (!exOffice() && !type) draftGet('exp').then(dr => { if (dr && (dr.sum || dr.photo || dr.note) && nav === navSeq && !exDraft.type && !exDraft.sum && !exDraft.busy) { if (dr.id && (outbox().some(x => x.action === 'expense.add' && x.data.op.id === dr.id) || ex && (ex.list || []).some(x => x.id === dr.id))) return draftSave('exp', null);   // цей запис уже надіслано
-      exDraft = Object.assign(dr, { report: report || '', back: !!back }); if (ex) renderExp('Відновлено незбережений запис — перевірте й натисніть «Записати».'); } });
+      exDraft = Object.assign(exClean(dr), { report: report || '', back: !!back, proc: !!exProc && dr.k === exProc }); if (ex) renderExp('Відновлено незбережений запис — перевірте й натисніть «Записати».'); } });
     $('expTitle').textContent = exOffice() ? 'Витрати водіїв за 31 день' : 'Гроші'; $('expTitle').hidden = !exOffice();   // у водія заголовок і «Здати звіт» — одним рядком у самому екрані
     if (!ex && !exOffice()) ex = SCR.exp || null;
     if (!ex && exOffice()) { const cp = await devGet('§exp'); if (cp && !ex && nav === navSeq) ex = cp; }   // 11.12 (З-052): витрати водіїв для офісу — з пристрою (було 3 с)
     if (!ex) $('expBody').innerHTML = '<p class="muted">Завантажую…</p>'; else renderExp();
     const who = syncWho();
-    try { let r, seq; for (let n = 0; n < 4; n++) { seq = wrSeq; r = await api('expense', exOffice() ? { days: 31 } : {}); if (syncWho() !== who) return; if (seq === wrSeq) break; }   // поки читали, щось записали — відповідь уже стара, читаємо ще раз
-      if (seq !== wrSeq) return; ex = r;
+    try { let r, seq; for (let n = 0; n < 4; n++) { seq = wrSeq; r = await api('expense', exOffice() ? { days: 31 } : {}); if (syncWho() !== who) return; if (seq === wrSeq) break; if (nav === navSeq && !$('expBody').querySelector('.exlist')) { ex = ex || r; renderExp(); } }   // поки читали, щось записали — відповідь уже стара, читаємо ще раз
+      if (seq !== wrSeq && ex) return; ex = r;
       if (!exOffice()) scrSet('exp', ex); else devPut('§exp', ex); if (nav === navSeq) renderExp(null, true); }
     catch (e) {
       if (syncWho() !== who) return;
@@ -9579,6 +9579,8 @@
       '<small>' + esc(tdWhen(x.at)) + (x.pay && x.pay !== 'Готівка' ? ' · ' + esc(x.pay.toLowerCase()) : NOCASH.indexOf(x.type) < 0 ? ' · готівка' : '') + (x.note ? ' · ' + esc(x.note) : '') + (x.paid ? ' · зарплату затверджено' : '') + (x.photo ? x.pending ? ' · чек є' : ' · <button class="linkbtn" data-eph="' + esc(x.id) + '" aria-label="Показати чек">чек є</button>' : '') + '</small>' + st + '</div>' +
       (x.pending ? '<button class="btn" data-eun="' + esc(x.id) + '">Скасувати</button>' : x.paid ? '' : '<button class="btn" data-exfix="' + esc(x.id) + '">Виправити</button>') + (x.hist && x.hist.length ? '<div class="mnhist">' + exHist(x) + '</div>' : '') + '</div>';
   }
+  let exProc = '';   // чернетка, для якої саме готується фото: повернувся на екран — «Записати» чекає фото
+  const exClean = d => Object.assign({}, d, { busy: false, proc: false });   // стан екрана («записую», «готую фото») у чернетку не йде
   function renderExp(msg, soft) {   // soft — відповідь сервера у фоні: водій саме заповнює форму, тож оновлюємо лише «Мої записи»
     if (!ex) return;
     const b = $('expBody'), d = exDraft, office = exOffice();
@@ -9613,7 +9615,7 @@
     if (live) { const t = document.createElement('div'); t.innerHTML = h; b.querySelector('.exlist').replaceWith(t.querySelector('.exlist')); b.querySelectorAll(':scope > .cinfo').forEach(x => x.remove()); if (msg) b.insertAdjacentHTML('afterbegin', '<div class="cinfo">' + msg + '</div>'); }
     else b.innerHTML = h;
     // форма водія
-    const keep = () => { if ($('exSum')) d.sum = $('exSum').value; if ($('exNote')) d.note = $('exNote').value; if ($('exLit')) d.liters = $('exLit').value; if ($('exUah')) d.uah = $('exUah').value; if (!office && !d.busy && d === exDraft) draftSave('exp', d); };
+    const keep = () => { if ($('exSum')) d.sum = $('exSum').value; if ($('exNote')) d.note = $('exNote').value; if ($('exLit')) d.liters = $('exLit').value; if ($('exUah')) d.uah = $('exUah').value; if (!office && !d.busy && d === exDraft) draftSave('exp', exClean(d)); };
     const goTxt = () => { if ($('exSum')) d.sum = $('exSum').value; if ($('exSave') && !d.busy) { $('exSave').textContent = d.proc ? 'Готую фото…' : exGoTxt(d); $('exSave').disabled = !!d.proc; } if ($('exMsg')) $('exMsg').textContent = ''; };
     b.querySelectorAll('#exSum, #exNote, #exLit, #exUah').forEach(i => { if (live) return; i.addEventListener('change', keep); i.addEventListener('input', () => { goTxt(); clearTimeout(keepT); keepT = setTimeout(keep, 400); }); });
     if (b.querySelector('[data-etx]')) b.querySelector('[data-etx]').onclick = () => { if (d.busy) return; keep(); d.type = ''; renderExp(); };
@@ -9635,9 +9637,12 @@
     if (b.querySelector('[data-exdel]')) b.querySelector('[data-exdel]').onclick = () => { keep(); d.photo = ''; renderExp(); };
     const rateUpd = () => { if (!$('exRate')) return; const a = +String($('exSum').value).replace(/\s/g, '').replace(',', '.'), u = +String($('exUah').value).replace(/\s/g, '').replace(',', '.'); $('exRate').textContent = a > 0 && u > 0 ? 'Курс: ' + (u / a).toFixed(2).replace('.', ',') + ' грн за 1 ' + (CUR_S[d.cur] || d.cur || 'одиницю') : 'Курс порахується сам.'; };
     if ($('exUah')) { $('exUah').oninput = rateUpd; $('exSum').oninput = rateUpd; rateUpd(); }
-    const exPick = async e => { const f = e.target.files[0]; if (!f || d.busy || d.proc) return; keep(); d.proc = true; goTxt(); let bad = false; try { d.photo = await shrinkPhoto(f); } catch (er) { bad = true; } d.proc = false;   // поки фото готується, «Записати» чекає — інакше витрата пішла б без чека
-      if (exDraft !== d) { if (!exDraft.type && !exDraft.sum && !exDraft.photo) draftSave('exp', d); return; }
-      keep(); draftSave('exp', d); if (bad) toast('Не вдалося прочитати фото — спробуйте ще раз', 'err'); if (!$('exp').hidden) renderExp(); };
+    const exPick = async e => { const f = e.target.files[0]; if (!f || d.busy || d.proc) return; d.k = exProc = newId(); keep(); d.proc = true; goTxt(); let bad = false; try { d.photo = await shrinkPhoto(f); } catch (er) { bad = true; } d.proc = false; if (exProc === d.k) exProc = '';   // поки фото готується, «Записати» чекає — інакше витрата пішла б без чека
+      if (exDraft !== d) {   // вийшов, поки фото готувалось: чернетка та сама — фото кладемо в неї
+        if (exDraft.k === d.k) { exDraft.proc = false; exDraft.photo = exDraft.photo || d.photo; draftSave('exp', exClean(exDraft)); if (!$('exp').hidden && !exDraft.busy) renderExp(); }
+        else if (!exDraft.type && !exDraft.sum && !exDraft.photo) draftSave('exp', exClean(d));
+        return; }
+      keep(); draftSave('exp', exClean(d)); if (bad) toast('Не вдалося прочитати фото — спробуйте ще раз', 'err'); if (!$('exp').hidden) renderExp(); };
     if ($('exFC')) $('exFC').onchange = exPick; if ($('exFG')) $('exFG').onchange = exPick;
     if ($('exSave')) $('exSave').onclick = async () => {
       if (d.busy || d.proc) return; keep(); const num = v => String(v).replace(/\s/g, '').replace(',', '.'), sum = num(d.sum), uah = num(d.uah);
