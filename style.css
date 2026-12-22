@@ -7490,3 +7490,11 @@ body.drvbar-on[data-role="водій"]:has(#outboxBar:not([hidden])) .next-actio
 body[data-role="водій"] .outbox { flex-wrap: nowrap; align-items: center; justify-content: space-between; padding: 6px 8px 6px 12px; gap: 8px; font-size: 14px; } body[data-role="водій"] .outbox:has(.obrej):has([data-ob="send"]) { flex-wrap: wrap; }
 body[data-role="водій"] .outbox .obtail { display: none; } body[data-role="водій"] .outbox .btn { min-height: 44px; padding: 6px 12px; font-size: 14px; white-space: nowrap; flex: none; width: auto; margin: 0; }
 body.drvbar-on[data-role="водій"]:has(#outboxBar:not([hidden])) .next-action:has(.stgo) > p { display: none; }
+/* попередження про RMPD — угорі, поки не готовий: і з великим шрифтом */
+html[data-zoom] body[data-role="водій"] #stBox > .rmpdtop { order: 0; padding: 8px 12px; margin-bottom: 8px; min-height: 0; }
+.hero .ends > span { min-width: 0; } .hero .ends > b { text-align: center; } .hero .ends > span:last-child { text-align: right; }
+.hintcard .ask-btns #daGo { font-weight: 700; border-color: var(--ink); }
+@media (max-height: 700px) and (max-width: 480px) { html:not([data-zoom]) body[data-role="водій"] #stBox > .hero { padding: 12px 16px; gap: 6px; margin-bottom: 10px; } html:not([data-zoom]) body[data-role="водій"] #stBox > .hero .to { display: none; } html:not([data-zoom]) body[data-role="водій"] #stBox > .hero .city { font-size: 28px; line-height: 1.1; } html:not([data-zoom]) body[data-role="водій"] #stBox > .drvroute { padding: 10px 14px; } }
+@media (min-height: 760px) { html[data-zoom] body[data-role="водій"] #stBox > .hero .facts { display: block; font-size: 14px; } }
+html[data-zoom] .tkcur .tkbig { flex-wrap: wrap; font-size: 22px; } html[data-zoom] .tkwork .wrow { flex-wrap: wrap; } html[data-zoom] .tkwork .wrow > div { min-width: 0; flex: 1 1 100%; } html[data-zoom] #truck .card { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 480px) { html[data-zoom] .tb-pre { flex-direction: column; align-items: stretch; } html[data-zoom] .tb-pre .btn { width: 100%; } html[data-zoom] .drvbar .q span { overflow-wrap: normal; white-space: nowrap; font-size: 11px; } }
