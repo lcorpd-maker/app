@@ -7202,3 +7202,8 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 /* коротке питання «Так / Ні»: вікно вузьке, кнопки однакової висоти (раніше розтягувалось на весь екран) */
 .ask.askq { max-width: min(460px, calc(100vw - 24px)); } .ask.askq .ask-btns > button { margin: 0; height: 100%; }
 .tfsheet fieldset { min-width: 0; width: 100%; box-sizing: border-box; }
+/* 22.12 (З-095): доплата клієнта за простій — розділ форми, «Гроші» картки, «Зробити» бухгалтера */
+.tf-idle .tff[hidden] { display: none; } .tfsheet .tf-idt { margin: 8px 0 4px; } .tc-idw { margin: 8px 0; }
+.bz-ln { white-space: nowrap; margin-left: 6px; } .bz-idn { margin: 6px 0 0; } .bz-it small .btn { width: auto; margin: 4px 0 2px; }
+@media (max-width: 700px) { .bz-it small .btn { min-height: 44px; } }
+.ask .ask-btns > .primary { margin-top: 0; } .bz-it.bz-w > .small { white-space: nowrap; }   /* кнопки вікна на одному рівні; «1 дн» не ламається */
