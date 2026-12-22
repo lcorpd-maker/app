@@ -7329,8 +7329,10 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 @media (max-width: 420px) { .ask.exphotobox .ask-btns:not(.one) { grid-template-columns: 1fr 1fr; } }
 
 /* ── З-085 (22.12, власниця): позначка від водія на Конвеєрі й розділ «Від водія» у віконці машини ── */
-.dn-env { display: inline-flex; color: var(--ink); vertical-align: -1px; } .dn-env svg { width: 13px; height: 10px; }
-.sv-p .dn-env { vertical-align: 0; } .sv-p .dn-env svg { width: 12px; height: 9.5px; }
+.dn-env, .dn-bad { display: inline-flex; vertical-align: -2px; } .dn-env { color: var(--ink); } .dn-env svg { width: 15px; height: 12px; } .dn-env path:first-child { fill: var(--card); } .dn-bad svg { width: 15px; height: 13.5px; } .dn-tri { fill: var(--bad-fg); stroke: var(--bad-fg); stroke-width: 1.2; stroke-linejoin: round; } .dn-ex { stroke: var(--card); stroke-width: 2; stroke-linecap: round; fill: none; }
+/* на плашці знак стоїть на висоту двох рядків (водій і маршрут): ліворуч від маршруту порожньо, тож він більший і нічого не зсуває */
+.sv-1 > .sv-a, .sv-1 > .sv-p { flex-basis: 18px; } .sv-w { padding-left: 22px; } .sv-p { position: relative; height: 15px; } .sv-p > span { position: absolute; left: 1px; top: 4px; } .sv-p .dn-bad svg { width: 17px; height: 15px; } .sv-p .dn-env svg { width: 17px; height: 13.4px; } .sv-p .dn-env { top: 5px; }
+@container (max-width: 205px) { .sv-1 > .sv-a, .sv-1 > .sv-p { flex-basis: 17px; } .sv-w { padding-left: 20px; } .sv-p .dn-bad svg, .sv-p .dn-env svg { width: 16px; } }
 .l2x-dn { border-top: 0; border-bottom: 1px solid var(--line); } .l2x-ti.new { border-left-color: var(--line-strong); }
 .l2x-dn .l2x-tt { font-size: 13px; } .l2x-dn .l2x-tt small { font-size: 12px; } .l2x-dn .dn-s { overflow-wrap: anywhere; } .l2x-dn .l2x-ta { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-width: 760px) { .l2x-dn .l2-b { min-height: 44px; } .l2x-dn .l2x-tt { font-size: 15px; } .l2x-dn .l2x-tt small { font-size: 13px; } }
