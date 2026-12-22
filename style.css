@@ -7181,3 +7181,20 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 .rp-cm textarea { width: 100%; box-sizing: border-box; min-height: 56px; resize: vertical; font: inherit; }
 .rpsheet .rp-main > p.rp-exth { margin: -4px 0 0; font-size: 14px; line-height: 1.4; }
 .rp-exth .linkbtn { min-height: 0; padding: 0; }
+/* 22.12 (З-080): «Картка водія» в офісі — на всю ширину; числа не рвуться */
+.tc-of .tc-top { font-size: 15px; margin-bottom: 0; gap: 2px 10px; } @media (max-width: 899px) { .tc-of .tc-top { margin-bottom: 12px; } }
+.tc-of .tc-nums > div { font-size: 15px; } .tc-of .tc-nums > div > span { flex: 0 1 46%; } .tc-of .tc-nums > div b { text-wrap: balance; }
+.tc-of .tc-nums > div:last-child { border-bottom: 0; }
+#tacho.tc-of > #tcBody { margin-top: 8px; } .tc-of #tcBody > .card { margin-bottom: 12px; } .tc-of .tc-more { padding-top: 12px; padding-bottom: 12px; }
+.tc-of .tb-main { font-size: 18px; }
+.tc-of .tc-nums > div b small { font-size: 13px; font-weight: 400; } .tc-of .tc-nums > div:not(.bad) b small { color: var(--muted); }
+.tc-of .tc-recs p { margin: 0 0 4px; } .tc-of #tcAdd { margin: 0; }
+.tc-of .tc-more summary::after { content: '⌄'; margin-left: 8px; transform: translateY(-3px); } .tc-of .tc-more[open] summary::after { content: '⌃'; transform: translateY(3px); }
+@media (min-width: 900px) {
+  #tacho.tc-of > #tcBody { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 14px; align-items: start; }
+  .tc-of .tc-nums > div b { white-space: nowrap; } .tc-of .tc-nums > div b small { white-space: normal; }
+  .tc-of #tcBody > *, .tc-of #tcBody > .card { margin: 0; grid-column: 1 / -1; }
+  .tc-of #tcBody > .timebox, .tc-of #tcBody > .tc-recs, .tc-of #tcBody > .tc-more { grid-column: 1; }
+  .tc-of #tcBody > .tc-nums { grid-column: 2; grid-row: span 3; }
+  .tc-of #tcBody:not(:has(> .tc-gps)) { grid-template-rows: auto auto auto 1fr; }
+}
