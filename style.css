@@ -7097,3 +7097,44 @@ span.hz-b { cursor: default; }
 #tvPfGo { width: auto; margin-top: 12px; padding: 0 20px; background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
 #count .za-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; } #count .za-chips:empty { display: none; }
 @media (max-width: 760px) { #tvR { scroll-margin-top: 72px; } }
+
+/* ── З-089 (22.12): Конвеєр логіста — панелі етапів і плашка в три рядки (l2SvHtml) ── */
+.sv { display: grid; grid-template-columns: minmax(0, 1fr) var(--sv-free); gap: 6px; }
+.sv-m { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.sv-g { display: grid; column-gap: 6px; } .sv-g:first-child { flex: 1 1 auto; }
+.sv-st, .sv-free { background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; min-width: 0; }
+.sv-st.emp { background: none; border-style: dashed; }
+.sv-h { grid-row: 1; margin: 0; padding: 0 9px; font-size: 13px; line-height: 20px; font-weight: 700; color: var(--ink); background: var(--line); border-radius: 8px 8px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; }
+.sv-h b { margin-left: 4px; font-variant-numeric: tabular-nums; }
+.sv-h.emp { background: none; padding: 5px 1px; font-size: 11.5px; line-height: 14px; font-weight: 500; color: var(--ink-2); text-align: center; white-space: normal; }
+.sv-h.emp b { display: block; margin: 0; }
+.sv-l { grid-column: 1; align-self: center; font-size: 12px; line-height: 1.3; font-weight: 700; white-space: nowrap; color: var(--ink); }
+.sv-l.exp { color: var(--exp-fg); } .sv-l.imp { color: var(--imp-fg); }
+.sv-l small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-2); }
+.sv-cell { display: grid; gap: 3px 4px; align-content: start; padding: 3px 4px; min-width: 0; position: relative; }
+.sv-c { container-type: inline-size; display: block; width: 100%; min-width: 0; min-height: 0; padding: 0 5px 1px 4px; border: 1px solid var(--exp-bd); border-radius: 7px; background: var(--exp-bg); color: var(--ink); font: inherit; font-size: 12px; font-weight: 400; text-align: left; cursor: pointer; }
+.sv-c.imp { border-color: var(--imp-bd); background: var(--imp-bg); }
+.sv-c.dom { border-color: var(--ink-2); background: none; }
+.sv-c.hot { border-left: 4px solid var(--bad-fg); padding-left: 1px; }
+.sv-c:hover, .sv-f:hover { filter: brightness(.97); } .sv-c:focus-visible, .sv-f:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sv-1 { display: flex; gap: 4px; align-items: center; height: 15px; line-height: 15px; white-space: nowrap; } .sv-1:first-child { height: 17px; }
+.sv-1 > .sv-a, .sv-1 > .sv-p { flex: 0 0 15px; } .sv-1 > .sv-n, .sv-1 > .sv-r, .sv-1 > .sv-s { flex: none; } .sv-1 > .sv-r, .sv-1 > .sv-s { margin-left: auto; }
+.sv-d, .sv-w { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sv-a, .sv-p { text-align: center; font-size: 11px; } .sv-c.exp .sv-a { color: var(--exp-fg); } .sv-c.imp .sv-a { color: var(--imp-fg); } .sv-p { color: var(--bad-fg); font-weight: 800; font-size: 12px; }
+.sv-n b { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; } .sv-n i { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--ink-2); margin-left: 4px; } .sv-n i.sv-ok { color: var(--ok-fg); }
+.sv .sv-n .l2-eq, .sv .l2-eq.prep, .sv .l2-eq.call { color: var(--ink); border-color: var(--line-strong); background: none; margin-left: 5px; }
+.sv-r { text-align: right; } .sv-r.soon, .sv-r.free { font-weight: 700; } .sv-s { text-align: right; font-size: 11.5px; font-weight: 500; }
+.sv-d { color: var(--ink-2); } .sv-t { display: inline-block; min-width: 60px; margin-right: 5px; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; } .sv-ts, .sv-ss { display: none; }
+.sv-w { display: block; padding-left: 19px; line-height: 15px; white-space: nowrap; }
+@container (max-width: 205px) { .sv-1 { gap: 3px; } .sv-1, .sv-w { font-size: 11.5px; letter-spacing: -.15px; } .sv-1 > .sv-a, .sv-1 > .sv-p { flex-basis: 13px; } .sv-w { padding-left: 16px; } .sv-tf { display: none; } .sv-ts { display: inline; } .sv-t { min-width: 27px; margin-right: 4px; } .sv-1 > .sv-s { font-size: 11px; } .sv-n i, .sv .sv-n .l2-eq { margin-left: 3px; } }
+@container (max-width: 160px) { .sv-sf { display: none; } .sv-ss { display: inline; } }
+.sv-free > div { display: flex; flex-direction: column; gap: 5px; padding: 5px 4px; } .sv-free p { margin: 0; padding: 0 5px; font-size: 12px; color: var(--ink-2); }
+.sv-f { display: block; width: 100%; min-height: 0; padding: 0 3px 1px 6px; border: 0; border-left: 4px solid transparent; border-radius: 4px; background: none; color: var(--ink-2); font: inherit; font-size: 12px; line-height: 15px; text-align: left; cursor: pointer; }
+.sv-f.hot { border-left-color: var(--bad-fg); }
+.sv-f > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sv-f b { color: var(--ink); } .sv-f > span > b { font-size: 13px; } .sv-f small { font-size: 11px; }
+.sv-k { display: inline-block; width: 4px; height: 12px; margin: 0 5px 0 3px; border-radius: 1px; background: var(--bad-fg); vertical-align: -1px; }
+.l2.l2-fix .l2-conv.l2-grow > .sv { flex: 1 1 auto; } .l2-a2 .l2-convtop:has(.sv) { flex: none; }
+.l2-a2 .l2-convtop:has(.sv) .l2-wh .l2-m { letter-spacing: -.1px; }
+/* високий екран (1920 × 950): місця більше — плашки й шрифт більші, без пустоти під Конвеєром */
+@media (min-height: 880px) and (min-width: 1700px) { .sv-c { font-size: 13.5px; padding-block: 3px 4px; } .sv-1, .sv-w { height: 19px; line-height: 19px; } .sv-1:first-child { height: 21px; } .sv-n b { font-size: 15.5px; } .sv-t, .sv-s, .sv-n i { font-size: 12.5px; } .sv-t { min-width: 70px; } .sv-h { font-size: 14px; line-height: 24px; } .sv-f { font-size: 13px; line-height: 18px; } .sv-f > span > b { font-size: 14.5px; } .sv-l { font-size: 13px; } }
+.l2.l2-a2.l2-fix:has(.sv) .l2-colL > .l2-urg { flex: 1 0 auto; }   /* Термінове і Кордон — однакової висоти, без пустоти під карткою */
