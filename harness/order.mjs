@@ -30,7 +30,7 @@ await Promise.all(themes.flatMap(t => widths.map(w => [t, w])).map(async ([theme
     if (d.action === 'tripdoc') return { ok: true, trip: { id: d.tripId }, list: [], kinds: [], addr: {}, need: [] }; if (d.action === 'trip.status') return { trip: null, steps: [] };
     if (d.action === 'list' && d.sheet === 'Рейси') { const f = d.filter || {}, k = Object.keys(f)[0]; return { ok: true, columns: [...T.columns], rows: k ? T.rows.filter(x => String(x[k]) === String(f[k])) : T.rows }; }
     return R[d.action === 'list' ? 'list:' + d.sheet : d.action] || (d.action === 'list' ? { ok: true, columns: [], rows: [] } : { ok: true }); };
-  const ctx = await browser.newContext({ viewport: { width: w, height: SIZES[w] || 800 }, serviceWorkers: 'block' });
+  const ctx = await browser.newContext({ viewport: { width: w, height: SIZES[w] || 800 }, serviceWorkers: 'block', deviceScaleFactor: +(process.env.DPR || 1) });
   await ctx.addInitScript(t => { localStorage.setItem('theme', t); localStorage.setItem('navhint_v47', '1'); const o = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^news|^tour/i.test(k) ? '1' : o.call(this, k); }; }, theme);
   await ctx.route(/script\.google\.com/, async rt => { let d = {}; try { d = JSON.parse(rt.request().postData() || '{}'); } catch (e) {} const a = ans(d); if (d.action === 'order.read') await new Promise(r => setTimeout(r, 600)); rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(a) }); });
   const page = await ctx.newPage(); page.on('pageerror', e => E.push('JS: ' + e.message + ' ' + String(e.stack).split('\n').slice(1, 3).join(' ')));
