@@ -7337,3 +7337,10 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 #pkPush { margin: 0 0 10px; } #pkPush .l2-nwp { margin: 0; }
 .l2x-ti.dn-w .l2x-tt { flex: 1 1 100%; }
 .dn-t { white-space: nowrap; } .dn-rest .l2-prob { margin: 0; } .dn-rest { margin-right: 14px; }
+
+/* 22.12: календар на головній логіста — одразу під рядком «Календар · сьогодні N подій», і на телефоні; довге слово не вилазить за клітинку дня */
+.l2-a2 .l2-week { order: 0; }
+.l2-a2 .l2-wk .l2-wi { overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 9 4 3; }
+.l2-a2 .l2-wk:not(:has(.l2-wd:not(.emp))) .l2-wd.emp { flex: 1 1 0; max-width: none; }   /* увесь тиждень порожній — дні на всю ширину, без пустоти праворуч */
+@media (min-width: 1200px) and (max-width: 1399px) { .l2-a2 .l2-esrc { display: none; } .l2-a2 .l2-hd h1 { font-size: 20px; } }
+@media (max-width: 760px) { .l2-a2 .l2-week .l2-wkh { flex: none; } }
