@@ -7184,7 +7184,7 @@
     $('bzTrip').onclick = e => { e.preventDefault(); openTrip(tid, 'home'); };
     $('bzReq').onclick = () => openSheetQ('Клієнти', t.client || t.code || '');
     $('bzCopy').onclick = async () => { try { await navigator.clipboard.writeText((t.text || '') + (idl ? '\n' + t.idleText : '')); toast('Текст послуги скопійовано.'); } catch (er) { toast('Не вдалося скопіювати — виділіть текст вручну', 'err'); } };
-    $('bzUp').onchange = e => packFileUp(tid, e.target.files[0], bzLoad);
+    $('bzUp').onchange = e => packFileUp(tid, e.target.files[0], bzLoad, t.id !== tid ? t.id.slice(tid.length + 1) : '');
     { const f = $('bzFile'); if (f) f.onclick = () => packFileGet(tid, lastF.id, lastF.name); }
     { const b = $('bzMk'); if (b) b.onclick = async () => {   // 15.12: рахунок і акт PDF — сервер складає і прикріплює до рейсу
         const invNum = $('bzNo').value.trim(), actNum = $('bzAct').value.trim(), date = $('bzDt').value;
@@ -7450,10 +7450,10 @@
     }
     if (F[a]) return bpTripSave(tid, F[a][0], F[a][1]);
   }
-  async function packFileUp(tid, file, after) {
+  async function packFileUp(tid, file, after, pre) {   // pre — чий це файл: «простій», «простій-2» (окремий рахунок за простій, З-095)
     if (!file) return; if (file.size > 10 * 1024 * 1024) return toast('Файл завеликий — до 10 МБ', 'err');
     busy(true); try { const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(new Error('Не вдалося прочитати файл')); r.readAsDataURL(file); });
-      await api('pack.file.add', { tripId: tid, name: file.name, mime: file.type || 'application/pdf', data }); toast('✔ Файл «' + esc(file.name) + '» прикріплено'); if (after) after(); }
+      await api('pack.file.add', { tripId: tid, name: (pre ? pre + ' · ' : '') + file.name, mime: file.type || 'application/pdf', data }); toast('✔ Файл «' + esc(file.name) + '» прикріплено'); if (after) after(); }
     catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
   }
   async function packFileGet(tid, fid, name) {
@@ -11718,7 +11718,7 @@
     bgDo('debt.check', { trips: [t.trip], part: t.part || 'main', no: t.no, kind: 'paid', date: v.date, opId: newId() }, { what: 'оплата рейсу ' + t.trip,
       apply: () => { f.g.trips = f.g.trips.filter(x => x !== t); if (t.chk) f.g.chk = Math.max(0, (f.g.chk || 0) - 1); c2Draw(); },
       undo: () => { c2.debts = JSON.parse(snap); debts = c2.debts; c2Draw(); },
-      done: r => { if (r && r.skip && r.skip.length) toast(esc(r.skip[0].why), 'err'); else toast((t.part ? 'Простій рейсу ' : 'Рейс ') + esc(t.trip) + (t.part ? ' оплачено' : ' позначено оплаченим'), '', { label: 'Скасувати', run: () => bgDo('debt.check', { trips: [t.trip], part: t.part || 'main', no: t.no, kind: 'unpaid', opId: newId() }, { what: 'позначка оплати', ok: 'Позначку оплати знято', done: c2Reload }) }); c2Reload(); } });
+      done: r => { if (r && r.skip && r.skip.length) toast(esc(r.skip[0].why), 'err'); else toast((t.part ? 'Простій рейсу ' : 'Рейс ') + esc(t.trip) + (t.part ? ' оплачено' : ' позначено оплаченим'), '', { label: 'Скасувати', run: () => bgDo('debt.check', { trips: [t.trip], part: t.part || 'main', no: t.no, kind: 'unpaid', opId: newId() }, { what: 'позначка оплати', done: r => { if (r && r.skip && r.skip.length) toast(esc(r.skip[0].why), 'err'); else toast('Позначку оплати знято'); c2Reload(); } }) }); c2Reload(); } });
   }
   function c2Owe(id, off) {
     const f = c2FindT(id); if (!f) return; const t = f.t, back = keep(t, { ok: 1, okBy: 1, chk: 1, flagged: 1, bucket: 1 }), gChk = f.g.chk;
