@@ -3691,7 +3691,7 @@
     if (e.target.closest('[data-tbgone]')) return tbGoneOpen();
     if (e.target.closest('[data-tbgoneoff]')) { tbGone = null; renderTripsBoss(); const b = document.querySelector('#trips2 [data-tbgone]'); if (b) b.focus({ preventScroll: true }); return; }
     const gx = e.target.closest('[data-tbgx]'); if (gx) { const k = gx.dataset.tbgx; tbGoneX[k] = !tbGoneX[k]; renderTripsBoss(); const b = document.querySelector('#trips2 [data-tbgx="' + CSS.escape(k) + '"]'); if (b) b.focus({ preventScroll: true }); return; }
-    const gb = e.target.closest('[data-tbback]'); if (gb) { gb.disabled = true; gb.textContent = 'Повертаю…'; tripFrom = 'view'; return tcUndel(gb.dataset.tbback).finally(() => { if (gb.isConnected) { gb.disabled = false; gb.textContent = 'Повернути'; } }); }
+    const gb = e.target.closest('[data-tbback]'); if (gb) { gb.disabled = true; gb.textContent = 'Повертаю…'; tripFrom = 'view'; return tcUndel(gb.dataset.tbback, gb.dataset.k).finally(() => { if (gb.isConnected) { gb.disabled = false; gb.textContent = 'Повернути'; } }); }
     const t = e.target.closest('[data-tbtag]'); if (t) { tbTag = tbTag === t.dataset.tbtag ? '' : t.dataset.tbtag; return renderTripsBoss(); }
     const gr = e.target.closest('[data-tbgrp]'); if (gr) { tOpen[gr.dataset.tbgrp] = !tOpen[gr.dataset.tbgrp]; return renderTripsBoss(); }
     if (e.target.closest('[data-tbwait]')) { navMark('board'); openBoard().then(() => { const w = $('bWait'); if (w && !w.hidden) w.scrollIntoView({ block: 'start' }); }); return; }
@@ -9878,39 +9878,40 @@
     const id = String(r['Рейс ID']), v = c => String(r[c] == null ? '' : r[c]).trim(), l = trDay(r['Дата завантаження']);
     const w = document.createElement('div'); w.className = 'ask-wrap'; w.innerHTML = '<div class="ask askq tdel" role="dialog" aria-modal="true"><h2></h2><div class="td-b"></div><div class="ask-btns"></div></div>';
     const q = s => w.querySelector(s), close = () => w.remove();
-    let tries = 0, run = null, off = false;
+    let run = null, off = false;
     const who = '<p class="td-w">' + esc([(v('Звідки') || '?') + ' → ' + (v('Куди') || '?'), l ? trDd(l) : '', v('Клієнт (як записано)') ? trCl(v('Клієнт (як записано)')) : ''].filter(Boolean).join(', ')) + '</p>';
     /** yes — [підпис, дія]; немає — лише «Зрозуміло». */
     const paint = (h, body, no, yes, cls) => { q('h2').innerHTML = h; q('.td-b').innerHTML = who + body; w.classList.toggle('td-busy', off);
-      q('.ask-btns').className = 'ask-btns' + (yes ? '' : ' one'); q('.ask-btns').innerHTML = '<button type="button" class="' + (yes ? 'btn' : 'primary') + '" data-a="0"' + (off ? ' disabled' : '') + '>' + no + '</button>' + (yes ? '<button type="button" class="primary danger' + (cls ? ' ' + cls : '') + '" data-a="1"' + (off || cls ? ' disabled' : '') + '>' + yes[0] + '</button>' : '');
+      q('.ask-btns').className = 'ask-btns' + (yes ? '' : ' one'); q('.ask-btns').innerHTML = '<button type="button" class="' + (yes ? 'btn' : 'primary') + '" data-a="0"' + (off ? ' disabled' : '') + '>' + no + '</button>' + (yes ? '<button type="button" class="primary' + (yes[2] ? '' : ' danger') + (cls ? ' ' + cls : '') + '" data-a="1"' + (off || cls ? ' disabled' : '') + '>' + yes[0] + '</button>' : '');
       run = yes ? yes[1] : null; if (w.isConnected && !off) { const f = q('[data-a="0"]'); if (f) f.focus(); } };
     const T = 'Видалити рейс ' + nw(id) + '?', FT = '<p>Повернути можна протягом 90 днів: «Рейси», кнопка «Видалені рейси».</p>'; let what = '';
     const hold = L => { off = false; paint('Рейс ' + nw(id) + ' видалити не можна', '<p>Заважає:</p><ul class="td-l">' + L.map(x => '<li><b>' + esc(x.t) + '</b>' + (x.go ? ': ' + esc(x.go) : '') + '</li>').join('') + '</ul>', 'Зрозуміло'); };
     const bad = (t, again) => { off = false; paint(T, what + '<p class="td-e" role="alert">' + esc(t) + '</p>', 'Ні, назад', again); };
     async function check() {
       paint(T, '<p class="muted">Перевіряю, чи можна його видалити…</p>', 'Ні, назад', ['Видалити', null], 'td-wait');
-      let o; try { o = await api('trip.delcheck', { id }); } catch (e) { if (w.isConnected) bad(isNet(e) || e.code === 'server' ? 'Сервер не відповів. Нічого не змінено.' : errT(e), ['Спробувати ще раз', check]); return; }
+      let o; try { o = await api('trip.delcheck', { id }); } catch (e) { if (w.isConnected) bad(isNet(e) || e.code === 'server' ? 'Сервер не відповів. Нічого не змінено.' : errT(e), ['Спробувати ще раз', check, true]); return; }
       if (!w.isConnected) return; if (o.hold && o.hold.length) return hold(o.hold);
       const L = o.line || {}, li = ['Рейс зникне з програми: з «Рейсів», Дошки, сум' + (v('Водій ID') ? ' і кабінету водія' : '') + '.'].map(esc);
       if (o.circle) li.push(esc('Кругорейс ' + o.circle + ' перерахується без нього: дні, пробіг і суми.'));
       if (L.kind === 'clear') li.push('У таблиці «Маршрути» його рядок очиститься (' + delLine(L).at + ').');
       if (L.kind === 'left') li.push('<b>Рядок у таблиці «Маршрути» лишиться:</b> ' + esc(L.why || 'його вписала людина') + '. Його сума в таблиці рахуватиметься, доки ви не приберете рядок самі: ' + delLine(L).at + '.');
       if (o.order) li.push('Заявка знову чекатиме машини.');
-      if (o.driver) li.push(o.driver === 'push' ? 'Водій отримає сповіщення, що рейс скасовано.' : 'Водій побачить, що рейс скасовано, коли відкриє програму. Сповіщень у нього не ввімкнено, тож подзвоніть.');
+      if (o.driver) li.push(o.driver === 'none' ? 'Водія не вписано. Якщо комусь уже казали про цей рейс, подзвоніть.' : o.driver === 'push' ? 'Водій отримає сповіщення, що рейс скасовано.' : 'Водій побачить, що рейс скасовано, коли відкриє програму. Сповіщень у нього не ввімкнено, тож подзвоніть.');
       what = '<ul class="td-l">' + li.map(x => '<li>' + x + '</li>').join('') + '</ul>' + FT; paint(T, what, 'Ні, назад', ['Видалити', go]);
     }
     async function go() {
-      off = true; paint(T, what, 'Ні, назад', [tries ? 'Перевіряю…' : 'Видаляю…', null], 'saving'); tries++;
+      off = true; paint(T, what, 'Ні, назад', ['Видаляю…', null], 'saving');
       let o; try { o = await api('trip.del', Object.assign({ id }, r._h ? { h: r._h } : {})); }
       catch (e) {
-        if (isNet(e) || e.code === 'server') return bad('Немає відповіді від сервера, тому невідомо, чи рейс видалено. Перевірте ще раз: двічі він не видалиться.', ['Перевірити', go]);
+        if (isNet(e) || e.code === 'server') return bad('Немає відповіді від сервера, тому невідомо, чи рейс видалено. Натисніть ще раз: двічі він не видалиться.', ['Видалити ще раз', go]);
         if (e.code === 'hold' && e.hold) return hold(e.hold);
-        if (e.code === 'conflict' || e.code === 'stale') return bad(e.code === 'conflict' ? 'Нічого не видалено: поки вікно було відкрите, рейс змінили. Перегляньте його ще раз.' : errT(e), ['Оновити рейс', () => { close(); openTrip(id, tripFrom); }]);
+        if (e.code === 'conflict' || e.code === 'stale') return bad(e.code === 'conflict' ? 'Нічого не видалено: поки вікно було відкрите, рейс змінили. Перегляньте його ще раз.' : errT(e), ['Оновити рейс', () => { close(); openTrip(id, tripFrom); }, true]);
+        if (e.code === 'error') return bad('Видалення не завершилось. Натисніть ще раз: двічі рейс не видалиться.', ['Видалити ще раз', go]);
         return bad('Нічого не видалено: ' + errT(e), ['Спробувати ще раз', go]); }
-      off = false; close(); delLocal(id); const onB = tripFrom === 'board' && !!board; boardStale();   // Дошка щойно стала застарілою: повертаємось на неї зі свіжим запитом, а не на головну
+      off = false; close(); if ($('search').value.trim().toLowerCase() === id.toLowerCase()) $('search').value = ''; delLocal(id); const onB = tripFrom === 'board' && !!board; boardStale();   // Дошка щойно стала застарілою: повертаємось на неї зі свіжим запитом, а не на головну
       if (tripD && tripD.id === id && !$('trip').hidden) { if (onB) openBoard(); else $('tripBack').onclick(); } tbRefresh();
       const L = o.line || {}, s = L.state;
-      toast('✔ Рейс ' + nw(id) + ' видалено' + (s === 'очищено' ? ', його рядок у «Маршрутах» очищено' : s === 'лишився' ? '. Рядок у «Маршрутах» лишився, приберіть його самі: ' + delLine(L).at : s === 'чекає' ? '. Рядок у «Маршрутах» програма очистить уночі' : ''), '', { label: 'Повернути', run: () => tcUndel(id) });
+      toast('✔ Рейс ' + nw(id) + ' видалено' + (s === 'очищено' ? ', його рядок у «Маршрутах» очищено' : s === 'лишився' ? '. Рядок у «Маршрутах» лишився, приберіть його самі: ' + delLine(L).at : s === 'чекає' ? '. Рядок у «Маршрутах» програма очистить уночі' : ''), '', { label: 'Повернути', run: () => tcUndel(id, o.k) });
     }
     w._guard = () => off;   // поки видаляється — ні Esc, ні хрестик
     w.onclick = e => { if (e.target === w) { if (!off) close(); return; } const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; if (b.dataset.a === '0') close(); else if (run) run(); };
@@ -9921,9 +9922,9 @@
     const no = x => String(x['Рейс ID']) !== id; if (current && current.sheet === 'Рейси' && current.rows) { tbDupDrop([id], id); current.rows = current.rows.filter(no); }
     const T = SHC && SHC.m['Рейси']; if (T && Array.isArray(T.rows) && T.rows.some(x => !no(x))) { T.rows = T.rows.filter(no); kvSet(shcSub(SHC.k, 'Рейси'), T); }
   }
-  async function tcUndel(id) {
-    busy(true); let o; try { o = await api('trip.undel', { id }); }
-    catch (e) { toast('Рейс ' + nw(id) + ' не повернуто: ' + esc(isNet(e) || e.code === 'server' ? 'сервер не відповів. Повторити безпечно, двічі він не з’явиться' : errT(e)), 'err', { label: 'Спробувати ще раз', run: () => tcUndel(id) }); return; } finally { busy(false); }
+  async function tcUndel(id, k) {   // k — який саме з видалених під цим № (їх може бути кілька)
+    busy(true); let o; try { o = await api('trip.undel', Object.assign({ id }, k ? { k } : {})); }
+    catch (e) { toast('Рейс ' + nw(id) + ' не повернуто: ' + esc(isNet(e) || e.code === 'server' ? 'сервер не відповів. Повторити безпечно, двічі він не з’явиться' : errT(e)), 'err', { label: 'Спробувати ще раз', run: () => tcUndel(id, k) }); return; } finally { busy(false); }
     const n = String(o.id || id), ord = o.orders || {}; tbGone = null; boardStale(); tbRefresh(); if (o.routes && o.routes.pending) tfFlush([n]);
     openTrip(n, tripFrom === 'view' && !(current && current.sheet === 'Рейси') ? 'board' : tripFrom || 'board');
     toast('✔ ' + (n !== id ? 'Рейс повернуто під номером ' + nw(n) + ', бо номер ' + nw(id) + ' уже зайнято.' : 'Рейс ' + nw(id) + ' повернуто.') + (ord.taken ? ' Його заявку тим часом узяв інший рейс.' : ''));
@@ -9939,9 +9940,9 @@
     if (G.wait) return hd + '<p class="muted">Завантажую…</p>'; if (G.err) return hd + '<p class="bad">' + esc(G.err) + ' <button type="button" class="linkbtn" data-tbgone>Спробувати ще раз</button></p>';
     const t = (x, c) => String(x.trip[c] == null ? '' : x.trip[c]).trim(), L = (G.list || []).filter(x => !q || [x.id, x.who].concat(['Звідки', 'Куди', 'Клієнт (як записано)', 'Водій (як записано)', 'Вантаж', 'Референс', 'Контейнер'].map(c => t(x, c))).join(' ').toLowerCase().indexOf(q) >= 0);
     if (!L.length) return hd + '<p class="hcalm">' + (q ? 'Серед видалених нічого не знайдено' : 'За цей час нічого не видаляли') + '</p>';
-    return hd + L.map(x => { const l = trDay(t(x, 'Дата завантаження')), f0 = t(x, 'Фрахт').replace(/\s/g, '').replace(',', '.'), fr = f0 && isFinite(+f0) ? +f0 : 0, op = !!tbGoneX[x.id], S = x.line || {};
-      return '<div class="tg-r"><button type="button" class="linkbtn tg-i" data-tbgx="' + esc(x.id) + '" aria-expanded="' + op + '" title="Показати, що було в рейсі">' + esc(x.id) + '</button><span>' + esc((t(x, 'Звідки') || '?') + ' → ' + (t(x, 'Куди') || '?')) + '</span><span class="tg-m">' + [l ? trDd(l) : '', esc(trCl(t(x, 'Клієнт (як записано)'))), fr ? nw(money(fr) + ' ' + (DBCUR[t(x, 'Валюта') || 'UAH'] || t(x, 'Валюта'))) : ''].filter(Boolean).join(' · ') + '</span>' +
-        '<small class="tg-m">видалено ' + esc(new Date(x.at).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(', ', ' о ')) + ', ' + esc(String(x.who).replace(/ \((.+)\)$/, ', $1')) + (S.state === 'лишився' ? '<br><b>рядок у «Маршрутах» лишився:</b> ' + delLine(S).at : '') + '</small><button type="button" class="btn small" data-tbback="' + esc(x.id) + '">Повернути</button>' +
+    return hd + L.map(x => { const l = trDay(t(x, 'Дата завантаження')), f0 = t(x, 'Фрахт').replace(/\s/g, '').replace(',', '.'), fr = f0 && isFinite(+f0) ? +f0 : 0, op = !!tbGoneX[x.k || x.id], S = x.line || {};
+      return '<div class="tg-r"><button type="button" class="linkbtn tg-i" data-tbgx="' + esc(x.k || x.id) + '" aria-expanded="' + op + '" title="Показати, що було в рейсі">' + esc(x.id) + '</button><span>' + esc((t(x, 'Звідки') || '?') + ' → ' + (t(x, 'Куди') || '?')) + '</span><span class="tg-m">' + [l ? trDd(l) : '', esc(trCl(t(x, 'Клієнт (як записано)'))), fr ? nw(money(fr) + ' ' + (DBCUR[t(x, 'Валюта') || 'UAH'] || t(x, 'Валюта'))) : ''].filter(Boolean).join(' · ') + '</span>' +
+        '<small class="tg-m">видалено ' + esc(new Date(x.at).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(', ', ' о ')) + ', ' + esc(String(x.who).replace(/ \((.+)\)$/, ', $1')) + (S.state === 'лишився' ? '<br><b>рядок у «Маршрутах» лишився:</b> ' + delLine(S).at : '') + '</small><button type="button" class="btn small" data-tbback="' + esc(x.id) + '" data-k="' + esc(x.k || '') + '">Повернути</button>' +
         (op ? '<dl class="tg-d">' + Object.keys(x.trip).filter(c => !/ ID$|^(Точки|Номер|Звідки|Куди|Дата завантаження|Клієнт \(як записано\)|Фрахт|Валюта)$/.test(c) && typeof x.trip[c] !== 'object').map(c => '<div><dt>' + esc(c.replace(' (як записано)', '')) + '</dt><dd>' + esc(fmt(x.trip[c])) + '</dd></div>').join('') + '</dl>' : '') + '</div>'; }).join('');
   }
   /** Мітка «дубль?» у «Рейсах» зникає одразу в усіх рейсів групи (сервер перерахує при наступному відкритті). */
