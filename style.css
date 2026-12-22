@@ -7382,6 +7382,8 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 .pt-g2 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 12px; }
 .pt label { margin-top: 6px; } .pt input { width: 100%; min-width: 0; font-size: 16px; padding: 10px; } .pt input.bad { border-color: var(--bad-fg); }
 .pt-add { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; grid-column: 1 / -1; }
+
+.pt .pt-err { margin: 4px 0 0; font-size: 14px; font-weight: 600; color: var(--bad-fg); }
 .pt-gone { margin: 0 0 10px; font-size: 14px; } .pt-gone .linkbtn { font-size: inherit; min-height: 36px; padding: 0 4px; text-decoration: underline; }
 .pt-nw { white-space: nowrap; } .pt-warn { margin: 0; color: var(--warn-fg); } .pt-warn:empty { display: none; }
 .rlab.rl-pt { text-transform: none; letter-spacing: 0; font-size: 14px; }   /* великими «1 З 2» читалось як «1 3 2» */
