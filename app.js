@@ -1855,7 +1855,7 @@
      Місце для інфографіки за загальною статистикою — resBlocks(): новий блок додається одним рядком. ── */
   const RES_P = [[7, 'Тиждень'], [14, '2 тижні'], [30, 'Місяць'], [91, '3 місяці'], [182, 'Пів року'], [365, 'Рік']];
   let resD = null, resLoad = 0, resY = 0;
-  const resSt = { g: 'intl', type: '', sort: 'v', all: false };
+  const resSt = { g: 'intl', type: '', sort: 'v', all: false, q: false };
   const resDays = () => { const v = +store.get('k3kmd'); return RES_P.some(p => p[0] === v) ? v : 7; };
   const resKm = (v, c) => v == null ? '—' : k3Km(v, c);
   const resD8 = s => s ? s.slice(8, 10) + '.' + s.slice(5, 7) + '.' + s.slice(2, 4) : '';
@@ -1965,9 +1965,8 @@
   function resTrips(P, g, cur, T) {
     if (!T.length) return '';
     const S = { v: (a, b) => (b.v == null) - (a.v == null) || (b.v || 0) - (a.v || 0), U: (a, b) => b.U.localeCompare(a.U), prof: (a, b) => (b.prof == null) - (a.prof == null) || (b.prof || 0) - (a.prof || 0) };
-    const L = T.slice().sort(S[resSt.sort] || S.v), show = resSt.all ? L : L.slice(0, 15);
+    const anyQ = T.filter(t => t.dirQ).length, only = resSt.q && anyQ > 0, L = (only ? T.filter(t => t.dirQ) : T.slice()).sort(S[resSt.sort] || S.v), show = resSt.all ? L : L.slice(0, 15);
     const ST = { short: 'до ' + P.minKm + ' км', nokm: 'без км', nofr: 'без фрахту', cur: 'невідома валюта', chk: 'перевірити' };
-    const anyQ = L.filter(t => t.dirQ).length;
     const sb = (k, lab) => '<button type="button" class="chip" data-ress="' + k + '" aria-pressed="' + (resSt.sort === k) + '">' + lab + '</button>';
     return '<section class="card res-list" id="resList"><div class="res-lh"><h2>Рейси <span class="muted small">' + T.length + '</span></h2><div class="chips" role="group" aria-label="Сортувати">' + sb('v', 'Ціна за км') + sb('U', 'Дата') + sb('prof', 'Прибуток') + '</div></div>' +
       '<div class="res-tw"><table class="res-t2"><thead><tr><th scope="col">Рейс</th><th scope="col">Маршрут</th><th scope="col">Розвант.</th><th scope="col" class="r">Фрахт</th><th scope="col" class="r">Км: з вантажем + порожні</th><th scope="col" class="r">За км</th><th scope="col" class="r">Прибуток ≈</th></tr></thead><tbody>' +
@@ -1975,15 +1974,16 @@
         '<td class="r tnum">' + (t.fr ? esc(money0(t.fr) + ' ' + (K3CUR[t.frCur] || t.frCur)) : '—') + '</td><td class="r tnum">' + money0(t.kmL) + ' + ' + money0(t.empty) + (t.src === 'gps' ? ' <small class="muted">GPS</small>' : t.est ? ' <small class="muted">≈</small>' : '') + '</td>' +
         '<td class="r tnum">' + (t.st === 'ok' ? '<b>' + esc(resKm(t.v, cur)) + '</b>' : '<span class="res-st" title="' + esc((t.why || []).map(w => w.t).join('; ')) + '">' + esc(ST[t.st] || '') + (t.v != null ? ' · ' + esc(resKm(t.v, cur)) : '') + '</span>') + '</td>' +
         '<td class="r tnum' + (t.prof < 0 ? ' res-neg' : '') + '">' + (t.prof != null ? esc(k3M(t.prof, cur)) + (anyQ ? t.dirQ ? '<abbr class="res-dq" title="' + esc(t.dirQ) + '">?</abbr>' : '<span class="res-dq"></span>' : '') : '—') + '</td></tr>').join('') + '</tbody></table></div>' +
-      (anyQ ? '<p class="muted small res-dqn">? — програма не певна, експорт це чи імпорт (' + anyQ + ' ' + plural(anyQ, 'рейс', 'рейси', 'рейсів') + ' з ' + L.length + '), тому прибуток може бути іншим. Натисніть рейс і вкажіть «Напрям».</p>' : '') +
-      (L.length > show.length ? '<button type="button" class="link res-more" data-resall="1">усі ' + L.length + ' ' + plural(L.length, 'рейс', 'рейси', 'рейсів') + ' ›</button>' : '') + '</section>';
+      (anyQ ? '<p class="muted small res-dqn">? — програма не знає, експорт це чи імпорт (' + anyQ + ' ' + plural(anyQ, 'рейс', 'рейси', 'рейсів') + ' з ' + T.length + '), і рахує як експорт; прибуток може бути іншим. Натисніть рейс і вкажіть «Напрям» (або виправте «Тип», якщо рейс по Україні). <button type="button" class="linkbtn" data-resq="1">' + (only ? 'показати всі рейси' : 'показати лише ці') + '</button></p>' : '') +
+      (L.length > show.length ? '<button type="button" class="link res-more" data-resall="1">усі рейси (' + L.length + ') ›</button>' : '') + '</section>';
   }
   function resClick(e) {
-    const b = e.target.closest('[data-resd],[data-resg],[data-rest],[data-ress],[data-resall],[data-restrip],[data-resgo]'); if (!b || b.disabled) return; const d = b.dataset;
+    const b = e.target.closest('[data-resd],[data-resg],[data-rest],[data-ress],[data-resall],[data-resq],[data-restrip],[data-resgo]'); if (!b || b.disabled) return; const d = b.dataset;
     if (d.resd) { e.preventDefault(); return openResult('', +d.resd); }
     if (d.resg) { resSt.g = d.resg; resSt.type = ''; resSt.all = false; return resPaint(); }
     if (d.rest != null) { resSt.type = resSt.type === d.rest ? '' : d.rest; resSt.all = false; return resPaint(); }
     if (d.ress) { resSt.sort = d.ress; resPaint(); if (d.resgo !== 'list') return; }
+    if (d.resq) { resSt.q = !resSt.q; return resPaint(); }
     if (d.resall) { resSt.all = true; return resPaint(); }
     if (d.resgo) { e.preventDefault(); const s = $({ chk: 'resChk', how: 'resHow', list: 'resList' }[d.resgo]); if (s) s.scrollIntoView({ block: 'start', behavior: smooth() }); return; }
     if (d.restrip) { resY = window.scrollY; return openTrip(d.restrip, 'result'); }
