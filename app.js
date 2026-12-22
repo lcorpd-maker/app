@@ -1421,7 +1421,7 @@
       (todo.length ? '<div class="l2x-todo"><span class="l2x-sh">Що зробити</span>' + todo.map(i => { const a = (i.act || []).find(z => z.a !== 'tel');
         return '<div class="l2x-ti ' + (i.lvl === 'warn' ? 'warn' : 'bad') + '"><span class="l2x-tt" title="' + esc(i.t) + '">' + esc(i.t) + (i.s ? '<small>' + esc(i.s) + '</small>' : '') + '</span><span class="l2x-ta">' + act(a) + '</span></div>'; }).join('') + '</div>' : '') +
       '<p class="l2x-nx">Далі: ' + (x.next ? 'рейс ' + esc(x.next.id) + ' · ' + esc(x.next.from || '?') + ' → ' + esc(x.next.to || '?') + (x.next.load ? ', завант. ' + esc(l2xDay(x.next.load)) : '') : 'вантажу ще немає <button type="button" class="l2-b" data-l2xnext>Підібрати вантаж</button>') + '</p>' +
-      '<div class="l2x-pf">' + (tr ? '<button type="button" class="l2-b pri" data-l2trip="' + esc(tr.id) + '">Відкрити рейс</button>' : '<button type="button" class="l2-b pri" data-l2new="' + esc(id) + '">Новий рейс</button>') +
+      '<div class="l2x-pf">' + (tr ? '<button type="button" class="l2-b' + (x.trlAsk ? '' : ' pri') + '" data-l2trip="' + esc(tr.id) + '">Відкрити рейс</button>' : '<button type="button" class="l2-b pri" data-l2new="' + esc(id) + '">Новий рейс</button>') +
       '<button type="button" class="l2-b" data-l2truck="' + esc(id) + '">На Дошці ›</button></div>';
   }
   function l2xClose() {
