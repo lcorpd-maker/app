@@ -8671,39 +8671,44 @@
   const bdcDay = iso => iso ? BDC_DOW[new Date(iso + 'T12:00:00').getDay()] + ' ' + trDd(iso) : '';
   const bdcAgo = m => m == null ? '' : m < 60 ? m + ' хв тому' : m < 48 * 60 ? Math.floor(m / 60) + ' год тому' : Math.floor(m / 1440) + ' дн тому';
   const bdcNum = v => esc(v).replace(/\//g, '/<wbr>');   // номер МД переноситься лише після «/»
-  /** 22.12: рядок «SENT» у «Кордоні» — чи потрібен польський номер SENT (сервер: sentCheck_ у Sent.gs; сайт нічого не рахує). */
+  /** 22.12: рядок «SENT» у «Кордоні» — чи потрібен польський номер SENT (сервер: sentCheck_ у Sent.gs; сайт нічого не рахує, лише малює). */
   function sentRow(x, tripId, office) {
     if (!x) return '';
-    const ed = (l, cls) => office ? '<button type="button" class="' + (cls || 'linkbtn') + '" data-sentnum="' + esc(tripId) + '" data-sentcur="' + esc(x.num || '') + '">' + l + '</button>' : '';
-    const no = office ? '<button type="button" class="linkbtn" data-sentno="' + esc(tripId) + '" data-sentcur="' + esc(x.no || '') + '">Не потрібен…</button>' : '';
+    const T = esc(tripId), btn = (l, a, cls, v) => office ? '<button type="button" class="' + (cls || 'linkbtn') + '" data-sent="' + a + '" data-senttrip="' + T + '"' + (v ? ' data-sentv="' + esc(v) + '"' : '') + '>' + l + '</button>' : '';
     const sub = t => t ? '<small class="muted">' + esc(t) + '</small>' : '';
     const acts = (...b) => { const h = b.filter(Boolean).join(''); return h ? '<div class="tbrd-act sent-act">' + h + '</div>' : ''; };
+    const add = btn('Вписати номер SENT', 'num', 'btn small'), no = btn('Не потрібен…', 'no');
     let v = '', cls = '';
-    if (x.lv === 'need') { cls = 'bad'; v = '<b class="tb">' + esc(x.t) + '</b>' + sub(x.s) + sub(x.hint) + acts(ed('Вписати номер SENT', 'btn small'), no); }
-    else if (x.lv === 'check') { cls = 'warn'; v = '<b class="tw">' + esc(x.t) + '</b>' + sub(x.s) + sub(x.hint) + acts(ed('Вписати номер SENT', 'btn small'), no); }
-    else if (x.lv === 'ok') { v = 'номер <b class="tbrd-n">' + esc(x.num) + '</b>' + sub(x.s) + acts(ed('Змінити')); }
-    else if (x.lv === 'off') { v = 'не потрібен <span class="muted">· ' + esc(x.no) + '</span>' + acts(ed('Вписати номер')); }
+    if (x.lv === 'need') { cls = 'bad'; v = '<b class="tb">' + esc(x.t) + '</b>' + sub(x.s) + '<small>' + esc(x.hint) + '</small>' + acts(add, no); }
+    else if (x.lv === 'check' && x.photo) { cls = 'warn'; v = '<b class="tw">' + esc(x.t) + '</b>' + sub(x.s) + acts(btn('Підтвердити номер', 'ok', 'btn small', x.photo), btn('Інший номер', 'num')); }
+    else if (x.lv === 'check') { cls = 'warn'; v = '<b class="tw">' + esc(x.t) + '</b>' + sub(x.s) + '<small>' + esc(x.hint) + '</small>' + acts(add, no); }
+    else if (x.lv === 'ok') v = 'номер <b class="tbrd-n">' + esc(x.num) + '</b>' + sub(x.s) + acts(office ? '<button type="button" class="linkbtn" data-sentcopy="' + esc(x.num) + '">Скопіювати</button>' : '', btn('Змінити', 'num', '', x.num));
+    else if (x.lv === 'off') v = 'не потрібен <span class="muted">· ' + esc(x.no) + '</span>' + acts(btn('Вписати номер', 'num'), btn('Прибрати позначку', 'clear'));
     else if (x.lv === 'no') v = 'не потрібен <span class="muted">· ' + esc(x.s) + '</span>';
-    else v = '<span class="muted">' + esc(x.s || 'товар невідомий') + '</span>' + acts(ed('Вписати номер'));
-    return '<div class="tbrd-r' + (cls ? ' ' + cls : '') + '" title="Перелік товарів SENT від ' + esc(x.listAt || '') + '"><span class="tbrd-k">SENT</span><div class="tbrd-v">' + v + '</div></div>';
+    else v = '<span class="muted">' + esc(x.t || 'Товар невідомий') + ' · ' + esc(x.s || '') + '</span>' + acts(btn('Вписати номер', 'num'));
+    const lab = x.listAt ? '<span class="tbrd-k" title="SENT — польська система контролю перевезення окремих товарів (олія, пальне, зерно, одяг, взуття…). Перелік товарів від ' + esc(x.listAt) + '">SENT</span>' : '<span class="tbrd-k">SENT</span>';
+    return '<div class="tbrd-r' + (cls ? ' ' + cls : '') + '">' + lab + '<div class="tbrd-v">' + v + '</div></div>';
   }
   function bindSent(box, tripId) {
     const save = async (b, data, okT) => {
       const D = tripD; b.disabled = true;
-      try { const r = await api('sent.set', Object.assign({ trip: tripId, opId: 'SN-' + newId().slice(0, 16) }, data)); toast(okT, 'ok');
-        if (D && tripD === D && D.docs && D.docs.sent) { const S = D.docs.sent; if (!S.lv0) S.lv0 = S.lv; S.num = r.num || ''; S.no = r.no || ''; S.lv = S.num ? 'ok' : S.no ? 'off' : /^(ok|off)$/.test(S.lv0) ? 'check' : S.lv0; tripDocsPaint(); } }
-      catch (e) { toast(esc(errT(e)), 'err'); if (b.isConnected) b.disabled = false; }
+      try { const r = await api('sent.set', Object.assign({ trip: tripId, opId: 'SN-' + newId().slice(0, 16) }, data));
+        toast(okT + (r.dup && r.dup.length ? ' · цей номер уже є в рейсі ' + esc(r.dup.join(', ')) + ' — звірте' : ''), r.dup && r.dup.length ? 'warn' : 'ok');
+        if (D && tripD === D && D.docs) { if (r.sent) D.docs.sent = r.sent; tripDocsPaint(); } }
+      catch (e) { toast('Не збережено: ' + esc(errT(e)) + ' — спробуйте ще раз', 'err'); if (b.isConnected) b.disabled = false; }
     };
-    box.querySelectorAll('[data-sentnum]').forEach(b => b.onclick = async () => {
-      const v = await askText('Номер SENT для рейсу ' + tripId, 'SENT2026…', 'Зберегти', b.dataset.sentcur); if (v == null) return;
-      const n = v.replace(/\s+/g, '').toUpperCase();
-      if (!n && b.dataset.sentcur) return save(b, { clear: true }, 'Номер SENT прибрано');
-      if (!/^SENT[A-Z0-9]{6,}$/.test(n)) return toast('Номер SENT має вигляд SENT…, наприклад SENT20261222000123', 'err');
-      save(b, { num: n }, '✔ Номер SENT записано');
-    });
-    box.querySelectorAll('[data-sentno]').forEach(b => b.onclick = async () => {
-      const v = await askText('Чому SENT не потрібен?', 'напр.: технічна олія під T1, звірено з брокером', 'Зберегти', b.dataset.sentcur); if (!v) return;
-      save(b, { no: v.slice(0, 200) }, '✔ Позначено: SENT не потрібен');
+    box.querySelectorAll('[data-sentcopy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.sentcopy); toast('✔ Номер скопійовано — можна надіслати водію', 'ok'); } catch (e) { toast('Не вдалося скопіювати', 'err'); } });
+    box.querySelectorAll('[data-sent]').forEach(b => b.onclick = async () => {
+      const a = b.dataset.sent;
+      if (a === 'ok') return save(b, { num: b.dataset.sentv }, '✔ Номер SENT підтверджено');
+      if (a === 'clear') { if (!await ask('Прибрати позначку SENT?', 'Рейс знову покаже, чи потрібен номер SENT.', 'Прибрати')) return; return save(b, { clear: true }, '✔ Позначку прибрано'); }
+      if (a === 'no') { const v = await askText('Чому SENT для рейсу ' + tripId + ' не потрібен?', 'напр.: технічна олія під T1, звірено з брокером', 'Зберегти'); if (!v) return; return save(b, { no: v.slice(0, 200) }, '✔ Позначено: SENT не потрібен'); }
+      let v = b.dataset.sentv || '', title = 'Номер SENT для рейсу ' + tripId;
+      for (;;) {   // «Скасувати» чи порожнє — нічого не змінюємо; неправильний вигляд — питаємо ще раз, введене не губиться
+        v = await askText(title, 'SENT2026…', 'Зберегти', v); if (!v) return;
+        const n = v.replace(/\s+/g, '').toUpperCase(); if (/^SENT\d{8,}$/.test(n)) return save(b, { num: n }, '✔ Номер SENT записано');
+        title = 'Номер має вигляд SENT і цифри (напр. SENT20261222000123). Виправте:';
+      }
     });
   }
   function brdCard(b, tripId, office, sent) {
