@@ -148,7 +148,7 @@ function audit(redact) {
     }
   }
   // контраст тексту
-  const rgb = s => { const m = s.match(/[\d.]+/g); return m ? m.map(Number) : [0, 0, 0, 0]; };
+  const rgb = s => { const m = s.match(/[\d.]+/g); const v = m ? m.map(Number) : [0, 0, 0, 0]; return /^color\(srgb/.test(s) ? v.map((x, i) => i < 3 ? x * 255 : x) : v; };   // color-mix() браузер віддає як color(srgb 0…1)
   const lum = ([r, g, b]) => { const f = v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const bgOf = el => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if ((c[3] ?? 1) > 0.5) return c; if (getComputedStyle(e).backgroundImage !== 'none') return null; } return [255, 255, 255, 1]; };
   const seen = new Set();
@@ -206,9 +206,12 @@ const main = async () => {
           } else {
             await page.goto(srv.url + '/?stage=' + stage, { waitUntil: 'domcontentloaded' });
           }
+          if (FX && FX.roles[role] && FX.roles[role]['driver.card'] && !codes.length) sections.push('dcard');   // З-099: картка водія — не пункт меню, відкриваємо як із посилання
           if (only) sections = sections.filter(s => only.includes(s));
           for (const sec of sections) {
-            if (code) { await page.evaluate(id => { location.hash = '#' + id; }, sec); }
+            if (sec === 'dcard') { await page.evaluate(id => { const b = document.createElement('button'); b.dataset.hsgo = 'driver'; b.dataset.hsid = id; document.querySelector('main').appendChild(b); b.click(); b.remove(); }, FX.roles[role]['driver.card'].id);
+              const more = await page.waitForSelector('#dcBody .dc-r2', { timeout: 8000 }).then(() => page.$('#dcBody [data-dc="open"]')); if (more) await more.click(); }
+            else if (code) { await page.evaluate(id => { location.hash = '#' + id; }, sec); }
             await settle(page);
             // 08.12: вкладка не має висіти на «Завантаження…» і не має показувати людині сиру помилку програміста
             const visTxt = () => page.evaluate(() => { const v = document.querySelector('main') || document.body; return [...v.querySelectorAll('*')].filter(e => e.children.length === 0 && e.offsetParent !== null).map(e => e.textContent.trim()).filter(Boolean).join('\n'); });
