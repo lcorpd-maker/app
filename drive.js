@@ -621,11 +621,12 @@ function driverTime(o) {
  * GPS не бачить роботи на стоянці й заміни водія, тож усе тут — орієнтовно. Понад 12 год без даних усередині паузи — unsure: повною вона вважається
  * лише за тим, що справді бачили, полегшення (24 год) не дає і боргу не створює.
  */
+const gapOf = b => (b.segs || []).reduce((x, q) => x + (q.type === 'gap' ? (q.end - q.start) / MIN : 0), 0);   // хв без даних усередині стоянки
 /** Довга пауза — стоянки від 24 год. Опитування раз на 15 хв бачить кожну перестановку на майданчику як «рух»: стоянки в тому самому місці з рухом ≤ 15 хв
  *  між ними (разом до години) (місце невідоме — ≤ 15 хв між стоянками від 3 год) — одна пауза з позначкою moved. Де є точна стоянка (трек) — лише коли між ними ≤ 5 хв: трек дрібних перестановок не показує, тож решта — справді їзда.
  *  blocks — toBlocks. Межі з опитувань — з допуском 20 хв. */
 function longBlocks(blocks, cfg = CFG) {
-  const out = [], exactS = b => !b.startErr, exactE = b => !b.endErr, gapOf = b => (b.segs || []).reduce((x, q) => x + (q.type === 'gap' ? (q.end - q.start) / MIN : 0), 0), place = b => { const x = (b.segs || []).filter(s => s.place).pop(); return x ? String(x.place) : ''; };
+  const out = [], exactS = b => !b.startErr, exactE = b => !b.endErr, place = b => { const x = (b.segs || []).filter(s => s.place).pop(); return x ? String(x.place) : ''; };
   blocks.forEach((b, i) => {
     if (b.kind !== 'rest') return;
     const p = out[out.length - 1], gap = p ? (b.start - p.end) / MIN : 0, pl = place(b);
@@ -668,7 +669,7 @@ function threeWeeks(o) {
   const debts = [];
   W.forEach(x => { if (x.rest && !x.rest.open && !x.rest.unsure && x.rest.kind === 'red' && x.rest.start > from) { let by = x.end; for (let i = 0; i < 3; i++) by = kWeekStart(by + 8 * 1440 * MIN); debts.push({ week: x.start, min: Math.round(cfg.weeklyMin - x.rest.got), by, after: x.rest.end }); } });
   // чим погашено: вільний залишок довгої паузи (понад 45 год; незарахована — понад 9 год) або щоденний відпочинок, довший за 9 год на весь борг
-  const spare = rests.map(r => ({ start: r.start, end: r.end, left: r.left < r.min ? r.left : r.min - cfg.dailyRedMin })).concat(blocks.filter(b => b.kind === 'rest' && b.dur < cfg.weeklyRedMin && !rests.some(r => b.start >= r.start && b.end <= r.end)).map(b => ({ start: b.start, end: b.end, left: b.dur - cfg.dailyRedMin }))).sort((a, b) => a.start - b.start);
+  const spare = rests.map(r => ({ start: r.start, end: r.end, left: (r.left < r.min ? r.left : r.min - cfg.dailyRedMin) - r.gap })).concat(blocks.filter(b => b.kind === 'rest' && b.dur < cfg.weeklyRedMin && !rests.some(r => b.start >= r.start && b.end <= r.end)).map(b => ({ start: b.start, end: b.end, left: b.dur - cfg.dailyRedMin - (gapOf(b) > 720 ? gapOf(b) : 0) }))).sort((a, b) => a.start - b.start);
   debts.forEach(d => { const s = spare.find(q => q.start >= d.after && q.end <= d.by && q.left + cfg.tolMin >= d.min); if (s) { s.left -= d.min; d.paid = s.end; } });
   const open = debts.filter(d => !d.paid), live = open.filter(d => d.by > now), lost = open.filter(d => d.by <= now);
   // наступна довга пауза
