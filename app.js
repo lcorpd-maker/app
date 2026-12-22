@@ -7068,7 +7068,7 @@
       (bz.closed.length ? '<details class="bz-g"><summary><h3>Закрито — оплачено <span class="bz-c">' + bz.closed.length + '</span></h3></summary>' + bz.closed.map(wk).join('') + '</details>' : '') +
       (bz.cert.done.length ? '<details class="bz-g"><summary><h3>Довідки видано <span class="bz-c">' + bz.cert.done.length + '</span></h3></summary>' + bz.cert.done.map(t => '<div class="bz-it bz-w"><span><b>' + esc(t.id) + '</b> · ' + esc(t.client || '—') + '</span><span class="muted small">' + esc(ddmm(t.done)) + '</span></div>').join('') + '</details>' : '');
     $('bzTl').querySelectorAll('[data-bzcert]').forEach(b => b.onclick = () => bgBtn(b, 'save', { sheet: 'Рейси', row: { 'Рейс ID': b.dataset.bzcert, 'Довідка видана': new Date().toISOString().slice(0, 10) } }, { what: 'довідка', label: '✔ Видано', row: b.closest('.bz-it'), ok: '✔ Довідку позначено виданою', after: bzLoad }));   // 10.12 (швидкість)
-    $('bzTl').querySelectorAll('[data-bzfix]').forEach(b => b.onclick = async () => { const t = bz.work.concat(bz.closed).find(x => x.id === b.dataset.bzfix); if (t && await ask('Рахунок № ' + t.num + ' уже виправлено?', 'Спершу виправте рахунок і акт у BAS. ' + cap(t.over) + '. Після «Так» сума оновиться і в програмі.', 'Так, виправлено')) bgBtn(b, 'inv.mark', { tripId: t.id, num: t.num, date: t.date }, { what: 'рахунок', label: '✔ Виправлено', ok: '✔ Рахунок № ' + esc(t.num) + ' — суму оновлено', after: bzLoad }); });
+    $('bzTl').querySelectorAll('[data-bzfix]').forEach(b => b.onclick = async () => { const t = bz.work.concat(bz.closed).find(x => x.id === b.dataset.bzfix); if (t && await ask('Рахунок № ' + t.num + ' уже виправлено?', 'Спершу виправте рахунок і акт у BAS. ' + cap(t.over) + '. Після «Так» сума оновиться і в програмі.', 'Так, виправлено')) bgBtn(b, 'inv.mark', { tripId: t.id, num: t.num, date: t.date, over: t.over }, { what: 'рахунок', label: '✔ Виправлено', ok: '✔ Рахунок № ' + esc(t.num) + ' — суму оновлено', after: bzLoad }); });
     $('bzTl').querySelectorAll('[data-bz]').forEach(x => { x.onclick = () => { bzSel = x.dataset.bz; bzRender(); }; x.onkeydown = e => { if (e.key === 'Enter') x.click(); }; });
     bzCard(); bzFitCal(); bzFitNotes(); if (bzFitList()) { bzFitCal(); bzFitNotes(); }   // 21.12: спершу строки й «Тиждень» до мінімуму, потім рейси (щонайменше 2), далі звільнене місце знову займають строки й «Тиждень»
   }
@@ -7197,7 +7197,7 @@
     $('bzDone').onclick = async () => {
       const num = $('bzNo').value.trim(), date = $('bzDt').value; if (!num || !date) return;
       busy(true); try {
-        await api('inv.mark', { tripId: t.id, num, date });
+        await api('inv.mark', { tripId: t.id, num, date, sum: t.sum });
         if (P) await api('save', { sheet: 'Рейси', row: { 'Рейс ID': t.id, 'Акт і рахунок готові': new Date().toISOString(), 'Затвердив акт': me.name } });
         toast('✔ ' + esc(tid) + ': рахунок № ' + esc(num) + (P ? ' — логіст бачить' : '')); bzSel = ''; await bzLoad();
       } catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); }
@@ -11715,10 +11715,10 @@
     const f = c2FindT(id); if (!f) return; const t = f.t;
     const v = await askForm((t.part ? 'Простій рейсу ' : 'Рейс ') + t.trip + ' оплачено', [{ id: 'date', label: 'Дата оплати', type: 'date', value: (t.bas && t.bas.date) || isoDay(new Date()), req: true }], 'Позначити оплаченим', t.bas ? 'Дата — з оплати в BAS (' + String(t.bas.date).split('-').reverse().join('.') + '). Борг зникне в усіх, у «Журналі змін» буде видно, хто позначив.' : 'Борг зникне в усіх, у «Журналі змін» буде видно, хто позначив.'); if (!v) return;
     const snap = JSON.stringify(c2.debts);
-    bgDo('debt.check', { trips: [t.trip], part: t.part || 'main', kind: 'paid', date: v.date, opId: newId() }, { what: 'оплата рейсу ' + t.trip,
+    bgDo('debt.check', { trips: [t.trip], part: t.part || 'main', no: t.no, kind: 'paid', date: v.date, opId: newId() }, { what: 'оплата рейсу ' + t.trip,
       apply: () => { f.g.trips = f.g.trips.filter(x => x !== t); if (t.chk) f.g.chk = Math.max(0, (f.g.chk || 0) - 1); c2Draw(); },
       undo: () => { c2.debts = JSON.parse(snap); debts = c2.debts; c2Draw(); },
-      done: r => { if (r && r.skip && r.skip.length) toast(esc(r.skip[0].why), 'err'); else toast((t.part ? 'Простій рейсу ' : 'Рейс ') + esc(t.trip) + (t.part ? ' оплачено' : ' позначено оплаченим'), '', { label: 'Скасувати', run: () => bgDo('debt.check', { trips: [t.trip], kind: 'unpaid', opId: newId() }, { what: 'позначка оплати', ok: 'Позначку оплати знято', done: c2Reload }) }); c2Reload(); } });
+      done: r => { if (r && r.skip && r.skip.length) toast(esc(r.skip[0].why), 'err'); else toast((t.part ? 'Простій рейсу ' : 'Рейс ') + esc(t.trip) + (t.part ? ' оплачено' : ' позначено оплаченим'), '', { label: 'Скасувати', run: () => bgDo('debt.check', { trips: [t.trip], part: t.part || 'main', no: t.no, kind: 'unpaid', opId: newId() }, { what: 'позначка оплати', ok: 'Позначку оплати знято', done: c2Reload }) }); c2Reload(); } });
   }
   function c2Owe(id, off) {
     const f = c2FindT(id); if (!f) return; const t = f.t, back = keep(t, { ok: 1, okBy: 1, chk: 1, flagged: 1, bucket: 1 }), gChk = f.g.chk;
@@ -11818,7 +11818,7 @@
     bgDo('debt.paid', { trip, part: part || 'main', no, date: v.date }, { what: 'оплата ' + what,
       apply: () => { if (debts) { debts.clients.forEach(g => { g.trips = g.trips.filter(t => c2Key(t) !== key); }); debts.clients = debts.clients.filter(g => g.trips.length); renderDebts(); } },
       undo: () => { if (snap) { debts = JSON.parse(snap); if (!$('debts').hidden) renderDebts(); } },
-      done: () => { toast('Оплату відмічено · ' + (part ? 'простій рейсу ' : 'рейс ') + esc(trip), '', { label: 'Скасувати', run: () => bgDo('debt.paid', { trip, undo: true }, { what: 'позначка оплати', ok: 'Позначку оплати знято', done: dbReload }) }); dbReload(); } });
+      done: () => { toast('Оплату відмічено · ' + (part ? 'простій рейсу ' : 'рейс ') + esc(trip), '', { label: 'Скасувати', run: () => bgDo('debt.paid', { trip, part: part || 'main', no, undo: true }, { what: 'позначка оплати', ok: 'Позначку оплати знято', done: dbReload }) }); dbReload(); } });
   }
   async function dbReload() { try { debts = await api('debts', { force: true }); if (!$('debts').hidden) renderDebts(); } catch (er) {} }
   function renderDebts() {
