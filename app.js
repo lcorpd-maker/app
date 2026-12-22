@@ -8224,7 +8224,7 @@
      (це бачать усі екрани й «Маршрути»), а у формі вага — окреме поле; число лягає ще й у колонку «Тонн». */
   const TF_W1 = /^(.*?)(?:^|[\s,;]*[\u2014\u2013-]\s*|[\s,;]+)(\d{1,3}(?:[.,]\d+)?)\s*(?:т|тн|тонн?[аи]?)\.?$/i, TF_W2 = /^(\d{1,3}(?:[.,]\d+)?)\s*(?:т|тн|тонн?[аи]?)(?=[\s,;.\u2014\u2013-])[\s,;.\u2014\u2013-]*(.+)$/i;
   const tfWeight = s => { s = String(s == null ? '' : s).trim(); let m = s.match(TF_W1); if (m && /\d$/.test(m[1].trim()) && !/\u2014\s*[\d.,]+\s*[^\d\s]*$/.test(s)) return { cargo: s, t: '' };
-    if (m && /\d\s*(т|тн|тонн?[аи]?)(?![а-яіїєґa-z])|(^|\s)(до|від|або|чи|і|й|та)\s*$|[+/]\s*$/i.test(m[1])) return { cargo: s, t: '' };   // «20-22 т», «1 200 т», «20 або 22 т», «20 т + 2 т» — не вгадуємо
+    if (m && /\d\s*(т|тн|тонн?[аи]?)(?![а-яіїєґa-z])|(^|\s)(до|від|по|або|чи|і|й|та)\s*$|[+/]\s*$/i.test(m[1])) return { cargo: s, t: '' };   // «20-22 т», «1 200 т», «20 або 22 т», «20 т + 2 т» — не вгадуємо
     if (m) return { cargo: m[1].trim(), t: m[2] }; m = s.match(TF_W2); return m ? { cargo: m[2].trim(), t: m[1] } : { cargo: s, t: '' }; };
   const tfWNum = x => { const t = String(x == null ? '' : x).replace(/[\s\u00a0]/g, '').replace(/(т|тн|тонн?[аи]?|кг)\.?$/i, '').replace(',', '.'); return t === '' ? null : +t; };
   const tfWTxt = n => String(Math.round(n * 1000) / 1000).replace('.', ',');
@@ -8534,6 +8534,7 @@
     Object.keys((o && o.routes) || {}).forEach(id => { const x = o.routes[id], mv = x && x.moved, row = { 'Рейс ID': id, 'Авто ID': id.split('-')[0] }; if (!x) return;
       if (x.other && !renum) {   // № вписала людина, а він уже в іншого рейсу: питаємо, самі не міняємо
         ask('Номер ' + id.split('-').pop() + ' уже зайнятий', 'У «Маршрутах» під цим номером інший рейс. Рейс у програмі збережено, але в таблицю ще не записано. Дати йому вільний номер ' + x.free + '?', 'Так, № ' + x.free).then(y => { if (y) tfFlush([id], true); else rsSaved(row, x); }); return; }
+      if (!mv && renum) { rsSaved(row, x); return toast('Номер ще не змінено: таблиця «Маршрути» зараз зайнята.', 'warn', { label: 'Спробувати ще раз', run: () => tfFlush([id], true) }); }
       if (!mv) return rsSaved(row, x);
       // цей № у «Маршрутах» тим часом зайняв інший рейс — сервер дав наступний
       const T = SHC && SHC.m['Рейси'], r = T && T.rows && T.rows.find(q => String(q['Рейс ID']) === mv.from), n = mv.to.replace(/^.*-/, ''); if (r) { r['Рейс ID'] = mv.to; r['Номер'] = +n; shcPut('Рейси', T); }
