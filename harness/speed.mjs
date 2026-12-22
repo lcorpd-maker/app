@@ -53,7 +53,7 @@ for (const role of (process.env.ROLES || 'керівник,логіст').split(
   if (role !== 'механік') {
     await S.go('#home'); await p.clock.runFor(200000); S.delay = 1200; await p.evaluate(() => { location.hash = '#park'; }); await p.waitForTimeout(200); await S.go('#docs'); await p.waitForTimeout(700); S.delay = 0; await S.go('#park'); ok(await idle('#pkFresh'), 'Парк → Документи → Парк посеред оновлення: ' + await S.txt('#pkFresh'));
     await S.go('#home'); await p.clock.runFor(200000); S.bump = 9; S.delay = 2000; await p.evaluate(h => { location.hash = h; }, TRIPS); await p.waitForTimeout(500);
-    const full = p.locator('#view [data-tbfull]').first(); if (!(await full.isVisible().catch(() => false))) await p.locator('#view [data-tbid]').first().click(); await full.click(); await p.waitForTimeout(300); S.delay = 0; await p.waitForTimeout(2400); await p.locator('#tripBack').click(); await p.waitForTimeout(400);
+    await p.locator('#view [data-tbid]').first().click(); await p.waitForTimeout(300); S.delay = 0; await p.waitForTimeout(2400); await p.locator('#tripBack').click(); await p.waitForTimeout(400);
     ok(await p.locator('#view').isVisible() && await idle('#viewFresh'), 'Рейси → картка → Назад посеред оновлення: ' + await S.txt('#viewFresh'));
     await p.locator('#search').fill('Змінено 9'); await p.waitForTimeout(300); ok(await p.locator('#view [data-tbid]').count() + await p.locator('#view [data-tbgrp]').count() > 0, 'після «Назад» — свіжі рейси'); await p.locator('#search').fill('');
   }
