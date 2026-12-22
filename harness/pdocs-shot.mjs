@@ -48,6 +48,10 @@ async function run([role, W_, H, theme]) {
   const n0 = sent.length; await page.click('[data-pdsave]'); await page.waitForTimeout(900); chk(sent.length === n0 + 1 && !('Номер' in sent[n0].row), 'надіслано лише змінене поле'); chk(!await page.$('.pd-dr'), 'після збереження чернетки немає');
   await page.click('[data-pdx]'); if (wide) { await page.fill('#pkSearch', 'щщщ'); await snap('9-порожньо'); await page.fill('#pkSearch', ''); }
   await nav('drivers'); await page.click('[data-pdtab="docs"]'); if (wide) { await page.click('[data-pdt="ees"]'); chk(!!await page.$('#pdEes.on') && !await page.$('#pkEdUntil'), '«Дні в ЄС» веде до EES'); }
+  await page.keyboard.press('Escape'); chk(!await page.$('.pd-panel'), 'Esc закриває панель');
+  await nav('park'); await page.click('[data-pdtab="docs"]'); await page.click('[data-pkk="trucks"]'); const deep = page.locator('.pd-r:not(.pd-h) .pd-who').nth(9); await deep.scrollIntoViewIfNeeded(); await page.evaluate(() => scrollBy(0, 200)); const y0 = await page.evaluate(() => scrollY); await deep.click(); await snap('10-гортання');
+  chk(await page.evaluate(() => { const b = [...document.querySelectorAll('[data-pdx]')].find(y => y.offsetParent), r = b.getBoundingClientRect(), h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!h && !!h.closest('[data-pdx]'); }), 'закриття панелі не під шапкою');
+  await page.click('[data-pdx]:visible'); chk(Math.abs(await page.evaluate(() => scrollY) - y0) < 60, 'список лишився на тому ж місці');
   await ctx.close();
 }
 await Promise.all([['логіст', 1536, 730, 'light'], ['логіст', 1536, 730, 'dark'], ['керівник', 1280, 600, 'light'], ['керівник', 390, 844, 'light']].filter(x => !process.env.ONLY || x.join('-').includes(process.env.ONLY)).map(x => run(x).catch(e => { bad++; console.log('✗', x.join('-'), e.message.slice(0, 300)); })));
