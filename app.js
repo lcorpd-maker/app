@@ -7381,7 +7381,7 @@
     // 11.12 (власниця): не вписувати номер, а обрати кнопкою — кругорейси цієї машини й «новий» (circ.opts); вписати вручну — лише «інший номер»
     const f = wr ? '<div class="bp-circf" hidden><p class="muted small">' + (imp ? 'Імпорт зазвичай іде в кругорейс експорту цієї машини. Оберіть його:' : 'Оберіть кругорейс цієї машини:') + '</p><div class="bp-circo"></div>' +
       '<button type="button" class="linkbtn" id="bpCircMan">інший номер…</button><span class="bp-circm" hidden><input id="bpCirc" value="' + esc(c) + '" placeholder="напр. ' + esc((truck || '0000') + '-…') + '" size="10"> <button type="button" class="btn small" id="bpCircSave">Зберегти</button></span></div>' : '';
-    return bpKv('Кругорейс', (c ? esc(c) : '<span class="muted">' + (imp ? 'не прив\'язано — експорту цієї машини в програмі немає' : 'не вказано') + '</span>') +
+    return bpKv('Кругорейс', (c ? esc(c) : '<span class="muted">' + (t.dir && t.dir.one ? 'не вказано — підтвердьте напрям і оберіть кругорейс' : imp ? 'не прив\'язано — експорту цієї машини в програмі немає' : 'не вказано') + '</span>') +
       (wr ? ' <button type="button" class="linkbtn" id="bpCircEd">' + (c ? 'змінити' : 'обрати кругорейс') + '</button>' + f : ''));
   }
   function bpQueueSec(t, wr) {
