@@ -3384,15 +3384,6 @@ body.bpanel-full { overflow: hidden; }
 #bRefresh { display: inline-flex; align-items: center; }
 #trip .tside .btn { font-size: 14px; min-height: var(--ctl); padding: 6px 12px; }
 /* 01.12: розділ «Час водія» в панелі */
-#bpDrvSec .bp-drv1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: var(--s1) 0 var(--s2); } #bpDrvSec .bp-drv1 b { font-size: 15px; } #bpDrvSec .bp-drv1 small { color: var(--muted); font-size: 13px; flex-basis: 100%; }
-#bpDrvSec .bp-src, #bpDrvSec summary .muted { font-size: 12px; color: var(--muted); font-weight: 400; }
-#bpDrvSec .kv { display: flex; justify-content: space-between; gap: var(--s3); padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; } #bpDrvSec .kv b { text-align: right; } #bpDrvSec .kv b small { display: block; font-weight: 400; color: var(--muted); }
-#bpDrvSec .bdbar { margin-top: var(--s2); } #bpDrvSec .bdleg { font-size: 11px; } #bpDrvSec .bp-drvact { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
-#bpDrvSec .bp-drvact .btn .ico { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
-#bpDrvSec .bdbar { margin-top: 24px; } #bpDrvSec .bdnote { font-size: 12px !important; line-height: 16px; margin-top: var(--s2); } #bpDrvSec .bp-drv1 .bp-src { margin-left: auto; }
-.bpanel details#bpDrvSec > summary { flex-wrap: nowrap; } .bpanel details#bpDrvSec > summary .bp-sum { flex: 1 1 auto; min-width: 0; }
-#bpDrvSec .bp-drv-nod { opacity: .6; }
-#bpDrvSec .kv > span { flex: 0 0 auto; white-space: nowrap; color: var(--ink-2); } #bpDrvSec p.muted.small { font-size: 12px !important; line-height: 16px; margin: 0 0 var(--s1); }
 /* 01.12: план на 14 днів і місяць подій на Головній */
 .l4-r2 > .l4-plan.wide { grid-column: 1 / -1; }
 .l4-pm { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; } .l4-pm button { border: 0; background: none; padding: 4px 10px; font: inherit; font-size: 12px; color: var(--ink-2); cursor: pointer; min-height: 28px; }
@@ -5245,7 +5236,7 @@ a.hl-up { text-decoration: none; color: inherit; } a.hl-up b { color: var(--bad-
 /* Парк і Водії: «де зараз» / «на дошці ›» */
 .pk-onb { font-size: 13px; color: var(--ink-2); white-space: nowrap; margin-right: auto; }
 /* Телефон: h1 не повторює назву у верхній смузі (вона там уже є) */
-@media (max-width: 767px) { body.nav-on main > section:not(#home):not(#trip):not(#login) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; } }
+@media (max-width: 767px) { body.nav-on main > section:not(#home):not(#trip):not(#login):not(.tc-of) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; } }
 /* «Назад» на телефоні з меню — ніде на розділах верхнього рівня (меню й так угорі); вкладені екрани свою кнопку лишають */
 body.nav-on main > section:not(#bank):not(#result) > [data-back] { display: none; }
 body[data-role="механік"] #homeWork:has(#mechBox) { max-width: none; }   /* 3-тє коло: без «Закріпленого» документи — на всю ширину */
@@ -6854,8 +6845,6 @@ span.hz-b { cursor: default; }
 .b1-st { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .b1-st > .badge { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .b1-st > .bprog { flex: 1 1 60px; min-width: 48px; max-width: 120px; margin: 0; }
-.b1-rest { font-weight: 700; }
-.drv-red { font-weight: 700; color: var(--bad-fg); }
 .b1-tk { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .b1-tk.bad { color: var(--bad-fg); }
 .b1-tk .l2-dot { width: 8px; height: 8px; margin: 0; }
@@ -6870,7 +6859,7 @@ span.hz-b { cursor: default; }
 .bp-fg { color: var(--muted); font-size: 13px; }
 .bpx-call { text-decoration: none; }
 .bp-inl .bp-open li > span:nth-child(2) { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
-.bp-inl .bp-now2 .n2 { white-space: normal; }
+.bpanel .bp-now2 .n2 .linkbtn { padding-left: 0; margin-left: 0; }
 /* лише червоне на Дошці: «Вільна», лічильник і значки справ — спокійні; червоне — тільки справжня проблема */
 .bcompact.b1 .badge.b-warn, .bcompact.b1 .badge.b-ok { color: var(--ink-2); background: var(--card); border-color: var(--line-strong); }
 .bp-inl .bp-open .bpw { color: var(--ink-2); }
