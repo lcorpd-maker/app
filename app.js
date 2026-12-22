@@ -8596,6 +8596,7 @@
     document.body.classList.add('tf-wide');
     // 21.12 (власниця): «Змінити» в розділі картки чи пункт «Бракує» — одразу до потрібного поля
     if (opts.focus) setTimeout(() => { const el = w.querySelector('[data-c="' + opts.focus.replace(/"/g, '') + '"]'); if (!el) return; const dt = el.closest('details'); if (dt) dt.open = true; el.scrollIntoView({ block: 'center' }); el.focus(); }, 60);
+    else if (isNew) setTimeout(() => { const el = w.querySelector('[data-c="Авто ID"]'), n = document.activeElement; if (el && !(n && n.closest && n.closest('.tform'))) el.focus({ preventScroll: true }); }, 60);   // починаємо з машини, а не з хрестика
     const q = s => w.querySelector(s), typeUpd = () => { if (q('#tfType')) q('#tfType').textContent = 'Тип рейсу: ' + tfType(q('[data-c="Перехід"]') ? q('[data-c="Перехід"]').value : v['Перехід'], q('#tf_adr') && q('#tf_adr').checked) + '.'; };
     const nBtn = () => { const m = q('#tfMore'), b = q('[data-a="1"]'); if (!m || b.disabled) return; const n = m.closest('[hidden]') ? 0 : new Set(m.value.split(/[,;\s]+/).filter(x => /^\d{1,2}\.\d{1,2}(\.\d{2,4})?$/.test(x))).size; b.textContent = n ? 'Створити ' + (n + 1) + ' ' + plural(n + 1, 'рейс', 'рейси', 'рейсів') : 'Створити рейс'; };
     if (q('#tfMore')) q('#tfMore').addEventListener('input', nBtn);
@@ -8742,7 +8743,7 @@
       { const g = c => tfDate(c in row ? row[c] : v[c]), l = g('Дата завантаження'), u = g('Дата розвантаження'); if (l && u && u < l && (isNew || 'Дата завантаження' in row || 'Дата розвантаження' in row)) { err('Розвантаження раніше за завантаження — перевірте дати', 'Дата розвантаження'); return; } }
       if (clIn && 'Клієнт (як записано)' in row && row['Клієнт (як записано)'] && !clFind(row['Клієнт (як записано)'])) { err('Клієнта «' + row['Клієнт (як записано)'] + '» немає в довіднику — оберіть зі списку або «+ Новий клієнт»', 'Клієнт (як записано)'); return; }
       if (isNew) {
-        const no = [['Авто ID', 'машина'], ['Номер', '№ рейсу'], ['Звідки', 'місто завантаження'], ['Дата завантаження', 'дата завантаження'], ['Куди', 'місто розвантаження'], ['Оплата', 'оплата']].filter(x => has(x[0]) && !row[x[0]]);
+        const no = [['Авто ID', 'машина'], ['Номер', '№ рейсу'], ['Звідки', 'місто завантаження'], ['Дата завантаження', 'дата завантаження'], ['Куди', 'місто розвантаження'], ['Оплата', 'оплата']].filter(x => has(x[0]) && !row[x[0]] && !(x[0] === 'Номер' && !row['Авто ID']));   // без машини № ще не міг підставитись — не вимагаємо
         if (no.length) { err('Не вистачає: ' + no.map(x => x[1]).join(', '), no.map(x => x[0])); return; }
         if (!/^\d+$/.test(row['Номер'])) { err('Номер рейсу — цифрами', 'Номер'); return; }
         var extra = [];
