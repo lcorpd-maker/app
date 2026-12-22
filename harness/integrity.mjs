@@ -36,7 +36,8 @@ for (const role of roles) {
   const { ctx, page, errs } = await login(role);
   const nav = await page.evaluate(() => [...new Set([...document.querySelectorAll('#nav a[data-nav]')].map(a => a.dataset.nav + '|' + a.textContent.trim()))]);
   console.log('\n### ' + role + ' — меню: ' + nav.map(n => n.split('|')[1]).join(' · '));
-  for (const n of nav) { const [id, t] = n.split('|'); if (id === 'home') continue; const e0 = errs.length;
+  const [pi, pn] = (process.env.PART || '1/1').split('/').map(Number);   // PART=2/4 — частина кліків головної (меню перевіряє перша): ролі з довгою головною ділимо на паралельні запуски
+  if (pi === 1) for (const n of nav) { const [id, t] = n.split('|'); if (id === 'home') continue; const e0 = errs.length;
     await page.evaluate(id => document.querySelector('#nav a[data-nav="' + id + '"]').click(), id).catch(e => errs.push('navGo ' + e.message)); await page.waitForTimeout(1800);
     const r = await page.evaluate(() => { const s = [...document.querySelectorAll('main > section')].find(s => !s.hidden); const txt = s ? s.innerText : '';
       return { id: s && s.id, h1: s && s.querySelector('h1') ? s.querySelector('h1').innerText.slice(0, 40) : '', fail: /Не вдалося|Завантаження…|undefined|NaN|\[object/.test(txt) ? (txt.match(/.{0,40}(Не вдалося|Завантаження…|undefined|NaN|\[object).{0,40}/) || [''])[0] : '', len: txt.length,
@@ -49,7 +50,7 @@ for (const role of roles) {
   const sel = '#home button:not([disabled]), #home a[href], #home [data-l2go], #home [role="button"], #home [tabindex="0"]';
   const list = await page.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.offsetParent && !e.closest('[hidden]')).map((e, i) => ({ i, t: (e.getAttribute('aria-label') || e.title || e.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 50), a: [...e.attributes].filter(a => a.name.startsWith('data-')).map(a => a.name + '=' + a.value.slice(0, 20)).join(' ') })), sel);
   let dead = [], ok = 0;
-  for (const it of list.slice(0, +(process.env.MAX || 70))) {
+  for (const it of list.slice(0, +(process.env.MAX || 70)).filter((x, i) => i % pn === pi - 1)) {
     await page.evaluate(() => { if (document.body.dataset.scr !== 'home' || document.querySelector('.ask-wrap')) { document.querySelectorAll('.ask-wrap').forEach(x => x.remove()); const a = document.querySelector('#nav a[data-nav="home"]'); if (a) a.click(); else location.hash = ''; } }); await page.waitForTimeout(700);
     const before = await state(page); const e0 = errs.length;
     const clicked = await page.evaluate(([sel, it]) => { const L = [...document.querySelectorAll(sel)].filter(e => e.offsetParent && !e.closest('[hidden]')); const e = L.find(x => (x.getAttribute('aria-label') || x.title || x.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 50) === it.t && [...x.attributes].filter(a => a.name.startsWith('data-')).map(a => a.name + '=' + a.value.slice(0, 20)).join(' ') === it.a) || L[it.i]; if (!e) return false; e.click(); return true; }, [sel, it]);
