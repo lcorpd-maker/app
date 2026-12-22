@@ -3,7 +3,7 @@
   "private": true,
   "description": "Сайт app.lcorp.com.ua. Пакети потрібні лише для перевірок, сам сайт їх не використовує.",
   "scripts": {
-    "check": "node scripts/check-files.mjs && node --check app.js && node --check sw.js && node --check drive.js && node --check config.js && node scripts/bump-version.mjs",
+    "check": "node scripts/check-files.mjs && node --check app.js && node --check sw.js && node --check drive.js && node --check config.js && node scripts/bump-version.mjs && node harness/xload-re.mjs",
     "screens": "node harness/screens.mjs",
     "version": "node scripts/bump-version.mjs"
   },
