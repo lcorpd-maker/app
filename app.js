@@ -8345,13 +8345,13 @@
           hint.textContent = msg || (o.length ? '' : 'У машини ' + truck + ' немає інших рейсів, близьких за датою завантаження.'); msg = ''; };
         fill();
         const tsel = q('[data-c="Авто ID"]');
-        if (tsel) tsel.addEventListener('change', () => { if (curNum()) { note.value = strip(note.value); note.dispatchEvent(new Event('input')); msg = 'Машину змінено — напис про довантаження з «Приміток» прибрано (основний рейс був в іншої машини).'; } fill(); });
+        if (tsel) tsel.addEventListener('change', () => { if (curNum()) { note.value = strip(note.value); note.dispatchEvent(new Event('input')); msg = 'Машину змінено, тому довантаження з «Приміток» прибрано: основний рейс був в іншої машини.'; } fill(); });
         const ldi = q('[data-c="Дата завантаження"]'); if (ldi) ldi.addEventListener('change', fill);
         note.addEventListener('input', () => { const n = curNum(); if (xs.value !== n && [...xs.options].some(o => o.value === n)) { xs.value = n; tip(); } });
         xs.onchange = () => { const n = xs.value, had = !!curNum(), t = strip(note.value);
           const mk = n ? 'Довантаження до ' + (ids[n] ? 'рейсу ' + ids[n] : '№ ' + n) + '.' : '';   // номер рейсу програми — той самий, що скрізь; сервер читає й «№ N» з «Маршрутів»
           note.value = n ? mk + (t ? ' ' + t : '') : t; note.dispatchEvent(new Event('input')); tip();
-          hint.innerHTML = n ? '<b class="tfxl-o">Обрано: ' + esc(full[n] || xs.options[xs.selectedIndex].text) + '.</b> У «Примітки» дописано «' + esc(mk) + '» Запишеться, коли натиснете «Зберегти зміни».' : had ? 'Напис про довантаження з «Приміток» прибрано. Запишеться, коли натиснете «Зберегти зміни».' : ''; perm(); };
+          hint.innerHTML = n ? '<b class="tfxl-o">Обрано: ' + esc(full[n] || xs.options[xs.selectedIndex].text) + '.</b> У «Примітки» дописано «' + esc(mk) + '» Запишеться, коли натиснете «Зберегти зміни».' : had ? 'Довантаження з «Приміток» прибрано. Запишеться, коли натиснете «Зберегти зміни».' : ''; perm(); };
         if (opts.focus === 'xl') setTimeout(() => { xs.scrollIntoView({ block: 'center' }); xs.focus(); }, 50);
         if (opts.focus === 'date') setTimeout(() => { const d = q('[data-c="Дата завантаження"]'); if (d) { d.scrollIntoView({ block: 'center' }); d.focus(); } }, 50);
       } }
@@ -9090,11 +9090,11 @@
     const fix = canTrip() ? '<button type="button" class="btn small" id="tripXlFix">Вказати основний рейс у формі</button>' : '';
     let h = '', cls = 'txl';
     if (x.of && !x.of.missing && !x.of.noDate) h += '<h2>Цей рейс — довантаження іншого клієнта до основного рейсу</h2>' + row(x.of);
-    else if (x.of && x.of.noDate) h += '<h2>Цей рейс — довантаження до № ' + esc(x.of.num) + '</h2><p class="small">Не можу знайти основний рейс: у цього рейсу немає дати завантаження.</p>' + (canTrip() ? '<button type="button" class="btn small" id="tripXlDate">Вказати дату завантаження</button>' : '');
-    else if (x.of) { cls += ' txl-warn'; h += '<h2>Основний рейс № ' + esc(x.of.num) + ' не знайдено</h2><p class="small">У примітках написано «Довантаження до № ' + esc(x.of.num) + '», але в машини ' + esc(r['Авто ID'] || '') + ' рейсу № ' + esc(x.of.num) + ' поруч за датою немає.</p>' + fix; }
+    else if (x.of && x.of.noDate) h += '<h2>Цей рейс — довантаження: «' + esc(x.raw || 'до № ' + x.of.num) + '»' + '</h2><p class="small">Не можу знайти основний рейс: у цього рейсу немає дати завантаження.</p>' + (canTrip() ? '<button type="button" class="btn small" id="tripXlDate">Вказати дату завантаження</button>' : '');
+    else if (x.of) { cls += ' txl-warn'; h += '<h2>Основний рейс не знайдено</h2><p class="small">У примітках написано «' + esc(x.raw || 'Довантаження до № ' + x.of.num) + '», але такого рейсу в машини ' + esc(r['Авто ID'] || '') + ' немає. Оберіть основний рейс зі списку.</p>' + fix; }
     if (x.extras && x.extras.length) h += '<h2>До цього рейсу довантажено вантаж іншого клієнта' + (x.extras.length > 1 ? ' <span class="count">' + x.extras.length + '</span>' : '') + '</h2>' + x.extras.map(row).join('');
     // у примітках є слово «довантаження» без номера (буває в тексті заявки) — тихий рядок, без тривоги
-    const quiet = x.noNum ? '<p class="card muted small txl-q"><span><b>Довантаження без номера рейсу.</b> У примітках є слово «довантаження», але без номера основного рейсу. Якщо це довантаження іншого клієнта — вкажіть основний рейс; якщо ні — робити нічого не треба.</span>' + fix + '</p>' : '';
+    const quiet = x.noNum ? '<p class="card muted small txl-q"><span><b>У примітках є слово «довантаження», але не вказано, до якого рейсу.</b> Якщо це довантаження іншого клієнта — вкажіть основний рейс; якщо ні — робити нічого не треба.</span>' + fix + '</p>' : '';
     $('tripXl').innerHTML = (h ? '<section class="card ' + cls + '">' + h + '</section>' : '') + quiet;
     $('tripXl').querySelectorAll('[data-xl]').forEach(b => b.onclick = () => openTrip(b.dataset.xl, tripFrom));
     const fb = $('tripXlFix'); if (fb) { if (D.part && !(r && r._h)) { fb.disabled = true; fb.title = 'Хвилинку — дочитую рейс'; } fb.onclick = () => tripForm(r, { focus: 'xl' }); }

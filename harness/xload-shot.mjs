@@ -20,7 +20,7 @@ const STATES = {
   main: { trip: '1101-101', x: { mark: false, of: null, noNum: false, extras: [br(XTRA)] } },
   extra: { trip: '1101-103', x: { mark: true, of: br(base), noNum: false, extras: [] } },
   nonum: { trip: '1101-104', x: { mark: true, of: null, noNum: true, extras: [] } },
-  missing: { trip: '1101-103', x: { mark: true, of: { num: '99', missing: true }, noNum: false, extras: [] } },
+  missing: { trip: '1101-103', x: { mark: true, of: { num: '99', missing: true }, noNum: false, extras: [], num: '99', raw: 'Довантаження до рейсу 1101-99' } },
   form: { trip: '1101-104', x: { mark: true, of: null, noNum: true, extras: [] }, form: true } };
 const pick = (process.env.STATES || Object.keys(STATES).join(',')).split(',');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
