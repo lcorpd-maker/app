@@ -2036,7 +2036,7 @@
   function renderHome() {
     bpRescue();   // v51: панель рейсу могла бути в правій колонці головної — повернути на дошку до перемальовування
     const office = isOffice(), m51 = !!me && me.role === 'логіст';
-    if (office) { document.body.classList.add('nav-on'); userRender(); navRender(); }
+    if (office) { document.body.classList.add('nav-on'); userRender(); navRender(); shcAll().then(() => { if (me) navBadges(); }).catch(() => {}); }
     $('homeTitle').textContent = me.role === 'бухгалтер' ? 'Зробити' : m51 || (office && KA.indexOf(me.role) >= 0) ? 'Головна' : office ? hGreet() : 'Кабінет: ' + me.role;   // 02.12 (власниця): керівнику без «Добрий день»
     $('homeHint').textContent = m51 || me.role === 'бухгалтер' ? '' : office ? hDateLine() : HINT[me.role] || '';
     const can = new Set(sheets.map(s => s.name));
@@ -3207,13 +3207,13 @@
     const nav = navItems(), have = new Set(sheets.map(x => x.name)), L = [];
     if (nav.some(n => n.sheet === 'Рейси')) L.push(['Рейси']);
     nav.forEach(n => { if (n.sheet && n.sheet !== 'Рейси' && have.has(n.sheet) && SHC_NO.indexOf(n.sheet) < 0 && n.sheet !== 'Журнал змін' && !L.some(x => x[0] === n.sheet)) L.push([n.sheet]); });
-    if (['адмін', 'керівник', 'логіст', 'механік'].indexOf(me.role) >= 0) L.push(['§park', 'park']);
+    if (['адмін', 'керівник', 'логіст', 'механік'].indexOf(me.role) >= 0) L.unshift(['§park', 'park']);   // перше: з нього й числа прострочених у меню
     if (['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0) L.push(['§calc', 'calc.init']);
     if (['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0 && nav.some(n => n.id === 'circ' || n.sheet === 'Кругорейси')) L.push(['§circ', 'circles.boss']);   // 11.12: «Кругорейси» готуються наперед (перерахунок на сервері до 80 с — людина його не чекає)
     for (const [k, act] of L) {
       if (!same()) return; if (m[k]) continue;
       while (userBusy('warm', 12000)) { await new Promise(r => setTimeout(r, 2000)); if (!same()) return; }   // 15.12 (З-070)
-      try { const t0 = Date.now(), out = act ? await api(act, {}) : await api('list', { sheet: k }); if (!same() || (SHC && SHC.m[k])) continue; shcPut(k, act === 'park' ? pkNorm(out) : out, t0); } catch (e) {}
+      try { const t0 = Date.now(), out = act ? await api(act, {}) : await api('list', { sheet: k }); if (!same() || (SHC && SHC.m[k])) continue; shcPut(k, act === 'park' ? pkNorm(out) : out, t0); if (act === 'park') navBadges(); } catch (e) {}
       await new Promise(r => setTimeout(r, 1500));
     }
   }
@@ -5194,7 +5194,7 @@
       const re = sel => { const y = scrollY; dcPaint(); scrollTo(0, y); const f = sel && $('dcard').querySelector(sel); if (f) f.focus({ preventScroll: true }); };
       if (d.dcp) { dc.per = d.dcp; dc.all = false; return re('[data-dcp="' + d.dcp + '"]'); }
       if (d.dcfile) return pkFile(d.dcfile, d.n || 'документ');
-      if ('dced' in d) { const i = d.dced; await openPark('drivers', false, pdCan() ? 'docs' : 'list');
+      if ('dced' in d) { const i = d.dced, go = ++pdGo; await openPark('drivers', false, pdCan() ? 'docs' : 'list'); if (go !== pdGo || $('park').hidden) return;   // поки вантажилось, людина обрала інше
         if (pdOn()) { const w = pk && pk.drivers.find(x => x.id === dc.id), x = w && i !== '' ? (w.docs || [])[+i] : null; pdOpen = dc.id; pdEd = x ? x.type : ''; pkDraw(); scrollTo(0, 0); const u = $('pkEdUntil'); if (u) u.focus({ preventScroll: true }); return; }
         pkOpen = dc.id; pkMore = true; pkMiss = true; pkEd = i === '' ? '' : dc.id + '|' + i; pkDraw(); const n = $('pkEdNum'); if (n) n.focus(); return; }
       if (d.dccirc) return openCirc(d.dccirc);
@@ -5270,11 +5270,12 @@
       const dh = pkX;   // v57.1: одне джерело — як на головній і в «Документах» (машини + водії)
       if (dh == null && !navBadges._f) { navBadges._f = 1; let c = null; try { c = JSON.parse(store.get('homeL_' + me.login) || 'null'); } catch (e) {} if (c && !homeL) { homeL = c; if (c.docsHot) docNorm(c.docsHot); return navBadges(); } hHomeFetch(false, () => false).then(navBadges); }
     }
-    if (pk && LKA.indexOf(me.role) >= 0) { const o = pdOver(), lb = n => ({ n, bad: true, label: 'прострочено документів: ' + n }); nb.park = lb(o.trucks + o.trailers + o.tir); nb.drivers = lb(o.drivers); }
+    const PC = pk || (SHC && SHC.k === shcNs() ? SHC.m['§park'] : null);   // копія на пристрої — числа видно й до Дошки чи «Парку», без зайвого запиту
+    if (PC && PC.trucks && LKA.indexOf(me.role) >= 0) { const o = pdOver(PC), lb = n => ({ n, bad: true, label: 'прострочено документів: ' + n }); nb.park = lb(o.trucks + o.trailers + o.tir); nb.drivers = lb(o.drivers); }
     if (panel && KA.indexOf(me.role) >= 0) {
       const p = panel; if (p.problems && !p.problems.error) nb.probs = { n: p.problems.fresh, bad: true, label: p.problems.fresh + ' ' + plural(p.problems.fresh, 'нова', 'нові', 'нових') };
       if (p.exp && !p.exp.error) nb.exp = { n: p.exp.fresh, label: p.exp.fresh + ' на перевірку' };
-      if (!pk && p.docs && p.docs.overBy) { const o = p.docs.overBy, lb = n => ({ n, bad: true, label: 'прострочено документів: ' + n }); nb.park = lb(o.truck + o.trailer + (o.tir || 0)); nb.drivers = lb(o.driver); }
+      if (!PC && p.docs && p.docs.overBy) { const o = p.docs.overBy, lb = n => ({ n, bad: true, label: 'прострочено документів: ' + n }); nb.park = lb(o.truck + o.trailer + (o.tir || 0)); nb.drivers = lb(o.driver); }
       if (p.debts && !p.debts.error && me.role === 'керівник') nb.debts = { n: p.debts.clients, label: p.debts.clients + ' ' + plural(p.debts.clients, 'клієнт', 'клієнти', 'клієнтів') + ' з простроченням' };
     }
     if (JSON.stringify(nb) === JSON.stringify(navBadge)) return; navBadge = nb; if (!navOpenNow) navRender();
@@ -11202,7 +11203,7 @@
   const pdSee = () => { const f = $('pkList').querySelector('.pd-f'); if (f) f.scrollIntoView({ block: 'nearest' }); };   // «Зберегти» — у полі зору
   function pdKeep() {   // форма → чернетка; порожня або незмінена — чернетки немає
     const u = $('pkEdUntil'), n = $('pkEdNum'), f = $('pkEdFile'); if (!pdOn() || !pdOpen || !u || !n) return;
-    const k = pdKey(pdOpen, pdEd), was = pdDr[k], x = { until: u.value, num: n.value === n.defaultValue ? null : n.value, file: f && f.files[0] || null, h: was ? was.h : u.closest('.pd-f').dataset.h, cf: was && was.cf };   // num: null — номера не чіпали; h — відбиток рядка, з яким форму почали
+    const k = pdKey(pdOpen, pdEd), was = pdDr[k], x = { until: u.value, num: n.value === n.defaultValue ? null : n.value, file: f && f.files[0] || null, h: was ? was.h : u.closest('.pd-f').dataset.h, cf: was && was.cf, lost: was && was.lost };   // num: null — номера не чіпали; h — відбиток рядка, з яким форму почали
     x.op = was && was.op && was.until === x.until && was.num === x.num ? was.op : newId();   // той самий вміст — той самий запит: втрачена відповідь не дає другого рядка чи хибного «змінив хтось інший»
     if (x.until || x.file || x.num != null) pdDr[k] = x; else delete pdDr[k];
   }
@@ -11217,7 +11218,7 @@
   const pdOn = () => pkTab === 'docs' && pdCan();
   const pdCols = () => pkMode === 'drivers' ? D2_W : pkKind === 'trailers' ? D2_P : D2_T;
   /** Прострочено за власниками — серверне число (docSummary_, правило 1); запасний підрахунок — лише коли сервер його не віддав. */
-  const pdOver = () => { const b = pk && pk.docs && pk.docs.overBy, c = l => (l || []).filter(t => t.active !== false).reduce((a, x) => a + (x.docs || []).filter(d => pdHas(d) && !d.odd && d.left < 0).length, 0); return b ? { trucks: b.truck, trailers: b.trailer, drivers: b.driver, tir: b.tir || 0 } : { tir: 0, trucks: c(pk && pk.trucks), trailers: c(pk && pk.trailers), drivers: c(pk && pk.drivers) }; };
+  const pdOver = (pk_ = pk) => { const b = pk_ && pk_.docs && pk_.docs.overBy, c = l => (l || []).filter(t => t.active !== false).reduce((a, x) => a + (x.docs || []).filter(d => pdHas(d) && !d.odd && d.left < 0).length, 0); return b ? { trucks: b.truck, trailers: b.trailer, drivers: b.driver, tir: b.tir || 0 } : { tir: 0, trucks: c(pk_ && pk_.trucks), trailers: c(pk_ && pk_.trailers), drivers: c(pk_ && pk_.drivers) }; };
   const pdHas = d => !!d && !d.missing && !!d.until;
   const pdTag = d => d.odd ? 'дата?' : d.left < 0 ? '−' + (-d.left) + ' дн' : d.left === 0 ? 'сьогодні' : d.left + ' дн';
   const pdLv = d => !d || !d.until ? 'm' : d2Lv(d);
@@ -11225,7 +11226,7 @@
   function pkTabs() {
     const box = $('pkTabs'); box.hidden = !pdCan(); if (box.hidden) return;
     const o = pdOver(), n = pkMode === 'drivers' ? o.drivers : o.trucks + o.trailers;
-    box.innerHTML = [['list', pkMode === 'drivers' ? 'Водії' : 'Машини й причепи'], ['docs', pkMode === 'drivers' ? 'Документи водіїв' : 'Документи парку']].map(t => '<button type="button" data-pdtab="' + t[0] + '" aria-pressed="' + (pkTab === t[0]) + '">' + t[1] + (t[0] === 'docs' && n ? ' <i class="d2-n" title="прострочено документів: ' + n + '">' + n + '</i>' : '') + '</button>').join('');
+    box.innerHTML = [['list', pkMode === 'drivers' ? 'Водії' : 'Машини й причепи'], ['docs', pkMode === 'drivers' ? 'Документи водіїв' : 'Документи парку']].map(t => '<button type="button" data-pdtab="' + t[0] + '" aria-pressed="' + (pkTab === t[0]) + '">' + t[1] + (t[0] === 'list' && pkMode !== 'drivers' && o.tir ? ' <i class="d2-n" title="прострочено карнетів ТІР: ' + o.tir + ' (у «Дозволах»)">' + o.tir + '</i>' : '') + (t[0] === 'docs' && n ? ' <i class="d2-n" title="прострочено документів: ' + n + '">' + n + '</i>' : '') + '</button>').join('');
   }
   function pdDraw() {
     if (pkKind === 'tir') pkKind = 'trucks';
@@ -11272,14 +11273,22 @@
       in_.map(row).join('') + (miss.length ? '<h3 class="pd-h3">Ще не внесено</h3>' + miss.map(row).join('') : '') +
       (drv ? '<h3 class="pd-h3">Дні в ЄС</h3><div class="pd-d' + (pdEd === 'ees' ? ' on' : '') + '" id="pdEes"><div class="pd-dh"><span class="pd-dn">Скільки ще може бути в ЄС (EES)</span><span class="pd-st ' + (it.ees ? 'ok' : 'm') + '">' + esc(eesTxt(it.ees)) + '</span><button type="button" class="btn small" data-eesgo="' + esc(it.id) + '" data-eesn="' + esc(it.name) + '">Перевірити</button></div><div class="pd-now"><button type="button" class="link small" data-eesm="' + esc(it.id) + '" data-eesn="' + esc(it.name) + '">Вписати результат</button></div></div>' : '');
   }
+  /** Недописана дата («12.__.____») для браузера — порожнє поле: без цієї перевірки зберігся б лише номер, а дата мовчки загубилась би. */
+  const pkHalfDate = u => { if (!u || !u.validity || !u.validity.badInput) return false; u.setAttribute('aria-invalid', 'true'); u.focus(); toast('Допишіть дату повністю: день, місяць і рік', 'err'); return true; };
   async function pdSave(btn) {
-    const it = pkFind(pdOpen), t = btn.dataset.pdsave; if (!it) return; const d = (it.docs || []).find(y => y.type === t) || { type: t, missing: true };
+    if (pkHalfDate($('pkEdUntil'))) return;
+    const t = btn.dataset.pdsave, doc = x => (x.docs || []).find(y => y.type === t) || { type: t, missing: true }; let it = pkFind(pdOpen); if (!it) return; let d = doc(it);
     const u = $('pkEdUntil'), num = $('pkEdNum').value.trim(), f = $('pkEdFile') && $('pkEdFile').files[0], hid = /^…/.test(d.num || '');
     if (!u.value && !f && (hid ? !num : num === (d.num || ''))) { u.setAttribute('aria-invalid', 'true'); u.focus(); return toast('Вкажіть нову дату, номер або додайте скан', 'err'); }
     if (u.value && (u.value < isoDay(new Date()) || (d.until && u.value < String(d.until).slice(0, 10))) && !(await ask('Дата раніша, ніж була або ніж сьогодні', t + ': ' + pkD(u.value) + (d.until ? ' (зараз до ' + pkD(d.until) + ')' : '') + '. Зберегти так?', 'Так, зберегти'))) return;
     btn.disabled = true; btn.textContent = 'Зберігаю…'; const id = pdOpen, k = pdKey(id, t); pdKeep();
-    const r = await pkDocSave(it, d, (pdDr[k] || {}).h, (pdDr[k] || {}).op);
+    const L = (pdDr[k] || {}).lost;
+    if (L && L.op !== pdDr[k].op) {   // минула спроба лишилась без відповіді, а вміст уже інший: спершу дивимось, чи вона не записалась — інакше другий рядок або хибне «змінив хтось інший»
+      await pkLoad(true); const x = pkFind(id), y = x && doc(x); if (y) { it = x; d = y; if (!L.id ? !!y.id : String(y.until || '').slice(0, 10) === (L.until || L.was) && (L.num == null || L.num.trim() === (y.num || ''))) pdDr[k].h = y.h || ''; }
+    }
+    const was = { id: d.id || '', was: String(d.until || '').slice(0, 10) }, r = await pkDocSave(it, d, (pdDr[k] || {}).h, (pdDr[k] || {}).op);
     if (r === true || r === 'same') { delete pdDr[k]; if (r === true) pdDone[id + '|' + t] = 1; if (pdOpen === id && pdEd === t) pdEd = ''; return pkDraw(); }
+    if (pdDr[k]) pdDr[k].lost = r === false ? Object.assign(was, { op: pdDr[k].op, until: pdDr[k].until, num: pdDr[k].num }) : null;
     if (pdDr[k] && (r === 'conflict' || r === 'row')) { const x = pkFind(id), y = x && (x.docs || []).find(z => z.type === t); pdDr[k].h = y && y.h || ''; pdDr[k].cf = r === 'conflict'; }   // нову версію показано — далі порівнюємо з нею
     pkDraw(); pdSee();   // не збереглося — внесене лишається у формі (чернетка)
   }
@@ -11307,7 +11316,7 @@
     const mech = me && me.role === 'механік';   // 11.12 (власниця): механіку з документів — лише техпаспорти; «Дозволи» й групування за строками йому не потрібні
     if (mech && pkKind === 'tir') pkKind = 'trucks';
     const seg = pkMode === 'park' ? [['trucks', 'Тягачі'], ['trailers', 'Причепи']].concat(mech ? [] : [['tir', 'Дозволи']]) : [];
-    $('pkSeg').innerHTML = seg.map(k => '<button type="button" data-pkk="' + k[0] + '" aria-pressed="' + (pkKind === k[0]) + '">' + esc(k[1]) + '</button>').join(''); $('pkSeg').hidden = !seg.length;
+    $('pkSeg').innerHTML = seg.map(k => '<button type="button" data-pkk="' + k[0] + '" aria-pressed="' + (pkKind === k[0]) + '">' + esc(k[1]) + (n => n ? ' <i class="d2-n" title="прострочено карнетів: ' + n + '">' + n + '</i>' : '')(k[0] === 'tir' && pk ? pdOver().tir : 0) + '</button>').join(''); $('pkSeg').hidden = !seg.length;
     $('pkFlt').hidden = true; $('pkFoot').innerHTML = ''; pkFresh();
     if (!pk) return;
     pkNoPush(); if (pkMode === 'drivers' && ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0) dnewLoad();
@@ -11470,6 +11479,7 @@
     busy(true); try { await api('save', { sheet, row }); toast(msg || '✔ Збережено'); await pkLoad(true); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
   }
   async function pkDocSave(it, d, h, op) {
+    if (pkHalfDate($('pkEdUntil'))) return false;
     if (pkPassEd(d)) return pkPassSave(it, d);
     const nE = $('pkEdNum'), uE = $('pkEdUntil'), num = nE.value === nE.defaultValue ? d.num || '' : nE.value.trim(), until = uE.value === uE.defaultValue ? String(d.until || '').slice(0, 10) : uE.value, file = $('pkEdFile') ? $('pkEdFile').files[0] : null, was = { num: d.num || '', until: String(d.until || '').slice(0, 10) };
     if (file && file.size > 10 * 1024 * 1024) return toast('Файл завеликий — до 10 МБ', 'err');
@@ -11570,7 +11580,7 @@
   }
   /** Окремої сторінки «Документи» немає (власниця 22.12): усі посилання ведуть у «Документи парку» чи «Документи водіїв». truck — одразу панель цієї машини; kind — trucks / trailers / drivers. */
   async function openDocs(truck, kind, text) {
-    const T = String(text || '').toLowerCase(), has = L => L.find(t => T.indexOf(t.toLowerCase()) >= 0);
+    const T = String(text || '').toLowerCase().replace(/зелен(а|у|ої) карт(а|у|и)(?![а-яіїє])/g, 'зелена картка'), nr = v => String(v || '').replace(/\s+/g, '').toUpperCase(), has = L => L.find(t => T.indexOf(t.toLowerCase()) >= 0);
     if (!pdCan()) { pkKind = kind === 'trailers' || /прич[іе]п/.test(T) ? 'trailers' : 'trucks'; const p = openPark('park'); if (truck && pkKind === 'trucks') { pkOpen = String(truck); pkDraw(); } return p; }
     if (kind === 'tir' || /(^|\s)тір/.test(T)) { pkKind = 'tir'; $('pkSearch').value = ''; const p = openPark('park', false, 'list'); navMark('park'); return p; }
     if (!pk) { try { const m = await shcAll(); if (!pk && m['§park'] && m['§park'].trucks) pk = m['§park']; } catch (e) {} }
@@ -11581,15 +11591,19 @@
     const p = openPark(k === 'drivers' ? 'drivers' : 'park', false, 'docs'); navMark('park');
     /** Чий це документ: форма відкривається лише коли власник і документ визначені однозначно; інакше — таблиця. true — знайшли. */
     const go = () => {
-      if (!pk || (!truck && !T) || $('park').hidden || !pdOn()) return true;
-      const B = board && board.trucks && board.trucks.find(x => String(x.id) === String(truck)), trl = B && B.trailer; let C = k === 'trucks' ? pk.trucks.filter(x => x.active && String(x.id) === String(truck)) : k === 'trailers' ? (pk.trailers || []).filter(x => trl && (x.plate === trl || x.id === trl)) : byName();
+      if ((!truck && !T) || $('park').hidden) return true;
+      if (!pk) return false;   // «Парк» ще вантажиться — друга спроба нижче
+      if (!pdOn()) return true;
+      const B = ((l2xBoard() || {}).trucks || []).find(x => String(x.id) === String(truck)), trl = nr(B && B.trailer); let C = k === 'trucks' ? pk.trucks.filter(x => x.active && String(x.id) === String(truck)) : k === 'trailers' ? (pk.trailers || []).filter(x => trl ? nr(x.plate) === trl || nr(x.id) === trl : x.plate && nr(T).indexOf(nr(x.plate)) >= 0) : byName();
       if (k === 'drivers' && !C.length) C = pk.drivers.filter(w => truck && String(w.truck) === String(truck));
       const type = has(L) || (/(^|\s)паспорт/.test(T) ? 'Закордонний паспорт' : ''), M = type && C.length > 1 ? C.filter(x => pdUrg(x).some(d => d.type === type)) : C;
       if (M.length !== 1) { if (k === 'drivers' && truck) { $('pkSearch').value = truck; pkDraw(); } return !!C.length; }
       const u = pdUrg(M[0]), other = T && !type ? (M[0].docs || []).find(d => T.indexOf(String(d.type).toLowerCase()) >= 0) : null;
       pdOpen = M[0].id; pdEd = type || (other ? other.type : T ? '' : u[0] ? u[0].type : ''); pkDraw(); if (!pkWide()) scrollTo(0, 0); pdSee(); return true;
     };
-    const n = ++pdGo, ok = go(); await p; if (!ok && n === pdGo) go();   // дані щойно прийшли, а людина ще нічого не натиснула
+    const n = ++pdGo, ok = go(); await p;
+    if (!ok && k === 'trailers' && truck && !l2xBoard()) await l2xData().catch(() => {});   // чий причіп — знає лише Дошка
+    if (!ok && n === pdGo) go();   // дані щойно прийшли, а людина ще нічого не натиснула
   }
 
   /* ── Боржники (ADR-074): безготівкові рейси без позначки оплати, за клієнтом. Сума — «Сума для рахунку» (ADR-073) ── */
