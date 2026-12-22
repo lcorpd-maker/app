@@ -7339,9 +7339,10 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 .dn-t { white-space: nowrap; } .dn-rest .l2-prob { margin: 0; } .dn-rest { margin-right: 14px; }
 
 /* 22.12: календар на головній логіста — одразу під рядком «Календар · сьогодні N подій», і на телефоні; довге слово не вилазить за клітинку дня */
-.l2-a2 .l2-week { order: 0; }
+.l2-a2 .l2-week, .l2-a2 .l2-note { order: 0; }
+@media (min-width: 1200px) { .l2-a2 .l2-wk .l2-wd.now:not(.emp) { min-width: 152px; } .l2-a2 .l2-wk .l2-wd.now > b > .l2-tdy { display: inline; } .l2-a2 .l2-wkh { flex-basis: 84px; } }   /* сьогодні — зі словом «сьогодні» і без зайвих переносів */
 .l2-a2 .l2-wk .l2-wi { overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 9 4 3; }
 .l2-a2 .l2-wk:not(:has(.l2-wd:not(.emp))) .l2-wd.emp { flex: 1 1 0; max-width: none; }   /* увесь тиждень порожній — дні на всю ширину, без пустоти праворуч */
 @media (min-width: 1200px) and (max-width: 1399px) { .l2-a2 .l2-esrc { display: none; } .l2-a2 .l2-hd h1 { font-size: 20px; } }
-@media (max-width: 760px) { .l2-a2 .l2-week .l2-wkh { flex: none; } }
+@media (max-width: 760px) { .l2-a2 .l2-week .l2-wkh { flex: none; } .l2-a2 .l2-lw { display: none; } }
 .l2x-ph .dn-h { font-size: 15px; } .l2x-pop > .l2x-pf { position: sticky; bottom: 0; background: var(--card); border-top: 1px solid var(--line); }
