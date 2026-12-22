@@ -12,11 +12,12 @@ const SIZES = { 390: 844, 1280: 600, 1440: 790, 1536: 730, 1920: 950 };
 const widths = (process.env.WIDTHS || '1440').split(',').map(Number), themes = (process.env.THEMES || 'light').split(',');
 const role = process.env.ROLE || 'логіст';
 // стан → рейс (усе вигадане): реєструвати сьогодні · уже в черзі · неприв'язана МД (імпорт) · черги застаріли · кордон позаду
-const CASES = { reg: '1303-101', inq: '1101-101', free: '1202-101', stale: '1303-101', done: '1101-100' };
+const CASES = { reg: '1303-101', inq: '1101-101', free: '1202-101', stale: '1303-101', done: '1101-100', sneed: '1303-101', scheck: '1202-101', sok: '1303-101' };   // 22.12: s* — рядок SENT
 const pick = (process.env.STATES || Object.keys(CASES).join(',')).split(',');
 const docOf = st => { const d = JSON.parse(JSON.stringify(FX.roles[role]['tripdoc:' + CASES[st]] || {}));
   if (st === 'stale' && d.border && d.border.wait) { Object.assign(d.border.wait, { stale: true, ageMin: 310, at: new Date(Date.now() - 310 * 60000).toISOString() }); if (d.border.reg) d.border.reg.stale = true; d.border.lv = 'bad'; }
   if (st === 'done' && d.border) { d.border.crossed = { at: new Date(Date.now() - 9 * 864e5).toISOString(), src: 'МД (імпорт)' }; d.border.md = [{ mrn: '26UA000000000000F9', num: 'UA000000/2026/0000F9', at: new Date(Date.now() - 9 * 864e5).toISOString() }]; d.border.lv = 'ok'; }
+  if (st === 'sok' && d.sent) Object.assign(d.sent, { lv: 'ok', num: 'SENT20261222000123', s: 'олії й жири · 22 000 кг' });
   return d; };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const srv = await new Promise(res => { const s = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]);
@@ -33,6 +34,7 @@ for (const theme of themes) for (const w of widths) for (const st of pick) { con
     if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(ans) };
     if (d.action === 'tripdoc') return Object.assign({ ok: true }, docOf(st));
     if (d.action === 'sw.link') return { ok: true, written: 1 };
+    if (d.action === 'sent.set') return { ok: true, trip: d.trip, num: d.num || '', no: d.clear ? '' : d.no || '' };
     if (d.action === 'trip.status') return { trip: null };
     if (d.action === 'list' && d.sheet === 'Рейси' && d.filter) return { ok: true, columns: cols, rows: rows.filter(x => String(x['Рейс ID']) === trip) };
     if (d.action === 'list' && d.filter) return { ok: true, columns: [], rows: [] };

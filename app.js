@@ -8671,7 +8671,42 @@
   const bdcDay = iso => iso ? BDC_DOW[new Date(iso + 'T12:00:00').getDay()] + ' ' + trDd(iso) : '';
   const bdcAgo = m => m == null ? '' : m < 60 ? m + ' хв тому' : m < 48 * 60 ? Math.floor(m / 60) + ' год тому' : Math.floor(m / 1440) + ' дн тому';
   const bdcNum = v => esc(v).replace(/\//g, '/<wbr>');   // номер МД переноситься лише після «/»
-  function brdCard(b, tripId, office) {
+  /** 22.12: рядок «SENT» у «Кордоні» — чи потрібен польський номер SENT (сервер: sentCheck_ у Sent.gs; сайт нічого не рахує). */
+  function sentRow(x, tripId, office) {
+    if (!x) return '';
+    const ed = (l, cls) => office ? '<button type="button" class="' + (cls || 'linkbtn') + '" data-sentnum="' + esc(tripId) + '" data-sentcur="' + esc(x.num || '') + '">' + l + '</button>' : '';
+    const no = office ? '<button type="button" class="linkbtn" data-sentno="' + esc(tripId) + '" data-sentcur="' + esc(x.no || '') + '">Не потрібен…</button>' : '';
+    const sub = t => t ? '<small class="muted">' + esc(t) + '</small>' : '';
+    const acts = (...b) => { const h = b.filter(Boolean).join(''); return h ? '<div class="tbrd-act sent-act">' + h + '</div>' : ''; };
+    let v = '', cls = '';
+    if (x.lv === 'need') { cls = 'bad'; v = '<b class="tb">' + esc(x.t) + '</b>' + sub(x.s) + sub(x.hint) + acts(ed('Вписати номер SENT', 'btn small'), no); }
+    else if (x.lv === 'check') { cls = 'warn'; v = '<b class="tw">' + esc(x.t) + '</b>' + sub(x.s) + sub(x.hint) + acts(ed('Вписати номер SENT', 'btn small'), no); }
+    else if (x.lv === 'ok') { v = 'номер <b class="tbrd-n">' + esc(x.num) + '</b>' + sub(x.s) + acts(ed('Змінити')); }
+    else if (x.lv === 'off') { v = 'не потрібен <span class="muted">· ' + esc(x.no) + '</span>' + acts(ed('Вписати номер')); }
+    else if (x.lv === 'no') v = 'не потрібен <span class="muted">· ' + esc(x.s) + '</span>';
+    else v = '<span class="muted">' + esc(x.s || 'товар невідомий') + '</span>' + acts(ed('Вписати номер'));
+    return '<div class="tbrd-r' + (cls ? ' ' + cls : '') + '" title="Перелік товарів SENT від ' + esc(x.listAt || '') + '"><span class="tbrd-k">SENT</span><div class="tbrd-v">' + v + '</div></div>';
+  }
+  function bindSent(box, tripId) {
+    const save = async (b, data, okT) => {
+      const D = tripD; b.disabled = true;
+      try { const r = await api('sent.set', Object.assign({ trip: tripId, opId: 'SN-' + newId().slice(0, 16) }, data)); toast(okT, 'ok');
+        if (D && tripD === D && D.docs && D.docs.sent) { const S = D.docs.sent; if (!S.lv0) S.lv0 = S.lv; S.num = r.num || ''; S.no = r.no || ''; S.lv = S.num ? 'ok' : S.no ? 'off' : /^(ok|off)$/.test(S.lv0) ? 'check' : S.lv0; tripDocsPaint(); } }
+      catch (e) { toast(esc(errT(e)), 'err'); if (b.isConnected) b.disabled = false; }
+    };
+    box.querySelectorAll('[data-sentnum]').forEach(b => b.onclick = async () => {
+      const v = await askText('Номер SENT для рейсу ' + tripId, 'SENT2026…', 'Зберегти', b.dataset.sentcur); if (v == null) return;
+      const n = v.replace(/\s+/g, '').toUpperCase();
+      if (!n && b.dataset.sentcur) return save(b, { clear: true }, 'Номер SENT прибрано');
+      if (!/^SENT[A-Z0-9]{6,}$/.test(n)) return toast('Номер SENT має вигляд SENT…, наприклад SENT20261222000123', 'err');
+      save(b, { num: n }, '✔ Номер SENT записано');
+    });
+    box.querySelectorAll('[data-sentno]').forEach(b => b.onclick = async () => {
+      const v = await askText('Чому SENT не потрібен?', 'напр.: технічна олія під T1, звірено з брокером', 'Зберегти', b.dataset.sentcur); if (!v) return;
+      save(b, { no: v.slice(0, 200) }, '✔ Позначено: SENT не потрібен');
+    });
+  }
+  function brdCard(b, tripId, office, sent) {
     if (!b) return '';
     const row = (k, v, cls) => '<div class="tbrd-r' + (cls ? ' ' + cls : '') + '"><span class="tbrd-k">' + k + '</span><div class="tbrd-v">' + v + '</div></div>';
     const R = [], exp = b.dir === 'експорт', nw = t => '<span class="nw">' + t + '</span>';
@@ -8706,6 +8741,7 @@
           (w.stale ? '<div class="tbrd-stale">⚠ Дані черг застарілі: станом на ' + esc(tkTime(w.at)) + ' (' + esc(bdcAgo(w.ageMin)) + ') · ' + upd + '</div>' : '<small class="muted">станом на ' + esc(hhmm(w.at)) + '</small>'), w.stale ? 'warn' : ''));
       }
     }
+    if (sent) R.push(sentRow(sent, tripId, office));   // 22.12: SENT — поруч із МД і чергою
     const sum = [b.dir, b.cross].filter(Boolean).map(esc).join(' · ');
     return '<section class="card tbrd' + (b.lv ? ' tbrd-' + esc(b.lv) : '') + '" aria-label="Кордон"><div class="tbrd-h"><b>Кордон</b>' + (sum ? '<span>' + sum + '</span>' : '') + (swNote ? '<small class="muted">' + esc(swNote) + '</small>' : '') + '</div>' + R.join('') + '</section>';
   }
@@ -9047,8 +9083,8 @@
     const office = ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0;
     const shut = !!(r['Дата розвантаження'] || trEnded(r)), need = shut ? [] : v.need, hasA = v.addr && Object.keys(v.addr).some(k => v.addr[k]);
     // 21.12: кордон (МД, RMPD, цілісність треку) — у розділі «Кордон»; адреси — у «Маршрут і дати»; файли — у «Документи»
-    if ($('tripBorder')) { $('tripBorder').innerHTML = (v.border ? '<div id="tripBrd">' + brdCard(v.border, id, office) + '</div>' : '') + rmpdCard(v.rmpd, id, true) + (v.trace ? '<div id="tripTrace">' + traceCard(v.trace) + '</div>' : '');
-      bindRmpd($('tripBorder')); if ($('tripBrd')) bindBrd($('tripBrd')); if ($('tripTrace')) bindTrace($('tripTrace'), id); }
+    if ($('tripBorder')) { $('tripBorder').innerHTML = (v.border ? '<div id="tripBrd">' + brdCard(v.border, id, office, v.sent) + '</div>' : '') + rmpdCard(v.rmpd, id, true) + (v.trace ? '<div id="tripTrace">' + traceCard(v.trace) + '</div>' : '');
+      bindRmpd($('tripBorder')); if ($('tripBrd')) { bindBrd($('tripBrd')); bindSent($('tripBrd'), id); } if ($('tripTrace')) bindTrace($('tripTrace'), id); }
     if ($('tripAddr')) { $('tripAddr').innerHTML = shut && !hasA ? '' : addrCard(v.addr, id, office, need); $('tripAddr')._need = need; bindAddr($('tripAddr')); }
     if ($('tripTdoc')) { $('tripTdoc').innerHTML = tdocCard(v.list || [], true); bindTdocList($('tripTdoc')); }
     const n = (v.list || []).length, sd = $('tcSum_docs'); if (sd) sd.textContent = n ? n + ' ' + plural(n, 'файл', 'файли', 'файлів') + ' від водія й логіста' : 'файлів ще немає'; if (!n && !need.length) tcShut('docs');
