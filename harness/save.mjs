@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // З-051 (11.12): «Виправити рейс» → «Зберегти зміни»: кнопка під час збереження, підтвердження після, помилки, хрестик.
-// CASES=saving,ok,conflict-auto,conflict-same,err,x WIDTHS=1440,390 THEMES=light,dark node harness/save.mjs · знімки — harness/out/save_*.png (вигадані дані)
+// CASES=saving,ok,conflict-auto,conflict-same,conflict-link,err,x WIDTHS=1440,390 THEMES=light,dark node harness/save.mjs · знімки — harness/out/save_*.png (вигадані дані)
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -20,7 +20,7 @@ const STATES = {
   none: { state: 'none', label: 'у треку рейсу немає точок у Польщі', sub: 'перевірено до 02.12 00:00', again: true },
   off: { state: 'off', label: 'машина не підключена до Freetrack' } };
 
-const cases = (process.env.CASES || 'saving,ok,conflict-auto,conflict-same,err,valid,x').split(',');
+const cases = (process.env.CASES || 'saving,ok,conflict-auto,conflict-same,conflict-link,err,valid,x').split(',');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const srv = await new Promise(res => { const s = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]);
   try { const b = await readFile(join(root, p === '/' ? 'index.html' : p.slice(1))); r.writeHead(200, { 'content-type': TYPES[extname(p)] || 'text/html' }); r.end(b); } catch { r.writeHead(404); r.end(); } })
@@ -38,7 +38,7 @@ for (const theme of themes) for (const w of widths) for (const cs of cases) {
     if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(ans) };
     if (d.action === 'save') { saves.push(d);
       if (cs === 'err') return { ok: false, error: 'Зараз хтось інший зберігає дані — спробуйте ще раз за кілька секунд', code: 'busy' };
-      if ((cs === 'conflict-auto' || cs === 'conflict-same') && d.ifHash === 'h1') return { ok: false, code: 'conflict', error: 'змінив хтось інший', current: Object.assign({}, row0, cs === 'conflict-auto' ? { 'Напрям': 'імпорт' } : { 'Вантаж': 'інший вантаж' }, { _h: 'h2' }) };
+      if ((cs === 'conflict-auto' || cs === 'conflict-same' || cs === 'conflict-link') && d.ifHash === 'h1') return { ok: false, code: 'conflict', error: 'змінив хтось інший', current: Object.assign({}, row0, cs === 'conflict-auto' ? { 'Напрям': 'імпорт' } : cs === 'conflict-link' ? { 'Фрахт': 7777 } : { 'Вантаж': 'інший вантаж' }, { _h: 'h2' }) };
       return { ok: true, saved: true, created: false, row: Object.assign({}, row0, d.row) }; }
     if (d.action === 'trip.status') return { trip: null };
     if (d.action === 'tripdoc') return { ok: true, trip: { id: trip }, list: [], kinds: [], addr: {}, need: [] };
@@ -59,14 +59,15 @@ for (const theme of themes) for (const w of widths) for (const cs of cases) {
   else {
     if (cs !== 'valid') await page.selectOption('[data-c="Оплата"]', 'безгот');
     await page.fill('[data-c="Вантаж"]', 'брезент у контейнері 40');
+    if (cs === 'valid') await page.fill('#tfWt', 'багато');   // помилка заповнення: раніше тут чекали порожню «Оплату», але в зразку вона вже є
     await page.click('.tfsheet [data-a="1"]'); await page.waitForTimeout(400);
     const lbl = await page.textContent('.tfsheet [data-a="1"]'); if (cs !== 'valid' && !/Зберігаю/.test(lbl)) E.push('кнопка під час збереження: ' + lbl);
     if (cs === 'saving') await shot('during');
     await page.waitForTimeout(cs.startsWith('conflict-auto') ? 3600 : 1800);
     if (cs === 'saving' || cs === 'ok' || cs === 'conflict-auto') { if (await page.$('.tfsheet')) E.push('вікно не закрилось'); const t = await page.textContent('#toast'); if (!/збережено/.test(t || '') || await page.$eval('#toast', x => x.hidden)) E.push('немає підтвердження: ' + t); }
     if (cs === 'conflict-auto' && !(saves.length === 2 && saves[1].ifHash === 'h2' && !('Напрям' in saves[1].row))) E.push('автоповтор неправильний: ' + JSON.stringify(saves.map(s => [s.ifHash, Object.keys(s.row)])));
-    if (cs === 'err' || cs === 'conflict-same' || cs === 'valid') { const m = await page.textContent('#tfMsg'); if (cs !== 'valid' && !/Не збережено/.test(m)) E.push('немає помилки: ' + m);
-      const vis = await page.$eval('#tfMsg', el => { const r = el.getBoundingClientRect(), b = el.closest('.tfsheet').getBoundingClientRect(); const k = el.closest('.tfsheet').querySelector('.ask-btns').getBoundingClientRect(); return r.top >= b.top && r.bottom <= Math.min(b.bottom, k.top); }); if (!vis) E.push('помилка поза екраном'); }
+    if (cs === 'err' || cs === 'conflict-same' || cs === 'conflict-link' || cs === 'valid') { const m = await page.textContent('#tfMsg'); if (cs !== 'valid' && !/Не збережено/.test(m)) E.push('немає помилки: ' + m);
+      const vis = await page.$eval('#tfMsg', el => { const r = el.getBoundingClientRect(), b = el.closest('.tfsheet').getBoundingClientRect(); const k = el.closest('.tfsheet').querySelector('.ask-btns').getBoundingClientRect(); return r.height > 0 && r.top >= b.top && r.bottom <= Math.min(b.bottom, innerHeight) && r.top >= k.top; }); if (!vis) E.push('помилка поза екраном'); }
     await shot('after');
   }
   const hs = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth); if (hs) E.push('горизонтальна прокрутка');
