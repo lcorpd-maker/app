@@ -7191,7 +7191,7 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 .rp-cm textarea { width: 100%; box-sizing: border-box; min-height: 56px; resize: vertical; font: inherit; }
 .rpsheet .rp-main > p.rp-exth { margin: -4px 0 0; font-size: 14px; line-height: 1.4; }
 .rp-exth .linkbtn { min-height: 0; padding: 0; }
-/* 22.12 (З-093): «Новий рейс» — вікно одразу, номер з поясненням, вага, рейс із заявки */
+/* 22.12 (З-094): «Новий рейс» — вікно одразу, номер з поясненням, вага, рейс із заявки */
 .tfgrid.tfst { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); } .tfst > .tff { min-width: 0; } .tfst > .tff select { width: 100%; } .tfst p { margin: 4px 0 0; }
 .tfgrid > .tf-no { grid-column: 1 / -1; margin: 6px 0 2px; } .tf-no:empty { display: none; } .tf-no .linkbtn { font-size: inherit; min-height: 32px; padding: 0 4px; text-decoration: underline; } .tf-nw { white-space: nowrap; }
 .tfwait > p { display: flex; align-items: center; gap: 10px; margin: 8px 0 14px; } .tfsheet:has(.tfwait) { grid-template-rows: auto minmax(0, 1fr) auto; } .tfsheet .tfwait { align-content: start; } .tfsk { height: 170px; padding: 12px 16px; font-weight: 700; color: var(--muted); margin: 0 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }

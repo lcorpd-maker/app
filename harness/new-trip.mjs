@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// З-093 (22.12): «Новий рейс» — миттєве відкриття, номер з поясненням, вага, рейс із заявки, швидке збереження, запис у «Маршрути» у фоні. Дані вигадані.
+// З-094 (22.12): «Новий рейс» — миттєве відкриття, номер з поясненням, вага, рейс із заявки, швидке збереження, запис у «Маршрути» у фоні. Дані вигадані.
 // CHROME=… WIDTHS=1536,390 THEMES=light,dark node harness/new-trip.mjs [cold,number,save,order,edit,old] · знімки — harness/out/newtrip_*.png
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
