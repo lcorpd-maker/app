@@ -7178,52 +7178,53 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 #count .za-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; } #count .za-chips:empty { display: none; }
 @media (max-width: 760px) { #tvR { scroll-margin-top: 72px; } }
 
-/* ── З-089 (22.12): Конвеєр логіста — панелі етапів і плашка в три рядки (l2SvHtml) ── */
-.sv { display: grid; grid-template-columns: minmax(0, 1fr) var(--sv-free); gap: 6px; }
-.sv-m { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+/* ── З-089 (22.12, макет 4, варіант 1 без фону): Конвеєр логіста — етап = назва з числом над темною лінією, плашки під нею (l2SvHtml) ── */
+.sv { display: grid; grid-template-columns: minmax(0, 1fr) var(--sv-free); gap: 10px; }
+.sv-m { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .sv-g { display: grid; column-gap: 6px; } .sv-g:first-child { flex: 1 1 auto; }
-.sv-st, .sv-free { background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; min-width: 0; }
-.sv-st.emp { background: none; }
-.sv-h { grid-row: 1; margin: 0; padding: 0 9px; font-size: 13px; line-height: 20px; font-weight: 700; color: var(--ink); background: var(--line); border-radius: 8px 8px 0 0; white-space: nowrap; position: relative; display: flex; min-width: 0; container-type: inline-size; }
-.sv-h > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.sv-h b { margin-left: 4px; font-variant-numeric: tabular-nums; }
-.sv-h > .sv-hs { display: none; }
-.sv-h.emp { display: block; background: none; padding: 5px 3px; font-size: 11.5px; line-height: 14px; font-weight: 500; color: var(--ink-2); text-align: center; white-space: normal; }
-.sv-h.emp b { display: block; margin: 0; }
+.sv-g.ua { border-top: 1px dashed var(--line); padding-top: 4px; }
+.sv-st, .sv-free { min-width: 0; }
+.sv-h { grid-row: 1; margin: 0; padding: 0 4px; display: flex; justify-content: center; min-width: 0; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--ink); white-space: nowrap; border-bottom: 2px solid var(--line-strong); position: relative; container-type: inline-size; }
+.sv-h > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .sv-h > .sv-hs { display: none; }
+.sv-h b { margin-left: 6px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sv-h.emp { display: block; align-self: start; padding: 0 2px 3px; font-size: 11.5px; line-height: 14px; font-weight: 500; color: var(--ink-2); text-align: center; white-space: normal; border-bottom-color: var(--line); }
+.sv-free > .sv-h { justify-content: flex-start; padding: 0 6px; border-bottom-color: var(--line); }
 .sv-l { grid-column: 1; align-self: center; font-size: 12px; line-height: 1.3; font-weight: 700; white-space: nowrap; color: var(--ink); }
 .sv-l.exp { color: var(--exp-fg); } .sv-l.imp { color: var(--imp-fg); }
 .sv-l small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-2); }
-.sv-cell { display: grid; gap: 3px 4px; align-content: start; padding: 3px 4px; min-width: 0; position: relative; }
-.sv-c { container-type: inline-size; display: block; width: 100%; min-width: 0; min-height: 0; padding: 0 5px 1px 4px; border: 1px solid var(--exp-bd); border-radius: 7px; background: var(--exp-bg); color: var(--ink); font: inherit; font-size: 12px; font-weight: 400; text-align: left; cursor: pointer; }
+.sv-cell { display: grid; gap: 5px; align-content: start; padding: 4px; min-width: 0; position: relative; }
+.sv-c { container-type: inline-size; display: block; width: 100%; min-width: 0; min-height: 0; padding: 2px 6px 2px 4px; border: 1px solid var(--exp-bd); border-radius: 8px; background: var(--exp-bg); color: var(--ink); font: inherit; font-size: 12px; font-weight: 400; text-align: left; cursor: pointer; }
+.sv-c.two { padding-block: 3px; padding-right: 8px; }
 .sv-c.imp { border-color: var(--imp-bd); background: var(--imp-bg); }
-.sv-c.dom { border-color: color-mix(in srgb, var(--line-strong) 55%, var(--surface-2)); background: none; }
-.sv-c.hot { border-left: 4px solid var(--bad-fg); padding-left: 1px; }
+.sv-c.dom { border-color: color-mix(in srgb, var(--line-strong) 60%, var(--card)); background: var(--card); }
+.sv-c.mt { border-style: dashed; border-color: var(--line-strong); background: var(--card); }   /* порожня — біла, пунктиром */
 .sv-c:hover, .sv-f:hover { filter: brightness(.97); } .sv-c:focus-visible, .sv-f:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.sv-1 { display: flex; gap: 4px; align-items: center; height: 15px; line-height: 15px; white-space: nowrap; } .sv-1:first-child { height: 17px; }
-.sv-1 > .sv-a, .sv-1 > .sv-p { flex: 0 0 15px; } .sv-1 > .sv-n { flex: none; } .sv-1 > .sv-r, .sv-1 > .sv-s { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-left: auto; } .sv-1 > .sv-d { flex: 0 9999 auto; } .sv-s.wait, .sv-s.stay { font-weight: 700; }
-.sv-d, .sv-w { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.sv-a, .sv-p { text-align: center; font-size: 11px; } .sv-c.exp .sv-a { color: var(--exp-fg); } .sv-c.imp .sv-a { color: var(--imp-fg); } .sv-p { color: var(--bad-fg); font-weight: 800; font-size: 12px; }
-.sv-n b { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; } .sv-n i { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--ink-2); margin-left: 4px; } .sv-n i.sv-ok { color: var(--ok-fg); }
-.sv .sv-n .l2-eq, .sv .l2-eq.prep, .sv .l2-eq.call { color: var(--ink); border-color: var(--line-strong); background: none; margin-left: 5px; }
-.sv-r { text-align: right; } .sv-r.soon, .sv-r.free { font-weight: 700; } .sv-s { text-align: right; font-size: 11.5px; font-weight: 500; }
-.sv-d { color: var(--ink-2); } .sv-t { display: inline-block; min-width: 60px; margin-right: 5px; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; } .sv-ts, .sv-ss, .sv-ls { display: none; }
-.sv-w { display: block; padding-left: 19px; line-height: 15px; white-space: nowrap; }
-@container (max-width: 205px) { .sv-rl.td { display: none; } .sv-1 { gap: 3px; } .sv-1, .sv-w { font-size: 11.5px; letter-spacing: -.15px; } .sv-1 > .sv-a, .sv-1 > .sv-p { flex-basis: 13px; } .sv-w { padding-left: 16px; } .sv-tf { display: none; } .sv-ts { display: inline; } .sv-t { min-width: 27px; margin-right: 4px; } .sv-1 > .sv-s { font-size: 11px; } .sv-n i, .sv .sv-n .l2-eq { margin-left: 3px; } }
-@container (max-width: 190px) { .sv-lf { display: none; } .sv-ls { display: inline; } .sv-w.sv-e { padding-left: 3px; letter-spacing: -.3px; } .sv-e b { font-weight: 600; } }
-@container (max-width: 134px) { .sv-n b { font-size: 13px; letter-spacing: -.3px; } .sv-rl { display: none; } .sv-1 { gap: 2px; } .sv-c .sv-t { flex: none; } .sv-n i, .sv .sv-n .l2-eq { margin-left: 2px; } }
-@container (max-width: 144px) { .sv-rl.mk { display: none; } }
-@container (max-width: 172px) { .sv-t { margin-right: 2px; } .sv-1 { letter-spacing: -.25px; } .sv-h > .sv-hl { display: none; } .sv-h > .sv-hs { display: inline; } }
-@container (max-width: 165px) { .sv-sf { display: none; } .sv-ss { display: inline; } }
-.sv-free > .sv-h { margin-top: -1px; } .sv-free .l2-more { align-self: flex-start; margin-left: 6px; }
-.sv-free > div { display: flex; flex-direction: column; gap: 5px; padding: 5px 4px; } .sv-free p { margin: 0; padding: 0 5px; font-size: 12px; color: var(--ink-2); }
-.sv-f { display: block; width: 100%; min-height: 0; padding: 0 3px 1px 6px; border: 0; border-left: 4px solid transparent; border-radius: 4px; background: none; color: var(--ink-2); font: inherit; font-size: 12px; line-height: 15px; text-align: left; cursor: pointer; }
-.sv-f.hot { border-left-color: var(--bad-fg); }
-.sv-f > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sv-f b { color: var(--ink); } .sv-f > span > b { font-size: 13px; } .sv-f small { font-size: 11px; }
-.sv-k { display: inline-block; width: 4px; height: 12px; margin: 0 5px 0 3px; border-radius: 1px; background: var(--bad-fg); vertical-align: -1px; }
+.sv-1 { display: flex; gap: 4px; align-items: center; line-height: 1.25; white-space: nowrap; } .two > .sv-1 { line-height: 1.3; }
+.sv-1 > .sv-a, .sv-1 > .sv-p { flex: 0 0 16px; text-align: center; font-size: 11px; }   /* стале місце: стрілка, під нею один знак */
+.sv-c.exp .sv-a { color: var(--exp-fg); } .sv-c.imp .sv-a { color: var(--imp-fg); } .sv-p { color: var(--bad-fg); font-weight: 800; } .sv-1 > .sv-p { font-size: 12px; }
+.sv-n { flex: none; display: inline-flex; align-items: center; gap: 4px; } .sv-n b { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sv-n i { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--ink-2); } .sv-n i.sv-ok { color: var(--ok-fg); }
+.sv .l2-dot { margin: 0; } .sv .sv-n .l2-eq { color: var(--ink); border-color: var(--line-strong); background: none; margin-left: 0; }
+.sv-x { flex: 0 1 auto; min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; text-align: right; font-weight: 500; } .sv-1:nth-child(2) > .sv-x { flex-shrink: 0; }
+.sv-r.soon, .sv-r.free, .sv-s.stay { font-weight: 700; }
+.sv-d, .sv-w { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); } .sv-d { flex: 1 1 0; } .sv-d b, .sv-w b { color: var(--ink); font-weight: 700; }
+.sv-t { font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--ink-2); } .sv-d > .sv-t { margin-right: 6px; }
+.sv-w { display: block; padding-left: 20px; line-height: 1.25; white-space: nowrap; }
+.sv-w.rt { display: flex; gap: 4px; } .sv-c1 { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .sv-c1:last-child:not(:first-child) { flex-shrink: 0; max-width: calc(100% - 44px); }   /* тісно — скорочується звідки, куди видно */
+.sv-ls, .sv-wd { display: none; }
+@container (max-width: 205px) { .sv-c .sv-w { font-size: 11.5px; letter-spacing: -.3px; } }
+@container (max-width: 172px) { .sv-c .sv-lf { display: none; } .sv-c .sv-ls { display: inline; } .sv-c .sv-x, .sv-c .sv-d { font-size: 11.5px; letter-spacing: -.15px; } .sv-h > .sv-hl { display: none; } .sv-h > .sv-hs { display: inline; } }
+/* @container міряє без рамки й полів: плашка 152 = 140 */
+@container (max-width: 142px) { .sv-c .sv-x { letter-spacing: -.35px; } .sv-c .sv-w.rt { gap: 1px; } .sv-c .sv-w { font-size: 11px; } .sv-c .sv-n b { font-size: 13.5px; } }
+@container (max-width: 130px) { .sv-c .sv-n, .sv-c .sv-1 { gap: 3px; } .sv-c .sv-w { padding-left: 3px; } .sv-c .sv-ar { margin: 0 -1px; } .sv-c .sv-x .sv-wl { display: none; } .sv-c .sv-x .sv-wd { display: inline; } .sv-c .sv-n:has(+ .sv-x) > .sv-mg { display: none; } }
+@container (max-width: 122px) { .sv-c .sv-x { font-size: 11px; } .sv-c .sv-n b { font-size: 13px; } .sv-c .sv-1, .sv-c .sv-n { gap: 2px; } }
+.sv-free > div { display: flex; flex-direction: column; gap: 4px; padding: 5px 0; } .sv-free p { margin: 0; padding: 0 6px; font-size: 12px; color: var(--ink-2); } .sv-free .l2-more { align-self: flex-start; margin-left: 6px; }
+.sv-f { display: block; width: 100%; min-height: 0; padding: 2px 6px; border: 0; border-radius: 4px; background: none; color: var(--ink-2); font: inherit; font-size: 12px; line-height: 1.3; text-align: left; cursor: pointer; }
+.sv-f > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sv-f b { color: var(--ink); font-size: 13px; } .sv-f .sv-y { color: var(--ink); } .sv-f .l2-dot { margin-left: 4px; }
 .l2.l2-fix .l2-conv.l2-grow > .sv { flex: 1 1 auto; } .l2-a2 .l2-convtop:has(.sv) { flex: none; }
 .l2-a2 .l2-convtop:has(.sv) .l2-hl { white-space: nowrap; } .l2-a2 .l2-convtop:has(.sv) .l2-wh .l2-m { letter-spacing: -.1px; }
 /* високий екран (1920 × 950): місця більше — плашки й шрифт більші, без пустоти під Конвеєром */
-@media (min-height: 880px) and (min-width: 1700px) { @container (max-width: 260px) { .sv-c .sv-tf { display: none; } .sv-c .sv-ts { display: inline; } .sv-c .sv-t { min-width: 32px; } } .sv-c { font-size: 13.5px; padding-block: 3px 4px; } .sv-1, .sv-w { height: 19px; line-height: 19px; } .sv-1:first-child { height: 21px; } .sv-n b { font-size: 15.5px; } .sv-t, .sv-s, .sv-n i { font-size: 12.5px; } .sv-t { min-width: 70px; } .sv-h { font-size: 14px; line-height: 24px; } .sv-f { font-size: 13px; line-height: 18px; } .sv-f > span > b { font-size: 14.5px; } .sv-l { font-size: 13px; } }
+@media (min-height: 880px) and (min-width: 1700px) { .sv-c { font-size: 13.5px; padding-block: 4px; } .sv-c.two { padding-block: 5px; } .sv-1, .two > .sv-1, .sv-w { line-height: 1.4; } .sv-n b { font-size: 15.5px; } .sv-t, .sv-n i { font-size: 12.5px; } .sv-h { font-size: 14px; line-height: 24px; } .sv-h b { font-size: 15px; } .sv-h.emp { font-size: 12px; line-height: 15px; } .sv-f { font-size: 13px; line-height: 1.4; } .sv-f b { font-size: 14.5px; } .sv-l { font-size: 13px; } }
 .l2.l2-a2.l2-fix:has(.sv) .l2-colL > .l2-urg { flex: 1 0 auto; }   /* Термінове і Кордон — однакової висоти, без пустоти під карткою */
 
 /* 18.12 (З-071, раунд 5) */
