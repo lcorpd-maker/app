@@ -7453,3 +7453,8 @@ div.tfn:not(:has(> :not(:empty))) { display: none; }
 html[data-zoom] body[data-role="водій"] #stBox > .next-action:has(.stgo) { position: static; order: 2; margin: 0 0 12px; padding: 0; box-shadow: none; }
 html[data-zoom] .drvinstr .kv { flex-wrap: wrap; } html[data-zoom] .drvinstr .kv span { overflow-wrap: normal; }
 html[data-zoom] body[data-role="водій"] .next-action .stgo { font-size: 16px; min-height: 52px; padding-inline: 10px; gap: 6px; }   /* «Я на розвантаженні 2 з 2» — не більше двох рядків */
+/* 23.12 (власниця 22.12): термінова машина на Конвеєрі — червоний обідок навколо плашки замість крапки; у легенді — той самий обідок */
+.l2 .l2-cv.l2-ring, .l2 .l2-fr.l2-ring, .sv .sv-c.l2-ring, .sv .sv-f.l2-ring { border-color: var(--bad-fg); box-shadow: 0 0 0 1px var(--bad-fg); }
+.sv .sv-f.l2-ring { box-shadow: inset 0 0 0 2px var(--bad-fg); border-radius: 6px; } .l2 .l2-fr.l2-ring { box-shadow: 0 0 0 2px var(--bad-fg); border-radius: 6px; }
+.sv .sv-c.mt.l2-ring { border-width: 2px; box-shadow: none; padding: 1px 5px 1px 3px; } .sv .sv-c.mt.two.l2-ring { padding: 2px 7px 2px 3px; }   /* порожня й термінова — пунктир лишається, але червоний */
+.l2-urk { display: inline-block; width: 15px; height: 10px; border: 2px solid var(--bad-fg); border-radius: 3px; vertical-align: -1px; }
