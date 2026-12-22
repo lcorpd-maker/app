@@ -8647,13 +8647,135 @@
   /** Ті самі точки на іншу дату завантаження («Ще такі самі рейси»): усі дати зсуваються однаково. */
   const ptShift = (v, from, to) => { const P = ptOf(v); if (!P) return v; const n = Math.round((new Date(to + 'T00:00:00') - new Date(from + 'T00:00:00')) / 864e5);
     return JSON.stringify({ p: P.map(x => { if (!x.date) return x; const d = new Date(x.date + 'T00:00:00'); d.setDate(d.getDate() + n); return Object.assign({}, x, { date: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }); }) }); };
+  /* ── Рейс із заявки (З-096, 22.12): файл, фото або текст заявки → поля форми. Рейс створює людина; звідси нічого саме не записується.
+     Читає сервер (OrderRead.js), сайт лише показує: поля, позначки «перевірте», схожий рейс і різницю. ── */
+  const ORD_ACC = '.pdf,.docx,image/*', ordPay = x => ({ 'безготівка': 'безгот' })[x] || x;
+  const ordMoney = o => o.freight === '' || o.freight == null ? '' : money(+o.freight) + ' ' + (o.cur || '');
+  /** Відповідь сервера → те, що розуміє форма. */
+  function ordApp(o) {
+    const v = Object.assign({}, o.values), P = o.points || []; delete v['Тип']; if (v['Оплата']) v['Оплата'] = ordPay(v['Оплата']); else v['Оплата'] = 'безгот';
+    if (P.length > 2 && P.length <= PT_MAX) v['Точки'] = JSON.stringify({ p: P.map(x => ({ id: '', k: x.k === 'load' ? 'l' : 'u', city: x.city || '', addr: x.address || '', date: x.date_from || '', time: x.time || '', contact: x.contact || '', ref: x.ref || '' })) });
+    const marks = {}; (o.marks || []).forEach(m => { const f = m.f === 'Точки' ? 'Куди' : m.f; if (m.f === 'Точки' && v['Точки'] && /місця|місць/.test(m.s) && !/більше/.test(m.s)) return;   // кілька точок уже видно рядками
+      if (m.f === 'Клієнт' && !v['Клієнт ID'] && /немає в довіднику/.test(m.s)) return;   // про це каже сама форма
+      const k = f === 'Клієнт' ? 'Клієнт (як записано)' : f, w = marks[k]; if (w) { w.s += '. ' + m.s; if (m.a !== undefined && w.a === undefined) w.a = m.a; } else marks[k] = { s: m.s, a: m.a }; });
+    return { id: o.id, values: v, marks, miss: o.miss || [], code: o.code || '', cname: o.cname || '', no: o.no || '', side: o, onClose: () => { api('order.get', { id: o.id, close: true }).catch(() => {}); }, onCreated: tid => ordBind(o.id, tid) };
+  }
+  async function ordBind(id, tid) {
+    try { await api('order.set', { id, trip: tid }); } catch (e) { toast('Рейс ' + esc(tid) + ' збережено, але заявку не позначено: ' + esc(errT(e)), 'err', { label: 'Спробувати ще раз', run: () => ordBind(id, tid) }); }
+  }
+  /** Позначки «перевірте» біля полів, підсумок зверху, «немає в заявці» в порожніх, заявка поруч, повернення клієнту. */
+  function ordMarks(w, app, PTS) {
+    const q = x => w.querySelector(x), el = c => c === 'Тонн' ? q('#tfWt') : c === 'АДР' ? q('#tf_adr') : PTS.focus(c) || q('[data-c="' + c + '"]'), on = [], lost = [];
+    const bar = document.createElement('div'); bar.className = 'tfr ord-bar'; bar.setAttribute('role', 'status'); q('.tform').prepend(bar);
+    const draw = () => { const n = on.length; bar.innerHTML = '<p><b>' + (app.no ? 'Заявку № ' + esc(app.no) + ' прочитано.' : 'Заявку прочитано.') + '</b> ' + (n ? '<span class="ord-w">Перевірте ' + n + ' ' + plural(n, 'позначене поле', 'позначені поля', 'позначених полів') + '.</span> <button type="button" class="linkbtn" id="ordFirst">До першого ›</button>' : 'Звірте із заявкою і створіть рейс.') + '</p>' + (lost.length ? '<p class="ord-w">' + lost.map(esc).join('<br>') + '</p>' : '');
+      if (q('#ordFirst')) q('#ordFirst').onclick = () => { const e = on.map(x => x.e).sort((a, b) => a.compareDocumentPosition(b) & 4 ? -1 : 1)[0], d = e.closest('details'); if (d) d.open = true; e.scrollIntoView({ block: 'center' }); e.focus(); }; };
+    Object.keys(app.marks || {}).forEach(c => { const k = typeof app.marks[c] === 'string' ? { s: app.marks[c] } : app.marks[c] || {}, e = el(c); if (!e) { lost.push(c + ': ' + (k.s || 'перевірте')); return; }
+      const m = document.createElement('small'); m.className = 'tf-mk'; m.id = (e.id || 'ord' + on.length) + '_m'; const alt = k.a === undefined || k.a === '' ? '' : String(k.a), show = /^\d{4}-\d\d-\d\d$/.test(alt) ? dd(alt) : alt;
+      m.innerHTML = '<span>' + esc(k.s || 'перевірте') + '</span> ' + (alt && (e.tagName !== 'SELECT' || [...e.options].some(o => o.value === alt)) ? '<button type="button" class="linkbtn" data-alt>Поставити ' + esc(show) + '</button> ' : '') + '<button type="button" class="linkbtn" data-okk>Лишити так</button>';
+      const it = { e }, off = () => { const i = on.indexOf(it); if (i < 0) return; on.splice(i, 1); m.remove(); e.classList.remove('tf-chk'); e.removeAttribute('aria-describedby'); draw(); };
+      const cell = e.closest('.tff'), rw = matchMedia('(min-width: 861px)').matches && e.closest('.tfrw, .tfpt'), lb = w.querySelector('label[for="' + e.id + '"]');   // широкий екран — рядком під полями, щоб поля не роз’їжджались
+      if (rw) { m.prepend((lb ? lb.textContent.replace(/\s*\*\s*$/, '').trim() : c) + ': '); if (rw.classList.contains('tfpt')) rw.append(m); else { let p = rw; while (p.nextElementSibling && p.nextElementSibling.classList.contains('tf-mk')) p = p.nextElementSibling; p.after(m); } } else (cell || e.parentNode).append(m); e.classList.add('tf-chk'); e.setAttribute('aria-describedby', m.id); on.push(it); const d = e.closest('details'); if (d) d.open = true;
+      m.querySelector('[data-okk]').onclick = () => { off(); e.focus(); }; const a = m.querySelector('[data-alt]'); if (a) a.onclick = () => { e.value = alt; ['input', 'change'].forEach(t => e.dispatchEvent(new Event(t, { bubbles: true }))); off(); e.focus(); };
+      e.addEventListener('change', off, { once: true }); });
+    (app.miss || []).forEach(c => { const e = el(c); if (e && e.tagName === 'INPUT' && !e.value) e.placeholder = 'немає в заявці'; });
+    draw();
+    // повернення клієнту: у заявці — сума рахунку, «Фрахт» менший на повернення (ADR-073)
+    const fr = q('[data-c="Фрахт"]'), iv = q('[data-c="Сума для рахунку"]'), why = q('[data-c="Причина різниці"]'), inv = q('#tfInv');
+    if (fr && iv && why && inv) { const b = document.createElement('button'); b.type = 'button'; b.className = 'linkbtn'; b.textContent = 'Є повернення клієнту'; inv.after(b);
+      b.onclick = async () => { const n0 = +String(iv.value || fr.value).replace(/\s/g, '').replace(',', '.'); if (!(n0 > 0)) { toast('Спершу впишіть фрахт', 'err'); fr.focus(); return; }
+        const cur = (q('[data-c="Валюта"]') || {}).value || '', f = await askForm('Повернення клієнту', [{ id: 'n', label: 'Скільки повертаємо, ' + cur, mode: 'decimal', req: true }], 'Застосувати', 'Рахунок — на ' + money(n0) + ' ' + cur + ', як у заявці. Фрахт стане меншим на повернення, від нього рахується зарплата водію.'); if (!f) return;
+        const x = +String(f.n).replace(/\s/g, '').replace(',', '.'); if (!(x > 0 && x < n0)) { toast('Повернення — число, менше за ' + money(n0), 'err'); return; }
+        iv.value = n0; fr.value = Math.round((n0 - x) * 100) / 100; why.value = why.value || 'повернення'; [fr, iv, why].forEach(e => e.dispatchEvent(new Event('input', { bubbles: true }))); fr.dispatchEvent(new Event('change', { bubbles: true })); }; }
+    const sh = q('.tfsheet'), bt = q('#tfSide'); if (bt && app.side) { const pn = ordSide(app.side); sh.append(pn); const set = v => { sh.classList.toggle('ord-on', v); bt.setAttribute('aria-pressed', v); bt.textContent = v ? 'Сховати заявку' : 'Показати заявку'; if (v) pn._load(); }; bt.onclick = () => set(!sh.classList.contains('ord-on')); set(matchMedia('(min-width: 1400px)').matches); }
+  }
+  /** Сама заявка поруч: PDF, фото або текст. Файл вантажиться, лише коли панель відкрито. */
+  function ordSide(o) {
+    const p = document.createElement('aside'); p.className = 'ord-side'; p.setAttribute('aria-label', 'Заявка'); let done = false, url = '';
+    p.innerHTML = '<header><b>' + esc(o.file || 'Заявка') + '</b></header><div class="ord-doc"></div>'; const B = p.querySelector('.ord-doc');
+    p._load = async () => { if (done) return; done = true; if (o.text) { B.innerHTML = '<pre></pre>'; B.firstChild.textContent = o.text; if (!o.hasFile) return; }
+      else if (!o.hasFile) { B.innerHTML = '<p class="muted">Файлу немає.</p>'; return; }
+      if (!o.text) B.innerHTML = '<p class="muted" role="status"><span class="spin-s" aria-hidden="true"></span>Відкриваю файл…</p>';
+      try { const r = await api('order.file', { id: o.id }); if (!p.isConnected) return; const b = atob(r.data), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+        const mime = /^(application\/pdf|image\/(jpeg|png|webp))$/.test(r.mime) ? r.mime : 'application/octet-stream'; url = URL.createObjectURL(new Blob([u], { type: mime }));
+        p.querySelector('header').insertAdjacentHTML('beforeend', '<a class="linkbtn" href="' + url + '" ' + (mime[0] === 'a' && mime !== 'application/pdf' ? 'download="' + esc(r.name || 'заявка') + '">Завантажити' : 'target="_blank" rel="noopener">Відкрити окремо') + '</a>');
+        if (/^image/.test(mime)) { B.innerHTML = '<img alt="Заявка">'; B.firstChild.src = url; } else if (mime === 'application/pdf') { B.innerHTML = '<iframe title="Заявка"></iframe>'; B.firstChild.src = url + '#toolbar=0&view=FitH'; } }
+      catch (e) { done = false; if (!o.text) { B.innerHTML = '<p>Файл не відкрився: ' + esc(errT(e)) + '</p><button type="button" class="btn small">Спробувати ще раз</button>'; B.querySelector('button').onclick = p._load; } } };
+    return p;
+  }
+  let ordW = null, ordL = null;
+  /** Вікно «Рейс із заявки»: додати заявку і список тих, з яких рейсу ще немає. */
+  function ordOpen() {
+    if (ordW && ordW.isConnected) return; const w = ordW = document.createElement('div'); w.className = 'ask-wrap'; let reading = '';
+    w.innerHTML = '<div class="ask tsheet tfsheet ordsheet" role="dialog" aria-modal="true" aria-label="Рейс із заявки"><div class="tfhd"><h2>Рейс із заявки</h2></div><div class="tform"><section class="tfr ord-add"><div><h3>Додати заявку</h3><p class="muted">PDF, Word, фото або текст. <span class="ord-pc">Файл можна перетягнути сюди, скопійоване — вставити (Ctrl+V).</span></p></div><p class="ord-ab"><button type="button" class="btn" data-ot>Вставити текст</button><label class="btn primary" tabindex="0" role="button">Обрати файл<input type="file" accept="' + ORD_ACC + '" hidden></label></p><div class="ord-tx" hidden><label for="ordTx">Текст заявки</label><textarea id="ordTx" rows="6" placeholder="вставте повідомлення клієнта"></textarea><button type="button" class="primary" data-or>Прочитати</button></div><p class="ord-st" role="status"></p></section><section class="tfr ord-list" aria-label="Нові заявки"></section></div><div class="ask-btns"><p class="tfhint muted">Рейс з’явиться лише після того, як ви перевірите заявку й натиснете «Створити рейс».</p><button class="btn" data-a="0">Закрити</button></div></div>';
+    document.body.appendChild(w); document.body.classList.add('tf-wide'); const q = x => w.querySelector(x), st = (t, bad) => { const e = q('.ord-st'); e.innerHTML = t; e.classList.toggle('bad', !!bad); };
+    const close = () => { w._guard = null; w.remove(); ordW = null; document.body.classList.remove('tf-wide'); return true; }; w._guard = close; q('[data-a="0"]').onclick = close;
+    const open = o => { if (!w.isConnected) { toast('Заявку прочитано — вона в «Рейс із заявки».'); return; } if (!o.values) { st(esc(o.why || 'Заявку не прочитано'), true); load(); return; } close(); if (o.state === 'не заявка') toast('Схоже, це не заявка — перевірте файл.', 'err'); if (o.open) toast('Цю заявку зараз перевіряє ' + esc(o.open) + '.'); if (o.trip) { toast('З цієї заявки вже є рейс ' + esc(o.trip) + '.'); return openTrip(o.trip); } if (o.like && o.like.length) ordDiff(o); else ordForm(o); };
+    const read = async (d, name) => { if (reading) { toast('Зачекайте: ще читаю ' + esc(reading)); return; } reading = name || 'текст'; st('<span class="spin-s" aria-hidden="true"></span>Читаю «' + esc(reading) + '»… зазвичай 10–20 секунд. Вікно можна закрити, заявка не загубиться.');
+      try { const o = await api('order.read', d); reading = ''; st(''); open(o); } catch (e) { reading = ''; if (w.isConnected) { st('Не вийшло: ' + esc(errT(e)), true); load(); } else toast('Заявку не прочитано: ' + esc(errT(e)), 'err'); } };
+    const file = async f => { if (!f) return; if (/\.doc$/i.test(f.name)) return st('Старий формат Word (.doc) — збережіть як PDF або .docx.', true); if (f.size > 19e6) return st('Файл понад 19 МБ — завеликий.', true);
+      try { let b = f; if (/^image\//.test(f.type) || /\.heic$/i.test(f.name)) b = await ordImg(f); const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); await read({ file: btoa(s), name: f.name || 'фото' }, f.name || 'фото'); } catch (e) { st('Файл не відкривається — збережіть як PDF або JPG.', true); } };
+    q('input[type=file]').onchange = e => { file(e.target.files[0]); e.target.value = ''; }; q('.ord-ab label').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); q('input[type=file]').click(); } };
+    const tx = () => { q('.ord-tx').hidden = false; q('#ordTx').focus(); }; q('[data-ot]').onclick = tx; q('[data-or]').onclick = () => { const t = q('#ordTx').value.trim(); if (t.length < 40) return st('Замало тексту для заявки.', true); read({ text: t }, 'текст заявки'); };
+    w.addEventListener('paste', e => { const f = e.clipboardData && e.clipboardData.files[0]; if (f) { e.preventDefault(); file(f); } else if (e.target.id !== 'ordTx') { const t = e.clipboardData && e.clipboardData.getData('text'); if (t) { e.preventDefault(); tx(); q('#ordTx').value = t; } } });
+    w.tabIndex = -1; w.focus({ preventScroll: true });
+    w.addEventListener('dragover', e => { e.preventDefault(); w.classList.add('ord-drop'); }); w.addEventListener('dragleave', e => { if (!e.relatedTarget || !w.contains(e.relatedTarget)) w.classList.remove('ord-drop'); }); w.addEventListener('drop', e => { e.preventDefault(); w.classList.remove('ord-drop'); file(e.dataTransfer.files[0]); });
+    const ago = o => o.days > 0 ? o.days + ' ' + plural(o.days, 'день', 'дні', 'днів') + ' тому' : new Date(o.at).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+    const row = (o, hid) => { const fail = o.state === 'не прочитано', sub = [o.load ? 'завантаження ' + dd(o.load) : '', o.client, ordMoney(o)].filter(Boolean).join(' · ');
+      const t = fail ? '<span class="bad">' + esc(o.why || 'не прочитано') + '</span>' : o.open && o.open !== (me.name || me.login) ? 'перевіряє ' + esc(o.open) : hid ? esc(o.state) : !o.truck ? '<span class="ord-w">немає машини</span>' : o.marks ? '<span class="ord-w">перевірити: ' + o.marks + ' ' + plural(o.marks, 'поле', 'поля', 'полів') + '</span>' : 'усе прочитано';
+      return '<div class="ord-r" role="listitem"><div class="ord-m"><b>' + esc([o.from, o.to].filter(Boolean).join(' → ') || o.file || 'Заявка') + (o.truck ? ' · ' + esc(o.truck) : '') + '</b><small>' + esc(sub) + '</small></div><div class="ord-s">' + esc(o.src || 'програма') + (o.by && !/^пошта/.test(o.src) ? ', ' + esc(o.by) : '') + '<small' + (o.days > 1 ? ' class="ord-w"' : '') + '>' + esc(ago(o)) + '</small></div><div class="ord-t">' + t + '</div><div class="ord-b">' +
+        (hid ? '<button type="button" class="btn small" data-ob="' + esc(o.id) + '">Повернути</button>' : '<button type="button" class="btn small" data-ox="' + esc(o.id) + '">Прибрати</button><button type="button" class="primary small" data-oo="' + esc(o.id) + '"' + (fail ? ' data-re="1"' : '') + '>' + (fail ? 'Прочитати ще раз' : 'Перевірити') + '</button>') + '</div></div>'; };
+    const draw = () => { const L = ordL, el = q('.ord-list'); if (!L || !el) return; const m = L.mail && L.mail.on ? L.mail : null;
+      q('.ord-add').hidden = false; if (!L.on) st('Читання заявок вимкнено: керівник або адмін має вписати ключ у «Здоров’ї програми».', true);
+      el.innerHTML = '<header><h3>Нові заявки' + (L.rows.length ? ': ' + L.rows.length : '') + '</h3>' + (m ? '<span class="muted">' + (m.last ? 'Пошту перевірено о ' + new Date(m.last.at).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : 'Пошту ще не перевіряли') + '</span><button type="button" class="btn small" data-om>Перевірити пошту</button>' : '') + '</header>' +
+        (L.rows.length ? '<div role="list">' + L.rows.map(o => row(o)).join('') + '</div>' : '<p class="muted">Заявок без рейсу немає.</p>') + (L.hidden.length ? '<details><summary>Прибрані за тиждень: ' + L.hidden.length + '</summary><div role="list">' + L.hidden.map(o => row(o, true)).join('') + '</div></details>' : '') +
+        (m && m.addr ? '<p class="muted ord-ad">Заявку з телефона надішліть листом на <b>' + esc(m.addr) + '</b>, вона з’явиться тут до 15 хвилин. <button type="button" class="linkbtn" data-oc>Копіювати</button></p>' : ''); };
+    const load = async () => { if (!ordL) q('.ord-list').innerHTML = '<p class="muted" role="status"><span class="spin-s" aria-hidden="true"></span>Шукаю нові заявки…</p>'; else draw();
+      try { ordL = await api('order.list'); if (w.isConnected) draw(); } catch (e) { if (w.isConnected) { q('.ord-list').innerHTML = '<p>Список не завантажився: ' + esc(errT(e)) + '</p><button type="button" class="btn small" data-ol>Спробувати ще раз</button>'; } } };
+    q('.ord-list').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
+      if ('ol' in D) return load(); if ('oc' in D) { try { await navigator.clipboard.writeText(ordL.mail.addr); toast('✔ Адресу скопійовано'); } catch (x) { toast('Не скопіювалось — виділіть адресу', 'err'); } return; }
+      b.disabled = true; try {
+        if (D.oo) { if (D.re) { const o = ordL.rows.find(x => x.id === D.oo); await read({ id: D.oo }, o && o.file || 'заявку'); } else open(await api('order.get', { id: D.oo })); }
+        else if (D.ox || D.ob) { const id = D.ox || D.ob; await api('order.set', { id, state: D.ox ? 'не беремо' : 'нова' }); toast(D.ox ? 'Заявку прибрано. Повернути можна протягом 7 днів унизу списку.' : '✔ Заявку повернуто'); await load(); }
+        else if ('om' in D) { const r = await api('order.mail', { run: true }), n = r.res ? r.res.read : 0; toast(n ? '✔ Прочитано з пошти: ' + n : 'Нових заявок у пошті немає'); await load(); }
+      } catch (x) { toast(esc(errT(x)), 'err'); } finally { b.disabled = false; } });
+    load();
+  }
+  /** Фото з телефона зменшуємо до 2400 px: читається так само, іде швидше. */
+  async function ordImg(f) { const b = await createImageBitmap(f), k = Math.min(1, 2400 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); const x = c.getContext('2d'); x.fillStyle = 'white'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); return new Promise((ok, no) => c.toBlob(z => z ? ok(z) : no(new Error('фото')), 'image/jpeg', 0.88)); }
+  const ordForm = o => tripForm(null, { app: ordApp(o) });
+  /** Схожий рейс уже є: що відрізняється, з галочками. Рейс змінюється лише після кнопки. */
+  function ordDiff(o) {
+    const w = document.createElement('div'); w.className = 'ask-wrap'; let k = 0; const NM = { 'Клієнт ID': 'Клієнт', 'Авто ID': 'Машина', 'Водій ID': 'Водій', 'Референс': '№ для складу' };
+    const val = (x, f) => /^\d{4}-\d\d-\d\d$/.test(x) ? dd(x) + '.' + x.slice(0, 4) : f === 'Фрахт' ? money(+x) + ' ' + (o.values['Валюта'] || '') : f === 'Оплата' ? ordPay(x) : x;
+    const close = () => { w._guard = null; w.remove(); document.body.classList.remove('tf-wide'); api('order.get', { id: o.id, close: true }).catch(() => {}); return true; };
+    const draw = () => { const t = o.like[k], name = (f, x, app) => f === 'Клієнт ID' ? (app ? o.values['Клієнт (як записано)'] : ((tfLists && tfLists.cl.find(c => c.id === x)) || {}).name) || x : f === 'Водій ID' ? ((tfLists && tfLists.drivers.find(d => d.id === x)) || {}).name || x : val(x, f), pts = (o.points || []).length > 2;
+      const D = t.diff.filter(d => !(d.f === 'Оплата' && ordPay(d.now) === ordPay(d.app)));
+      const x0 = w.querySelector('.dlg-x');
+      w.innerHTML = '<div class="ask tsheet tfsheet ordsheet orddiff" role="dialog" aria-modal="true" aria-label="Рейс із заявки"><div class="tfhd"><h2>Рейс із заявки</h2><button type="button" class="btn small" id="tfSide">Показати заявку</button></div><div class="tform"><section class="tfr ord-same"><p><b>' + (t.sure ? 'Рейс із цієї заявки вже є: ' : 'Схожий рейс уже є: ') + esc(t.trip) + ', ' + esc(t.from) + ' → ' + esc(t.to) + (t.load ? ', завантаження ' + dd(t.load) : '') + '.</b> <button type="button" class="linkbtn" data-ot>Відкрити рейс ›</button></p><p class="muted">Збігається: ' + esc(t.why) + '. ' + (D.length ? 'Позначте, що змінити в рейсі.' : 'Відмінностей немає.') + '</p>' +
+        (o.like.length > 1 ? '<p><label for="ordK">Інші схожі рейси</label> <select id="ordK">' + o.like.map((x, i) => '<option value="' + i + '"' + (i === k ? ' selected' : '') + '>' + esc(x.trip + ' · ' + x.from + ' → ' + x.to) + '</option>').join('') + '</select></p>' : '') + (pts ? '<p class="ord-w">У заявці кілька завантажень або розвантажень. Міста, адреси й дати точок змініть у самому рейсі.</p>' : '') + '</section>' +
+        (D.length ? '<section class="tfr ord-dt"><div class="ord-dr ord-dh"><span></span><span>Що відрізняється</span><span>Зараз у рейсі</span><span>У заявці</span></div>' + D.map((d, i) => { const lock = pts && /^(Звідки|Куди|Дата|Адреса|Час|Контакт складу|Референс)/.test(d.f); return '<label class="ord-dr"><input type="checkbox" data-f="' + esc(d.f) + '"' + (d.on && !lock ? ' checked' : '') + (lock ? ' disabled' : '') + '><b>' + esc(NM[d.f] || d.f) + '</b><span>' + esc(name(d.f, d.now) || 'не вказано') + (d.by ? '<small>вписано: ' + esc(d.by) + '</small>' : '') + '</span><span class="ord-n">' + esc(name(d.f, d.app, true)) + (d.s ? '<small class="ord-w">' + esc(d.s) + '</small>' : '') + '</span></label>'; }).join('') + '</section>' : '') +
+        '</div><div class="ask-btns"><p class="msg" role="alert"></p><button class="btn" data-a="0">Відкласти</button><button class="btn" data-an>Це інший рейс</button><button class="primary" data-a="1"></button></div></div>';
+      if (x0) w.firstChild.prepend(x0);   // хрестик додає спільний код лише раз
+      const q = x => w.querySelector(x), sel = () => [...w.querySelectorAll('[data-f]:checked')].map(e => e.dataset.f), lab = () => { const n = sel().length; q('[data-a="1"]').textContent = n ? 'Оновити рейс (' + n + ' ' + plural(n, 'зміна', 'зміни', 'змін') + ')' : 'Нічого не міняти, це він'; }; lab();
+      w.querySelectorAll('[data-f]').forEach(e => e.onchange = lab); q('[data-a="0"]').onclick = close; q('[data-ot]').onclick = () => { close(); openTrip(t.trip); }; q('[data-an]').onclick = () => { w._guard = null; w.remove(); ordForm(o); }; if (q('#ordK')) q('#ordK').onchange = e => { k = +e.target.value; draw(); };
+      const sh = q('.tfsheet'), pn = ordSide(o), bt = q('#tfSide'), set = v => { sh.classList.toggle('ord-on', v); bt.setAttribute('aria-pressed', v); bt.textContent = v ? 'Сховати заявку' : 'Показати заявку'; if (v) pn._load(); }; sh.append(pn); bt.onclick = () => set(!sh.classList.contains('ord-on')); if (matchMedia('(min-width: 1400px)').matches) setTimeout(() => set(true));
+      q('[data-a="1"]').onclick = async e => { const F = sel(), b = e.currentTarget; b.disabled = true; busy(true); try {
+        if (F.length) { const l = await api('list', { sheet: 'Рейси', filter: { 'Рейс ID': t.trip } }), r = l.rows && l.rows[0]; if (!r) throw new Error('Рейс ' + t.trip + ' не знайдено'); const row = { 'Рейс ID': t.trip };
+          const nm = x => /^Дата/.test(x) ? tfDate(r[x]) : String(r[x] == null ? '' : r[x]).trim(), moved = F.find(f => { const d = t.diff.find(x => x.f === f), n0 = nm(f); return f === 'Фрахт' || f === 'Тонн' || /^Відстр/.test(f) ? +String(n0).replace(',', '.') !== +String(d.now).replace(',', '.') : n0.replace(/\s+/g, ' ') !== d.now.trim(); }); if (moved) throw new Error('«' + (NM[moved] || moved) + '» у рейсі щойно змінили. Закрийте й відкрийте заявку ще раз');
+          F.forEach(f => { row[f] = f === 'Оплата' ? ordPay(o.values[f]) : String(o.values[f]); if (f === 'Клієнт ID') row['Клієнт (як записано)'] = o.values['Клієнт (як записано)']; if (f === 'Водій ID') { const d = tfLists && tfLists.drivers.find(x => x.id === o.values[f]); if (d) row['Водій (як записано)'] = d.name; } });
+          { const l0 = row['Дата завантаження'] || tfDate(r['Дата завантаження']), u0 = row['Дата розвантаження'] || tfDate(r['Дата розвантаження']); if (l0 && u0 && u0 < l0) throw new Error('Розвантаження вийде раніше за завантаження — позначте обидві дати'); }
+          const s = await api('save', { sheet: 'Рейси', row, ifHash: r._h, reason: 'заявка' + (o.no ? ' № ' + o.no : ''), routesLater: true }); if (s.routes && s.routes.pending) tfFlush([t.trip]); boardStale(); }
+        await api('order.set', { id: o.id, trip: t.trip }); w._guard = null; w.remove(); document.body.classList.remove('tf-wide'); toast('✔ ' + (F.length ? 'Рейс ' + esc(t.trip) + ' оновлено' : 'Заявку прив’язано до рейсу ' + esc(t.trip)), '', { label: 'Відкрити рейс', run: () => openTrip(t.trip) });
+      } catch (x) { b.disabled = false; q('.msg').textContent = errT(x); } finally { busy(false); } }; };
+    w._guard = close; document.body.appendChild(w); document.body.classList.add('tf-wide'); draw(); if (!tfLists) tfLoad().then(() => { if (w.isConnected && !w.querySelector('[data-f]:checked')) draw(); }).catch(() => {});
+  }
   /** r — рядок рейсу (виправлення) або null (новий). opts.truck — машина для нового. */
   async function tripForm(r, opts) {
     opts = opts || {};
     const isNew = !r, z = opts.order || null, app = isNew && opts.app || null, w = document.createElement('div'); w.className = 'ask-wrap';
     if (document.querySelector('.tfsheet') || tfOpening) return;   // подвійний натиск: вікно вже відкривається
     /* 22.12 (З-094): вікно — одразу. Довідники зазвичай уже на пристрої; якщо ні — видно саме вікно з написом, а не сірий екран. */
-    const shell = b => '<div class="ask tsheet tfsheet" role="dialog" aria-modal="true"><div class="tfhd"><h2>' + (isNew ? 'Новий рейс' : 'Виправити рейс <span id="tfId">' + esc(r['Рейс ID']) + '</span>') + '</h2><div class="tfsrc" id="tfSrcW" hidden></div></div>' + b + '<div class="ask-btns"><p class="msg" role="alert" id="tfMsg"></p>' + (isNew ? '<p class="tfhint muted"><span class="tf-rq">*</span> обов’язкові поля</p>' : '') + '<button class="btn" data-a="0">Скасувати</button><button class="primary" data-a="1">' + (isNew ? 'Створити рейс' : 'Зберегти зміни') + '</button></div></div>';
+    const shell = b => '<div class="ask tsheet tfsheet" role="dialog" aria-modal="true"><div class="tfhd"><h2>' + (app ? 'Рейс із заявки' : isNew ? 'Новий рейс' : 'Виправити рейс <span id="tfId">' + esc(r['Рейс ID']) + '</span>') + '</h2>' + (isNew && !z && !app && canTrip() ? '<button type="button" class="btn small" id="tfOrd">Рейс із заявки</button>' : '') + (app && app.side ? '<button type="button" class="btn small" id="tfSide" aria-pressed="false">Показати заявку</button>' : '') + '<div class="tfsrc" id="tfSrcW" hidden></div></div>' + b + '<div class="ask-btns"><p class="msg" role="alert" id="tfMsg"></p>' + (isNew ? '<p class="tfhint muted"><span class="tf-rq">*</span> обов’язкові поля</p>' : '') + '<button class="btn" data-a="0">' + (app ? 'Відкласти' : 'Скасувати') + '</button><button class="primary" data-a="1">' + (isNew ? 'Створити рейс' : 'Зберегти зміни') + '</button></div></div>';
     let L = tfLists, TPL = [], shut = false;
     const tplSort = rows => (rows || []).filter(x => x['Назва']).sort((a, b) => (+b['Використано'] || 0) - (+a['Використано'] || 0));
     if (!L) {
@@ -8861,7 +8983,8 @@
     }
     if (clIn) { clIn.addEventListener('input', () => clUpd()); clIn.addEventListener('change', () => clUpd()); clUpd(); if (!isNew && !clFind(clIn.value)) q('#tfClHint').textContent = clIn.value.trim() ? 'Клієнт записаний як «' + clIn.value.trim() + '» — немає в довіднику. Можна лишити або вибрати зі списку.' : ''; }
     if (q('#tfNewCl')) q('#tfNewCl').onclick = async () => {
-      const f = await askForm('Новий клієнт', [{ id: 'name', label: 'Назва (як називаєте)', value: clIn ? clIn.value.trim() : '', req: true }, { id: 'code', label: 'ЄДРПОУ / РНОКПП / VAT', mode: 'numeric', ph: 'для рахунку' }, { id: 'full', label: 'Повна назва (для рахунку)', ph: 'ТОВ «…»' }, { id: 'terms', label: 'Відстрочка оплати, днів', mode: 'numeric', ph: 'напр. 14' }], 'Додати клієнта', 'Клієнт з\'явиться в довіднику «Клієнти» для всіх.');
+      const own = app && clIn && clLow(clIn.value) === clLow(v['Клієнт (як записано)']) ? app : {};   // код і повна назва — із заявки
+      const f = await askForm('Новий клієнт', [{ id: 'name', label: 'Назва (як називаєте)', value: clIn ? clIn.value.trim() : '', req: true }, { id: 'code', label: 'ЄДРПОУ / РНОКПП / VAT', mode: own.code && /[a-z]/i.test(own.code) ? 'text' : 'numeric', ph: 'для рахунку', value: own.code || '' }, { id: 'full', label: 'Повна назва (для рахунку)', ph: 'ТОВ «…»', value: own.cname || '' }, { id: 'terms', label: 'Відстрочка оплати, днів', mode: 'numeric', ph: 'напр. 14' }], 'Додати клієнта', 'Клієнт з\'явиться в довіднику «Клієнти» для всіх.');
       if (!f) return;
       const ex = clFind(f.name); if (ex) { clIn.value = ex.name; clIn.dataset.hand = '1'; clUpd(); tplUpd(); toast('Такий клієнт уже є — вибрано його.'); return; }
       if (f.terms && !/^\d+$/.test(f.terms)) { toast('Відстрочка — числом днів', 'err'); return; }
@@ -8885,8 +9008,7 @@
     w.querySelectorAll('[data-c="Авто ID"], [data-c="Водій ID"], [data-c="Дата завантаження"]').forEach(e => e.addEventListener('change', truckHint));
     if (board) setTimeout(truckHint, 50); else api('board').then(b => { if (!board) board = b; if (w.isConnected) truckHint(); }).catch(() => {});   // дошку ще не відкривали (шлях «Заявки → + рейс») — підтягуємо (логіст r2-3)
     if (!isNew && q('[data-c="Авто ID"]')) q('[data-c="Авто ID"]').addEventListener('change', e => { const o = e.target.value !== String(v['Авто ID'] || ''), m = q('#tfMsg'); if (!o && !m.classList.contains('tf-mw')) return; m.classList.toggle('tf-mw', o); m.innerHTML = !o ? '' : '⚠ Рейс лишиться з номером ' + esc(v['Рейс ID']) + '. Поки головні — «Маршрути»: перенесіть там рядок на аркуш ' + esc(e.target.value) + ' з тим самим номером, інакше вночі з\'явиться дубль.'; });
-    if (app) Object.keys(app.marks || {}).forEach(c => { const e = q('[data-c="' + c + '"]'); if (!e) return; const m = document.createElement('small'); m.className = 'tf-mk'; m.id = e.id + '_m'; m.textContent = app.marks[c] || 'перевірте'; e.after(m); e.classList.add('tf-chk'); e.setAttribute('aria-describedby', m.id); const d = e.closest('details'); if (d) d.open = true;
-      e.addEventListener('change', () => { m.remove(); e.classList.remove('tf-chk'); e.removeAttribute('aria-describedby'); }, { once: true }); });
+    if (app) ordMarks(w, app, PTS);
     if (opts.keep) [['Водій ID', opts.keep.drv], ['Причіп', opts.keep.trl]].forEach(([c, x]) => { const e = q('[data-c="' + c + '"]'); if (e && x) { e.value = x; e.dataset.hand = '1'; } });
     w.addEventListener('input', e => { if (e.target.dataset && (e.target.dataset.c || e.target.id === 'tfWt' || e.target.id === 'tf_adr')) e.target.dataset.hand = '1'; });
     // вага: кілограми підказуємо перевести, понад 25 т — перепитуємо очима (без заборони)
@@ -8927,8 +9049,9 @@
     if (isNew) { if (noIn) { noIn.oninput = () => { if (noIn.value.trim()) noIn.dataset.touched = '1'; else delete noIn.dataset.touched; delete noIn.dataset.ord; if (noLast) noWhy(noLast); };
         if (fromZ && /^\d+$/.test(String(fromZ['Номер']))) noIn.dataset.touched = noIn.dataset.ord = '1'; }
       if (q('[data-c="Авто ID"]')) q('[data-c="Авто ID"]').onchange = sugg; sugg(); }
+    if (q('#tfOrd')) q('#tfOrd').onclick = () => { if (w._guard) { const c0 = w._guard; if (!dirty) { c0(); ordOpen(); } else ask('Перейти до заявок?', 'Заповнене в новому рейсі пропаде.', 'Перейти', true).then(ok => { if (ok) { close(); ordOpen(); } }); } };
     if (isNew && !z && !board) api('board').then(b => { if (!board) board = b; if (w.isConnected) srcDraw(); }).catch(() => {});
-    const close = () => { w._guard = null; w.remove(); document.body.classList.remove('tf-wide'); };
+    const close = () => { w._guard = null; w.remove(); document.body.classList.remove('tf-wide'); if (app && app.onClose) app.onClose(); };
     // незбережені зміни: «Скасувати», ×, Esc і «Назад» перепитують (рахуємо лише те, що торкала людина)
     let dirty = false, asking = false; w.addEventListener('input', () => { dirty = true; }); w.addEventListener('change', () => { dirty = true; });
     w._guard = () => { if (!dirty) { close(); return true; } if (popClosing) try { history.pushState({ dlg: 1, s: history.state && history.state.s }, ''); dlgEntries++; } catch (e) {}
