@@ -13,7 +13,7 @@ const widths = (process.env.WIDTHS || '1440').split(',').map(Number), themes = (
 const role = process.env.ROLE || 'логіст';
 // стан → рейс: CMR прочитала програма · фото є, не прочитане · після «Звірити з CMR» (імітація) · фото немає · картка в «Здоров'ї» (ROLE=адмін)
 // done — RMPD уже є; nokey — фото є, ключа немає; notcmr — на фото не CMR; healthbad / healthnokey — картка з помилкою ключа / без ключа
-const CASES = { cmr: '1101-101', photo: '1606-101', read: '1606-101', nocmr: '1303-101', done: '1101-101', nokey: '1606-101', notcmr: '1606-101', health: '', healthbad: '', healthnokey: '' };
+const CASES = { cmr: '1101-101', photo: '1606-101', read: '1606-101', nocmr: '1303-101', done: '1101-101', nokey: '1606-101', notcmr: '1606-101', health: '', healthbad: '', healthnokey: '', healthord: '' };
 const isH = st => /^health/.test(st);
 const J = o => JSON.parse(JSON.stringify(o));
 // стан вікна для випадку (лише вигадані дані з fixtures.json)
@@ -55,6 +55,7 @@ for (const theme of themes) for (const w of widths) for (const st of pick) { con
     if (d.action === 'rmpd.read') return readOf(d.tripId);
     if (d.action === 'rmpd.prep') return prepOf(st, d.tripId);
     if (d.action === 'ai.info') { const a = J(R['ai.info'] || { ok: true }); if (st === 'healthbad') a.err = { at: '2026-12-18T08:00:00Z', code: 'ключ', text: 'Ключ Claude не підходить — скажіть керівнику або адміну' }; if (st === 'healthnokey') Object.assign(a, { set: false, read30: 0, req30: 0, email: '' }); return a; }
+    if (d.action === 'order.measure' && st === 'healthord') { const z = (ok, flag, bad, miss) => ({ ok, flag, bad, miss, none: 0 }); return { ok: true, max: 40, left: 28, n: 11, failed: 1, cost: 0.31, money: 0.026, sec: 14, by: { 'Фрахт': z(10, 1, 0, 0), 'Валюта': z(11, 0, 0, 0), 'Дата завантаження': z(9, 1, 1, 0), 'Дата розвантаження': z(7, 2, 0, 2), 'Звідки': z(11, 0, 0, 0), 'Куди': z(11, 0, 0, 0), 'Клієнт': z(8, 3, 0, 0), 'Авто ID': z(10, 0, 0, 1) } }; }   // З-096: замір читання заявок (вигадано)
     if (d.action === 'tripdoc.photo') return { ok: true, mime: 'image/jpeg', data: st === 'notcmr' ? PHOTO_NOT : PHOTO };
     if (d.action === 'trip.status') return { trip: null };
     if (d.action === 'list' && d.sheet === 'Рейси' && d.filter) return { ok: true, columns: cols, rows: rows.filter(x => String(x['Рейс ID']) === trip) };
@@ -64,7 +65,7 @@ for (const theme of themes) for (const w of widths) for (const st of pick) { con
   const page = await ctx.newPage(); const E = []; page.on('pageerror', e => E.push(e.message)); page.on('console', m => { if (m.type() === 'error') E.push('console: ' + m.text().slice(0, 300)); });
   await page.goto(srv.url + '/' + (isH(st) ? '#health' : ''), { waitUntil: 'domcontentloaded' }); await page.fill('#code', '1234567890'); await page.press('#code', 'Enter');
   await page.waitForFunction(() => !!document.body.dataset.role); await page.waitForTimeout(800);
-  if (isH(st)) { await page.waitForSelector('#hlAi .hl-npf', { timeout: 8000 }).catch(() => E.push('немає картки «Дані для RMPD: читання CMR і пошта»')); await page.evaluate(() => { const h = document.getElementById('hlAi'); if (h) { h.scrollIntoView({ block: 'start' }); window.scrollBy(0, -80); } }); await page.waitForTimeout(300); }
+  if (isH(st)) { await page.waitForSelector('#hlAi .hl-npf', { timeout: 8000 }).catch(() => E.push('немає картки «Дані для RMPD: читання CMR і пошта»')); await page.evaluate(() => { const o = document.getElementById('hlOrd'), h = o && o.firstChild ? o : document.getElementById('hlAi'); if (h) { h.scrollIntoView({ block: 'start' }); window.scrollBy(0, -80); } }); await page.waitForTimeout(300); }
   else {
   await page.evaluate(id => { const a = document.createElement('a'); a.dataset.trip = id; a.href = '#'; document.body.appendChild(a); a.click(); a.remove(); }, trip);
   await page.waitForSelector('#tripRmpd', { timeout: 8000 }).catch(() => E.push('немає кнопки «Дані для RMPD»'));

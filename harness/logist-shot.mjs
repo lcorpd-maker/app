@@ -72,7 +72,7 @@ for (const s of shots) {
     await check('картка-рейсу-дубль-і-борг', '#tripBody', true);
     const t = await page.evaluate(() => ({ dup: !!document.querySelector('#tripDup [data-tcdok]'), drop: !!document.querySelector('#tripDup [data-tcdrop]'), rem: !!document.querySelector('#tripRemind') }));
     if (!t.dup) { bad++; console.log('✗ у картці немає стрічки дублів з «Окремі рейси»'); }
-    if (t.drop !== (ROLE === 'керівник' || ROLE === 'адмін')) { bad++; console.log('✗ «прибрати дубль» — лише адміну й керівнику: ' + ROLE + ' → ' + t.drop); }   // 22.12: до проби власниці
+    if (!t.drop) { bad++; console.log('✗ у картці немає «прибрати дубль»: ' + ROLE); }
     // «Нагадати» — лише коли рахунок уже міг бути в клієнта: давній борг 1606-080
     await page.evaluate(() => { const a = document.createElement('button'); a.dataset.trip = '1606-080'; document.body.appendChild(a); a.click(); a.remove(); }); await page.waitForTimeout(1200); await check('картка-рейсу-борг', '#tripBody', true);
     if (!await page.$('#tripRemind')) { bad++; console.log('✗ у картці немає «Нагадати клієнту»'); }
