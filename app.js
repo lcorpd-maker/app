@@ -1335,7 +1335,7 @@
         l2Draw(); const s = $(u ? 'l2Urg' : 'l2Srch'); if (s && (u ? l2Gu : l2Gs)) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }   // 14.12: групи Термінового й «Шукати вантаж»
       if (d.l2more) { l2Open[d.l2more] = d.l2keep ? true : !l2Open[d.l2more]; if (l2Open[d.l2more] && $('l2Week') && /^(week|note)$/.test(d.l2more)) l2Open[d.l2more === 'week' ? 'note' : 'week'] = false; l2Draw(); const top = /^(week|note)$/.test(d.l2more); if (top) { const f = d.l2keep && $('l2Week').querySelector('.l2-cal.task.late') || $('l2Sum').querySelector('[data-l2more="' + d.l2more + '"]'); if (f) f.focus({ preventScroll: !d.l2keep }); } const s = $({ urg: 'l2Urg', srch: 'l2Srch', debt: 'l2Debt', conv: 'l2Conv', week: 'l2Week', note: 'l2Note' }[d.l2more] || (/^brd:/.test(d.l2more) ? 'l2Brd' : '')); if (s && l2Open[d.l2more] && !top) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
       if (d.l2day) { l2Open.day = l2Open.day === d.l2day ? '' : d.l2day; l2Draw(); const s = $('l2Week'); if (s && l2Open.day) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
-      if (d.l2park != null) { if ($('pkSearch')) $('pkSearch').value = d.l2park; return openPark('drivers'); }   // водії саме цієї машини
+      if (d.l2park != null) { if ($('pkSearch')) $('pkSearch').value = d.l2park; return openPark('drivers', false, 'list'); }   // водії саме цієї машини
       if (d.l2docs) { if ($('d2Search')) $('d2Search').value = d.l2docs; return navGo('docs'); }   // документи саме цієї машини
       if (d.l2plan) return l2Plan(d.l2plan, d.iso);
       if (d.l2calc) return l2Calc(d.l2calc);
@@ -1878,7 +1878,7 @@
       if (d.l2more) { l2Open[d.l2more] = !l2Open[d.l2more]; k3Draw(); const s = $({ need: 'k3Need', price: 'k3Price', conv: 'k3Conv', week: 'k3Week' }[d.l2more]); if (s && l2Open[d.l2more]) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
       if (d.l2day) { l2Open.day = l2Open.day === d.l2day ? '' : d.l2day; k3Draw(); const s = $('k3Week'); if (s && l2Open.day) s.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
       if (d.l2trip) return openTrip(d.l2trip, 'home');
-      if (d.l2park != null) { if ($('pkSearch')) $('pkSearch').value = d.l2park; return openPark('drivers'); }   // водії саме цієї машини
+      if (d.l2park != null) { if ($('pkSearch')) $('pkSearch').value = d.l2park; return openPark('drivers', false, 'list'); }   // водії саме цієї машини
       if (d.l2docs) { if ($('d2Search')) $('d2Search').value = d.l2docs; return navGo('docs'); }   // документи саме цієї машини
       if (d.k3act != null) return k3Act(+d.k3act);
       if (d.k3as != null) return k3Assign(+d.k3as);
@@ -4969,7 +4969,7 @@
     const tr = t.closest('[data-hztrip]'); if (tr) { hzS.open[tr.dataset.hztrip] = true; hzPaint(); const r = document.querySelector('#hist [data-hzr="' + tr.dataset.hztrip + '"]'); if (r) { r.scrollIntoView({ block: 'center' }); r.focus({ preventScroll: true }); } return; }
     const op = t.closest('[data-hzopen]'); if (op) return openTrip(op.dataset.hzopen);
     const ci = t.closest('[data-hzcirc]'); if (ci) { if (me.role === 'керівник' || me.role === 'адмін') return openCirc(ci.dataset.hzcirc); return toast('«Кругорейси» — у кабінеті керівника.'); }
-    if (t.closest('[data-hzdocs]')) { const mode = hzS.kind === 'driver' ? 'drivers' : 'park'; if (me.role === 'механік' && mode === 'drivers') return toast('Документи водіїв механіку не показуємо.'); openPark(mode).then(() => { pkKind = 'trucks'; pkOpen = hzS.id; pkDraw(); }); return; }
+    if (t.closest('[data-hzdocs]')) { const mode = hzS.kind === 'driver' ? 'drivers' : 'park'; if (me.role === 'механік' && mode === 'drivers') return toast('Документи водіїв механіку не показуємо.'); openPark(mode, false, pdCan() ? 'docs' : 'list').then(() => { pkKind = 'trucks'; if (pdOn()) pdOpen = hzS.id; else pkOpen = hzS.id; pkDraw(); }); return; }
     const pr = t.closest('[data-hzpay]'); if (pr) { const kk = 'p:' + pr.dataset.hzpay; hzS.open[kk] = !hzS.open[kk]; return hzPaint(); }
     const r = t.closest('[data-hzr]'); if (r) { hzS.open[r.dataset.hzr] = !hzS.open[r.dataset.hzr]; return hzPaint(); }
     if (t.closest('[data-retry]')) return openHist(hzS.kind, hzS.id);
@@ -5194,7 +5194,9 @@
       const re = sel => { const y = scrollY; dcPaint(); scrollTo(0, y); const f = sel && $('dcard').querySelector(sel); if (f) f.focus({ preventScroll: true }); };
       if (d.dcp) { dc.per = d.dcp; dc.all = false; return re('[data-dcp="' + d.dcp + '"]'); }
       if (d.dcfile) return pkFile(d.dcfile, d.n || 'документ');
-      if ('dced' in d) { const i = d.dced; await openPark('drivers'); pkOpen = dc.id; pkMore = true; pkMiss = true; pkEd = i === '' ? '' : dc.id + '|' + i; pkDraw(); const n = $('pkEdNum'); if (n) n.focus(); return; }
+      if ('dced' in d) { const i = d.dced; await openPark('drivers', false, pdCan() ? 'docs' : 'list');
+        if (pdOn()) { const w = pk && pk.drivers.find(x => x.id === dc.id), x = w && i !== '' ? (w.docs || [])[+i] : null; pdOpen = dc.id; pdEd = x ? x.type : ''; pkDraw(); scrollTo(0, 0); const u = $('pkEdUntil'); if (u) u.focus({ preventScroll: true }); return; }
+        pkOpen = dc.id; pkMore = true; pkMiss = true; pkEd = i === '' ? '' : dc.id + '|' + i; pkDraw(); const n = $('pkEdNum'); if (n) n.focus(); return; }
       if (d.dccirc) return openCirc(d.dccirc);
       if (d.dcpays) { const k = 'p:' + d.dcpays; hzS.open[k] = !hzS.open[k]; return re('[data-dcpays="' + d.dcpays + '"]'); }
       if (d.dc === 'money') return moneyDriver(dc.id, D.name);
@@ -11160,9 +11162,9 @@
   const pkGrp = it => { const w = pkSig(it)[0]; return !w ? 'ok' : w.lvl === 'x' || w.lvl === 'r' ? 'bad' : 'warn'; };
   const pkList = () => !pk ? [] : pkMode === 'drivers' ? pk.drivers : pkKind === 'trailers' ? pk.trailers : pkKind === 'tir' ? (pk.tir || []) : pk.trucks.filter(t => t.active);
   const pkIdOf = it => pkKind === 'tir' && pkMode === 'park' ? it.num : it.id;
-  async function openPark(mode, force) {
-    pkMode = mode === 'drivers' ? 'drivers' : 'park'; SCR_NAV.park = pkMode;
-    if (!force) { pkOpen = ''; pkEd = ''; pkChar = false; pkMore = false; pkDraw._closed = false; }
+  async function openPark(mode, force, tab) {
+    const was = pkMode; pkMode = mode === 'drivers' ? 'drivers' : 'park'; SCR_NAV.park = pkMode;
+    if (!force) { pkOpen = ''; pkEd = ''; pkChar = false; pkMore = false; pkDraw._closed = false; pdOpen = ''; pdEd = ''; pdFlt = 'all'; pdDone = {}; if (tab || was !== pkMode) pkTab = tab || 'list'; }
     show('park'); $('pkH').textContent = pkMode === 'drivers' ? 'Водії' : 'Парк';
     if (!pk) $('pkList').innerHTML = hSk(5);   // 22.12 (З-070): ↻ не стирає список — свіже тихо підміняє його
     // 11.12 (З-052): перше відкриття за сеанс — з копії на пристрої (стирається при виході), свіже — у фоні; раніше 8 с скелета
@@ -11193,9 +11195,23 @@
     freshLine(el, pk._at, pkBusy, () => openPark(pkMode, true), ch);
   }
   /* ── «Документи парку» в «Парку» і «Документи водіїв» у «Водіях» (пакет 4, п. 15): таблиця строків, праворуч — панель оновлення дат. Дані — та сама дія 'park'. ── */
-  let pkTab = 'list', pdOpen = '', pdEd = '', pdFlt = 'all', pdDone = {};
+  let pkTab = 'list', pdOpen = '', pdEd = '', pdFlt = 'all', pdDone = {}, pdDr = {};   // pdDr — внесене, але ще не збережене: пошук, інша клітинка чи закрита панель його не гублять
   const PD_SH = { 'Зелена картка': 'Зелена картка', 'Автоцивілка': 'Авто\u00adцивілка', 'Техогляд': 'Техогляд', 'Білий сертифікат': 'Білий серт.', 'Митне свідоцтво': 'Митне свід.', 'Легалізація тахографа': 'Тахограф', 'CMR-страхування': 'CMR-страх.', 'Ліцензійна картка': 'Ліцен\u00adзія', 'Посвідчення водія': 'Посвід\u00adчення', 'Закордонний паспорт': 'Закорд. паспорт', 'Свідоцтво АДР': 'АДР', 'Страхування (закордон)': 'Страх. закордон' };
   const pdCan = () => ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0;   // механіку — лише техпаспорти (власниця 11.12): вкладки документів немає
+  const pdKey = (id, t) => syncWho() + '|' + pkMode + '|' + id + '|' + t;
+  function pdKeep() {   // форма → чернетка; порожня або незмінена — чернетки немає
+    const u = $('pkEdUntil'), n = $('pkEdNum'), f = $('pkEdFile'); if (!pdOn() || !pdOpen || !u || !n) return;
+    const k = pdKey(pdOpen, pdEd), x = { until: u.value, num: n.value, file: f && f.files[0] || null };
+    if (x.until || x.file || x.num !== n.defaultValue) pdDr[k] = x; else delete pdDr[k];
+  }
+  function pdBack() {   // чернетка → щойно намальована форма
+    const u = $('pkEdUntil'), n = $('pkEdNum'), f = $('pkEdFile'), x = u && pdDr[pdKey(pdOpen, pdEd)]; if (!x) return;
+    u.value = x.until; n.value = x.num; if (f && x.file) { const dt = new DataTransfer(); dt.items.add(x.file); f.files = dt.files; } pdFileName();
+  }
+  function pdFileName() {
+    const f = $('pkEdFile'), x = f && f.files[0], l = f && f.closest('.pd-file'); if (!l) return;
+    l.classList.toggle('has', !!x); l.querySelector('span').textContent = x ? '📎 ' + x.name : '+ Скан або фото'; $('pdFx').hidden = !x;
+  }
   const pdOn = () => pkTab === 'docs' && pdCan();
   const pdCols = () => pkMode === 'drivers' ? D2_W : pkKind === 'trailers' ? D2_P : D2_T;
   const pdHas = d => !!d && !d.missing && !!d.until;
@@ -11210,13 +11226,13 @@
   function pdDraw() {
     if (pkKind === 'tir') pkKind = 'trucks';
     const drv = pkMode === 'drivers', L = drv ? pk.drivers : (pkKind === 'trailers' ? pk.trailers || [] : pk.trucks).filter(t => t.active), C0 = pdCols();
-    $('pkSearch').placeholder = drv ? 'Прізвище, машина, документ' : 'Машина, держномер, водій, документ';
+    $('pkSearch').placeholder = drv ? 'Прізвище, машина' : pkKind === 'trailers' ? 'Причіп, документ' : 'Машина, водій';
     const over = l => l.filter(t => t.active).reduce((a, x) => a + (x.docs || []).filter(d => pdHas(d) && !d.odd && d.left < 0).length, 0);
     $('pkSeg').innerHTML = drv ? '' : [['trucks', 'Тягачі'], ['trailers', 'Причепи']].map(k => '<button type="button" data-pkk="' + k[0] + '" aria-pressed="' + (pkKind === k[0]) + '">' + k[1] + (n => n ? ' <i class="d2-n" title="прострочено: ' + n + '">' + n + '</i>' : '')(over(k[0] === 'trucks' ? pk.trucks : pk.trailers || [])) + '</button>').join(''); $('pkSeg').hidden = drv;
     const is = { all: () => true, x: it => pdUrg(it).some(d => !d.odd && d.left < 0), s: it => pdUrg(it).some(d => d.odd || d.left >= 0) }, F = [['all', 'Усі'], ['x', 'Прострочено'], ['s', 'До 30 днів']];
     $('pkFlt').hidden = false; $('pkFlt').innerHTML = F.map(f => '<button type="button" data-pdf="' + f[0] + '" aria-pressed="' + (pdFlt === f[0]) + '">' + f[1] + ' <small>' + L.filter(is[f[0]]).length + '</small></button>').join('');
     const all = L.flatMap(x => (x.docs || []).filter(d => pdHas(d) && !d.odd)), ox = all.filter(d => d.left < 0).length, os = all.filter(d => d.left >= 0 && d.left <= 30).length;
-    $('pkSub').innerHTML = (drv ? '' : pkKind === 'trailers' ? 'Причепи: ' : 'Тягачі: ') + (ox ? '<b class="tb">прострочено ' + ox + ' ' + plural(ox, 'документ', 'документи', 'документів') + '</b>' : 'прострочених документів немає') + (os ? ' · за 30 днів спливає ще ' + os : '');
+    $('pkSub').innerHTML = (drv ? '' : pkKind === 'trailers' ? 'Причепи: ' : 'Тягачі: ') + (ox ? '<b class="tb">прострочено ' + ox + ' ' + plural(ox, 'документ', 'документи', 'документів') + '</b>' : 'прострочених документів немає') + (os ? ' · за 30 днів спливає ще ' + os + ' ' + plural(os, 'документ', 'документи', 'документів') : '');
     const q = $('pkSearch').value.trim().toLowerCase(), C = C0.filter(t => L.some(x => (x.docs || []).some(d => d.type === t && pdHas(d)))), EE = drv;
     const none = C0.filter(t => C.indexOf(t) < 0);
     const rows = L.filter(is[pdFlt]).filter(x => !q || [x.id, x.name, x.plate, x.truck, ...(x.drivers || []), ...(x.docs || []).filter(pdHas).map(d => d.type)].join(' ').toLowerCase().indexOf(q) >= 0)
@@ -11226,29 +11242,30 @@
       return '<button type="button" class="pd-c ' + l + (it === x && pdEd === t ? ' on' : '') + '" data-pdo="' + esc(x.id) + '" data-pdt="' + esc(t) + '" data-t="' + esc(t) + '" title="' + esc(t + (dt ? ' — до ' + pkD(d.until) + ', ' + pkWhen(d) : d && !d.missing ? ' — без строку' : ' — не внесено') + '. Натисніть, щоб оновити') + '">' + (dt ? '<span>' + dt + '</span>' + (l !== 'ok' ? '<em>' + pdTag(d) + '</em>' : '') : '<i>' + (d && !d.missing ? 'без строку' : '—') + '</i>') + '</button>'; };
     const who = x => drv ? '<b>' + esc(x.name) + '</b><small>' + (x.truck ? 'на ' + esc(x.truck) : 'без машини') + '</small>' : pkKind === 'trailers' ? '<b>' + esc(x.plate || x.id) + '</b><small>' + esc([x.type, x.mega ? 'мега' : ''].filter(Boolean).join(', ')) + '</small>' : mPlate(x.id, 'pl-s') + '<small>' + esc((x.drivers || []).join(', ') || 'без водія') + '</small>';
     const table = rows.length ? '<div class="pd-mx" style="--n:' + (C.length + (EE ? 1 : 0)) + '"><div class="pd-r pd-h"><span>' + (drv ? 'Водій' : pkKind === 'trailers' ? 'Причіп' : 'Машина') + '</span>' + C.map(t => '<span title="' + esc(t) + '">' + esc(PD_SH[t] || t) + '</span>').join('') + (EE ? '<span title="Скільки днів водій ще може бути в ЄС — за офіційною перевіркою EES">Дні в ЄС</span>' : '') + '</div>' +
-      rows.map(o => { const x = o.x, okn = C.filter(t => pdLv((x.docs || []).find(y => y.type === t)) === 'ok').length; return '<div class="pd-r' + (it === x ? ' on' : '') + '" data-pdr="' + esc(x.id) + '"><button type="button" class="pd-who" data-pdo="' + esc(x.id) + '" aria-expanded="' + (it === x) + '">' + who(x) + '</button>' + C.map(t => cell(x, t)).join('') + (EE ? '<button type="button" class="pd-c ' + (x.ees && x.ees.lvl ? eesLv(x.ees) : 'ok') + '" data-pdo="' + esc(x.id) + '" data-t="Дні в ЄС"><span>' + (x.ees ? x.ees.left != null ? x.ees.left + ' дн' : esc(x.ees.res || '') : '<i>—</i>') + '</span></button>' : '') + '<span class="pd-okn">' + (pdUrg(x).length ? okn ? 'ще ' + okn + ' у порядку' : '' : okn ? 'усі ' + okn + ' у порядку' : 'строків не внесено') + '</span></div>'; }).join('') + '</div>'
+      rows.map(o => { const x = o.x, okn = C.filter(t => { const y = (x.docs || []).find(z => z.type === t); return pdHas(y) && pdLv(y) === 'ok'; }).length, mi = C.filter(t => { const y = (x.docs || []).find(z => z.type === t); return !y || y.missing; }), dr = Object.keys(pdDr).some(k => k.indexOf(pdKey(x.id, '')) === 0); return '<div class="pd-r' + (it === x ? ' on' : '') + '" data-pdr="' + esc(x.id) + '"><button type="button" class="pd-who" data-pdo="' + esc(x.id) + '" aria-expanded="' + (it === x) + '">' + who(x) + (dr ? '<small class="pd-dr">не збережено</small>' : '') + '</button>' + C.map(t => cell(x, t)).join('') + (EE ? '<button type="button" class="pd-c ' + (x.ees && x.ees.lvl ? eesLv(x.ees) : 'ok') + '" data-pdo="' + esc(x.id) + '" data-pdt="ees" data-t="Дні в ЄС"><span>' + (x.ees ? x.ees.left != null ? x.ees.left + ' дн' : esc(x.ees.res || '') : '<i>—</i>') + '</span></button>' : '') + '<span class="pd-okn">' + (mi.length === C.length ? 'строків не внесено' : [okn ? (okn === C.length ? 'усі ' : pdUrg(x).length ? 'ще ' : '') + okn + ' у порядку' : '', mi.length ? 'не внесено: ' + esc(mi.map(t => String(PD_SH[t] || t).replace(/\u00ad/g, '')).join(', ')) : ''].filter(Boolean).join(' · ')) + '</span></div>'; }).join('') + '</div>'
       : '<p class="hcalm">' + (pdFlt === 'x' && !q ? 'Прострочених документів немає.' : 'Нічого не знайдено.') + '</p>';
-    const foot = none.length ? '<p class="muted small pd-none">Ще ні в кого не внесено: ' + esc(none.join(', ')) + '. Внести можна в панелі праворуч.</p>' : '';
-    const wide = pkWide();
+    const foot = none.length ? '<p class="muted small pd-none">Ще ні в кого не внесено: ' + esc(none.join(', ')) + '. Натисніть на рядок, щоб внести.</p>' : '';
+    const wide = pkWide(); $('park').classList.toggle('pd-open', !!it);
     $('pkList').innerHTML = !it ? table + foot : wide ? '<div class="pd-wrap"><div>' + table + foot + '</div><aside class="pd-panel" aria-label="Документи ' + esc(pkLabel(it)) + '">' + pdPanel(it) + '</aside></div>' : '<button type="button" class="link back" data-pdx>← ' + (drv ? 'Усі водії' : pkKind === 'trailers' ? 'Усі причепи' : 'Усі тягачі') + '</button><aside class="pd-panel">' + pdPanel(it) + '</aside>';
+    if (it) pdBack();
   }
   const pdSrc = d => { const s = String(d.src || ''), m = s.match(/^програма\s*·\s*(.+)$/i); return m ? 'внесено в програмі: ' + m[1] : /зелен/i.test(s) ? 'з таблиці «Зелена карта»' : /диск/i.test(s) ? 'з таблиці на Диску' : s ? 'з таблиці' : ''; };
   function pdPanel(it) {
     const drv = pkMode === 'drivers', ed = pk.can && pk.can.edit, ds = it.docs || [], C = pdCols();
     const L = C.concat(ds.map(d => d.type).filter(t => C.indexOf(t) < 0)).map(t => ds.find(d => d.type === t) || { type: t, missing: true });
     const in_ = L.filter(d => !d.missing).sort((a, b) => (a.until ? a.left : 1e6) - (b.until ? b.left : 1e6)), miss = L.filter(d => d.missing);
-    const row = d => { const on = pdEd === d.type, pe = drv && d.type === 'Закордонний паспорт', can = ed && (!d.pass || pkPassEd(d) || (pe && d.missing)), l = pdLv(d), done = pdDone[it.id + '|' + d.type];
+    const row = d => { const on = pdEd === d.type, pe = pkPassEd(d), can = pe || (ed && !d.pass), l = pdLv(d), done = pdDone[it.id + '|' + d.type];
       const st = d.missing ? '<span class="pd-st m">не внесено</span>' : d.until ? '<span class="pd-st ' + l + '"><b>до ' + esc(pkD(d.until)) + '</b>' + (done ? '<em class="pd-ok">✔ оновлено</em>' : l !== 'ok' ? '<em>' + esc(d.odd ? 'перевірте дату' : pkWhen(d)) + '</em>' : '') + '</span>' : '<span class="pd-st m">без строку</span>';
-      let h = '<div class="pd-d' + (on ? ' on' : '') + '"><div class="pd-dh"><span class="pd-dn">' + esc(d.type) + '</span>' + st + (can && !on ? '<button type="button" class="btn small" data-pded="' + esc(d.type) + '">' + (d.missing ? 'Внести' : 'Оновити') + '</button>' : '') + '</div>';
+      let h = '<div class="pd-d' + (on ? ' on' : '') + '"><div class="pd-dh"><span class="pd-dn">' + esc(d.type) + '</span>' + st + (can && !on ? '<button type="button" class="btn small" data-pded="' + esc(d.type) + '">' + (pdDr[pdKey(it.id, d.type)] ? 'Продовжити' : d.missing ? 'Внести' : 'Оновити') + '</button>' : '') + '</div>';
       if (on && can) { const hid = /^…/.test(d.num || '');
         h += '<div class="pd-f"><label class="pd-f1"><span>' + (d.missing || !d.until ? 'Діє до' : 'Нова дата «діє до»') + '</span><input type="date" id="pkEdUntil"></label><label class="pd-f2"><span>Номер' + (pe ? ' (латиницею)' : '') + '</span><input id="pkEdNum" value="' + esc(hid ? '' : d.num || '') + '" placeholder="' + esc(hid ? 'зараз ' + d.num : 'необов’язково') + '" autocomplete="off" spellcheck="false"></label>' +
-          (pe ? '' : '<label class="pd-file"><input type="file" id="pkEdFile" accept="image/*,application/pdf"><span>+ Скан або фото</span></label>') +
+          (pe ? '' : '<label class="pd-file"><input type="file" id="pkEdFile" accept="image/*,application/pdf"><span>+ Скан або фото</span></label><button type="button" class="link small" id="pdFx" data-pdfx hidden>прибрати</button>') +
           '<div class="pd-fa"><button type="button" class="primary" data-pdsave="' + esc(d.type) + '">Зберегти</button><button type="button" class="link" data-pdcancel>Скасувати</button></div>' +
           (d.missing ? '' : '<p class="pd-now">' + [d.num ? '№ ' + esc(d.num) : '', esc(pdSrc(d))].filter(Boolean).join(' · ') + (d.file && d.id ? ' <button type="button" class="link small" data-pkfile="' + esc(d.id) + '" data-pkn="' + esc(d.type) + '">Відкрити скан</button>' : '') + '</p>') + '</div>'; }
       return h + '</div>'; };
     return '<div class="pd-ph"><div class="pd-pt">' + (drv ? '<h2>' + esc(it.name) + '</h2><small>' + (it.truck ? 'на ' + esc(it.truck) : 'без машини') + '</small>' : pkKind === 'trailers' ? '<h2>' + esc(it.plate || it.id) + '</h2><small>' + esc(it.type || '') + '</small>' : '<h2>' + mPlate(it.id) + '</h2><small>' + esc((it.drivers || []).join(', ') || 'без водія') + '</small>') + '</div><button type="button" class="link small" data-pdcard="' + esc(it.id) + '">' + (drv ? 'Картка водія' : pkKind === 'trailers' ? 'Картка причепа' : 'Картка машини') + ' ›</button><button type="button" class="pd-x" data-pdx aria-label="Закрити панель">✕</button></div>' +
       in_.map(row).join('') + (miss.length ? '<h3 class="pd-h3">Ще не внесено</h3>' + miss.map(row).join('') : '') +
-      (drv ? '<h3 class="pd-h3">Дні в ЄС</h3><div class="pd-d"><div class="pd-dh"><span class="pd-dn">Перевірка EES</span><span class="pd-st ' + (it.ees ? 'ok' : 'm') + '">' + esc(eesTxt(it.ees)) + '</span><button type="button" class="btn small" data-eesgo="' + esc(it.id) + '" data-eesn="' + esc(it.name) + '">Перевірити</button></div></div>' : '');
+      (drv ? '<h3 class="pd-h3">Дні в ЄС</h3><div class="pd-d' + (pdEd === 'ees' ? ' on' : '') + '" id="pdEes"><div class="pd-dh"><span class="pd-dn">Скільки ще може бути в ЄС (EES)</span><span class="pd-st ' + (it.ees ? 'ok' : 'm') + '">' + esc(eesTxt(it.ees)) + '</span><button type="button" class="btn small" data-eesgo="' + esc(it.id) + '" data-eesn="' + esc(it.name) + '">Перевірити</button></div></div>' : '');
   }
   async function pdSave(btn) {
     const it = pkFind(pdOpen), t = btn.dataset.pdsave; if (!it) return; const d = (it.docs || []).find(y => y.type === t) || { type: t, missing: true };
@@ -11256,24 +11273,26 @@
     if (!u.value && !f && (hid ? !num : num === (d.num || ''))) { u.setAttribute('aria-invalid', 'true'); u.focus(); return toast('Вкажіть нову дату, номер або додайте скан', 'err'); }
     if (u.value && (u.value < isoDay(new Date()) || (d.until && u.value < String(d.until).slice(0, 10))) && !(await ask('Дата раніша, ніж була або ніж сьогодні', t + ': ' + pkD(u.value) + (d.until ? ' (зараз до ' + pkD(d.until) + ')' : '') + '. Зберегти так?', 'Так, зберегти'))) return;
     if (!u.value && d.until) u.value = String(d.until).slice(0, 10);   // міняли лише номер чи скан — дата лишається
-    btn.disabled = true; btn.textContent = 'Зберігаю…'; const id = pdOpen;
-    if (await pkDocSave(it, d)) { pdDone[id + '|' + t] = 1; if (pdOpen === id && pdEd === t) pdEd = ''; pkDraw(); } else { btn.disabled = false; btn.textContent = 'Зберегти'; }   // не збереглося — внесене лишається у формі
+    btn.disabled = true; btn.textContent = 'Зберігаю…'; const id = pdOpen, k = pdKey(id, t);
+    pdKeep(); if (await pkDocSave(it, d)) { delete pdDr[k]; pdDone[id + '|' + t] = 1; if (pdOpen === id && pdEd === t) pdEd = ''; pkDraw(); } else { btn.disabled = false; btn.textContent = 'Зберегти'; }   // не збереглося — внесене лишається у формі
   }
   $('park').addEventListener('click', e => {
-    const t = e.target.closest('[data-pdtab],[data-pdf],[data-pdo],[data-pdx],[data-pded],[data-pdcancel],[data-pdsave],[data-pdcard],[data-pdr]'); if (!t) return; const d = t.dataset;
+    const t = e.target.closest('[data-pdtab],[data-pdf],[data-pdfx],[data-pdo],[data-pdx],[data-pded],[data-pdcancel],[data-pdsave],[data-pdcard],[data-pdr]'); if (!t) return; const d = t.dataset;
+    if ('pdfx' in d) { $('pkEdFile').value = ''; pdFileName(); return pdKeep(); }
     if (d.pdtab) { pkTab = d.pdtab; pdOpen = ''; pdEd = ''; pdDone = {}; pdFlt = 'all'; pkOpen = ''; pkDraw(); }
     else if (d.pdf) { pdFlt = d.pdf; pdOpen = ''; pdEd = ''; pkDraw(); }
-    else if (d.pdo) { const x = pkFind(d.pdo), u = x ? pdUrg(x) : []; pdOpen = d.pdo; pdEd = d.pdt || (u[0] ? u[0].type : ''); pkDraw(); if (!pkWide()) window.scrollTo(0, 0); const n = $('pkEdUntil'); if (n && pkWide()) n.focus({ preventScroll: true }); }
+    else if (d.pdo) { const x = pkFind(d.pdo), u = x ? pdUrg(x) : []; pdOpen = d.pdo; pdEd = d.pdt || (u[0] ? u[0].type : ''); pkDraw(); if (!pkWide()) window.scrollTo(0, 0); if (pdEd === 'ees') $('pdEes').scrollIntoView({ block: 'nearest' }); const n = $('pkEdUntil'); if (n && pkWide()) n.focus({ preventScroll: true }); }
     else if ('pdx' in d) { pdOpen = ''; pdEd = ''; pkDraw(); }
     else if (d.pded) { pdEd = d.pded; pkDraw(); const n = $('pkEdUntil'); if (n) n.focus(); }
-    else if ('pdcancel' in d) { pdEd = ''; pkDraw(); }
+    else if ('pdcancel' in d) { delete pdDr[pdKey(pdOpen, pdEd)]; pdEd = ''; pkDraw(); }
     else if (d.pdsave) pdSave(t);
     else if (d.pdcard) { if (pkMode === 'drivers') return openDrv(d.pdcard, { back: 'drivers' }); pkTab = 'list'; pkOpen = d.pdcard; pkDraw(); }
-    else if (d.pdr) { pdOpen = d.pdr; const x = pkFind(d.pdr), u = x ? pdUrg(x) : []; pdEd = u[0] ? u[0].type : ''; pkDraw(); }
+    else if (d.pdr) { pdOpen = d.pdr; const x = pkFind(d.pdr), u = x ? pdUrg(x) : []; pdEd = u[0] ? u[0].type : ''; pkDraw(); if (!pkWide()) window.scrollTo(0, 0); }
   });
+  ['input', 'change'].forEach(ev => $('park').addEventListener(ev, e => { if (!pdOn() || !e.target.closest('.pd-f')) return; if (e.target.id === 'pkEdFile') pdFileName(); pdKeep(); }));
   function pkDraw() {
     if ($('park').hidden) return;
-    pkTabs(); $('park').classList.toggle('pd-on', pdOn()); $('park').classList.toggle('pd-open', pdOn() && !!pdOpen); if (pdOn() && pk) { $('pkFoot').innerHTML = ''; $('pkPush').hidden = true; pkFresh(); return pdDraw(); }
+    pkTabs(); $('park').classList.toggle('pd-on', pdOn()); if (!pdOn()) $('park').classList.remove('pd-open'); if (pdOn() && pk) { $('pkFoot').innerHTML = ''; $('pkPush').hidden = true; pkFresh(); return pdDraw(); }
     $('pkSearch').placeholder = pkMode === 'drivers' ? 'Прізвище, машина, документ' : pkKind === 'tir' ? 'Номер карнета, водій, машина' : 'Машина, держномер, водій, документ';
     const mech = me && me.role === 'механік';   // 11.12 (власниця): механіку з документів — лише техпаспорти; «Дозволи» й групування за строками йому не потрібні
     if (mech && pkKind === 'tir') pkKind = 'trucks';
@@ -11439,16 +11458,17 @@
   }
   async function pkDocSave(it, d) {
     if (pkPassEd(d)) return pkPassSave(it, d);
-    const num = $('pkEdNum').value.trim(), until = $('pkEdUntil').value, file = $('pkEdFile').files[0];
+    const num = $('pkEdNum').value.trim(), until = $('pkEdUntil').value, file = $('pkEdFile') ? $('pkEdFile').files[0] : null, was = { num: d.num || '', until: String(d.until || '').slice(0, 10) };
     if (file && file.size > 10 * 1024 * 1024) return toast('Файл завеликий — до 10 МБ', 'err');
     if (d.missing && !num && !until && !file) return toast('Внесіть номер, дату або файл', 'err');
     busy(true);
     try {
       let id = d.id;
-      if (!id || num !== (d.num || '') || until !== (d.until || '')) {
-        const row = { 'Номер': num, 'Діє до': until };
+      if (!id || num !== was.num || until !== was.until) {
+        const row = {}; if (!id || num !== was.num) row['Номер'] = num; if (!id || until !== was.until) row['Діє до'] = until;   // лише змінене: стара копія екрана не затирає чужу зміну
         if (id) row['Документ ID'] = id; else { row['Чий'] = pkWho(it); row['Тип'] = d.type; }
         const r = await api('save', { sheet: 'Терміни документів', row }); id = (r.row && r.row['Документ ID']) || id;
+        if (id && !d.id) { d.id = id; if (it.docs && it.docs.indexOf(d) < 0) it.docs.push(d); }   // скан не записався — повтор допише цей рядок, а не створить другий
       }
       if (file) await api('park.file.add', { docId: id, name: file.name, mime: file.type || 'application/octet-stream', data: await pkB64(file) });
       pkEd = ''; toast('✔ ' + esc(d.type) + ' збережено'); await pkLoad(true); return true;

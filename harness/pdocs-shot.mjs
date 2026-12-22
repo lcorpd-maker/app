@@ -20,7 +20,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME || un
 async function run([role, W_, H, theme]) {
   const R = FX.roles[role], PK = park(R), sent = [];
   const answer = d => { if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me, (R.me.sheets || []).length ? {} : { sheets: Object.keys(R).filter(k => k.startsWith('list:')).map(k => ({ name: k.slice(5) })) }); if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(answer) }; if (d.action === 'park') return PK;
-    if (d.action === 'save') { sent.push(d); [].concat(PK.trucks, PK.trailers, PK.drivers).forEach(x => x.docs.forEach(y => { if (y.id === d.row['Документ ID']) { if (d.row['Діє до']) y.until = d.row['Діє до']; y.num = d.row['Номер']; y.src = 'програма · Тест'; } })); return { ok: true, row: d.row }; }
+    if (d.action === 'save') { if (PK.fail) return { ok: false, error: 'Зараз хтось інший зберігає дані — спробуйте ще раз за кілька секунд', code: 'busy' }; sent.push(d); [].concat(PK.trucks, PK.trailers, PK.drivers).forEach(x => x.docs.forEach(y => { if (y.id === d.row['Документ ID']) { if (d.row['Діє до']) y.until = d.row['Діє до']; if ('Номер' in d.row) y.num = d.row['Номер']; y.src = 'програма · Тест'; } })); return { ok: true, row: d.row }; }
     const k = d.action === 'list' ? 'list:' + d.sheet : d.action === 'hist' ? 'hist:' + (d.kind || 'truck') : d.action; return R[k] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
   const ctx = await browser.newContext({ viewport: { width: W_, height: H }, serviceWorkers: 'block', locale: 'uk-UA' });
   await ctx.addInitScript(([t, r]) => { localStorage.setItem('theme', t); localStorage.setItem('navhint_v47', '1'); for (const x of ['tour1_', 'tour2_']) localStorage.setItem(x + r, '1'); const o = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^news/i.test(k) ? '1' : o.call(this, k); }; }, [theme, role]);
@@ -35,7 +35,20 @@ async function run([role, W_, H, theme]) {
   await page.fill('#pkEdUntil', iso(362)); await page.click('[data-pdsave]'); await page.waitForTimeout(900); await snap('3-збережено'); if (!sent.length || sent[0].row['Діє до'] !== iso(362)) { bad++; console.log('✗ не збережено', JSON.stringify(sent)); }
   if (W_ < 1024) await page.click('.back[data-pdx]');
   await page.click('[data-pkk="trailers"]'); await snap('4-причепи');
-  await nav('drivers'); await page.waitForTimeout(300); if (!await page.$('.pd-mx')) await page.click('[data-pdtab="docs"]'); await snap('5-водії'); await page.click('.pd-r:not(.pd-h) .pd-who'); await snap('6-водій-панель'); await ctx.close();
+  await nav('drivers'); await page.waitForTimeout(300); if (!await page.$('.pd-mx')) await page.click('[data-pdtab="docs"]'); await snap('5-водії'); await page.click('.pd-r:not(.pd-h) .pd-who'); await snap('6-водій-панель');
+  // поведінка: чернетка, скан, помилка, перехід між вкладками меню
+  const chk = (c, m) => { if (!c) bad++; console.log((c ? '✓ ' : '✗ ') + pre + ' ' + m); }, wide = W_ >= 1024;
+  await nav('park'); chk(await page.evaluate(() => !document.querySelector('#park').classList.contains('pd-open') && document.querySelector('#pkTabs').offsetParent), 'після переходу в меню вкладки видно');
+  await page.click('[data-pdtab="docs"]'); await page.click('.pd-r:not(.pd-h) .pd-who'); await page.fill('#pkEdUntil', iso(1500)); await page.setInputFiles('#pkEdFile', { name: 'техогляд.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('x') });
+  chk((await page.textContent('.pd-file')).includes('техогляд.jpg'), 'назву вибраного скану видно'); await snap('7-скан');
+  if (wide) { await page.fill('#pkSearch', 'а'); await page.fill('#pkSearch', ''); } await page.click('.pd-panel [data-pded]');
+  const other = await page.$('.pd-panel .pd-dh .btn:text("Продовжити")'); chk(!!other, 'чернетка лишилась'); if (other) await other.click();
+  chk(await page.inputValue('#pkEdUntil') === iso(1500) && await page.evaluate(() => document.querySelector('#pkEdFile').files.length === 1), 'дата й скан на місці');
+  PK.fail = true; await page.click('[data-pdsave]'); await page.waitForTimeout(700); chk(await page.inputValue('#pkEdUntil') === iso(1500) && await page.isEnabled('[data-pdsave]'), 'помилка: внесене лишилось'); await snap('8-помилка'); PK.fail = false;
+  const n0 = sent.length; await page.click('[data-pdsave]'); await page.waitForTimeout(900); chk(sent.length === n0 + 1 && !('Номер' in sent[n0].row), 'надіслано лише змінене поле'); chk(!await page.$('.pd-dr'), 'після збереження чернетки немає');
+  await page.click('[data-pdx]'); if (wide) { await page.fill('#pkSearch', 'щщщ'); await snap('9-порожньо'); await page.fill('#pkSearch', ''); }
+  await nav('drivers'); await page.click('[data-pdtab="docs"]'); if (wide) { await page.click('[data-pdt="ees"]'); chk(!!await page.$('#pdEes.on') && !await page.$('#pkEdUntil'), '«Дні в ЄС» веде до EES'); }
+  await ctx.close();
 }
 await Promise.all([['логіст', 1536, 730, 'light'], ['логіст', 1536, 730, 'dark'], ['керівник', 1280, 600, 'light'], ['керівник', 390, 844, 'light']].filter(x => !process.env.ONLY || x.join('-').includes(process.env.ONLY)).map(x => run(x).catch(e => { bad++; console.log('✗', x.join('-'), e.message.slice(0, 300)); })));
 await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
