@@ -7209,30 +7209,26 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 body[data-role="водій"] #stBox > .drvinstr { margin-bottom: 12px; }
 .probdlg .ask { scroll-padding-bottom: 150px; }
 .probdlg textarea { font-family: inherit; font-size: 17px; width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); }
-.l2-new { flex: none; } .l2-nwr { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); } .l2-nwt { flex: 1; min-width: 0; font-size: 14px; } .l2-nwt small { color: var(--muted); font-size: 13px; white-space: nowrap; }
 .l2-nwp { margin-top: 6px; font-size: 14px; } .l2-nwp summary { cursor: pointer; color: var(--muted); min-height: 32px; display: flex; align-items: center; } .l2-nwp p { margin: 4px 0 0; }
 .tdoff { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
 .exhist { display: block; margin-top: 4px; padding: 4px 8px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-fg) !important; width: fit-content; }
 .exfix label { display: block; margin: 12px 0 4px; } .exfix input { width: 100%; }
-@media (max-width: 760px) { .l2-nwr { flex-wrap: wrap; } .l2-nwt { flex: 1 1 60%; } .l2-nwr .l2-b { margin-left: auto; min-height: 44px; } }
-.l2-nwf { padding-top: 8px; border-top: 1px solid var(--line); }
 #tripTdoc { scroll-margin-top: 76px; }
 .stnote { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 14px; } .stnote:empty { display: none; } .next-action .stnote .stmsg, .next-action .stnote .undo-line { margin: 0; }
 .hintcard { padding: 12px 14px; gap: 6px; } .hintcard .ask-btns button { min-height: 48px; padding: 6px 8px; }
 @media (max-width: 420px) { html:not([data-zoom]) .hintcard .ask-btns:not(.one) { grid-template-columns: 1fr 1fr; } html:not([data-zoom]) .hintcard .ask-btns .primary { order: 0; } }
-.tdoff .linkbtn, .l2-nwf .l2-lk { font-size: 14px; color: var(--accent-text); min-height: 32px; padding: 0; } @media (max-width: 760px) { .tdoff .linkbtn, .l2-nwf .l2-lk { min-height: 44px; } }
+.tdoff .linkbtn { font-size: 14px; color: var(--accent-text); min-height: 32px; padding: 0; } @media (max-width: 760px) { .tdoff .linkbtn { min-height: 44px; } }
 .tdkind summary::after, .l2-nwp summary::after { content: "▾"; margin-left: 8px; } .tdkind[open] summary::after, .l2-nwp[open] summary::after { content: "▴"; }
 .exfix .chips { margin: 8px 0 0; } .exfix p.small { margin: 8px 0; } #exp .exact .linkbtn { padding-left: 0; }
 #rpt details .kv b { white-space: nowrap; flex: 0 0 auto; } #rpt details .kv span { min-width: 0; }
 .tl-fix { background: none; border: 0; padding: 0; min-height: 32px; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; } @media (max-width: 760px) { .tl-fix { min-height: 44px; } }
-.l2-npr { color: var(--bad-fg); } .exst.nochk { background: var(--warn-bg); color: var(--warn-fg); }
-.l2-nwf { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 18px; } .l2-nwf .l2-nwp { margin: 0; }
+.exst.nochk { background: var(--warn-bg); color: var(--warn-fg); }
 .hintcard .ask-btns { margin-top: 2px; } .hintcard .ask-btns button { margin: 0; }
 .tdgo { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 5; background: var(--card); padding: 8px 0 4px; } .tdgo #tdSave { width: 100%; padding: 0 8px; } body.kbd .tdgo { position: static; }
 .probsel { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--ink); color: var(--card); } .probsel b { font-size: 18px; } .probsel .btn { flex: none; }
 #tdoc .tdform .phbtn { min-height: 52px; }
 .rpdf { font-weight: 700; color: var(--ok-fg); } .rpdf.bad { color: var(--bad-fg); } #rpt .kv b .nw { white-space: nowrap; color: inherit; } #rpt .kv b:has(.nw) { flex: 0 0 auto; max-width: none; min-width: max-content; }
-.l2-nwf .l2-nwp summary { padding: 0; } .l2-nwp a { color: var(--accent-text); white-space: nowrap; } #tripPb { scroll-margin-top: 76px; }
+.l2-nwp a { color: var(--accent-text); white-space: nowrap; } #tripPb { scroll-margin-top: 76px; }
 .stnote .undo-line .link { min-height: 44px; } @media (max-width: 420px) { .stnote { gap: 0 10px; } .next-action .stnote .stmsg { font-size: 14px; } .next-action .stnote .undo-line .link { font-size: 15px; } }
 .msg.info:not(:empty) { color: var(--ink); background: var(--bg); border-color: var(--line); }
 
@@ -7264,6 +7260,56 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 .mnpay { display: grid; grid-template-columns: 1fr 1fr; } .mnpay span { grid-column: 1 / -1; }
 .ask.ask-f.exfix .ask-btns { padding-bottom: 14px; } @media (max-width: 760px) { .exlist .linkbtn { min-height: 44px; } }
 .hv-err + p { margin-top: 10px; }
+
+
+/* ── З-089 (22.12): Конвеєр логіста — панелі етапів і плашка в три рядки (l2SvHtml) ── */
+.sv { display: grid; grid-template-columns: minmax(0, 1fr) var(--sv-free); gap: 6px; }
+.sv-m { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.sv-g { display: grid; column-gap: 6px; } .sv-g:first-child { flex: 1 1 auto; }
+.sv-st, .sv-free { background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; min-width: 0; }
+.sv-st.emp { background: none; }
+.sv-h { grid-row: 1; margin: 0; padding: 0 9px; font-size: 13px; line-height: 20px; font-weight: 700; color: var(--ink); background: var(--line); border-radius: 8px 8px 0 0; white-space: nowrap; position: relative; display: flex; min-width: 0; container-type: inline-size; }
+.sv-h > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sv-h b { margin-left: 4px; font-variant-numeric: tabular-nums; }
+.sv-h > .sv-hs { display: none; }
+.sv-h.emp { display: block; background: none; padding: 5px 3px; font-size: 11.5px; line-height: 14px; font-weight: 500; color: var(--ink-2); text-align: center; white-space: normal; }
+.sv-h.emp b { display: block; margin: 0; }
+.sv-l { grid-column: 1; align-self: center; font-size: 12px; line-height: 1.3; font-weight: 700; white-space: nowrap; color: var(--ink); }
+.sv-l.exp { color: var(--exp-fg); } .sv-l.imp { color: var(--imp-fg); }
+.sv-l small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-2); }
+.sv-cell { display: grid; gap: 3px 4px; align-content: start; padding: 3px 4px; min-width: 0; position: relative; }
+.sv-c { container-type: inline-size; display: block; width: 100%; min-width: 0; min-height: 0; padding: 0 5px 1px 4px; border: 1px solid var(--exp-bd); border-radius: 7px; background: var(--exp-bg); color: var(--ink); font: inherit; font-size: 12px; font-weight: 400; text-align: left; cursor: pointer; }
+.sv-c.imp { border-color: var(--imp-bd); background: var(--imp-bg); }
+.sv-c.dom { border-color: color-mix(in srgb, var(--line-strong) 55%, var(--surface-2)); background: none; }
+.sv-c.hot { border-left: 4px solid var(--bad-fg); padding-left: 1px; }
+.sv-c:hover, .sv-f:hover { filter: brightness(.97); } .sv-c:focus-visible, .sv-f:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sv-1 { display: flex; gap: 4px; align-items: center; height: 15px; line-height: 15px; white-space: nowrap; } .sv-1:first-child { height: 17px; }
+.sv-1 > .sv-a, .sv-1 > .sv-p { flex: 0 0 15px; } .sv-1 > .sv-n { flex: none; } .sv-1 > .sv-r, .sv-1 > .sv-s { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-left: auto; } .sv-1 > .sv-d { flex: 0 9999 auto; } .sv-s.wait, .sv-s.stay { font-weight: 700; }
+.sv-d, .sv-w { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sv-a, .sv-p { text-align: center; font-size: 11px; } .sv-c.exp .sv-a { color: var(--exp-fg); } .sv-c.imp .sv-a { color: var(--imp-fg); } .sv-p { color: var(--bad-fg); font-weight: 800; font-size: 12px; }
+.sv-n b { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; } .sv-n i { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--ink-2); margin-left: 4px; } .sv-n i.sv-ok { color: var(--ok-fg); }
+.sv .sv-n .l2-eq, .sv .l2-eq.prep, .sv .l2-eq.call { color: var(--ink); border-color: var(--line-strong); background: none; margin-left: 5px; }
+.sv-r { text-align: right; } .sv-r.soon, .sv-r.free { font-weight: 700; } .sv-s { text-align: right; font-size: 11.5px; font-weight: 500; }
+.sv-d { color: var(--ink-2); } .sv-t { display: inline-block; min-width: 60px; margin-right: 5px; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; } .sv-ts, .sv-ss, .sv-ls { display: none; }
+.sv-w { display: block; padding-left: 19px; line-height: 15px; white-space: nowrap; }
+@container (max-width: 205px) { .sv-rl.td { display: none; } .sv-1 { gap: 3px; } .sv-1, .sv-w { font-size: 11.5px; letter-spacing: -.15px; } .sv-1 > .sv-a, .sv-1 > .sv-p { flex-basis: 13px; } .sv-w { padding-left: 16px; } .sv-tf { display: none; } .sv-ts { display: inline; } .sv-t { min-width: 27px; margin-right: 4px; } .sv-1 > .sv-s { font-size: 11px; } .sv-n i, .sv .sv-n .l2-eq { margin-left: 3px; } }
+@container (max-width: 190px) { .sv-lf { display: none; } .sv-ls { display: inline; } .sv-w.sv-e { padding-left: 3px; letter-spacing: -.3px; } .sv-e b { font-weight: 600; } }
+@container (max-width: 134px) { .sv-n b { font-size: 13px; letter-spacing: -.3px; } .sv-rl { display: none; } .sv-1 { gap: 2px; } .sv-c .sv-t { flex: none; } .sv-n i, .sv .sv-n .l2-eq { margin-left: 2px; } }
+@container (max-width: 144px) { .sv-rl.mk { display: none; } }
+@container (max-width: 172px) { .sv-t { margin-right: 2px; } .sv-1 { letter-spacing: -.25px; } .sv-h > .sv-hl { display: none; } .sv-h > .sv-hs { display: inline; } }
+@container (max-width: 165px) { .sv-sf { display: none; } .sv-ss { display: inline; } }
+.sv-free > .sv-h { margin-top: -1px; } .sv-free .l2-more { align-self: flex-start; margin-left: 6px; }
+.sv-free > div { display: flex; flex-direction: column; gap: 5px; padding: 5px 4px; } .sv-free p { margin: 0; padding: 0 5px; font-size: 12px; color: var(--ink-2); }
+.sv-f { display: block; width: 100%; min-height: 0; padding: 0 3px 1px 6px; border: 0; border-left: 4px solid transparent; border-radius: 4px; background: none; color: var(--ink-2); font: inherit; font-size: 12px; line-height: 15px; text-align: left; cursor: pointer; }
+.sv-f.hot { border-left-color: var(--bad-fg); }
+.sv-f > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sv-f b { color: var(--ink); } .sv-f > span > b { font-size: 13px; } .sv-f small { font-size: 11px; }
+.sv-k { display: inline-block; width: 4px; height: 12px; margin: 0 5px 0 3px; border-radius: 1px; background: var(--bad-fg); vertical-align: -1px; }
+.l2.l2-fix .l2-conv.l2-grow > .sv { flex: 1 1 auto; } .l2-a2 .l2-convtop:has(.sv) { flex: none; }
+.l2-a2 .l2-convtop:has(.sv) .l2-hl { white-space: nowrap; } .l2-a2 .l2-convtop:has(.sv) .l2-wh .l2-m { letter-spacing: -.1px; }
+/* високий екран (1920 × 950): місця більше — плашки й шрифт більші, без пустоти під Конвеєром */
+@media (min-height: 880px) and (min-width: 1700px) { @container (max-width: 260px) { .sv-c .sv-tf { display: none; } .sv-c .sv-ts { display: inline; } .sv-c .sv-t { min-width: 32px; } } .sv-c { font-size: 13.5px; padding-block: 3px 4px; } .sv-1, .sv-w { height: 19px; line-height: 19px; } .sv-1:first-child { height: 21px; } .sv-n b { font-size: 15.5px; } .sv-t, .sv-s, .sv-n i { font-size: 12.5px; } .sv-t { min-width: 70px; } .sv-h { font-size: 14px; line-height: 24px; } .sv-f { font-size: 13px; line-height: 18px; } .sv-f > span > b { font-size: 14.5px; } .sv-l { font-size: 13px; } }
+.l2.l2-a2.l2-fix:has(.sv) .l2-colL > .l2-urg { flex: 1 0 auto; }   /* Термінове і Кордон — однакової висоти, без пустоти під карткою */
+
 /* 18.12 (З-071, раунд 5) */
 .rpsheet .rp-main > p.sr { margin: 0; }
 .rpsheet.rp-wide > .rp-ph { padding-right: 56px; }
@@ -7281,3 +7327,12 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 .exphotobox .phpick { grid-column: 1 / -1; margin: 0; }
 .exphotobox .phno { text-align: center; margin: 4px 0; } .exphotobox .ask-btns button { margin: 0; }
 @media (max-width: 420px) { .ask.exphotobox .ask-btns:not(.one) { grid-template-columns: 1fr 1fr; } }
+
+/* ── З-085 (22.12, власниця): позначка від водія на Конвеєрі й розділ «Від водія» у віконці машини ── */
+.dn-env { display: inline-flex; color: var(--ink); vertical-align: -1px; } .dn-env svg { width: 13px; height: 10px; }
+.sv-p .dn-env { vertical-align: 0; } .sv-p .dn-env svg { width: 12px; height: 9.5px; }
+.l2x-dn { border-top: 0; border-bottom: 1px solid var(--line); } .l2x-ti.new { border-left-color: var(--line-strong); }
+.l2x-dn .l2x-tt { font-size: 13px; } .l2x-dn .l2x-tt small { font-size: 12px; } .l2x-dn .dn-s { overflow-wrap: anywhere; } .l2x-dn .l2x-ta { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 760px) { .l2x-dn .l2-b { min-height: 44px; } .l2x-dn .l2x-tt { font-size: 15px; } .l2x-dn .l2x-tt small { font-size: 13px; } }
+#pkPush { margin: 0 0 10px; } #pkPush .l2-nwp { margin: 0; }
+.l2x-ti.dn-w .l2x-tt { flex: 1 1 100%; }
