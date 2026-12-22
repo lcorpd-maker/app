@@ -71,6 +71,24 @@
     if (VIEW_RO.indexOf(action) >= 0 || SYNC_READ.indexOf(action) >= 0 || NOT_WRITE.indexOf(action) >= 0) return apiSend(action, data);
     try { return await apiSend(action, data); } finally { shcWrote(); Object.keys(apiFly).forEach(k => delete apiFly[k]); }
   }
+  /* 22.12 (новий сервер, етап 2): перегляд — з нового сервера (CFG.READ_URL), усе інше й будь-яка невдача — зі старого. Правила:
+     • після запису з цього пристрою READ_HOLD перегляд іде на старий: новий бачить чужі таблиці із запізненням, а людина має одразу бачити своє;
+     • приймаємо лише вдалу відповідь (ok); помилку, «немає входу», «ще немає такої дії» завжди перевіряє старий сервер;
+     • новий не відповів — READ_REST не питаємо його зовсім, щоб кожен запит не чекав двічі. */
+  const READ_HOLD = 120000, READ_REST = 60000, READ_WAIT = 10000, READ_SKIP = 600000, readNo = {}; let readRest = 0;
+  const readNew = a => !!CFG.READ_URL && isRead(a) && a !== 'client.err' && a !== 'logout' && Date.now() >= readRest && !(readNo[a] > Date.now()) && !(Math.abs(Date.now() - (+store.get('wrAt') || 0)) < READ_HOLD);
+  const readWrote = a => { if (CFG.READ_URL && !isRead(a) && NOT_WRITE.indexOf(a) < 0) store.set('wrAt', String(Date.now())); };
+  /** Відповідь нового сервера або null — тоді питаємо старий. */
+  async function readAsk(action, data) {
+    const ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), READ_WAIT) : 0;
+    try {
+      const r = await fetch(CFG.READ_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, token: store.get('token'), ...data }), ...(ac ? { signal: ac.signal } : {}) });
+      const o = await r.json(); if (r.status !== 200) throw new Error('стан ' + r.status);
+      if (o && o.ok && !(o.results || o.views || []).some(x => !x || (x.ok === false && x.code !== 'forbidden' && x.code !== 'viewonly'))) return o;
+      if (o && o.code === 'old') readNo[action] = Date.now() + READ_SKIP;
+    } catch (e) { readRest = Date.now() + READ_REST; } finally { clearTimeout(tm); }
+    return null;
+  }
   let wrSeq = 0;   // лічильник записів на сервер: читання, почате до запису, а отримане після, — уже старе (QA 22.12)
   const isRead = a => VIEW_RO.indexOf(a) >= 0 || SYNC_READ.indexOf(a) >= 0 || a === 'sync' || a === 'client.err';
   async function apiSend(action, data = {}) {
@@ -80,12 +98,14 @@
     // кожне «Зберегти» має свій opId: якщо зв'язок обірвався і запит повторено, сервер не створить дубль (ADR-038)
     const ONCE = action === 'save' || action === 'truck.take' || action === 'truck.give' || action === 'trip.status.add' || action === 'tacho.add' || action === 'tripdoc.add' || action === 'report.submit' || action === 'pay.ask';
     if (ONCE && !data.opId) data = { ...data, opId: newId() };
-    const perf = perfQ.splice(0, 10), t0 = performance.now();
+    const t00 = performance.now(); let out = null, viaNew = false; readWrote(action);
+    const tok0 = store.get('token'); if (readNew(action)) { out = await readAsk(action, data); viaNew = !!out; }
+    const perf = viaNew ? [] : perfQ.splice(0, 10), t0 = viaNew ? t00 : performance.now();
     const body = JSON.stringify({ action, token: store.get('token'), ...data, ...(perf.length ? { perf } : {}) });
     const send = () => { const ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), WAIT[action] || 20000) : 0;
       return fetch(CFG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body, ...(ac ? { signal: ac.signal } : {}) }).finally(() => clearTimeout(tm)); };
-    let res, lastErr; const tok0 = store.get('token');
-    try { res = await send(); }
+    let res, lastErr;
+    if (!viaNew) try { res = await send(); }
     catch (e) {
       lastErr = e;
       if (ONCE && e.name !== 'AbortError') { try { await new Promise(r => setTimeout(r, 1500)); res = await send(); } catch (e2) { res = null; lastErr = e2; } }   // повтор — той самий opId
@@ -93,9 +113,8 @@
       const slow = !!(lastErr && lastErr.name === 'AbortError') && navigator.onLine !== false;
       if (!res) { if (!slow) $('offline').hidden = false; const er = new Error(slow ? 'Сервер довго не відповідає (понад ' + Math.round((WAIT[action] || 20000) / 1000) + ' с). Спробуйте ще раз за хвилину.' : 'Немає зв\'язку з сервером'); er.net = true; er.timeout = !!(lastErr && lastErr.name === 'AbortError'); throw er; }
     }
-    $('offline').hidden = true;
-    let out;
-    try { out = await res.json(); } catch (e) { const er = new Error('Сервер тимчасово не відповідає (' + res.status + ') — спробуємо ще'); er.code = 'server'; throw er; }   // HTML 500 від Google
+    $('offline').hidden = true; readWrote(action);
+    if (!viaNew) try { out = await res.json(); } catch (e) { const er = new Error('Сервер тимчасово не відповідає (' + res.status + ') — спробуємо ще'); er.code = 'server'; throw er; }   // HTML 500 від Google
     if (action !== 'login.code' && action !== 'login.google' && action !== 'sync') perfQ.push({ a: action === 'batch' ? 'batch:' + (data.calls || []).map(c => c.action).join('+') : action, ms: Math.round(performance.now() - t0), at: Date.now() });
     if (!out.ok) {
       if (out.code === 'auth' && action !== 'login.code' && action !== 'login.google') { logout(true); }
