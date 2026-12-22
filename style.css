@@ -7222,7 +7222,7 @@ body[data-role="водій"] #stBox > .drvinstr { margin-bottom: 12px; }
 .msg.info:not(:empty) { color: var(--ink); background: var(--bg); border-color: var(--line); }
 
 /* ── «Гроші» водія (З-085, макет погоджено 22.12) ── */
-#tkHov { scroll-margin-top: 76px; }
+#pyHov { scroll-margin-top: 76px; }
 .mnh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 12px; } .mnh h1 { margin: 0; } .mnh .btn { width: auto; gap: 8px; } .mnh .ico { width: 20px; height: 20px; }
 .mnseg { display: grid; grid-template-columns: repeat(4, auto); gap: 4px; padding: 4px; margin-bottom: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
 .mnseg button { min-height: 48px; width: auto; padding: 0 4px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; line-height: 1.15; } .mnseg [aria-selected="true"] { background: var(--ink); color: var(--card); }
@@ -7464,3 +7464,29 @@ body.drvbar-on[data-role="водій"]:has(#outboxBar:not([hidden])) .next-actio
 .tktrl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 10px 0 4px; }
 .tktrl .btn { min-height: 44px; }
 .wlead { color: var(--ink-2); margin-top: 4px; }
+.hero .ends b { color: #fff; font-weight: 600; white-space: nowrap; }
+.drvbar .q { position: relative; }
+.drvbar .q.dot::after { content: ""; position: absolute; top: 6px; left: calc(50% + 10px); width: 10px; height: 10px; border-radius: 50%; background: var(--bad-fg); border: 2px solid var(--card); }
+.docalert small { display: block; margin-top: 4px; font-size: 15px; font-weight: 500; }
+/* малий телефон і великий шрифт: «Навігація», кнопка кроку й «Готово» — на першому екрані */
+.ask.viewbox { max-height: calc((100dvh - 32px) / var(--zoom, 1)); overflow-y: auto; padding-bottom: 0; }
+.viewbox > .ask-btns { position: sticky; bottom: 0; margin: 0 -20px; padding: 10px 20px 14px; background: var(--card); }
+@media (max-width: 480px) { html[data-zoom] .tc-hd h1 { grid-column: 1 / -1; } html[data-zoom] .tc-hd .tc-stg { grid-column: 1 / -1; grid-row: auto; } }
+@media (max-height: 700px) and (max-width: 480px) {
+  html[data-zoom] body[data-role="водій"] #stBox > .hero { padding: 10px 14px; gap: 2px; margin-bottom: 8px; }
+  html[data-zoom] body[data-role="водій"] #stBox > .hero .to { display: none; }
+  html[data-zoom] body[data-role="водій"] #stBox > .hero .meta { flex-wrap: nowrap; font-size: 13px; } html[data-zoom] body[data-role="водій"] #stBox > .hero .meta .st { padding: 2px 8px; font-size: 13px; white-space: nowrap; }
+  html[data-zoom] body[data-role="водій"] #stBox > .hero .city { font-size: 22px; } html[data-zoom] body[data-role="водій"] #stBox > .hero .when { font-size: 14px; }
+  html[data-zoom] body[data-role="водій"] #stBox > .drvroute { padding: 8px 12px; margin-bottom: 8px; }
+}
+@media (max-width: 480px) {
+  /* прилипає лише сама кнопка: «Скасувати» й підказка лишаються в тексті сторінки й не закривають адресу */
+  html[data-zoom] body[data-role="водій"] #stBox > .next-action:has(.stgo) { display: contents; } html[data-zoom] body[data-role="водій"] #stBox > .next-action:has(.stgo) > * { order: 2; text-align: center; }
+  html[data-zoom] body[data-role="водій"] #stBox > .next-action > .stgo { position: sticky; bottom: calc((76px + env(safe-area-inset-bottom, 0px))); z-index: 30; box-shadow: 0 0 0 6px var(--bg); }
+  html[data-zoom] body.drvbar-on[data-role="водій"]:has(#outboxBar:not([hidden])) #stBox > .next-action > .stgo { bottom: calc(var(--barh) + var(--obh, 0px) + 14px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-height: 700px) and (max-width: 480px) { html[data-zoom] body[data-role="водій"] #stBox > .drvroute .raddr { font-size: 15px; line-height: 1.25; } html[data-zoom] body[data-role="водій"] #stBox > .hero .meta .st { font-size: 12px; padding: 2px 6px; } }
+/* смужка «Чекають зв'язку» у водія — один рядок, щоб лишалося місце для адреси й кнопки кроку */
+body[data-role="водій"] .outbox { flex-wrap: nowrap; align-items: center; justify-content: space-between; padding: 6px 8px 6px 12px; gap: 8px; font-size: 14px; } body[data-role="водій"] .outbox:has(.obrej):has([data-ob="send"]) { flex-wrap: wrap; }
+body[data-role="водій"] .outbox .obtail { display: none; } body[data-role="водій"] .outbox .btn { min-height: 44px; padding: 6px 12px; font-size: 14px; white-space: nowrap; flex: none; width: auto; margin: 0; }
+body.drvbar-on[data-role="водій"]:has(#outboxBar:not([hidden])) .next-action:has(.stgo) > p { display: none; }
