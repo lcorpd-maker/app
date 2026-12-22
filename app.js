@@ -11293,7 +11293,7 @@
       if (y) { it = x; d = y; if (String(y.until || '').slice(0, 10) === (L.until || L.was) && (L.num == null ? L.id || !y.num : L.num.trim() === (y.num || ''))) X.h = y.h || ''; }
     }
     const was = { id: d.id || '', was: String(d.until || '').slice(0, 10) }, r = await pkDocSave(it, d, X.h, X.op, F), D = pdDr[k];
-    if (r === true || r === 'same') { if (!D || D.op === X.op) { delete pdDr[k]; if (here()) pdEd = ''; } else { const x = find(), y = x && doc(x); D.h = y && y.h || ''; D.lost = null; }   /* поки зберігалось, людина виправила ще раз: далі порівнюємо зі щойно записаним */ if (r === true) pdDone[id + '|' + t] = 1; return pkDraw(); }
+    if (r === true || r === 'same') { if (!D || D.op === X.op) { delete pdDr[k]; if (here()) pdEd = ''; } else { const x = find(), y = x && doc(x), mine = y && String(y.until || '').slice(0, 10) === String(d.until || '').slice(0, 10) && (y.num || '') === (d.num || ''); D.h = mine ? y.h || '' : ''; D.lost = null; }   /* поки зберігалось, людина виправила ще раз: далі порівнюємо зі щойно записаним; якщо там уже чуже — сервер скаже про конфлікт */ if (r === true) pdDone[id + '|' + t] = 1; return pkDraw(); }
     if (D) D.lost = r === false ? Object.assign(was, { op: X.op, until: X.until, num: X.num }) : null;
     if (D && (r === 'conflict' || r === 'row')) { const x = find(), y = x && doc(x); D.h = y && y.h || ''; D.cf = r === 'conflict'; }   // нову версію показано — далі порівнюємо з нею
     pkDraw(); if (here()) pdSee();   // не збереглося — внесене лишається у формі (чернетка)
