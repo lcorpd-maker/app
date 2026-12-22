@@ -7336,3 +7336,4 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 @media (max-width: 760px) { .l2x-dn .l2-b { min-height: 44px; } .l2x-dn .l2x-tt { font-size: 15px; } .l2x-dn .l2x-tt small { font-size: 13px; } }
 #pkPush { margin: 0 0 10px; } #pkPush .l2-nwp { margin: 0; }
 .l2x-ti.dn-w .l2x-tt { flex: 1 1 100%; }
+.dn-t { white-space: nowrap; } .dn-rest .l2-prob { margin: 0; } .dn-rest { margin-right: 14px; }
