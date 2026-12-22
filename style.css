@@ -5524,7 +5524,7 @@ body.bexp-on #bRows tr.brow.sel > td { border-bottom: 0; }
 .bp-inl .bpx-s .n { flex: none; width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--surface-2); color: var(--ink-2); }
 .bp-inl .bpx-s.done .n { background: var(--ink-2); color: var(--card); }
 .bp-inl .bpx-s .d { margin-left: auto; color: var(--ink-2); white-space: nowrap; }
-.bp-inl .bpx-sd { padding: 0 10px 8px 36px; font-size: 13px; display: grid; gap: 3px; overflow-wrap: anywhere; }
+.bp-inl .bpx-sd { padding: 0 10px 8px 36px; font-size: 13px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; overflow-wrap: anywhere; }
 .bp-inl .bpx-act { position: static; margin: 6px 0 0; padding: 0; border: 0; background: none; display: flex; flex-wrap: wrap; gap: 6px; }
 .bp-inl .bpx-act > button { flex: 1 1 auto; }
 .bp-inl .bpx-act .bp-fullk { flex: 0 0 100%; text-align: left; }
@@ -5592,7 +5592,7 @@ body.bexp-on #bRows tr.brow.sel > td { border-bottom: 0; }
 .bp-inl .bpx-top .bpx-ntb { min-height: 0; padding: 0; font-size: 13px; }
 .bp-inl abbr[title] { text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
 .bp-inl .bpx-stg { grid-template-columns: minmax(0, 1fr); } .bp-inl .bpx-s { min-width: 0; } .bp-inl .bpx-s > summary .d { flex: 1 1 auto; }
-.bp-inl .bpx-sd a.link { white-space: nowrap; }
+.bp-inl .bpx-sd a.link { white-space: normal; }
 .bp-inl .bpx-act { flex-wrap: wrap; } .bp-inl .bpx-act > button { flex: 1 1 140px; overflow: visible; text-overflow: clip; }   /* вузько — кнопки одна під одною, текст не ріжемо */
 /* З-036 (10.12): причіп — окремим полем усюди (Дошка, картки телефону, головна логіста) */
 .bcompact col.w-trl { width: 98px; }
@@ -7382,7 +7382,7 @@ div.tfn:not(:has(> :not(:empty))) { display: none; }
 #tfPts { display: grid; gap: 5px; } @media (min-width: 861px) { .pt > .pt-t > h3 { font-size: 13px; } }
 .pt-t { display: flex; flex-direction: column; align-self: end; min-height: var(--tfh); justify-content: center; min-width: 0; } .pt-t > h3 { margin: 0; font-size: 14px; line-height: 18px; color: var(--ink); white-space: nowrap; }
 .pt-l { display: flex; flex-wrap: wrap; gap: 0 10px; } .tfcard .linkbtn { min-height: 0; padding: 0; font-size: 13px; line-height: 18px; color: var(--accent-text); text-decoration: underline; white-space: nowrap; } .pt-ok { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ok-fg); white-space: nowrap; }
-.tfsheet .tform .pt-add, .tfsheet .tform .pt-gone, .tfsheet .tform .pt-warn { margin: 0; padding-left: calc(var(--tfl) + 10px); font-size: 13px; line-height: 18px; } .pt-add { display: flex; flex-wrap: wrap; gap: 0 18px; } .tfsheet .tform .pt-gone { font-size: 14px; } .pt-warn { color: var(--warn-fg); font-weight: 600; } .pt-warn:empty { display: none; }
+.tfsheet .tform .pt-add, .tfsheet .tform .pt-gone, .tfsheet .tform .pt-warn { margin: 0; padding-left: calc(var(--tfl) + 10px); font-size: 13px; line-height: 18px; } .pt-add { display: flex; flex-wrap: wrap; gap: 0 18px; } .tfsheet .tform .pt-gone { font-size: 14px; } .tfsheet .tform .pt-warn { color: var(--warn-fg); font-weight: 600; } .pt-warn:empty { display: none; }
 @media (min-width: 861px) { .pt-2 label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .pt-2 > .tff { position: relative; } .pt-2 > .tf-star::after { content: '*'; position: absolute; right: 10px; top: 50%; translate: 0 -50%; color: var(--bad-fg); font-weight: 700; pointer-events: none; } .pt-2 > .tf-star:has(input:not(:placeholder-shown))::after { content: none; } }
 @media (max-width: 860px) { .pt-t { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; } .pt-t > h3 { font-size: 15px; } .pt-l { flex-wrap: nowrap; gap: 14px; align-items: center; } .tfcard .linkbtn { min-height: 44px; min-width: 44px; font-size: 14px; } .tfsheet .tform .pt-add, .tfsheet .tform .pt-gone, .tfsheet .tform .pt-warn { padding-left: 0; font-size: 14px; } }
 .pt-nw { white-space: nowrap; }
@@ -7391,3 +7391,10 @@ div.tfn:not(:has(> :not(:empty))) { display: none; }
 @media (max-width: 600px) { .tc-hd.tc-pts h1 { grid-column: 1 / -1; } .tc-hd.tc-pts .tc-stg { grid-column: 1 / -1; grid-row: auto; } }
 /* «Усі адреси» водія: гортається лише список, заголовок і хрестик на місці */
 .ask.rallw { display: flex; flex-direction: column; overflow: hidden; max-height: calc(100dvh - 24px); } .rallw > * { flex: none; } .rallw > .dlg-x { align-self: flex-end; order: -1; } .rallw > .ralls { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+#board .bcompact td.c-st .badge .bt { white-space: normal; }   /* «Розвантажено 1 з 2» — цілком: без «1 з 2» читається навпаки (З-092) */
+@media (max-width: 860px) {   /* макет З-094, «5 телефон»: місто й дата, час і №, далі адреса й контакт на всю ширину */
+  .tfpt > .tff:nth-of-type(1) { grid-column: auto; } .tfpt:not(.tfpt-u) > .tff:nth-of-type(4) { order: 2; } .tfpt:not(.tfpt-u) > .tff:nth-of-type(5) { order: 3; grid-column: 1 / -1; } .tfpt:not(.tfpt-u) > .tff:nth-of-type(6) { order: 1; }
+}
+/* великий шрифт у водія: підказка під прилиплою кнопкою не закриває «Навігацію»; слова не рвуться */
+html[data-zoom] body[data-role="водій"] .next-action:has(.stgo) > .stgo + p { display: none; }
+html[data-zoom] .drvinstr .kv { flex-wrap: wrap; } html[data-zoom] .drvinstr .kv span { overflow-wrap: normal; }

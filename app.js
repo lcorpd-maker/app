@@ -7589,7 +7589,7 @@
     const ev = (t.st && t.st.event) || '', dk = x.dist && !x.dist.route && !x.dist.off ? x.dist.key : '';
     const toB = intl && cur === 'tob' && ev !== 'замитнення' && dk !== 'cust';   // як у Конвеєрі (cvStage): замитнення позаду — машина «до кордону», плитка «Кордон» — куди їде
     const sp = t.st && t.st.stop, dn = (sp && sp.done) || [], midU = !!(sp && sp.mid === 'u');   // частину вже розвантажено — етап «Розвантаження», а не «Розмитнення»
-    const curK = midU ? 'unl' : toB ? 'brd' : { load: 'load', tob: intl ? 'cust' : 'way', dmov: 'way', brd: 'brd', tou: 'uncust', unl: 'unl' }[cur] || 'load';
+    const curK = midU ? 'unl' : sp && sp.mid === 'l' ? 'load' : toB ? 'brd' : { load: 'load', tob: intl ? 'cust' : 'way', dmov: 'way', brd: 'brd', tou: 'uncust', unl: 'unl' }[cur] || 'load';
     const K = intl ? ['load', 'cust', 'brd', 'uncust', 'unl'] : ['load', 'way', 'unl'], ci = K.indexOf(curK);
     const q = x.ech, rm = t.rmpd;
     // З-092: кілька точок — усі міста в рядку плитки, проміжні точки — окремими рядками
@@ -7602,7 +7602,7 @@
       brd: ['Кордон', esc(t.cross || ''), (t.cross ? '' : '<div class="muted">перехід не вказано</div>') + (q ? '<div>' + esc(echShort(q).replace(/^єЧерга:\s*/, 'єЧерга: ')) + (q.link ? ' <a class="link" target="_blank" rel="noopener" href="' + esc(q.link) + '">Черга ↗</a>' : '') + '</div>' : '<div class="muted">єЧерга: листів немає</div>') +
         (rm ? '<div class="' + (rm === 'ok' ? 'tok' : rm === 'none' ? 'tb' : 'tw') + '">RMPD: ' + ({ ok: 'є, збігається з CMR', warn: '≠ CMR', none: 'немає' }[rm] || 'перевіряється') + '</div>' : '') + (x.heldBy ? '<div class="tw">чергу тримає ' + esc(x.heldBy.by) + '</div>' : '')],
       uncust: ['Розмитнення', t.uncust ? '<span title="' + esc(t.uncust) + '">' + esc(String(t.uncust).replace(/^м\.\s*/, '').split(',')[0]) + '</span>' : '<span class="tb">митниці немає</span>', '<div>' + (t.uncust ? esc(t.uncust) : '<span class="muted">митниця не вказана</span>') + '</div><div class="bpx-ad" data-ak="cIn"></div>'],
-      unl: ['Розвантаження', nxU ? esc(sp.lbl.replace(/^\D+/, '')) + ' · далі ' + esc(nxU.city) : esc(ptJ('u') || t.to || '') + ' · ' + (t.unload ? dd(t.unload) : '≈ ' + dd(est)), ptD('u') + '<div>' + (ptG('u').length > 1 ? ptM(ptG('u').pop()) : '') + '<b>' + esc(t.to || '?') + '</b> · ' + (t.unload ? dd(t.unload) : '<span class="tw">дата не вказана, ≈ ' + esc(dd(est)) + '</span>' + (ct ? ' <button type="button" class="bp-a linkbtn" data-bpo2="unl">поставити</button>' : '')) + '</div><div class="bpx-ad" data-ak="unload"><span class="muted">адреса — завантажую…</span></div>' + (x.dist && !x.dist.miss && x.dist.key === 'unload' ? '<div class="muted">' + bDistHtml(x).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() + '</div>' : '')]
+      unl: ['Розвантаження', nxU ? esc(sp.lbl.replace(/^\D+/, '')) + ' → ' + esc(nxU.city) : esc(ptJ('u') || t.to || '') + ' · ' + (t.unload ? dd(t.unload) : '≈ ' + dd(est)), ptD('u') + '<div>' + (ptG('u').length > 1 ? ptM(ptG('u').pop()) : '') + '<b>' + esc(t.to || '?') + '</b> · ' + (t.unload ? dd(t.unload) : '<span class="tw">дата не вказана, ≈ ' + esc(dd(est)) + '</span>' + (ct ? ' <button type="button" class="bp-a linkbtn" data-bpo2="unl">поставити</button>' : '')) + '</div><div class="bpx-ad" data-ak="unload"><span class="muted">адреса — завантажую…</span></div>' + (x.dist && !x.dist.miss && x.dist.key === 'unload' ? '<div class="muted">' + bDistHtml(x).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() + '</div>' : '')]
     };
     return '<div class="bpx-stg" id="bpStg">' + K.map((k, i) => '<details class="bpx-s ' + (i < ci ? 'done' : i === ci ? 'cur' : '') + '" data-sk="' + k + '"' + (i === ci ? ' open' : '') + '><summary><span class="n">' + (i < ci ? '✓' : i + 1) + '</span><b>' + T[k][0] + '</b><span class="d" title="' + esc(String(T[k][1]).replace(/<[^>]+>/g, '')) + '">' + T[k][1] + (i === ci ? (midU ? '' : toB ? ' · їде сюди' : ' · зараз') : '') + '</span></summary><div class="bpx-sd">' + T[k][2] + '</div></details>').join('') + '</div>';
   }
@@ -7782,7 +7782,7 @@
     else if (!done('на розвантаженні') && !done('розвантажено')) plan.push([atNow('unload') ? 'зараз' : t.unload ? dd(t.unload) : '≈ ' + dd(bUnlEst(x)), 'Розвантаження', (atNow('unload') ? '<span class="tok">машина на місці</span> · ' : '') + esc(t.to || '') + ' · ' + aTxt('unload')]);
     { const sg = $('bpStg'); if (sg && PT) sg.querySelectorAll('[data-pa]').forEach(el => { const p = PT.find(q => q.id === el.dataset.pa), ad = p && p.addr; el.innerHTML = ad ? '<a class="link link-quiet" target="_blank" rel="noopener" href="' + esc(mapsUrl(ad)) + '">' + esc(ad) + ' ↗</a>' : '<span class="muted">адреса не вписана</span>'; }); }
     { const sg = $('bpStg'); if (sg) sg.querySelectorAll('.bpx-ad').forEach(el => { const k = el.dataset.ak; el.innerHTML = a[k] ? '<a class="link link-quiet" target="_blank" rel="noopener" href="' + esc(mapsUrl(a[k])) + '">' + esc(a[k]) + ' ↗</a>' : need.indexOf(k) >= 0 || k === 'load' || k === 'unload' ? (need.indexOf(k) >= 0 ? '<span class="bpr">адреса не вписана · у «Що зробити»</span>' : '<span class="muted">адреса не вписана</span>') + (wr ? ' <button type="button" class="bp-a linkbtn" data-bpad="' + k + '">вписати</button>' : '') : '';
-      const stp = { load: /^завантажено$/, cOut: /^замитнення$/, cIn: /^розмитнення$/, unload: /^розвантажено$/ }[k], s0 = stp && steps.find(z => stp.test(z.step) && z.at); if (s0) el.insertAdjacentHTML('beforeend', '<div class="muted">крок водія: ' + esc(s0.step) + ' ' + esc(tkTime(s0.at)) + '</div>'); }); }   // З-032: етапи праворуч — адреси з тієї ж відповіді
+      const stp = { load: /^завантажено$/, cOut: /^замитнення$/, cIn: /^розмитнення$/, unload: /^розвантажено$/ }[k], ptE = PT && (k === 'load' ? PT.find(p => p.k === 'l') : k === 'unload' ? PT.filter(p => p.k === 'u').pop() : null), s0 = stp && steps.find(z => stp.test(z.step) && z.at && (!ptE || !z.pt || z.pt === ptE.id)); if (s0) el.insertAdjacentHTML('beforeend', '<div class="muted">крок водія: ' + esc(s0.step) + ' ' + esc(tkTime(s0.at)) + '</div>'); }); }   // З-032: етапи праворуч — адреси з тієї ж відповіді
     const segs = (mvx && mvx.segs) || [];
     $('bpMvBody').innerHTML = (plan.length ? '<div class="mh-h">План</div><ul class="bp-mh">' + plan.map(q => '<li><span class="tm">' + q[0] + '</span><i class="k plan" title="заплановано" aria-hidden="true"></i><span><b>' + q[1] + '</b> · ' + q[2] + '</span></li>').join('') + '</ul>' : '') +
       (segs.length ? '<div class="mh-h">Було (Freetrack)</div>' + bpHistHtml(segs.slice(0, 4)) + (segs.length > 4 ? '<details class="bp-fold"><summary>ще ' + (segs.length - 4) + ' відрізків</summary>' + bpHistHtml(segs.slice(4)) + '</details>' : '') : '<p class="muted small">Відрізків руху Freetrack за останню добу немає.</p>');
@@ -8573,7 +8573,7 @@
    * й завжди дорівнюють першій і останній точці: шаблони, підказки й перевірки форми читають їх, як і раніше.
    */
   function tfPoints(w, v) {
-    const q = s => w.querySelector(s), box = q('#tfPts'); if (!box) return { on: () => false, mine: () => false, pull() {}, put() {}, focus: () => null, take: () => ({}) };
+    const q = s => w.querySelector(s), box = q('#tfPts'); if (!box) return { on: () => false, mine: () => false, sync() {}, put() {}, focus: () => null, take: () => ({}) };
     const A = { city: 'Звідки', date: 'Дата завантаження', addr: 'Адреса завантаження', time: 'Час завантаження', contact: 'Контакт складу', ref: 'Референс' }, B = { city: 'Куди', date: 'Дата розвантаження', addr: 'Адреса розвантаження' };
     const fld = c => q('[data-c="' + c + '"]'), get = c => ((fld(c) || {}).value || '').trim(), blank = x => PT_F.every(f => !x[f]);
     const card = box.closest('.tfcard'), plain = card.querySelectorAll(':scope > .tfpt'), isNew = !v['Рейс ID'];
@@ -8622,10 +8622,10 @@
       else if (b && gone) { const g = gone; gone = null; P.splice(Math.min(g.i, P.length), 0, g.x); draw(); push(); w.dispatchEvent(new Event('input')); focus(P.indexOf(g.x)); } });
     { const p0 = ptOf(v['Точки']); if (p0) { P = p0.map(x => { const o = { id: x.id || '', k: x.k }; PT_F.forEach(f => o[f] = String(x[f] == null ? '' : x[f])); return o; }); was = v['Рейс ID'] ? ser(P) : ''; draw(); if (!v['Рейс ID']) push(true); } }
     return { on: () => !!P, mine: () => !!P && hand,
-      /** Шаблон заповнив звичайні поля — переносимо їх у першу й останню точку; put — шаблон із кількома точками (had — точки поставив попередній шаблон). */
-      pull() { if (!P) return; const a = P[0], b = P.filter(x => x.k === 'u').pop(); [[A, a], [B, b]].forEach(([M, x]) => Object.keys(M).forEach(f => { if (get(M[f])) x[f] = get(M[f]); })); draw(); },
-      put(val, had) { const L = ptOf(val), c0 = fld(A.contact); if (tplC && c0 && c0.value === tplC) c0.value = ''; tplC = '';   // контакт складу з попереднього шаблону — не від цього
-         if (!L) { if (had && P) { P = null; gone = null; hand = false; draw(); } return; }
+      /** sync — шаблон зняли, а точки вписала людина: вони лишаються. put — точки шаблону; шаблон без точок (уже погоджено «заміниться») — знову звичайні поля. */
+      sync() { if (P) push(true); },
+      put(val) { const L = ptOf(val), c0 = fld(A.contact); if (tplC && c0 && c0.value === tplC) c0.value = ''; tplC = '';   // контакт складу з попереднього шаблону — не від цього
+         if (!L) { if (P) { P = null; gone = null; hand = false; draw(); } return; }
         tplC = String((L[0] || {}).contact || '');
         P = L.map(x => { const o = { id: '', k: x.k }; PT_F.forEach(f => o[f] = String(x[f] == null ? '' : x[f])); return o; }); const a = P[0], b = P[P.length - 1]; a.id = 'L1'; b.id = 'U1'; a.date = get(A.date); b.date = get(B.date); a.ref = get(A.ref); a.time = get(A.time); a.contact = a.contact || get(A.contact); gone = null; hand = false; draw(); push(true); },
       focus: c => { if (!P) return null; const f = o => Object.keys(o).find(k => o[k] === c), a = f(A), b = f(B); return a ? box.querySelector('[data-pt="0"][data-f="' + a + '"]') : b ? box.querySelector('[data-pt="' + (P.length - 1) + '"][data-f="' + b + '"]') : null; },
@@ -8768,7 +8768,8 @@
       if (wi) { if (x.t) { wi.value = x.t; tplSet.wt = x.t; } else if (was.wt && wi.value === was.wt) wi.value = ''; }
       TPL_F.forEach(c => { const e = q('[data-c="' + c + '"]'), nv = t[c] == null ? '' : String(t[c]); if (e && nv !== '') { e.value = nv; tplSet[c] = nv; } else if (e && was[c] != null && e.value === was[c]) e.value = c === 'Валюта' ? 'EUR' : c === 'Оплата' ? 'безгот' : ''; });
       { const a = q('#tf_adr'); if (a) { if (t['АДР']) { a.checked = true; tplSet.adr = 1; } else if (was.adr) a.checked = false; } }   // позначене людиною шаблон не знімає
-      PTS.put(t['Точки'], !!was.pts); if (ptOf(t['Точки'])) tplSet.pts = 1; else PTS.pull();
+      if (!tplUse && PTS.mine()) PTS.sync(); else PTS.put(t['Точки']);
+      if (ptOf(t['Точки'])) ['Звідки', 'Куди', 'Адреса завантаження', 'Адреса розвантаження'].forEach(c => { const e = q('[data-c="' + c + '"]'); if (e && e.value) tplSet[c] = e.value; });   // з точок шаблону — наступний шаблон це прибере
       { const e = q('[data-c="Відстрочка, днів"]'); if (e && (tplSet['Відстрочка, днів'] || tplSet['Клієнт (як записано)'])) { if (!tplSet['Відстрочка, днів']) e.value = ''; delete e.dataset.hand; } }   // клієнт із шаблону — і строк його, а не вписаний раніше
       typeUpd(); moreUpd(); invUpd(); tplUpd(); clLast = ''; clUpd(!!String(t['Відстрочка, днів'] == null ? '' : t['Відстрочка, днів'])); wtUpd(); xOpen(); };
     /** «Заповнити з»: шаблони й заявки без рейсу — одним списком у шапці. Свіже приходить у фоні, поки людина вже заповнює рейс (вибране не чіпаємо). */
@@ -8846,7 +8847,7 @@
       L0.forEach(e => { e.classList.add('tf-bad'); e.setAttribute('aria-invalid', 'true'); const d = e.closest('details'); if (d) d.open = true; });
       if (L0[0]) { L0[0].scrollIntoView({ block: 'center' }); L0[0].focus({ preventScroll: true }); } };
     const errG = [['Дата завантаження', 'Дата розвантаження'], ['Фрахт', 'Сума для рахунку', 'Готівкою', 'Причина різниці', 'Оплата']];   // помилка стосується пари полів — виправити можна будь-яке
-    const errOff = e => { let t = e.target; const g = t.dataset && errG.find(x => x.indexOf(t.dataset.c) >= 0); if (g && !/^Не вистачає/.test(q('#tfMsg').textContent)) t = g.map(c => q('.tf-bad[data-c="' + c + '"]')).find(Boolean) || t; if (t.classList && t.classList.contains('tf-bad')) { t.classList.remove('tf-bad'); t.removeAttribute('aria-invalid'); if (!q('.tf-bad')) q('#tfMsg').textContent = ''; } };
+    const errOff = e => { let t = e.target; const g = t.dataset && errG.find(x => x.indexOf(t.dataset.c) >= 0); if (g && !/^Не вистачає/.test(q('#tfMsg').textContent)) t = g.map(c => { const p = PTS.focus(c); return p ? (p.classList.contains('tf-bad') ? p : null) : q('.tf-bad[data-c="' + c + '"]'); }).find(Boolean) || t; if (t.classList && t.classList.contains('tf-bad')) { t.classList.remove('tf-bad'); t.removeAttribute('aria-invalid'); if (!q('.tf-bad')) q('#tfMsg').textContent = ''; } };
     w.addEventListener('input', errOff); w.addEventListener('change', errOff);
     let gone = [];
     /* 22.12 (З-094): № = останній рейс машини + 1. Останній шукаємо і в програмі, і в «Маршрутах» (там рейси часто вносять раніше), і кажемо, чому саме такий.
@@ -8966,7 +8967,8 @@
         if (!w.isConnected) { toast('Не збереглося: ' + esc(errT(e)) + '. Відкрийте «Виправити» ще раз.', 'err'); return; }   // вікно закрили хрестиком, поки зберігалось
         // 11.12 (З-051): хтось змінив інші поля рейсу (напр. «Напрям» кнопкою в панелі) — зберігаємо ваші поля поверх, без «закрийте й відкрийте заново»
         if (e.code === 'conflict' && !isNew && !hash && e.current && e.current._h) {
-          const cur = e.current, LINK = [['Клієнт ID', 'Клієнт (як записано)', 'Відстрочка, днів'], ['Фрахт', 'Валюта', 'Сума для рахунку', 'Готівкою', 'Оплата', 'Причина різниці']];   // зв'язані поля: мій строк не пишемо чужому клієнту, моє «готівкою» — до чужого фрахту
+          const cur = e.current, LINK = [['Клієнт ID', 'Клієнт (як записано)', 'Відстрочка, днів'], ['Фрахт', 'Валюта', 'Сума для рахунку', 'Готівкою', 'Оплата', 'Причина різниці'],
+            ['Точки', 'Звідки', 'Куди', 'Дата завантаження', 'Дата розвантаження', 'Адреса завантаження', 'Адреса розвантаження', 'Час завантаження', 'Контакт складу', 'Референс']].slice(0, 'Точки' in row ? 3 : 2);   // із «Точок» сервер переписує всі колонки першої й останньої точки (З-092) · зв'язані поля: мій строк не пишемо чужому клієнту, моє «готівкою» — до чужого фрахту
           const ks = [...new Set(Object.keys(row).filter(k => k !== 'Рейс ID').flatMap(k => LINK.find(g => g.indexOf(k) >= 0) || [k]))], both = ks.filter(k => String(cur[k] == null ? '' : cur[k]) !== String(v0[k] == null ? '' : v0[k])), same = !both.length;
           if (same) return save(reason, cur._h);
           q('#tfMsg').textContent = 'Не збережено: поки вікно було відкрите, хтось інший змінив ' + both.filter(k => k !== 'Клієнт ID' || both.length === 1).map(k => k.replace(' (як записано)', '').replace(' ID', '')).join(', ') + '. Закрийте вікно (×) і відкрийте рейс заново — побачите нове значення.'; return; }
