@@ -4045,6 +4045,10 @@
   const DRV_SRC = { manual: 'за відмітками водія', mixed: 'відмітки водія + GPS', gps: 'за GPS' };
   function bpDrvSum(x) {
     const d = x.drive; if (!d) return '';
+    if (d.line != null) {   // З-080: зміна — від відпочинку ≥ 9 год, рядок рахує сервер. Перерва — видно, коли скоро або пора; інакше — у підказці
+      const src = DRV_SRC[d.src] || 'за GPS', known = /^цієї зміни/.test(d.line), alarm = d.tone === 'soon' || d.tone === 'red';
+      return '<span title="' + esc(d.main + (d.sub ? ' · ' + d.sub : '') + ' · ' + src) + '">' + (known ? (alarm ? '<b' + (d.tone === 'red' ? ' class="tone-red"' : '') + '>' + esc(d.main) + '</b> · ' + esc(d.line) : esc(cap(d.line))) : esc(d.main)) + '</span>';
+    }
     const left = d.dayLeft != null ? ' · сьогодні лишилось за кермом ' + hTxt(Math.max(0, d.dayLeft - (d.dayLeft > 540 ? 60 : 0))) : '';
     return esc(d.main + left) + ' · <span class="muted">' + esc(DRV_SRC[d.src] || 'за GPS') + '</span>';
   }
@@ -4059,14 +4063,14 @@
     if (!window.DRV) return '<p class="msg">Оновіть програму.</p>';
     const now = Date.now(), cur = T.cur ? Object.assign({}, T.cur, { stale: T.cur.stale || now - T.now > 40 * 60000 }) : null;
     const R = DRV.driverTime({ now, recs: T.log || [], rows: T.rows || [], cur, dailyMovingSec: T.daily || {} }), ev = R.ev, tx = DRV.shortText(ev, now, 'logist');
-    { const bx = $('bpDrvB'); if (bx) bx._sum = ev.status === 'nodata' ? esc(tx.main) + ' · <span class="muted">за GPS</span>' : esc(tx.main) + ' · сьогодні лишилось за кермом ' + hTxt(Math.max(0, 540 - (ev.day || 0))) + ' · <span class="muted">' + esc(DRV_SRC[ev.source] || 'за GPS') + '</span>'; }   // один стан для згорнутого й розгорнутого
+    { const bx = $('bpDrvB'); if (bx) bx._sum = ev.status === 'nodata' ? esc(tx.main) + ' · <span class="muted">за GPS</span>' : esc(tx.main) + (DRV.shiftLine(ev, now) ? ' · ' + esc(DRV.shiftLine(ev, now)) : '') + ' · <span class="muted">' + esc(DRV_SRC[ev.source] || 'за GPS') + '</span>'; }   // один стан для згорнутого й розгорнутого
     const src = ' <span class="bp-src">' + esc(DRV_SRC[ev.source] || 'за GPS') + '</span>';
     const dl = ev.dayLimit > 540 ? 600 : 540, d0 = new Date(now); d0.setHours(0, 0, 0, 0);
     const row = (k, v, sub) => '<div class="kv"><span>' + k + '</span><b>' + v + (sub ? '<small>' + sub + '</small>' : '') + '</b></div>';
     const wk = ev.weeklyRestDue ? new Date(ev.weeklyRestDue).toLocaleDateString('uk-UA', { weekday: 'short', day: '2-digit', month: '2-digit' }) + ' ' + hm(ev.weeklyRestDue) : '—';
     const nod = ev.status === 'nodata';   // GPS замовк — цифри «станом на …», без смуги й без «може їхати»
     let h = '<div class="bp-drv1"><b>' + esc(tx.main) + '</b>' + (tx.sub && !nod ? '<small>' + esc(tx.sub) + '</small>' : '') + src + '</div>' + (nod ? '<p class="muted small">Нижче — станом на останні дані; що зараз — невідомо.</p><div class="bp-drv-nod">' : bDayBar(R, ev, now)) +
-      row('За кермом сьогодні', hTxt(ev.day || 0) + ' з 9 год' + (dl > 540 ? ' (можна 10)' : ''), 'лишилось ' + hTxt(Math.max(0, 540 - (ev.day || 0))) + (dl > 540 ? ', з подовженням ' + hTxt(Math.max(0, 600 - (ev.day || 0))) : '')) +
+      row('За кермом цієї зміни', hTxt(ev.day || 0) + ' з 9 год' + (dl > 540 ? ' (можна 10)' : ''), 'лишилось ' + hTxt(Math.max(0, 540 - (ev.day || 0))) + (dl > 540 ? ', з подовженням ' + hTxt(Math.max(0, 600 - (ev.day || 0))) : '')) +
       (ev.dayStart ? row('Зміна', 'почалась о ' + hm(ev.dayStart), ev.restDeadline ? 'відпочити треба з ' + hm(ev.restDeadline) + ' (робота й стоянки — теж зміна)' : '') : '') +
       row('Без перерви', hTxt(ev.cont || 0) + ' з 4 год 30 хв', ev.contLeft != null ? 'до перерви ' + hTxt(ev.contLeft) : '') +
       row('Довгий відпочинок (45 год)', ev.weeklyRestDue ? 'до ' + esc(wk) : '—') +
