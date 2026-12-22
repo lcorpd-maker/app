@@ -6884,3 +6884,36 @@ span.hz-b { cursor: default; }
 @media (max-width: 1399px) { .bcompact.b2 .c-st .b2-prog:has(.bprog) { display: none; } .bcompact.b2 .c-st .b2-1 { white-space: normal; overflow: visible; } .bcompact.b2 .c-st .badge { white-space: normal; text-align: left; max-width: 100%; } }
 /* 21.12: головна бухгалтера на 1280 × 600 — картка рейсу щільніша по висоті, щоб «Зробити» вміщалась без гортання */
 @media (min-width: 761px) and (max-height: 640px) { .bz-rc .bz-sec { margin-top: 6px; padding-top: 6px; } .bz-rc .bz-sec h3 { margin-bottom: 4px; } .bz-rc .bz-soon { margin-top: 4px; } .bz-lcol { gap: 8px; } .bz-tl .bz-it { padding-top: 4px; padding-bottom: 4px; } .bz-side { padding-top: 10px; padding-bottom: 10px; } .bz-cal.side .bz-ev { padding-top: 4px; padding-bottom: 4px; } .bz-lmore { min-height: 26px; padding-top: 2px; padding-bottom: 2px; } }
+
+/* ── З-085 (22.12) · кабінет водія: «Що сталося?», документи пакетом, сповіщення, доповнити звіт ── */
+.next-action .stmsg { margin: 0 0 6px; }
+.next-action .undo-line { margin: 0 0 6px; }
+.probdlg .ask { padding-bottom: 18px; }
+.probdlg .ask h2 { margin: 0; }
+.probdlg .probone { min-height: 60px; font-size: 17px; font-weight: 600; white-space: normal; text-align: center; }
+.probdlg .probone[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.probdlg .probq { display: block; margin: 0 0 8px; }
+.probdlg .phstrip { margin: 0; }
+.probdlg label[for="pbText"] { margin: 0 0 -6px; }
+.probdlg .probsos { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--bad-bg); color: var(--bad-fg); font-weight: 600; }
+.probdlg .probsos a { color: inherit; }
+.probdlg .msg:empty, .tdform .msg:empty { display: none; }
+.rmpdwait { cursor: default; }
+.rmpdwait small { display: block; margin-top: 4px; font-size: 15px; font-weight: 500; }
+.tdtrips > div { display: grid; gap: 8px; }
+.tdtrip { display: grid; gap: 2px; justify-items: start; text-align: left; height: auto; min-height: 60px; padding: 10px 14px; white-space: normal; }
+.tdtrip small { font-size: 15px; font-weight: 400; color: var(--muted); }
+.tdtrip[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.tdtrip[aria-pressed="true"] small { color: inherit; }
+.tdkind { margin: 10px 0; }
+.tdkind summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.rpfix { display: grid; gap: 10px; }
+.rpfix { margin-bottom: 14px; } .rpfix .btn { justify-content: center; }
+#rpt .kv b { overflow-wrap: normal; word-break: keep-all; flex: 0 1 auto; }
+#tdBody .exact .btn { min-width: 48px; justify-content: center; } #tdBody .exact { flex-wrap: wrap; }
+.tdform .phstrip, .probdlg .phstrip { border: 0; padding: 0; } .tdform .phstrip > span, .probdlg .phstrip > span { flex: 0 0 100%; } .tdform .phstrip > .ph0, .probdlg .phstrip > .ph0 { display: none; }
+.tdform .phbtn, .probdlg .phbtn { flex: 1; justify-content: center; min-height: 52px; }
+.tdlist .exst { margin-left: 0; }
+body[data-role="водій"] #stBox > .drvinstr { margin-bottom: 12px; }
+.probdlg .ask { scroll-padding-bottom: 150px; }
+.probdlg textarea { font-family: inherit; font-size: 17px; width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); }
