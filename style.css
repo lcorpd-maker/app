@@ -6682,6 +6682,43 @@ span.hz-b { cursor: default; }
 .tv-a4 .tv-pl { display: inline-block; max-width: 17em; }
 /* 15.12: загальне «td { white-space: nowrap }» не дозволяло переносити рядки в аркуші й у блоці заправок — текст налазив на сусідню колонку */
 .tv-a4 td, .tv-a4 th, .tv-fu td { white-space: normal; } .tv-a4 td.n, .tv-fu td.n { white-space: nowrap; }
+/* З-071: «Дані для RMPD» — стан CMR над полями; «звірте з фото» поруч із кнопкою */
+.echsheet .rp-st { margin: 0; font-size: 14px; color: var(--ink-2); }
+.ef-cs { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; justify-self: end; }
+/* 15.12 (З-071): «Дані для RMPD» — фото CMR поруч з полями на комп'ютері */
+.rpsheet .rp-main { display: grid; gap: 8px; min-width: 0; align-content: start; }
+.rpsheet .rp-main > p.muted { font-size: 14px; margin: 0; }
+.rpsheet.rp-wide { max-width: min(1240px, calc(100vw - 24px)); grid-template-columns: minmax(0, 640px) minmax(0, 1fr); align-items: start; gap: 16px; }
+.rp-ph { position: sticky; top: 0; min-width: 0; }
+.rp-ph img { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(92vh - 48px); object-fit: contain; border: 1px solid var(--line); border-radius: var(--r); }
+.rp-ph p { margin: 0; font-size: 14px; }
+.ef-l .ef-pl { font-style: italic; }
+.ef.ef-new { background: var(--ok-bg); margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: 6px; }
+.rp-err { padding-left: 12px; }
+
+.hl-row small.hl-err { color: var(--bad-fg); font-weight: 600; }
+.rp-ph img[data-rpzoom] { cursor: zoom-in; }
+
+/* 18.12 (З-071, раунд 2) */
+.rpsheet .ec-top > .btn, .rpsheet .ec-top > .primary { min-height: 44px; }
+.rpsheet .ef-v .ef-tg { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; user-select: none; -webkit-user-select: none; font-style: normal; }
+.rpsheet .ef-code { white-space: nowrap; }
+.rpsheet .rp-st { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.rpsheet .rp-jump { font-size: 14px; font-weight: 700; min-height: 32px; }
+.rp-done { margin: 0; padding: 10px 12px; border: 1px solid var(--ok-fg); border-radius: var(--r); background: var(--ok-bg); color: var(--ok-fg); font-size: 14px; }
+.rp-fold > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; cursor: pointer; list-style: none; min-height: 32px; }
+.rp-fold > summary::-webkit-details-marker { display: none; }
+.rp-fold .rp-sh { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; }
+.rp-fold[open] > summary { margin-bottom: 4px; }
+.ef.ef-flash { animation: efFlash 1.6s ease-out; }
+@keyframes efFlash { 0% { box-shadow: inset 0 0 0 3px var(--primary); } 100% { box-shadow: inset 0 0 0 0 transparent; } }
+.hl-sub { margin: 14px 0 2px; font-size: 15px; }
+.hl-npf .btn { flex: none; }
+.rpsheet.rp-wide > .dlg-x { position: absolute; top: 12px; right: 12px; margin: 0; background: var(--card); }
+.rpsheet.rp-wide { position: relative; }
+.rpsheet.rp-wide > .rp-main { grid-column: 1; grid-row: 1; }
+.rpsheet.rp-wide > .rp-ph { grid-column: 2; grid-row: 1; padding-right: 48px; }
+.rpsheet.rp-wide { width: auto; grid-template-columns: minmax(0, 640px) minmax(0, 560px); }
 
 /* 17.12 (власниця, етап 4): віконце машини з Конвеєра й дії на місці — кольори лише з теми */
 #l2Conv [data-l2truck] { cursor: pointer; }
@@ -6741,6 +6778,35 @@ span.hz-b { cursor: default; }
   .l2x-call { order: 3; flex: 1 1 100%; margin-left: 0; text-align: center; }
   .l2x-x { margin-left: auto; }
 }
+/* 18.12 (З-071, раунд 3) */
+.rpsheet .rp-dot { display: none; }   /* 21.12: «·» на початку перенесеного рядка висіла окремо — розділяємо відступом */
+.rp-note { margin: 0; padding: 8px 12px; border-radius: var(--r); background: var(--ok-bg); color: var(--ok-fg); font-size: 14px; font-weight: 600; }
+.rp-off { display: inline-flex; flex-direction: column; gap: 2px; } .rp-off small { font-size: 12.5px; color: var(--muted); }
+.rp-same > summary { cursor: pointer; padding: 6px 0; list-style: none; } .rp-same > summary::-webkit-details-marker { display: none; }
+.rpsheet .rp-main > .rp-done { margin: 0; }
+@media (max-width: 700px) { .rpsheet .rp-why { display: none; } .rpsheet .rp-main { padding-right: 34px; } .rpsheet .ec-top { gap: 8px; } .rpsheet .ec-top > .btn { flex: 1 1 40%; justify-content: center; } }
+/* хрестик завжди видно — і на комп'ютері з фото поруч (липкий у колонці фото) */
+.rpsheet.rp-wide > .dlg-x { position: sticky; top: 0; grid-column: 2; grid-row: 1; justify-self: end; align-self: start; z-index: 3; }
+/* 18.12 (З-071, раунд 4): порада нейтрально; підсумок читання й «скопійовано» в липкому низу; скопійовані поля; фото без пустоти збоку */
+.rp-tip { margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r); color: var(--ink-2); font-size: 14px; }
+.rpsheet .rp-sti { white-space: nowrap; display: inline-flex; align-items: baseline; gap: 6px; }
+.rpsheet .rp-sti:first-child { white-space: normal; }
+.rpsheet .rp-foot { gap: 6px; }
+.rp-fn { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; }
+.rp-fn .rp-note { padding: 4px 10px; }
+.rp-fn .rp-note .linkbtn { color: inherit; font-weight: 700; }
+.rpsheet .ef.ef-cp .ef-l { opacity: .78; }
+.rpsheet .ef-c.ef-cd { color: var(--ok-fg); border-color: var(--ok-fg); }
+.rpsheet .ec-warn .rp-more { list-style: none; margin-left: -1em; }
+.rpsheet .ec-warn .rp-more summary { cursor: pointer; color: var(--ink-2); font-size: 14px; }
+.rpsheet .ec-warn .rp-more ul { margin: 4px 0 0; padding-left: 1.1em; }
+.rp-all > summary { padding: 8px 0; }
+.rpsheet .rp-fold { padding-bottom: 8px; }
+.rpsheet.rp-wide { grid-template-columns: minmax(0, 640px) minmax(0, min(560px, calc((92vh - 48px) * .72 + 48px))); }
+.rp-ph img { width: 100%; }
+.rpsheet .rp-main > p.rp-tip { margin: 0; font-size: 14px; line-height: 1.4; }
+.rpsheet .rp-fn .linkbtn { min-height: 0; padding: 0; font-size: 14px; }
+.rpsheet .rp-foot > p.rp-fn { margin: 0; }
 /* 18.12 «Документи»: розгортка рядка — документи з номером, новою датою й файлом (не перехід у «Парк») */
 .d2-r.on { background: var(--surface-2); }
 .d2-ed { position: sticky; left: 0; width: min(100%, 100vw - 32px); box-sizing: border-box; padding: 2px 12px 8px; border-top: 1px dashed var(--line); background: var(--surface-2); }
@@ -7198,3 +7264,18 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 .mnpay { display: grid; grid-template-columns: 1fr 1fr; } .mnpay span { grid-column: 1 / -1; }
 .ask.ask-f.exfix .ask-btns { padding-bottom: 14px; } @media (max-width: 760px) { .exlist .linkbtn { min-height: 44px; } }
 .hv-err + p { margin-top: 10px; }
+/* 18.12 (З-071, раунд 5) */
+.rpsheet .rp-main > p.sr { margin: 0; }
+.rpsheet.rp-wide > .rp-ph { padding-right: 56px; }
+.hl-who { display: block; }
+@media (max-width: 700px) { .rpsheet .rp-dot { display: none; } .rpsheet .rp-st { gap: 2px 14px; } }
+.rpsheet.rp-short .rp-foot { box-shadow: none; }
+.hl-use { margin: 4px 0 0 34px; }
+.rpsheet .rp-same > summary u, .rpsheet .rp-fold u { white-space: nowrap; }
+.rpsheet .rp-main > p.sr { position: absolute; } .rpsheet .rp-all > summary { padding: 4px 0; }
+/* 21.12: коментар логіста для форми RMPD у Freetrack */
+.rp-cm label { display: block; margin: 0 0 4px; font-size: 14px; }
+.rp-cm textarea { width: 100%; box-sizing: border-box; min-height: 56px; resize: vertical; font: inherit; }
+.rpsheet .rp-main > p.rp-exth { margin: -4px 0 0; font-size: 14px; line-height: 1.4; }
+.rp-exth .linkbtn { min-height: 0; padding: 0; }
+.exphotobox .phpick { grid-column: 1 / -1; margin: 0; }
