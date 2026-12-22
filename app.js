@@ -8149,14 +8149,14 @@
       const btns = work ? '<button type="button" class="primary" disabled aria-busy="true">' + esc(work) + '</button>' :
         // 21.12 (власниця): розширення саме забирає ці дані у формі RMPD Freetrack — після того, як логіст їх тут побачив
         (done || !wide() ? '' : '<button type="button" class="' + (badPhoto ? 'btn' : 'primary') + '" id="rpExt" title="Дані з цього вікна (з коментарем) чекатимуть на розширення 10 хв; у Freetrack відкрийте форму RMPD — плашка покаже їх перед заповненням">Передати в розширення й відкрити Freetrack ↗</button><button type="button" class="btn" data-rpcm="1">' + (RP_NOTE[p.tripId] ? 'Коментар ✓' : 'Додати коментар') + '</button>') +
-        (done ? '' : badPhoto ? '<button type="button" class="primary" data-rpadd="1">Додати інше фото CMR</button>' + (c.canRead && !c.notCmr ? '<button type="button" class="btn" id="rpRead">Прочитати ще раз</button>' : '') :
+        (done ? '' : badPhoto ? (c.pack && c.pack.length ? '<button type="button" class="btn" data-rppack="1">Інше з фото водія</button>' : '') + '<button type="button" class="primary" data-rpadd="1">Додати інше фото CMR</button>' + (c.canRead && !c.notCmr ? '<button type="button" class="btn" id="rpRead">Прочитати ще раз</button>' : '') :
           (c.pack && c.pack.length ? '<button type="button" class="btn" data-rppack="1">' + (c.photo ? 'Інше з фото водія' : 'Обрати CMR з фото водія · ' + c.pack.length) + '</button>' : '') +
           (!c.photo ? '<button type="button" class="btn" data-rpadd="1">Додати фото CMR</button>' : '') +
           (c.canRead && !c.read ? '<button type="button" class="btn" id="rpRead" title="Платно, кілька центів: програма прочитає фото CMR і порівняє з рейсом. Потрібно, коли в рейсі бракує країни чи міста або хочете перевірити">Звірити з CMR</button>' : '') +
 
           (c.read && c.canRead && !c.strong ? '<button type="button" class="btn" id="rpStrong" title="Читає сильнішою моделлю — повільніше й дорожче (кілька центів); для рукописних і нечітких CMR">Перечитати точніше<span class="rp-why">(рукописна CMR)</span></button>' : '')) +
         (c.photo && !done && !(phId && wide()) ? '<button type="button" class="btn" id="rpPhoto">' + (wide() ? 'Фото CMR поруч' : 'Відкрити фото CMR') + '</button>' : '') +
-        (c.photo && !badPhoto && !done ? '<button type="button" class="btn" data-rpadd="1">Інше фото CMR</button>' : '');
+        (c.photo && !badPhoto && !done ? '<button type="button" class="btn" data-rpadd="1">Додати своє фото CMR</button>' : '');
       const ph = phId && wide() ? '<aside class="rp-ph" aria-label="Фото CMR">' + (phData ? '<img alt="Фото CMR водія — натисніть, щоб збільшити" title="Натисніть, щоб збільшити" data-rpzoom="1" src="data:' + esc(phData.mime) + ';base64,' + phData.data + '">' : '<p class="muted">Завантажую фото…</p>') + '</aside>' : '';
       const x = box.querySelector(':scope > .dlg-x'), sc = box.scrollTop, cps = RP_COPIED[tid] || {}, nval = p.fields.filter(f => f.val).length, ncp = p.fields.filter(f => f.val && cps[f.k]).length;
       box.className = 'ask tsheet echsheet rpsheet' + (ph ? ' rp-wide' : '') + (done ? ' rp-short' : '');
@@ -10100,10 +10100,12 @@
   async function tdShowPhoto(id, ids, seen, pick) {   // ids — сторінки пакета: «Далі ›» без закривання; seen(id) — показано; pick(id) — «Це CMR»
     busy(true);
     try {
-      const r = await tdFile(id), nx = ids && ids[ids.indexOf(id) + 1];
+      const r = await tdFile(id), at = ids ? ids.indexOf(id) : 0, n = ids ? ids.length : 1, nx = ids && ids[at + 1], pv = ids && ids[at - 1];
       if (!/^image\//.test(r.mime)) { openBlob(r, 'Документ.pdf'); return true; }
-      const w = document.createElement('div'); w.className = 'ask-wrap'; w.innerHTML = '<div class="ask exphotobox" role="dialog" aria-modal="true" aria-label="Фото документа"><img alt="Фото документа" src="data:' + esc(r.mime) + ';base64,' + r.data + '"><div class="ask-btns' + (nx ? '' : ' one') + '">' + (pick ? '<button class="btn phpick" data-pick>Це CMR — для RMPD</button>' : '') + '<button class="' + (nx ? 'btn' : 'primary') + '">Закрити</button>' + (nx ? '<button class="primary" data-nx>Далі › (' + (ids.indexOf(id) + 2) + ' з ' + ids.length + ')</button>' : '') + '</div></div>';
-      document.body.appendChild(w); w.onclick = async e => { if (e.target.closest('[data-pick]')) { w.remove(); return pick(id); } if (e.target.closest('[data-nx]')) { w.remove(); if (await tdShowPhoto(nx, ids, seen, pick) && seen) seen(nx); return; } if (e.target === w || e.target.closest('button')) w.remove(); }; return true;
+      const w = document.createElement('div'); w.className = 'ask-wrap'; w.innerHTML = '<div class="ask exphotobox" role="dialog" aria-modal="true" aria-label="Фото документа"><img alt="Фото документа" src="data:' + esc(r.mime) + ';base64,' + r.data + '">' + (n > 1 ? '<p class="muted small phno">Фото ' + (at + 1) + ' з ' + n + '</p>' : '') + '<div class="ask-btns' + (n > 1 ? '' : ' one') + '">' + (pick ? '<button class="primary phpick" data-pick>Це CMR — для RMPD</button>' : '') +
+        (pv ? '<button class="btn" data-pv>‹ Назад</button>' : nx ? '<button class="btn">Закрити</button>' : '') + (nx ? '<button class="' + (pick ? 'btn' : 'primary') + '" data-nx>Далі ›</button>' : '<button class="' + (pick || pv ? 'btn' : 'primary') + '">Закрити</button>') + '</div></div>';
+      document.body.appendChild(w); w.onclick = async e => { if (e.target.closest('[data-pick]')) { w.remove(); return pick(id); } if (e.target.closest('[data-pv]')) { w.remove(); return tdShowPhoto(pv, ids, seen, pick); }
+        if (e.target.closest('[data-nx]')) { w.remove(); if (await tdShowPhoto(nx, ids, seen, pick) && seen) seen(nx); return; } if (e.target === w || e.target.closest('button')) w.remove(); }; return true;
     } catch (e) { toast('<b>Документ не відкрився</b>: ' + esc(errT(e)), 'err'); return false; } finally { busy(false); }
   }
 

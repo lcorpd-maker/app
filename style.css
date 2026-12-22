@@ -7279,3 +7279,5 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 .rpsheet .rp-main > p.rp-exth { margin: -4px 0 0; font-size: 14px; line-height: 1.4; }
 .rp-exth .linkbtn { min-height: 0; padding: 0; }
 .exphotobox .phpick { grid-column: 1 / -1; margin: 0; }
+.exphotobox .phno { text-align: center; margin: 4px 0; } .exphotobox .ask-btns button { margin: 0; }
+@media (max-width: 420px) { .ask.exphotobox .ask-btns:not(.one) { grid-template-columns: 1fr 1fr; } }
