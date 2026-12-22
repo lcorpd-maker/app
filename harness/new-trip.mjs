@@ -1,0 +1,93 @@
+#!/usr/bin/env node
+// З-091 (22.12): «Новий рейс» — миттєве відкриття, номер з поясненням, вага, рейс із заявки, швидке збереження, запис у «Маршрути» у фоні. Дані вигадані.
+// CHROME=… WIDTHS=1536,390 THEMES=light,dark node harness/new-trip.mjs [cold,number,save,order,edit,old] · знімки — harness/out/newtrip_*.png
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { join, dirname, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = join(root, 'harness', 'out');
+const FX = JSON.parse(await readFile(join(root, 'harness', 'fixtures.json'), 'utf8'));
+const SIZES = { 390: 844, 1280: 600, 1440: 790, 1536: 730, 1920: 950 };
+const widths = (process.env.WIDTHS || '1536').split(',').map(Number), themes = (process.env.THEMES || 'light').split(','), role = process.env.ROLE || 'логіст';
+const cases = (process.argv[2] || 'cold,number,save,taken,moved,order,edit,old').split(',');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const srv = await new Promise(res => { const s = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]);
+  try { const b = await readFile(join(root, p === '/' ? 'index.html' : p.slice(1))); r.writeHead(200, { 'content-type': TYPES[extname(p)] || 'text/html' }); r.end(b); } catch { r.writeHead(404); r.end(); } })
+  .listen(0, '127.0.0.1', () => res({ url: 'http://127.0.0.1:' + s.address().port, close: () => s.close() })); });
+await mkdir(out, { recursive: true });
+const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}); let bad = 0;
+const R = FX.roles[role], T0 = R['list:Рейси'], cols = [...new Set([...T0.columns, 'Тонн'])], wait = ms => new Promise(r => setTimeout(r, ms));
+const Z = { 'Заявка ID': 'Z-9', 'Звідки': 'Ковель', 'Куди': 'Познань', 'Дата завантаження': '2026-12-28', 'Клієнт (як записано)': '', 'Вантаж': 'піддони 21,5 т', 'Фрахт': 1150, 'Валюта': 'EUR', 'Оплата': 'безгот', 'Статус': 'нова', _h: 'zh1' };
+for (const theme of themes) for (const w of widths) for (const cs of cases) {
+  const E = [], calls = [], T = JSON.parse(JSON.stringify(T0)); T.columns = cols; const old = cs === 'old';
+  const ok = (c, t) => { if (!c) E.push(t); };
+  const row0 = T.rows.find(x => /^1101-/.test(x['Рейс ID'])); row0['Вантаж'] = 'метал — 22 т'; row0._h = 'h1';
+  const maxN = Math.max(...T.rows.filter(x => String(x['Авто ID']) === '1101').map(x => +x['Номер'] || +String(x['Рейс ID']).split('-')[1]));
+  let taken = cs === 'taken';
+  const ans = d => { calls.push(d);
+    if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me);
+    if (d.action === 'batch') return { ok: true, results: d.calls.map(ans) };
+    if (d.action === 'board') return Object.assign({}, R.board, { waiting: cs === 'number' || cs === 'order' ? [{ id: 'Z-9', from: 'Ковель', to: 'Познань', load: '2026-12-28', client: 'Зразок' }] : [] });
+    if (d.action === 'sync') return { ok: false, error: 'нема', code: 'bad' };
+    if (d.action === 'trip.next') return old ? { ok: false, error: 'Невідома дія', code: 'bad' } : { ok: true, truck: d.truck, routes: true, skip: [], n: maxN + (taken === false && cs === 'taken' ? 4 : 3), last: { src: 'Маршрути', n: maxN + 2, from: 'Львів', to: 'Берлін', load: '2026-12-21' } };
+    if (d.action === 'routes.flush') { const id = d.ids[0]; if (cs === 'moved') { const x = T.rows.find(x => x['Рейс ID'] === id); x['Рейс ID'] = '1101-' + (+id.split('-')[1] + 1); x['Номер'] = +id.split('-')[1] + 1; } return { ok: true, routes: { [id]: cs === 'moved' ? { written: 1, state: { s: 'ok' }, moved: { from: id, to: '1101-' + (+id.split('-')[1] + 1) } } : { written: 5, row: 40, state: { s: 'ok' } } } }; }
+    if (d.action === 'save' && d.sheet === 'Рейси') { if (taken) { taken = false; return { ok: false, code: 'num', error: 'Рейс уже є' }; }
+      const r = Object.assign({ 'Рейс ID': d.row['Авто ID'] + '-' + d.row['Номер'] }, d.row['Рейс ID'] ? row0 : {}, d.row, { _h: 'n1' });
+      if (!d.row['Рейс ID']) T.rows.push(Object.assign({}, r));
+      return Object.assign({ ok: true, saved: true, created: !d.row['Рейс ID'], row: r }, old ? {} : { routes: { pending: true, state: { s: 'wait', why: 'записую зараз' } }, order: d.order ? { ok: true } : undefined }); }
+    if (d.action === 'save') return { ok: true, saved: true, row: Object.assign({ 'Шаблон ID': 'T-1' }, d.row) };
+    if (d.action === 'trip.status') return { trip: null, steps: [] };
+    if (d.action === 'tripdoc') return { ok: true, trip: { id: d.tripId }, list: [], kinds: [], addr: {}, need: [] };
+    if (d.action === 'list' && d.sheet === 'Заявки' && d.filter) return { ok: true, columns: Object.keys(Z), rows: d.filter['Заявка ID'] ? [Z] : [] };
+    if (d.action === 'list' && d.sheet === 'Рейси') { const f = d.filter || {}, k = Object.keys(f)[0]; return { ok: true, columns: cols, rows: k ? T.rows.filter(x => String(x[k]) === String(f[k])) : T.rows }; }
+    return R[d.action === 'list' ? 'list:' + d.sheet : d.action] || (d.action === 'list' ? { ok: true, columns: [], rows: [] } : { ok: true }); };
+  const ctx = await browser.newContext({ viewport: { width: w, height: SIZES[w] || 800 }, serviceWorkers: 'block' });
+  await ctx.addInitScript(t => { localStorage.setItem('theme', t); localStorage.setItem('navhint_v47', '1'); const o = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^news|^tour/i.test(k) ? '1' : o.call(this, k); }; }, theme);
+  let slow = cs === 'cold' ? 2500 : 0;
+  await ctx.route(/script\.google\.com/, async rt => { let d = {}; try { d = JSON.parse(rt.request().postData() || '{}'); } catch (e) {}
+    const a = ans(d); if (d.action === 'save' || d.action === 'trip.next') await wait(700); else if (d.action === 'routes.flush') await wait(1500); else if (d.action === 'batch') await wait(slow || 50);
+    rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(a) }); });
+  const page = await ctx.newPage(); page.on('pageerror', e => E.push('JS: ' + e.message + ' ' + String(e.stack).split('\n').slice(1, 3).join(' ')));
+  const shot = async n => { await page.waitForTimeout(150); const h = await page.evaluate(() => { const b = document.querySelector('.tfsheet'); return Math.max(document.documentElement.scrollWidth - innerWidth, b ? b.scrollWidth - b.clientWidth : 0); }); if (h > 1) E.push(n + ': горизонтальна прокрутка ' + h); await page.screenshot({ path: join(out, ['newtrip', cs, n, w, theme].join('_') + '.png') }); };
+  const txt = s => page.evaluate(s => (document.querySelector(s) || {}).textContent || '', s), val = c => page.inputValue('.tfsheet [data-c="' + c + '"]');
+  const open = () => page.evaluate(() => document.getElementById('bNewTrip').click());
+  const fill = async (o) => { for (const [k, x] of Object.entries(o)) { const s = '.tfsheet [data-c="' + k + '"]'; if (await page.evaluate(s => document.querySelector(s).tagName === 'SELECT', s)) await page.selectOption(s, x); else await page.fill(s, x); } };
+  try {
+    await page.goto(srv.url + '/', { waitUntil: 'domcontentloaded' }); await page.fill('#code', '1234567890'); await page.press('#code', 'Enter');
+    await page.waitForFunction(() => !!document.body.dataset.role); await page.waitForTimeout(cs === 'cold' ? 100 : 700);
+    if (cs === 'edit') {
+      await page.evaluate(id => { const a = document.createElement('a'); a.dataset.trip = id; a.href = '#'; document.body.appendChild(a); a.click(); a.remove(); }, row0['Рейс ID']);
+      await page.waitForSelector('#tripEdit:not([disabled])'); await page.click('#tripEdit'); await page.waitForSelector('#tfWt', { timeout: 6000 });
+      ok(await val('Вантаж') === 'метал' && await page.inputValue('#tfWt') === '22', 'вага не відділилась: ' + await val('Вантаж') + ' / ' + await page.inputValue('#tfWt'));
+      await page.fill('#tfWt', '21500'); await page.dispatchEvent('#tfWt', 'change'); ok(await page.inputValue('#tfWt') === '21,5', 'кг не переведено: ' + await page.inputValue('#tfWt'));
+      if (!await val('Оплата')) await page.selectOption('.tfsheet [data-c="Оплата"]', 'безгот'); await shot('form');
+      await page.click('.tfsheet [data-a="1"]'); await page.waitForTimeout(1200); const s = calls.find(c => c.action === 'save'); ok(s && s.row['Вантаж'] === 'метал — 21,5 т' && s.row['Тонн'] === '21.5', 'збережено не те: ' + JSON.stringify(s && s.row) + await txt('#tfMsg'));
+      ok(s && s.routesLater === true, 'routesLater не надіслано');
+    } else {
+      const t0 = Date.now(); await open(); await page.waitForSelector('.tfsheet'); const ms = Date.now() - t0; ok(ms < 600, 'вікно відкрилось за ' + ms + ' мс');
+      if (cs === 'cold') { ok(await page.$('.tfwait'), 'немає вікна очікування'); await shot('wait'); }
+      await page.waitForSelector('#tfWt', { timeout: 9000 }); ok(await page.$('.tfsheet > .dlg-x'), 'немає хрестика');
+      if (cs !== 'cold') {
+        if (cs === 'number') { await page.waitForSelector('#tfOrd'); await shot('empty'); }
+        await fill({ 'Авто ID': '1101' }); await page.waitForTimeout(1300);
+        const want = maxN + (old ? 1 : 3); ok(await val('Номер') === String(want), 'номер ' + await val('Номер') + ', а має бути ' + want); const why = await txt('#tfNo'); ok(why.includes('Тому новий — № ' + want), 'немає пояснення: ' + why);
+        if (cs === 'number') { await shot('why'); await fill({ 'Номер': '900' }); ok((await txt('#tfNo')).includes('Поставити ' + want), 'немає поради'); await shot('own'); await page.click('#tfNoSet'); ok(await val('Номер') === String(want), 'порада не спрацювала'); await page.fill('#tfWt', '30'); ok(/перевірте/.test(await txt('#tfWtH')), 'немає підказки про вагу'); }
+        else if (cs === 'order' || cs === 'old') { if (cs === 'order') { await page.selectOption('#tfOrd', 'Z-9'); await page.waitForFunction(() => /З заявки/.test((document.querySelector('.tfsheet') || {}).textContent || '')); }
+          if (cs === 'order') { await page.waitForTimeout(1000); ok(await val('Куди') === 'Познань' && await val('Авто ID') === '1101' && await page.inputValue('#tfWt') === '21,5', 'із заявки підставлено не все'); await shot('form'); ok(await val('Номер') === String(want), 'номер у рейсі із заявки: ' + await val('Номер')); }
+        }
+        if (cs !== 'number') {
+          if (cs !== 'order') await fill({ 'Звідки': 'Львів', 'Куди': 'Краків', 'Дата завантаження': '2026-12-29', 'Вантаж': 'метал' }), await page.fill('#tfWt', '22');
+          await page.evaluate(() => document.getElementById('tfWt').scrollIntoView({ block: 'center' })); await shot('filled'); const t1 = Date.now(); await page.click('.tfsheet [data-a="1"]'); await page.waitForSelector('.tfsheet', { state: 'detached', timeout: 6000 }).catch(async () => E.push('не збереглось: ' + await txt('#tfMsg')));
+          await page.waitForFunction(() => /1101-\d+/.test((document.getElementById('tripBody') || {}).textContent || ''), null, { timeout: 4000 }).catch(() => E.push('картка не відкрилась')); const dt = Date.now() - t1; if (cs !== 'taken') ok(dt < 1300, 'збереження до картки: ' + dt + ' мс (сервер 700)');
+          await shot('card'); const s = calls.filter(c => c.action === 'save' && c.sheet === 'Рейси').pop();
+          if (cs !== 'order') ok(s.row['Вантаж'] === 'метал — 22 т' && s.row['Тонн'] === '22', 'вага: ' + JSON.stringify(s.row));
+          if (cs === 'taken') ok(s.row['Номер'] === String(maxN + 4), 'повтор з наступним номером: ' + s.row['Номер']);
+          if (cs === 'order') { ok(s.order && s.order.id === 'Z-9' && s.order.h === 'zh1', 'заявку не передано'); ok(!calls.some(c => c.action === 'save' && c.sheet === 'Заявки'), 'зайвий запис заявки'); }
+          await page.waitForTimeout(1800); const fl = calls.filter(c => c.action === 'routes.flush'); ok(old ? !fl.length : fl.length === 1, 'routes.flush: ' + fl.length);
+          if (cs === 'moved') { ok(/тепер/.test(await txt('#toast')), 'немає повідомлення про новий номер'); await shot('toast'); }
+        } } }
+  } catch (e) { E.push(String(e.message).split('\n')[0]); await page.screenshot({ path: join(out, 'newtrip_' + cs + '_ERR_' + w + '.png') }); }
+  if (E.length) bad++; console.log((E.length ? '✗ ' : '✓ ') + [cs, w, theme].join(' ') + (E.length ? '\n   ' + E.join('\n   ') : '')); await ctx.close();
+}
+await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
