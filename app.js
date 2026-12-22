@@ -885,10 +885,10 @@
       hot ? 'Термінове' + (why.length ? ': ' + why.join('; ') : '') : '', c.prob ? '⚠ ' + c.prob : '', c.q ? l2QTxt(c.q) : ''].filter(Boolean).join(' · ');
     return '<button type="button" aria-haspopup="dialog" class="sv-c ' + lane + (hot ? ' hot' : '') + '" data-l2truck="' + esc(c.truck) + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"><span class="sv-1">' +
       '<span class="sv-a" aria-hidden="true">' + (lane === 'imp' ? '◀' : lane === 'exp' ? '▶' : '') + '</span><span class="sv-n"><b>' + esc(c.truck) + '</b>' + (c.q ? '<span class="l2-eq">Ч</span>' : '') + (c.mega ? '<i>M</i>' : '') + (c.est ? '<i>≈</i>' : '') + (c.done ? '<i class="sv-ok">✓</i>' : '') + '</span>' +
-      '<span class="sv-r ' + esc(v.rk || '') + '">' + (/^вільна /.test(v.r || '') ? '<span class="sv-rl' + (/сьогодні$/.test(v.r) ? ' td' : '') + (c.q || c.mega || c.est ? ' mk' : '') + '">вільна </span>' + esc(v.r.slice(7)) : /^ще /.test(v.r || '') ? '<span class="sv-rl">ще </span>' + esc(v.r.slice(3)) : esc(v.r || '')) + '</span></span>' +
+      '<span class="sv-r ' + esc(v.rk || '') + '">' + (/^вільна /.test(v.r || '') ? '<span class="sv-rl' + (/сьогодні$/.test(v.r) ? ' td' : '') + (c.q || c.mega || c.est ? ' mk' : '') + '">вільна </span>' + (/сьогодні$/.test(v.r) ? '<span class="sv-sf">' + esc(v.r.slice(7)) + '</span><span class="sv-ss">' + esc(v.r.slice(7).replace('сьогодні', 'сьог.')) + '</span>' : esc(v.r.slice(7))) : /^ще /.test(v.r || '') ? '<span class="sv-rl">ще </span>' + esc(v.r.slice(3)) : esc(v.r || '')) + '</span></span>' +
       '<span class="sv-1"><span class="sv-p" aria-hidden="true">' + (c.prob ? '⚠' : '') + '</span><span class="sv-d"><span class="sv-t">' + (trl ? '<span class="sv-tf">' + esc(trl) + '</span><span class="sv-ts">' + esc(dg.length >= 3 ? dg : trl) + '</span>' : '—') + '</span>' + esc(c.drv || '') + '</span>' +
-      '<span class="sv-s ' + esc(v.sk || '') + (/^митниця/.test(v.s || '') ? ' wait' : '') + '">' + (/итнено$/.test(v.s || '') ? '<span class="sv-sf">' + esc(v.s) + '</span><span class="sv-ss">' + esc(v.s.replace(/ено$/, '.')) + '</span>' : esc(v.s || '')) + '</span></span>' +
-      '<span class="sv-w">' + (e ? '<b>порожня</b> → ' + esc(e.to) + (e.then ? ', далі ' + esc(e.then) : '') : esc(rt || '—')) + '</span></button>';
+      '<span class="sv-s ' + esc(v.sk || '') + (/^митниця/.test(v.s || '') ? ' wait' : '') + '">' + (/итнено$|^митниця \d/.test(v.s || '') ? '<span class="sv-sf">' + esc(v.s) + '</span><span class="sv-ss">' + esc(v.s.replace(/ено$/, '.').replace('митниця', 'митн.')) + '</span>' : esc(v.s || '')) + '</span></span>' +
+      '<span class="sv-w">' + (e ? '<b>порожня</b> → ' + esc(e.to) + (e.then ? '<span class="sv-lf">, далі </span><span class="sv-ls"> → </span>' + esc(e.then) : '') : esc(rt || '—')) + '</span></button>';
   }
   /* Скільки стовпчиків плашок в етапі: від 4 машин у клітинці — два; ще більше — коли рядків забагато. І завжди лише доки плашка читабельна (не вужча за min); далі росте висота. */
   function l2SvCols(mx, width, rows, min, max) {
@@ -916,7 +916,7 @@
     const free = V.free.slice(0, FMAX).map(id => { const f = by[id], hot = l2Hot(f), why = hot ? l2SvWhy(h, id) : [], tip = [id + (f.trl ? ' · причіп ' + f.trl : ''), f.drv ? 'водій ' + f.drv : '', f.why, hot ? 'Термінове' + (why.length ? ': ' + why.join('; ') : '') : '', f.prob ? '⚠ ' + f.prob : ''].filter(Boolean).join(' · ');
       return '<button type="button" class="sv-f' + (hot ? ' hot' : '') + '" data-l2truck="' + esc(id) + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"><span><b>' + esc(id) + '</b>' + (f.prob ? '<span class="l2-prob" aria-hidden="true">⚠</span>' : '') + ' <small>' + esc(f.trl || '') + '</small></span><b class="sv-y">' + esc(f.why || '') + '</b>' + (tight ? '' : '<span>' + esc(f.drv || '') + '</span>') + '</button>'; }).join('') + (V.free.length > FMAX ? '<button type="button" class="l2-more" data-l2go="board" title="' + esc(V.free.slice(FMAX).join(', ')) + '">ще ' + (V.free.length - FMAX) + ' ›</button>' : '');
     return l2H('l2ConvT', 'Конвеєр', l2SvLegend(h, by), '<button type="button" class="l2-hl" data-l2go="board">Дошка машин ›</button>') +
-      '<div class="sv" style="--sv-free: ' + FREE + 'px"><div class="sv-m">' + block(intl, 5, 126) + (dom.length ? block(dom, 1, 160) : '') + '</div>' +
+      '<div class="sv" style="--sv-free: ' + FREE + 'px"><div class="sv-m">' + block(intl, 5, window.innerWidth < 1400 ? 112 : 126) + (dom.length ? block(dom, 1, 160) : '') + '</div>' +
       '<section class="sv-free"><h3 class="sv-h">Не в рейсі <b>' + V.free.length + '</b></h3><div>' + (free || '<p>усі в рейсі</p>') + '</div></section></div>';
   }
   // легенда — лише ті позначки, що зараз є на плашках
@@ -927,7 +927,7 @@
     if (any(l2Hot) || fr.some(l2Hot)) L.push('<span class="sv-k"></span>' + (nar ? 'Термінове' : 'у Терміновому'));
     if (any(c => c.prob) || fr.some(f => f.prob)) L.push('<span class="l2-prob">⚠</span> ' + (window.innerWidth < 1500 ? 'проблема' : 'проблема водія'));
     if (any(c => c.est) || ch(v => /≈/.test(v.r || ''))) L.push('≈ орієнтовно'); if (any(c => c.done)) L.push('✓ розвантажено'); if (any(c => c.mega)) L.push('M мега'); if (any(c => c.q)) L.push('<span class="l2-eq">Ч</span> ' + (nar ? 'єЧерга' : 'в єЧерзі'));
-    if (ch(v => v.rk === 'soon')) L.push('вільна ср — далі без рейсу'); if (ch(v => v.sk === 'stay')) L.push(nar ? '2 дні — понад норму' : 'вже 2 дні — стоїть понад норму');
+    if (ch(v => v.rk === 'soon')) L.push('вільна ср — далі без рейсу'); if (ch(v => v.sk === 'stay')) L.push('2 дні — понад норму');
     if (!nar && L.length > 8 && window.innerWidth < 1700) return l2SvLegend(h, by, true);   // багато позначок — коротші слова, щоб рядок не обрізався
     return L.join(' · ');
   }

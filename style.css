@@ -7126,13 +7126,14 @@ span.hz-b { cursor: default; }
 .sv-n b { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; } .sv-n i { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--ink-2); margin-left: 4px; } .sv-n i.sv-ok { color: var(--ok-fg); }
 .sv .sv-n .l2-eq, .sv .l2-eq.prep, .sv .l2-eq.call { color: var(--ink); border-color: var(--line-strong); background: none; margin-left: 5px; }
 .sv-r { text-align: right; } .sv-r.soon, .sv-r.free { font-weight: 700; } .sv-s { text-align: right; font-size: 11.5px; font-weight: 500; }
-.sv-d { color: var(--ink-2); } .sv-t { display: inline-block; min-width: 60px; margin-right: 5px; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; } .sv-ts, .sv-ss { display: none; }
+.sv-d { color: var(--ink-2); } .sv-t { display: inline-block; min-width: 60px; margin-right: 5px; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; } .sv-ts, .sv-ss, .sv-ls { display: none; }
 .sv-w { display: block; padding-left: 19px; line-height: 15px; white-space: nowrap; }
 @container (max-width: 205px) { .sv-rl.td { display: none; } .sv-1 { gap: 3px; } .sv-1, .sv-w { font-size: 11.5px; letter-spacing: -.15px; } .sv-1 > .sv-a, .sv-1 > .sv-p { flex-basis: 13px; } .sv-w { padding-left: 16px; } .sv-tf { display: none; } .sv-ts { display: inline; } .sv-t { min-width: 27px; margin-right: 4px; } .sv-1 > .sv-s { font-size: 11px; } .sv-n i, .sv .sv-n .l2-eq { margin-left: 3px; } }
+@container (max-width: 190px) { .sv-lf { display: none; } .sv-ls { display: inline; } .sv-w:has(.sv-ls) { font-size: 11px; letter-spacing: -.3px; } }
 @container (max-width: 134px) { .sv-rl { display: none; } .sv-1 { gap: 2px; } .sv-c .sv-t { flex: none; } .sv-n i, .sv .sv-n .l2-eq { margin-left: 2px; } }
 @container (max-width: 152px) { .sv-rl.mk { display: none; } }
 @container (max-width: 172px) { .sv-h > .sv-hl { display: none; } .sv-h > .sv-hs { display: inline; } }
-@container (max-width: 160px) { .sv-s.stay { font-weight: 500; } .sv-sf { display: none; } .sv-ss { display: inline; } }
+@container (max-width: 165px) { .sv-sf { display: none; } .sv-ss { display: inline; } }
 .sv-free > .sv-h { margin-top: -1px; } .sv-free .l2-more { align-self: flex-start; margin-left: 6px; }
 .sv-free > div { display: flex; flex-direction: column; gap: 5px; padding: 5px 4px; } .sv-free p { margin: 0; padding: 0 5px; font-size: 12px; color: var(--ink-2); }
 .sv-f { display: block; width: 100%; min-height: 0; padding: 0 3px 1px 6px; border: 0; border-left: 4px solid transparent; border-radius: 4px; background: none; color: var(--ink-2); font: inherit; font-size: 12px; line-height: 15px; text-align: left; cursor: pointer; }
@@ -7142,5 +7143,5 @@ span.hz-b { cursor: default; }
 .l2.l2-fix .l2-conv.l2-grow > .sv { flex: 1 1 auto; } .l2-a2 .l2-convtop:has(.sv) { flex: none; }
 .l2-a2 .l2-convtop:has(.sv) .l2-hl { white-space: nowrap; } .l2-a2 .l2-convtop:has(.sv) .l2-wh .l2-m { letter-spacing: -.1px; }
 /* високий екран (1920 × 950): місця більше — плашки й шрифт більші, без пустоти під Конвеєром */
-@media (min-height: 880px) and (min-width: 1700px) { .sv-c { font-size: 13.5px; padding-block: 3px 4px; } .sv-1, .sv-w { height: 19px; line-height: 19px; } .sv-1:first-child { height: 21px; } .sv-n b { font-size: 15.5px; } .sv-t, .sv-s, .sv-n i { font-size: 12.5px; } .sv-t { min-width: 70px; } .sv-h { font-size: 14px; line-height: 24px; } .sv-f { font-size: 13px; line-height: 18px; } .sv-f > span > b { font-size: 14.5px; } .sv-l { font-size: 13px; } }
+@media (min-height: 880px) and (min-width: 1700px) { @container (max-width: 260px) { .sv-c .sv-tf { display: none; } .sv-c .sv-ts { display: inline; } .sv-c .sv-t { min-width: 32px; } } .sv-c { font-size: 13.5px; padding-block: 3px 4px; } .sv-1, .sv-w { height: 19px; line-height: 19px; } .sv-1:first-child { height: 21px; } .sv-n b { font-size: 15.5px; } .sv-t, .sv-s, .sv-n i { font-size: 12.5px; } .sv-t { min-width: 70px; } .sv-h { font-size: 14px; line-height: 24px; } .sv-f { font-size: 13px; line-height: 18px; } .sv-f > span > b { font-size: 14.5px; } .sv-l { font-size: 13px; } }
 .l2.l2-a2.l2-fix:has(.sv) .l2-colL > .l2-urg { flex: 1 0 auto; }   /* Термінове і Кордон — однакової висоти, без пустоти під карткою */
