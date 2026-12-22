@@ -2629,7 +2629,7 @@
     const b = e.target.closest && e.target.closest('[data-goneok]'); if (!b) return; e.preventDefault(); e.stopPropagation();
     if (me && me.viewAs) { toast('«Зрозуміло» натискає сам водій.', 'err'); return; }
     const id = b.dataset.goneok; if (tk && tk.gone) tk.gone = tk.gone.filter(x => x.id !== id); document.querySelectorAll('[data-goneok="' + CSS.escape(id) + '"]').forEach(x => x.closest('.chgcard').remove());
-    try { await apiQ('trip.seen', { trip: id }, 'позначка «Зрозуміло»'); } catch (er) { if (er && er.code !== 'viewonly') toast(esc(er.message || 'Не вдалося — спробуйте ще раз'), 'err'); }
+    try { await apiQ('trip.seen', { trip: id, gone: true }, 'позначка «Зрозуміло»'); } catch (er) { if (er && er.code !== 'viewonly') toast(esc(er.message || 'Не вдалося — спробуйте ще раз'), 'err'); }
   }, true);
   document.addEventListener('click', async e => {
     const b = e.target.closest && e.target.closest('[data-chgok]'); if (!b) return;
