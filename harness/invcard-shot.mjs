@@ -19,6 +19,9 @@ const STATES = {
   'немає-коду': (t, P, no, inv) => { t.code = ''; t.check = 'немає ЄДРПОУ клієнта'; t.full = 'ВИГАДАНИЙ КЛІЄНТ, ЄДРПОУ 12345671'; },
   'з-назви': (t, P, no, inv) => { t.code = '12345678'; t.check = ''; t.note = 'код взято з назви клієнта — допишіть його в «Клієнти»'; t.full = 'ВИГАДАНИЙ КЛІЄНТ, ЄДРПОУ 12345678'; },
   'створено': (t, P, no, inv) => { t.check = ''; P.files = [{ id: 'f1', name: 'Рахунок ' + inv.pdf.inv + ' і акт ' + inv.pdf.act + '.pdf' }]; },
+  // 22.12: проба чернеток на тестовій базі BAS — ручний № і PDF лишаються; дані з BAS тижневої давнини — «звірте №»
+  'проба-готово': (t, P, no, inv) => { t.check = ''; inv.pdf.basAt = new Date(Date.now() - 7 * 864e5).toISOString(); inv.bas = inv.bas || { by: {} }; inv.bas.mode = 'test'; inv.bas.by[t.id] = { st: '', can: true, why: '', checks: [{ ok: true, t: 'зразок: рахунок № 101 від 10.11.2026, договір як у ньому' }] }; },
+  'проба-чернетка': (t, P, no, inv) => { t.check = ''; inv.bas = inv.bas || { by: {} }; inv.bas.mode = 'test'; inv.bas.by[t.id] = { st: 'draft', can: false, checks: [], inv: { num: '190', date: '2026-12-10', posted: false }, act: { num: '191', date: '2026-12-10', posted: false } }; },
   'старий-сервер': (t, P, no, inv) => { delete inv.pdf; },   // сайт новий, сервер ще старий: як було, лише рівно
 };
 let bad = 0;
