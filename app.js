@@ -51,7 +51,7 @@
     'np.pending', 'np.recent', 'clients.req', 'calc.market', 'codes.people', 'dist.exact', 'nbu', 'handover.list', 'circles.boss', 'circ.opts', 'pack.list', 'pack.file', 'trip.order'];   // 11.12 (цілісність): доповнено до VIEW.READ сервера — інакше «Кругорейси», «Видати код» тощо в «Подивитися як…» показували «Режим перегляду — зміни вимкнено»
   function viewErr() { const e = new Error('Це в перегляді недоступне: так робить лише сама людина на своєму пристрої.'); e.code = 'viewonly'; return e; }
   /* 15.12 (власниця): у «Подивитися як…» можна змінювати — сервер записує зміну від імені адміна з позначкою «як бухгалтер» тощо. Заблоковано лише те, що робить сама людина зі свого пристрою (сервер: VIEW.BLOCK). */
-  const VIEW_BLOCK = ['logout.all', 'sessions.close', 'view.as', 'push.sub', 'push.unsub', 'push.test', 'ech.ext.link', 'trip.seen'];
+  const VIEW_BLOCK = ['logout.all', 'sessions.close', 'view.as', 'push.sub', 'push.unsub', 'push.test', 'trip.seen'];   // ech.ext.link у перегляді дозволено з 18.12 (сервер видає ключ самому адміну)
   /* 02.12 (швидкість): однакові запити на читання, надіслані одночасно, йдуть на сервер один раз.
      Головна керівника при відкритті питала «дошку», «панель» і «головну» по 2–3 рази — кожен зайвий запит це 2–8 с сервера. */
   const apiFly = {};
@@ -454,7 +454,7 @@
         if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
       }); });
     m.removedNodes.forEach(n => { if (n instanceof HTMLElement && n.classList.contains('ask-wrap') && n._h && !popClosing) setTimeout(() => { try { if (history.state && history.state.dlg && dlgEntries > document.querySelectorAll('.ask-wrap').length) { dlgEntries--; ignorePop++; history.back(); } } catch (e) {} }, 0);
-      if (n instanceof HTMLElement && n.classList.contains('ask-wrap') && !document.querySelector('.ask-wrap')) { const mn = document.querySelector('main'); if (mn) mn.inert = false; } let f = n instanceof HTMLElement && dlgFocus.get(n); if (f && !f.isConnected && f.id) f = document.getElementById(f.id); if (f && f.isConnected && !document.querySelector('.ask-wrap')) try { f.focus(); } catch (e) {} });   // екран перемальовано — фокус на ту саму кнопку за id (a11y r3-6а)
+      if (n instanceof HTMLElement && n.classList.contains('ask-wrap') && !document.querySelector('.ask-wrap')) { const mn = document.querySelector('main'); if (mn) mn.inert = false; } let f = n instanceof HTMLElement && dlgFocus.get(n); if (f && !f.isConnected && f.id) f = document.getElementById(f.id); const top = [...document.querySelectorAll('.ask-wrap')].pop(); if (f && f.isConnected && (!top || top.contains(f))) try { f.focus(); } catch (e) {} });   // екран перемальовано — фокус на ту саму кнопку за id (a11y r3-6а)
   })).observe(document.body, { childList: true });
   /* Повідомлення вгорі екрана (замість alert і тексту внизу сторінки) */
   let toastT = null;
@@ -7577,8 +7577,59 @@
       F('Код країни', d.phoneCode || (d.phone ? '' : '+380'), { todo: d.phone && !d.phoneCode ? 'див. номер нижче' : '' }) +
       F('Номер телефону', d.phoneLocal || d.phone, { ed: 'd' + i + '.phone', todo: d.phone ? '' : 'телефону водія в базі немає', sub: d.phoneLocal ? 'без коду країни; повністю ' + d.phone : '' })).join('');
     const tr = p.trailer, cg = p.cargo;
-    const body = () => '<p class="muted small">Форма <b>echerha.gov.ua</b> → «Стати в чергу»: після цього є 30 хв на заповнення, тож підготуйте дані тут. «Стати в чергу» натискаєте ви. Розширення заповнює поля, а «Продовжити» й «Підтвердити» натискає лише з вашими галочками в його плашці.</p>' +
-      '<div class="ec-top"><a class="primary ec-go" href="' + ECH_URL.login + '" target="_blank" rel="noopener">Відкрити єЧергу ↗</a><button type="button" class="btn" id="ecAll">Скопіювати все для розширення</button><button type="button" class="link" id="ecExt">Підключити розширення</button></div>' +
+    /* 21.12 (власниця: «щоб розширення само підтягувало», «логісту має показатися перед цим форма із даними»): кнопка відкриття єЧерги передає розширенню
+       саме ті дані, що показані в цьому вікні (з правками логіста): сервер тримає їх не довше 10 хв і віддає розширенню цієї людини один раз. */
+    const phone = /Android|iPhone|iPad|Mobi/.test(navigator.userAgent);   // розширення Chrome є лише на комп'ютері
+    const linked = () => !phone && p.extLinked !== false;   // старий сервер цього не каже — тоді пробуємо передати
+    let sent = null, plainFor = '';   // plainFor — для яких саме даних наступний клік просто відкриває єЧергу; змінили дані — передаємо знову
+    const NOLINK = { kind: 'warn', text: 'Розширення не підключене, тому дані самі не передадуться.', more: 'Натисніть «Підключити розширення» (один раз) або скопіюйте дані кнопкою «Скопіювати все для розширення».' };
+    const snap = () => { try { const o = JSON.parse(echFillJson(p)); delete o.at; return JSON.stringify(o); } catch (er) { return ''; } };   // що саме пішло розширенню (без часу)
+    const PHONE = 'Розширення працює лише в Chrome на комп\'ютері. На телефоні копіюйте поля кнопками «Копіювати».';
+    let sentSnap = '', sending = false;
+    const CHANGED = 'Дані змінено. Натисніть кнопку ще раз, щоб розширення отримало нові.';
+    const sentNow = () => sent && sent.kind === 'ok' && sentSnap && sentSnap !== snap() ? { kind: 'warn', text: CHANGED } : sent === FAIL && plainFor !== snap() ? { kind: 'warn', text: CHANGED } : sent || (linked() ? null : phone ? { kind: '', text: PHONE, top: true } : Object.assign({ top: true }, NOLINK));   // правка у вікні після передачі — «передано» вже неправда
+    /* Стан — коротко під обома кнопками; підказка «що робити, якщо…» (more) і стан до натискання (top) — лише вгорі, щоб не читати те саме двічі. */
+    const stFor = bot => { const x = sentNow(); return !x || (bot && x.top) ? null : { kind: x.kind, html: esc(x.text) + (!bot && x.more ? ' <span class="ec-more">' + esc(x.more) + '</span>' : '') }; };
+    const sentHtml = bot => { const x = stFor(bot); return '<p class="ec-sent' + (x ? ' ' + x.kind : '') + '" role="status">' + (x ? x.html : '') + '</p>'; };
+    const goText = () => linked() ? 'Передати розширенню й відкрити єЧергу ↗' : 'Відкрити єЧергу ↗';
+    const goBtn = () => '<a class="primary ec-go" href="' + ECH_URL.login + '" target="_blank" rel="noopener">' + goText() + '</a>';
+    const paintSent = () => { w.querySelectorAll('.ec-sent').forEach((el, i) => { const x = stFor(i > 0); el.innerHTML = x ? x.html : ''; el.className = 'ec-sent' + (x ? ' ' + x.kind : ''); }); w.querySelectorAll('.ec-go').forEach(a => { a.textContent = goText(); }); };
+    const putExt = () => { const sn = snap(); return api('ech.fill.put', { form: 'ech', data: JSON.parse(echFillJson(p)) }).then(r => { if (r && r.linked) sentSnap = sn; return r; }); };
+    const okSt = () => ({ kind: 'ok', text: '✔ Дані рейсу ' + p.tripId + ' передано розширенню.', more: 'На сайті єЧерги ліворуч унизу відкриється віконце розширення з цим рейсом. Якщо рейсу там немає, скопіюйте дані кнопкою вище: можливо, розширення треба підключити заново або оновити (нову версію дає керівник).' });
+    const FAIL = { kind: 'warn', text: 'Не вдалося передати дані розширенню. Наступне натискання відкриє єЧергу без даних.', more: 'Дані скопіюйте кнопкою «Скопіювати все для розширення».' };
+    const PLAIN = { kind: 'warn', text: 'єЧергу відкрито без даних рейсу.', more: 'Скопіюйте їх кнопкою «Скопіювати все для розширення». Наступне натискання спробує передати ще раз.' };
+    /* Відкрите поле з незбереженою правкою: передали б старе значення, а у вікні видно нове. Спершу людина зберігає або скасовує. */
+    const dirty = () => [...w.querySelectorAll('[data-eform] [name], [data-pform] [name]')].find(x => x.tagName === 'SELECT' ? x.value !== ([...x.options].find(o => o.defaultSelected) || x.options[0] || {}).value : x.value !== x.defaultValue);
+    const holdDirty = e => { const x = dirty(); if (!x) return false; e.preventDefault(); const b = x.form.querySelector('[type=submit]');
+      toast('Дані ще не передано: у відкритому полі незбережена зміна. Натисніть «' + esc(b ? b.textContent : 'Зберегти') + '» або «Скасувати».', 'err'); x.scrollIntoView({ block: 'center' }); x.focus(); return true; };
+    /* «Відкрити в новій вкладці» (Ctrl, середня кнопка): вкладку відкриває браузер, дані йдуть слідом. */
+    const sendBg = () => { putExt().then(r => { if (r && r.linked === false) p.extLinked = false; sent = r && r.linked ? okSt() : r && r.linked === false ? NOLINK : PLAIN; paintSent(); }, () => { sent = PLAIN; paintSent(); }); };   // вкладка вже відкрита, тож при відмові — «відкрито без даних»
+    /* Спершу передаємо дані (≈2 с), потім відкриваємо єЧергу: тоді розширення бере їх одразу, а якщо передати не вдалося, логіст бачить це тут, а не шукає на іншій вкладці. */
+    const sendExt = async e => {
+      if (!linked()) return;                                                                    // звичайне посилання, нічого не передаємо
+      if (holdDirty(e)) return;
+      if (plainFor && plainFor === snap()) { plainFor = ''; sent = sent && sent.kind === 'ok' ? okSt() : PLAIN; paintSent(); return; }
+      plainFor = '';
+      if (e.ctrlKey || e.metaKey || e.shiftKey) { sendBg(); return; }
+      e.preventDefault();
+      if (sending) return; sending = true;
+      let tab = null; try { tab = window.open('', '_blank'); if (tab) { tab.document.title = 'єЧерга'; tab.document.body.textContent = 'Передаю дані рейсу розширенню…'; } } catch (er) {}
+      const sn = snap(); sent = { kind: 'wait', text: 'Передаю дані розширенню…' }; paintSent();
+      let r = null; try { r = await putExt(); } catch (er) {}
+      sending = false;
+      if (r && r.linked) {
+        sent = okSt();
+        let went = false; if (tab) { try { tab.opener = null; tab.location.href = ECH_URL.login; went = true; } catch (er) {} }
+        if (!went) { plainFor = sn; sent.text += ' Вкладка не відкрилась: натисніть кнопку ще раз.'; }
+      } else {
+        if (tab) { try { tab.close(); } catch (er) {} }
+        if (r && r.linked === false) { p.extLinked = false; sent = NOLINK; } else { plainFor = sn; sent = FAIL; }
+      }
+      paintSent();
+    };
+    const body = () => '<p class="muted small">Перевірте дані нижче: ' + (phone ? 'їх треба внести на сайті' : 'саме їх отримає розширення на сторінці') + ' <b>echerha.gov.ua</b>. Після «Стати в чергу» на сайті є 30 хв. «Стати в чергу», «Продовжити» й «Підтвердити» на сайті натискаєте ви' + (phone ? '' : ' (розширення — лише з вашими галочками)') + '.</p>' +
+      '<div class="ec-top">' + goBtn() + (phone ? '' : '<button type="button" class="btn" id="ecAll">Скопіювати все для розширення</button><button type="button" class="link" id="ecExt">' + (p.extLinked === true ? 'Підключити заново' : 'Підключити розширення') + '</button>') + '</div>' +
+      sentHtml() +
       (p.warn && p.warn.length ? '<ul class="ec-warn">' + p.warn.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul>' : '') +
       (p.missing && p.missing.length ? '<ul class="ec-warn"><li><b>Бракує в програмі:</b> ' + esc(p.missing.join(', ')) + '. Впишіть у формі єЧерги або збережіть тут.</li></ul>' : '') +
       '<section class="ec-b" aria-labelledby="ecb1"><h3 id="ecb1"><span class="ec-n">1</span>Пункт пропуску</h3>' +
@@ -7600,6 +7651,7 @@
       '<p class="sr" aria-live="polite" id="ecLive"></p>';
     const w = document.createElement('div'); w.className = 'ask-wrap';
     const draw = () => { n = 0; w.innerHTML = '<div class="ask tsheet echsheet" role="dialog" aria-modal="true" aria-labelledby="ecT"><h2 id="ecT">Реєстрація в єЧергу · <span class="nw">' + esc(p.tripId) + '</span></h2>' + body() +
+      '<div class="ec-top ec-bot">' + goBtn() + '</div>' + sentHtml(true) +   // 21.12: та сама кнопка й під даними — щоб після перевірки не гортати вгору
       '<div class="ask-btns one"><button class="btn" data-a="0">Закрити</button></div></div>'; };
     draw();
     /* v49.1: паспорт водія — «Зберегти для цього водія» / «Змінити» (ech.pass.save; у «Журнал змін» — лише маска) */
@@ -7642,6 +7694,7 @@
       if (e.target.name === 'pass') { const st = e.target.selectionStart, v = e.target.value.toUpperCase(); if (v !== e.target.value) { e.target.value = v; try { e.target.setSelectionRange(st, st); } catch (er) {} } }
       if (e.target.name === 'valid') { const m = f.querySelector('.pf-date'), st = passState(e.target.value); m.textContent = st ? passWarnTxt({ passState: st, passValidTo: e.target.value }) : ''; m.className = 'pf-date' + (st ? ' ' + (st === 'expired' ? 'bad' : 'warn') : ''); }
     });
+    w.onauxclick = e => { if (e.button !== 1 || !e.target.closest('.ec-go') || !linked() || holdDirty(e)) return; sendBg(); };   // середня кнопка: вкладку відкриває браузер, дані йдуть слідом
     w.onclick = async e => {
       if (e.target === w || e.target.closest('[data-a="0"]')) {
         const loc = Object.keys(touched).filter(k => /лише для цієї реєстрації/.test(touched[k])).length;   // вписане лише тут зникне разом з вікном
@@ -7658,26 +7711,28 @@
         ['citizenship', 'passport', 'passValidTo', 'passState', 'email', 'passSaved', 'passUpdated', 'passWho'].forEach(k => { if (r[k] !== undefined) d[k] = r[k]; });
         editing = -1; formMsg = { i, kind: 'ok', text: 'Паспорт видалено.' }; draw(); const c = w.querySelector('[data-pmsg="' + i + '"]'); if (c) c.focus(); return; }
       if (e.target.closest('[data-pcancel]')) { const i = editing; editing = -1; draw(); const b = w.querySelector('[data-epass="' + i + '"]'); if (b) b.focus(); return; }
-      if (e.target.closest('#ecExt')) { w.remove(); echExtOpen(); return; }
+      if (e.target.closest('#ecExt')) { if (await echExtOpen()) { p.extLinked = true; plainFor = ''; sent = { kind: 'warn', text: 'Передавайте дані після того, як вставите код у розширення.', more: 'Значок розширення → «Код з програми» → «Зберегти» → має з\'явитись «✓ Підключено».' }; paintSent(); const x = w.querySelector('#ecExt'); if (x) x.textContent = 'Підключити заново'; } return; }   // вікно з даними лишається відкритим: правки не губляться
+      if (e.target.closest('.ec-go')) { sendExt(e); return; }   // 21.12: посилання відкриває єЧергу саме, а дані тим часом ідуть розширенню
       const c = e.target.closest('[data-ecopy]'); if (c) { const el = $(c.dataset.ecopy); copyBtnDone(c, await copyTxt(el.textContent, el)); return; }
-      if (e.target.closest('#ecAll')) { const b = $('ecAll'); copyBtnDone(b, await copyTxt(echFillJson(p))); if (b.classList.contains('done')) toast('Скопійовано. На сторінці форми єЧерги: плашка «Заповнити з Л-КОРП» → Ctrl+V. Розширення заповнює поля. «Продовжити» й «Підтвердити» натискаєте ви, або розширення 1.3 — якщо в його плашці стоять галочки.' + (p.drivers.some(d => d.passport) ? '<br><b>У буфері обміну — паспорт водія.</b> Після вставки скопіюйте щось інше.' : '')); }
+      if (e.target.closest('#ecAll')) { if (holdDirty(e)) return; const b = $('ecAll'); copyBtnDone(b, await copyTxt(echFillJson(p))); if (b.classList.contains('done')) toast('Скопійовано. На сторінці форми єЧерги натисніть ліворуч унизу «Заповнити з Л-КОРП» і вставте (Ctrl+V).' + (p.drivers.some(d => d.passport) ? '<br><b>У буфері обміну — паспорт водія.</b> Після вставки скопіюйте щось інше.' : '')); }
     };
     dlgOpener = document.activeElement; document.body.appendChild(w); setTimeout(() => { const f = w.querySelector('.ec-go'); if (f) f.focus(); }, 40);
   }
   /** «Підключити розширення»: окремий ключ (лише для надсилання часу черг), код-рядок для вставки в налаштування розширення. */
   async function echExtOpen() {
     if (!echOffice()) return;
+    const opener = document.activeElement;   // після обох вікон фокус — на кнопку, з якої відкрили
     // 18.12 (власниця): у «Подивитися як…» теж можна — сервер видає код самому адміну, код працівника не змінюється
     if (!await ask('Підключити розширення «Л-КОРП → єЧерга»?', 'Програма покаже код для налаштувань розширення. Новий код вимикає попередній (якщо підключали раніше на іншому комп\'ютері).' + (me.viewAs ? ' Ви в режимі «Подивитися як…»: код буде вашим власним, код працівника не зміниться.' : ''), 'Показати код')) return;
     busy(true); let r = null; try { r = await api('ech.ext.link'); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
-    if (!r || !r.token) return;
+    if (!r || !r.token) return false;
     const code = 'LKORP-ECH1|' + CFG.API_URL + '|' + r.token;
     const w = document.createElement('div'); w.className = 'ask-wrap';
     w.innerHTML = '<div class="ask tsheet" role="dialog" aria-modal="true" aria-labelledby="ecCodeT" aria-describedby="ecCodeD"><h2 id="ecCodeT">Код для розширення</h2><ol class="ec-steps"><li>Chrome → значок розширення «Л-КОРП → єЧерга» → <b>Налаштування</b>.</li><li>Вставте код у поле «Код з програми» → <b>Зберегти</b>.</li><li>Відкрийте «Черга зараз» (або «Стежити за чергами» в розширенні) — раз на 10 хв час черг буде на головній.</li></ol>' +
-      '<div class="ec-code" id="ecCode" tabindex="0">' + esc(code) + '</div><p class="muted small" id="ecCodeD">Код — як пароль: лише для цього розширення, ним можна тільки надсилати час черг. Не пересилайте його.</p><p class="sr" aria-live="polite" id="ecLive"></p>' +
+      '<div class="ec-code" id="ecCode" tabindex="0">' + esc(code) + '</div><p class="muted small" id="ecCodeD">Код — як пароль: лише для цього розширення, ним розширення надсилає час черг і забирає дані рейсу, які ви йому передали. Не пересилайте його.</p><p class="sr" aria-live="polite" id="ecLive"></p>' +
       '<div class="ask-btns"><button class="btn" data-a="0">Закрити</button><button class="primary" id="ecCopy">Копіювати код</button></div></div>';
     w.onclick = async e => { if (e.target === w || e.target.closest('[data-a="0"]')) { w.remove(); return; } if (e.target.closest('#ecCopy')) copyBtnDone($('ecCopy'), await copyTxt(code, $('ecCode'))); };
-    dlgOpener = document.activeElement; document.body.appendChild(w); $('ecCopy').focus();
+    dlgOpener = opener && opener.isConnected ? opener : document.activeElement; document.body.appendChild(w); $('ecCopy').focus(); return true;
   }
   /* «Черги зараз» (віджет «Кордон і документи»): знімок від розширення + «наші: зазвичай» з листів + наші машини в черзі */
   let echW = null, echWAt = 0;
