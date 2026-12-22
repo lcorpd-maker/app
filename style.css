@@ -7641,15 +7641,18 @@ html[data-zoom] body[data-role="водій"] .next-action .stgo { font-size: 16p
 .dc-map .mh { display: flex; align-items: center; gap: 8px; } .dc-map .mh .sp { flex: 1; } .dc-map .mh .btn { margin: 0; } .dc-map .mh .btn:disabled { opacity: 1; color: var(--muted); border-color: var(--line); background: none; cursor: default; }
 .dc-map .ln { display: grid; grid-template-columns: 82px minmax(0, 1fr); align-items: center; border-top: 1px solid var(--line); }
 .dc-map .ln.hd { border: 0; align-items: end; color: var(--muted); font-size: 13px; } .dc-map .ln.hd .dcm-t { height: 38px; }
-.dc-map .dcm-t { position: relative; height: calc(var(--n, 1) * 46px + 6px); }
+.dc-map .dcm-t { position: relative; height: calc(var(--n, 1) * 51px + 6px); }
 .dc-map .dcm-t > i { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
 .dc-map .dcm-t > u { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); pointer-events: none; }
 .dc-map .dcm-t > s { position: absolute; top: 0; bottom: 0; background: var(--warn-bg); }
 .dc-map .hd em { position: absolute; bottom: 2px; font-style: normal; white-space: nowrap; } .dc-map .hd .td { bottom: 19px; transform: translateX(-50%); color: var(--ink); font-weight: 700; }
-.dc-map .sl { position: absolute; left: 0; right: 0; top: calc(var(--i) * 46px + 5px); height: 42px; }
-.dc-map .bx { position: absolute; top: 0; bottom: 0; box-sizing: border-box; min-width: 0; min-height: 0; margin: 0; padding: 2px 6px; border: 1px solid var(--sky-ink); border-radius: 6px; background: var(--sky); color: var(--sky-ink); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; font-size: 13px; line-height: 17px; font-weight: 600; text-align: left; overflow: hidden; }
+.dc-map .sl { position: absolute; left: 0; right: 0; top: calc(var(--i) * 51px + 5px); height: 47px; }
+.dc-map .bx { position: absolute; top: 0; bottom: 0; box-sizing: border-box; min-width: 0; min-height: 0; margin: 0; padding: 1px 6px 5px; border: 1px solid var(--sky-ink); border-radius: 6px; background: var(--sky); color: var(--sky-ink); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; font-size: 13px; line-height: 17px; font-weight: 600; text-align: left; overflow: hidden; }
 .dc-map .bx > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dc-map button.bx:hover { text-decoration: underline; } .dc-map .bx.off { border-color: var(--line); background: var(--bg); color: var(--ink-2); font-weight: 400; } .dc-map .bx.odd { border-style: dashed; background: var(--card); }
 .dc-map .bx.cl { border-left: 0; border-radius: 0 6px 6px 0; } .dc-map .bx.cr { border-right: 0; border-radius: 6px 0 0 6px; }
 .dc-map .ov { margin: 8px 0 0; padding: 7px 10px; border-radius: 6px; background: var(--warn-bg); color: var(--warn-fg); } #dcBody .dc-map .ov .dc-a { color: inherit; }
-@media (max-width: 767px) { .dc-map .ln { grid-template-columns: 52px minmax(0, 1fr); } .dc-map .mh .btn { min-height: 44px; min-width: 44px; } .dc-map .mh .btn { justify-content: center; font-size: 20px; } .dc-map .mh .btn span { display: none; } .dc-map .mm { visibility: hidden; } .dc-map .bx { padding: 2px 4px; } }
+@media (max-width: 767px) { .dc-map .ln { grid-template-columns: 52px minmax(0, 1fr); } .dc-map .mh .btn { min-height: 44px; min-width: 44px; } .dc-map .mh .btn { justify-content: center; font-size: 20px; } .dc-map .mh .btn span { display: none; } .dc-map .mm { visibility: hidden; } .dc-map .bx { padding: 1px 4px 5px; } .dc-map .mh .mu { white-space: nowrap; font-size: 13px; } }
+.dc-map .bx { container-type: inline-size; } .dc-map .bx > span { width: 100%; } .dc-map .bx > .no { display: none; } @container (max-width: 62px) { .dc-map .bx > .ct { display: none; } .dc-map .bx > .no { display: block; } }
+.dc-map .bx > s { position: absolute; bottom: 0; height: 4px; background: var(--warn-fg); }
+.dc-map .ln:not(.hd) .dcm-t { background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--line) 45%, transparent) 0 1px, transparent 1px calc(100% / var(--d))); }
