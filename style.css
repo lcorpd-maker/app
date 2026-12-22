@@ -7431,3 +7431,15 @@ div.tfn:not(:has(> :not(:empty))) { display: none; }
 #tfXlW .tfxl-n:empty { display: none; }
 #tfXlW .tfxl-n { color: var(--ink-2); }
 #tfXlW .tfxl-n b { font-weight: 600; }
+
+/* 22.12 (З-100): «Видалити рейс» і «Видалені рейси» */
+.nw { white-space: nowrap; }
+.tc-acts .tc-del { margin-left: auto; color: var(--bad-fg); border-color: transparent; background: transparent; }
+.ask.askq.tdel { max-width: min(560px, calc(100vw - 24px)); } .td-w { margin: 0 0 8px; font-weight: 600; font-size: 16px; color: var(--ink); } .td-l { margin: 6px 0 14px; padding: 0 0 0 20px; font-size: 15px; line-height: 1.5; } .td-l li { margin: 4px 0; } 
+.askq.tdel p.td-e { color: var(--bad-fg); font-weight: 700; }
+.tdel a.linkbtn, #toast a.linkbtn, .tg a.linkbtn { white-space: nowrap; font-size: inherit; padding: 0; color: inherit; } .tdel button:disabled { opacity: .55; } .td-busy .dlg-x { visibility: hidden; }
+.tq-acts .tq-gone { margin-left: auto; color: var(--ink); font-size: 14px; }
+.tg { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 6px 16px; } .tg-h { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin: 8px 0; } .tg .linkbtn { color: var(--ink); font-size: 14px; } .tg-h .linkbtn { margin-left: auto; }
+.tg-r { display: grid; grid-template-columns: 90px 1.3fr 1.4fr 1.6fr 110px; gap: 4px 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; } .tg-r .tg-i { padding: 0; justify-self: start; font-weight: 700; } .tg-r small { font-size: 13px; color: var(--muted); } .tg-r .btn { width: 100%; justify-content: center; }
+.tg-d { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 16px; margin: 4px 0 6px; } .chgcard a[href^="tel:"] { color: inherit; font-weight: 700; white-space: nowrap; } .tg-d dt { font-size: 13px; color: var(--muted); } .tg-d dd { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .tc-acts .tc-del { margin-left: 0; } .tg-r { grid-template-columns: auto 1fr; } .tg-r > span:nth-child(2) { text-align: right; } .tg-r .tg-m, .tg-r .btn { grid-column: 1 / -1; } .tg-r .btn, .tg .linkbtn { min-height: 44px; } .tg-d { grid-template-columns: 1fr 1fr; } .tdel .ask-btns .danger { order: 1; } }
