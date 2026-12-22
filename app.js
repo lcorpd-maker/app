@@ -1952,7 +1952,7 @@
     return '<span class="res-c tnum">' + row('Фрахт', esc(frT)) + row('З вантажем', money0(t.kmL) + ' км', KS[t.kmSrc] || '') +
       row('Порожні', money0(t.empty) + ' км', (ES[t.emptySrc] || '') + (t.prevTo ? ' · попереднє розвантаження — ' + t.prevTo : '')) +
       row('Усі км', money0(t.all), t.src === 'gps' ? 'GPS з ' + resD8(t.gA).slice(0, 5) : '') +
-      (t.prof != null ? row('Прибуток ≈', esc(k3M(t.prof, cur)), 'за ' + t.days + ' ' + plural(t.days, 'день', 'дні', 'днів'), t.prof < 0 ? 'res-neg' : '') : '') + '</span>';
+      (t.prof != null ? row('Прибуток ≈', esc(k3M(t.prof, cur)), 'за ' + t.days + ' ' + plural(t.days, 'день', 'дні', 'днів') + (t.dirQ ? ' · ' + t.dirQ : ''), t.prof < 0 ? 'res-neg' : '') : '') + '</span>';
   }
   function resChk(P, T) {
     const C = T.filter(t => t.st === 'chk');
@@ -1973,7 +1973,8 @@
       show.map(t => '<tr data-restrip="' + esc(t.id) + '" tabindex="0" class="' + (t.st !== 'ok' ? 'off' : '') + '"><th scope="row">' + esc(t.id) + (resSt.type ? '' : '<small class="muted"> ' + esc(t.body) + '</small>') + '</th><td class="res-rt" title="' + esc(t.from + ' → ' + t.to) + '">' + esc(t.from + ' → ' + t.to) + '</td><td class="tnum">' + esc(resD8(t.U).slice(0, 5)) + '</td>' +
         '<td class="r tnum">' + (t.fr ? esc(money0(t.fr) + ' ' + (K3CUR[t.frCur] || t.frCur)) : '—') + '</td><td class="r tnum">' + money0(t.kmL) + ' + ' + money0(t.empty) + (t.src === 'gps' ? ' <small class="muted">GPS</small>' : t.est ? ' <small class="muted">≈</small>' : '') + '</td>' +
         '<td class="r tnum">' + (t.st === 'ok' ? '<b>' + esc(resKm(t.v, cur)) + '</b>' : '<span class="res-st" title="' + esc((t.why || []).map(w => w.t).join('; ')) + '">' + esc(ST[t.st] || '') + (t.v != null ? ' · ' + esc(resKm(t.v, cur)) : '') + '</span>') + '</td>' +
-        '<td class="r tnum' + (t.prof < 0 ? ' res-neg' : '') + '">' + (t.prof != null ? esc(k3M(t.prof, cur)) : '—') + '</td></tr>').join('') + '</tbody></table></div>' +
+        '<td class="r tnum' + (t.prof < 0 ? ' res-neg' : '') + '">' + (t.prof != null ? esc(k3M(t.prof, cur)) + (t.dirQ ? '<abbr class="res-dq" title="' + esc(t.dirQ) + '">?</abbr>' : '') : '—') + '</td></tr>').join('') + '</tbody></table></div>' +
+      (show.some(t => t.dirQ) ? '<p class="muted small res-dqn">? — програма не знає напряму рейсу напевно, тому прибуток приблизний. Вкажіть «Напрям» у рейсі.</p>' : '') +
       (L.length > show.length ? '<button type="button" class="link res-more" data-resall="1">усі ' + L.length + ' ' + plural(L.length, 'рейс', 'рейси', 'рейсів') + ' ›</button>' : '') + '</section>';
   }
   function resClick(e) {

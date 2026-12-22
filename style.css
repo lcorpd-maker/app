@@ -5903,6 +5903,8 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .res-t2 thead th { font-size: 12px; color: var(--muted); font-weight: 600; }
 .res-t2 .r { text-align: right; }
 .res-t2 tbody tr { cursor: pointer; }
+.res-dq { margin-left: 3px; color: var(--muted); text-decoration: none; cursor: help; } .res-dqn { margin: 6px 0 0; }
+@media (max-width: 480px) { .res-dqn { display: none; } }   /* на телефоні стовпця «Прибуток» немає */
 .res-t2 tbody tr:hover { background: var(--surface-2); }
 .res-t2 tr.off td, .res-t2 tr.off th { color: var(--muted); }
 .res-rt { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
