@@ -7531,5 +7531,5 @@ html[data-zoom] body[data-role="водій"] #stBox > .trlno { order: 0; margin-
 .l2x-dn .dn-trl[data-trlans="1"] { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
 /* великий шрифт: доки водій відповідає про причіп, кнопка кроку не накриває «Так» і «Ні»; відповідь — угорі */
 @media (max-width: 480px) { html[data-zoom] body[data-role="водій"] #stBox:has(> .trlcard) > .next-action > .stgo { position: static; } html[data-zoom] body[data-role="водій"] #stBox:has(> .trlcard) > .next-action:has(.stgo) > .stnote { order: 2; } }
-html[data-zoom] body[data-role="водій"] .toast { top: 12px; bottom: auto; }
+html[data-zoom] body[data-role="водій"] .toast.toast { top: 12px; bottom: auto !important; }   /* сильніше за правила зі смужкою черги: інакше розтягується на весь екран */
 html[data-zoom] .docask .btn { justify-content: center; text-align: center; }

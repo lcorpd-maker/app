@@ -2658,7 +2658,7 @@
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-trlno]'); if (!b) return; store.set('trlNo', b.dataset.trlno); b.closest('section').remove(); });
   function trlDrvCard(a, truck) {
     if (!a || a.side !== 'логіст' || outbox().some(x => x.action === 'hitch.answer' && x.data.truck === truck)) return '';
-    return '<section class="hintcard trlcard" role="status"><b>Логіст змінює причіп</b><span>' + (a.plate ? 'Новий: <b>' + esc(a.plate) + '</b>' + (a.was ? ', зараз ' + esc(a.was) : '') + (a.from ? '. Він зараз на машині ' + esc(a.from) : '') : 'Їхати без причепа' + (a.was ? ', зараз ' + esc(a.was) : '')) + '. Погоджуєте?</span><div class="ask-btns">' + trlBtns(truck, a, 'Так, погоджую', 'Ні', '') + '</div></section>';
+    return '<section class="hintcard trlcard" role="status"><b>Логіст змінює причіп</b><span>' + (a.plate ? 'Новий: <b>' + esc(a.plate) + '</b>' + (a.from ? ' (зараз на машині ' + esc(a.from) + ')' : '') : 'Їхати без причепа') + (a.was ? '. Ваш зараз: ' + esc(a.was) : '') + '. Погоджуєте?</span><div class="ask-btns">' + trlBtns(truck, a, 'Так, погоджую', 'Ні', '') + '</div></section>';
   }
   function chgCard(p, line) {
     const c = p && p.chg; if (!c) return '';
@@ -7871,7 +7871,7 @@
     $('bpProb').innerHTML = open.length ? open.map((h, i) => more && i >= TOPN ? h.replace('<li>', '<li class="bp-xtra" hidden>') : h).join('') + (more ? '<li class="bp-moreli"><button type="button" class="linkbtn" id="bpProbMore">ще ' + more + ' ›</button></li>' : '') : '<li class="bp-allok"><span class="bpg">' + svgI(BP_ICO.ok) + '</span><span>Усе закрито</span><span></span></li>';
     $('bpProb').querySelectorAll('[data-pka]').forEach(b => b.onclick = () => packAct(b2t(b, tid), b.dataset.pka));
     $('bpProb').querySelectorAll('[data-cpa]').forEach(bt => bt.onclick = e => { e.preventDefault(); e.stopPropagation(); cpaAnswer(bt, boardBg); });   // пункт «Попередній рейс — передати» з'являється після завантаження
-    if (inlP) { const fb = $('bpProb').querySelector('li:not(.bp-moreli) .bp-acts .btn'); if (fb) fb.classList.add('bp-pri'); }   // один головний заклик — у найтерміновішої справи
+    if (inlP) { const fb = $('bpProb').querySelector('li:not(.bp-moreli) .bp-acts .btn'); if (fb && fb.dataset.trlans !== '0') fb.classList.add('bp-pri'); }   // один головний заклик — у найтерміновішої справи
     bpTodoBind(x, $('bPanel'));
     { const mb = $('bpProbMore'); if (mb) mb.onclick = () => { $('bpProb').querySelectorAll('.bp-xtra').forEach(li => li.hidden = false); mb.closest('li').remove(); bpBalance(); }; }
     bpBalance();
