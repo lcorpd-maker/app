@@ -7330,9 +7330,10 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 
 /* ── З-085 (22.12, власниця): позначка від водія на Конвеєрі й розділ «Від водія» у віконці машини ── */
 .dn-env, .dn-bad { display: inline-flex; vertical-align: -2px; } .dn-env { color: var(--ink); } .dn-env svg { width: 15px; height: 12px; } .dn-env path:first-child { fill: var(--card); } .dn-bad svg { width: 15px; height: 13.5px; } .dn-tri { fill: var(--bad-fg); stroke: var(--bad-fg); stroke-width: 1.2; stroke-linejoin: round; } .dn-ex { stroke: var(--card); stroke-width: 2; stroke-linecap: round; fill: none; }
+.dn-fyi .dn-tri { fill: var(--card); stroke-width: 1.6; } .dn-fyi .dn-ex { stroke: var(--bad-fg); }   /* вирішує керівник: контуром, логісту до відома */
 /* на плашці знак стоїть на висоту двох рядків (водій і маршрут): ліворуч від маршруту порожньо, тож він більший і нічого не зсуває */
-.sv-1 > .sv-a, .sv-1 > .sv-p { flex-basis: 18px; } .sv-w { padding-left: 22px; } .sv-p { position: relative; height: 15px; } .sv-p > span { position: absolute; left: 1px; top: 4px; } .sv-p .dn-bad svg { width: 17px; height: 15px; } .sv-p .dn-env svg { width: 17px; height: 13.4px; } .sv-p .dn-env { top: 5px; }
-@container (max-width: 205px) { .sv-1 > .sv-a, .sv-1 > .sv-p { flex-basis: 17px; } .sv-w { padding-left: 20px; } .sv-p .dn-bad svg, .sv-p .dn-env svg { width: 16px; } }
+.sv-1 > .sv-a, .sv-1 > .sv-p { flex-basis: 20px; } .sv-w { padding-left: 24px; } .sv-p { position: relative; height: 15px; } .sv-p > span { position: absolute; left: 1px; top: 4px; } .sv-p .dn-bad svg { width: 17px; height: 15px; } .sv-p .dn-env svg { width: 17px; height: 13.4px; } .sv-p .dn-env { top: 5px; }
+@container (max-width: 205px) { .sv-1 > .sv-a, .sv-1 > .sv-p { flex-basis: 18px; } .sv-w { padding-left: 21px; } .sv-p .dn-bad svg, .sv-p .dn-env svg { width: 16px; } }
 .l2x-dn { border-top: 0; border-bottom: 1px solid var(--line); } .l2x-ti.new { border-left-color: var(--line-strong); }
 .l2x-dn .l2x-tt { font-size: 13px; } .l2x-dn .l2x-tt small { font-size: 12px; } .l2x-dn .dn-s { overflow-wrap: anywhere; } .l2x-dn .l2x-ta { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-width: 760px) { .l2x-dn .l2-b { min-height: 44px; } .l2x-dn .l2x-tt { font-size: 15px; } .l2x-dn .l2x-tt small { font-size: 13px; } }
@@ -7348,3 +7349,4 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 @media (min-width: 1200px) and (max-width: 1399px) { .l2-a2 .l2-esrc { display: none; } .l2-a2 .l2-hd h1 { font-size: 20px; } }
 @media (max-width: 760px) { .l2-a2 .l2-week .l2-wkh { flex: none; } .l2-a2 .l2-lw { display: none; } }
 .l2x-ph .dn-h { font-size: 15px; } .l2x-pop > .l2x-pf { position: sticky; bottom: 0; background: var(--card); border-top: 1px solid var(--line); }
+.l2-cvc.dn-wr { flex-wrap: wrap; } .dn-wr .l2-cv { flex: 0 0 auto; }   /* низький екран: машини з ⚠ не за «+N», а поруч, лише номер і знак */
