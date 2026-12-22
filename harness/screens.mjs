@@ -211,7 +211,7 @@ const main = async () => {
           if (only) sections = sections.filter(s => only.includes(s));
           for (const sec of sections) {
             if (sec === 'dcard') { await page.evaluate(id => { const b = document.createElement('button'); b.dataset.hsgo = 'driver'; b.dataset.hsid = id; document.querySelector('main').appendChild(b); b.click(); b.remove(); }, FX.roles[role]['driver.card'].id);
-              const more = await page.waitForSelector('#dcBody .dc-r2', { timeout: 8000 }).then(() => page.$('#dcBody [data-dc="open"]')); if (more) await more.click(); }
+              const more = await page.waitForSelector('#dcBody .dc-tr', { timeout: 8000 }).then(() => page.$('#dcBody [data-dc="open"]')); if (more) await more.click(); }
             else if (code) { await page.evaluate(id => { location.hash = '#' + id; }, sec); }
             await settle(page);
             // 08.12: вкладка не має висіти на «Завантаження…» і не має показувати людині сиру помилку програміста
