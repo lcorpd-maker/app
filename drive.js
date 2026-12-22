@@ -486,10 +486,17 @@ function fixNights(rows, cfg = CFG) {
     const U = over.reduce((x, t) => x - Math.max(0, Math.min(t.to, r.to) - Math.max(t.from, r.from)), r.to - r.from);   // не вкрите точним треком
     const piece = (a, b) => {
       if (b - a < MIN) return;
-      const n0 = kDayStart(b) + (+kParts(b).hour >= 22 ? 1320 : -120) * MIN;                                                             // остання 22:00 перед кінцем
-      if (r.type !== 'стоянка' && r.nightKm != null && touch(b, true) && b - n0 >= 45 * MIN && n0 - a >= cfg.breakMin * MIN) {           // збій опитування ще ввечері: точна лише ніч, вечір — за рештою км
-        cut.push(Object.assign({}, r, { from: a, to: n0, est: 1, nightKm: Math.max(0, Math.round((r.nightKm * (b - a) / U - (b - n0) / MIN / 60 * cfg.vEstKmh) * 10) / 10) }), Object.assign({}, r, { from: n0, to: b, trace: 1 }));
-        return;
+      if (r.type !== 'стоянка' && r.nightKm != null && touch(b, true)) {   // перед точною стоянкою точна лише ніч: кожну зупинку від 45 хв трек показав би. Збій опитування, що зачепив вечір або день, — за рештою км
+        const n0 = kDayStart(b) + (+kParts(b).hour >= 22 ? 1320 : -120) * MIN, s = Math.max(a, n0), e = Math.min(b, n0 + 480 * MIN), big = cfg.breakMin * MIN;
+        const D = (s - a >= big ? s - a : 0) + (b - e >= big ? b - e : 0);
+        if (e - s >= 45 * MIN && D) {
+          const rest = Math.max(0, r.nightKm * (b - a) / U - (e - s) / MIN / 60 * cfg.vEstKmh), day = (x, y) => cut.push(Object.assign({}, r, { from: x, to: y, est: 1, nightKm: Math.round(rest * (y - x) / D * 10) / 10 }));
+          const s1 = s - a >= big ? s : a, e1 = b - e >= big ? e : b;
+          if (s1 > a) day(a, s1);
+          cut.push(Object.assign({}, r, { from: s1, to: e1, trace: 1, nightKm: undefined }));
+          if (e1 < b) day(e1, b);
+          return;
+        }
       }
       if (r.type !== 'стоянка') { const x = Object.assign({}, r, { from: a, to: b }); if (touch(b, true) && (r.nightKm == null || nightMin(x) >= 45)) x.trace = 1; else if (r.nightKm != null && b - a < r.to - r.from) { x.nightKm = Math.round(r.nightKm * (b - a) / U * 10) / 10; if ((b - a) / MIN - nightMin(x) >= cfg.breakMin) x.est = 1; } cut.push(x); return; }   // уночі до точної стоянки трек показав би кожну зупинку від 45 хв; удень коротших за 3 год не пишемо — лишається пропуск
       const L = touch(a, false), R = touch(b, true);
