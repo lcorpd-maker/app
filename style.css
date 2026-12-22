@@ -7631,3 +7631,44 @@ html[data-zoom] body[data-role="водій"] .next-action .stgo { font-size: 16p
 }
 @media (min-width: 1401px) and (max-width: 1599px) { .dc-wt:not(.on) .ln { gap: 4px 14px; } .dc-wt .dc-gp { display: none; } }
 .dc-p .dc-pays { grid-column: 1 / -1; } .dc-pays { margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 20px; } #dcBody .dc-pays b { white-space: nowrap; } #dcBody .dc-loose { margin: 10px 0 0; }
+
+/* ── «Документи парку» / «Документи водіїв» (п. 15): вкладки розділу, таблиця строків, панель оновлення ── */
+.ptabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); margin: 0 0 var(--s4); }
+.ptabs[hidden] { display: none; }
+.ptabs button { background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: 8px 2px; font: inherit; font-size: 15px; font-weight: 600; color: var(--ink-2); cursor: pointer; min-height: 40px; border-radius: 0; }
+.ptabs button:hover { color: var(--ink); } .ptabs button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--accent-text); }
+.pd-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; align-items: start; }
+.pd-mx { background: var(--card); border: 1px solid var(--line); border-radius: var(--rc); overflow: hidden; }
+.pd-r { display: grid; grid-template-columns: minmax(104px, 1.5fr) repeat(var(--n), minmax(0, 1fr)); align-items: stretch; border-top: 1px solid var(--line); padding: 0 8px; cursor: pointer; }
+.pd-r:hover { background: var(--surface-2); } .pd-r.on { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent-text); }
+.pd-r.pd-h { border-top: 0; background: var(--surface-2); cursor: default; color: var(--muted); font-size: 12px; line-height: 15px; font-weight: 600; padding-top: 7px; padding-bottom: 7px; } .pd-h span { padding: 0 6px; align-self: end; hyphens: manual; overflow-wrap: anywhere; }
+.pd-who { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; background: none; border: 0; padding: 6px; font: inherit; font-size: 14px; color: var(--ink); text-align: left; min-width: 0; cursor: pointer; }
+.pd-who small { font-size: 12px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pd-c { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 48px; background: none; border: 0; border-radius: 6px; padding: 4px 6px; font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink-2); text-align: left; cursor: pointer; min-width: 0; }
+.pd-c:hover { box-shadow: inset 0 0 0 1px var(--line-strong); } .pd-c.on { box-shadow: inset 0 0 0 2px var(--accent-text); }
+.pd-c i { font-style: normal; color: var(--muted); } .pd-c.x, .pd-c.r, .pd-c.a { color: var(--ink); font-weight: 700; }
+.pd-c em, .pd-st em { font-style: normal; font-size: 11px; line-height: 16px; font-weight: 700; padding: 0 6px; border-radius: 6px; white-space: nowrap; }
+.pd-c.x em, .pd-st.x em { background: var(--due-x-bg); color: var(--due-x-fg); } .pd-c.r em, .pd-st.r em { background: var(--due-r-bg); color: var(--due-r-fg); box-shadow: inset 0 0 0 1px var(--due-r-bd); } .pd-c.a em, .pd-st.a em { color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.pd-st em.pd-ok { background: none; box-shadow: none; color: var(--ok-fg); padding: 0; }
+.pd-okn { display: none; } .pd-none { margin-top: 8px; }
+.pd-panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--rc); padding: 12px 16px; position: sticky; top: 16px; max-height: calc(100vh - 92px); overflow: auto; }
+.pd-ph { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; } .pd-pt { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; } .pd-pt h2 { margin: 0; font-size: 18px; } .pd-pt small { color: var(--muted); font-size: 13px; }
+.pd-x { background: none; border: 0; width: 36px; height: 36px; border-radius: 8px; font-size: 15px; color: var(--ink-2); cursor: pointer; } .pd-x:hover { background: var(--surface-2); }
+.pd-d { border-top: 1px solid var(--line); padding: 7px 0; } .pd-d.on { background: var(--surface-2); margin: 0 -16px; padding: 9px 16px 11px; }
+.pd-dh { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(84px, auto); gap: 10px; align-items: center; min-height: 34px; } .pd-dn { font-weight: 600; font-size: 14px; } .pd-dh .btn { justify-self: end; }
+.pd-st { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; } .pd-st b { font-weight: 500; } .pd-st.x b, .pd-st.r b, .pd-st.a b { font-weight: 700; color: var(--ink); } .pd-st.m { color: var(--muted); }
+.pd-d.on .pd-dh { grid-template-columns: minmax(0, 1fr) auto; }
+.pd-f { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; } .pd-f label { display: flex; flex-direction: column; gap: 3px; min-width: 0; margin: 0; } .pd-f label > span { font-size: 12px; color: var(--ink-2); font-weight: 500; } .pd-f input:not([type=file]) { width: 100%; height: 40px; min-height: 40px; padding: 0 10px; font-size: 15px; background: var(--card); margin: 0; }
+#park.pd-on .bhead > div { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; } #park.pd-on .bhead h1 { flex-basis: 100%; } #park.pd-on .bhead p { margin: 0; }
+.pd-f .pd-file { grid-column: 1 / -1; flex-direction: row; align-items: center; cursor: pointer; } .pd-file input { position: absolute; opacity: 0; width: 1px; height: 1px; } .pd-f .pd-file > span { font-size: 13px; font-weight: 600; color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; } .pd-file input:focus-visible + span { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.pd-fa { grid-column: 1 / -1; display: flex; gap: 16px; align-items: center; } .pd-fa .primary { margin: 0; width: auto; flex: none; min-height: 40px; padding: 0 22px; font-size: 14px; } .pd-fa .link { margin: 0; font-size: 14px; } .pd-now .link, .pd-ph .link { font-size: 13px; } .pd-now { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); }
+.pd-h3 { margin: 12px 0 4px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+@media (max-width: 1400px) { .pd-wrap { grid-template-columns: minmax(0, 1fr) 344px; gap: 12px; } .pd-wrap .pd-r { padding: 0 4px; grid-template-columns: 88px repeat(var(--n), minmax(0, 1fr)); } .pd-wrap .pd-h span { font-size: 11px; line-height: 14px; } .pd-wrap .pd-who { font-size: 13px; padding-left: 4px; padding-right: 2px; } .pd-wrap .pd-c, .pd-wrap .pd-h span { padding-left: 3px; padding-right: 3px; font-size: 12px; } .pd-wrap .pd-c em { padding: 0 4px; } .pd-panel { padding: 10px 14px; } .pd-d.on { margin: 0 -14px; padding: 9px 14px 11px; } }
+@media (max-width: 1023px) {
+  .pd-panel { position: static; max-height: none; } .pd-mx { background: none; border: 0; display: grid; gap: 8px; overflow: visible; } .pd-r.pd-h { display: none; }
+  .pd-r { grid-template-columns: 1fr 1fr; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: var(--rc); padding: 8px 10px; } .pd-who { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; min-height: 36px; padding: 2px 4px; }
+  #park.pd-open .toolbar, #park.pd-open .ptabs, #park.pd-open .bhead, .pd-x { display: none; }
+  .pd-c { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; background: var(--surface-2); min-height: 44px; padding: 6px 10px; font-size: 14px; } .pd-c::before { content: attr(data-t); flex: 1; font-size: 14px; font-weight: 500; color: var(--ink-2); } .pd-c.ok, .pd-c.m { display: none; }
+  .pd-okn { display: block; grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 0 4px; } .pd-okn:empty { display: none; }
+  .pd-dh .btn, .pd-fa .primary { min-height: 44px; } .pd-f input:not([type=file]) { min-height: 44px; } .pd-f .pd-file > span { padding: 12px 0; } .pd-x { width: 44px; height: 44px; } .ptabs { gap: 18px; } .ptabs button { min-height: 44px; }
+}
