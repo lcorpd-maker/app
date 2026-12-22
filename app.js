@@ -6831,8 +6831,8 @@
   function bzBas(t) { const B = bz.bas; return B && B.mode && B.mode !== 'off' && B.by ? B.by[t.id] || null : null; }
   /** 22.12: проба на тестовій базі BAS (BAS_DRAFT=test) — чернетки не справжні, тож № / PDF / «Готово» лишаються на екрані. */
   const bzTest = () => !!(bz.bas && bz.bas.mode === 'test');
-  /** 22.12: № підказуємо після останнього документа BAS; дані з BAS старші за 2 доби — такий № могли вже видати, кажемо це. */
-  function bzNoOld(P) { const at = P && P.basAt ? new Date(P.basAt) : null; return at && !isNaN(at) && Date.now() - at > 48 * 36e5 ? 'Дані з BAS — на ' + ddmm(isoDay(at)) + ': звірте № у BAS' : ''; }
+  /** 22.12: № підказуємо після останнього документа BAS; дані з BAS старші за 3 доби (вихідні не рахуємо за збій) — такий № могли вже видати, кажемо це. */
+  function bzNoOld(P) { const at = P && P.basAt ? new Date(P.basAt) : null; return at && !isNaN(at) && Date.now() - at > 72 * 36e5 ? 'Дані з BAS — на ' + ddmm(isoDay(at)) + ': звірте № у BAS' : ''; }
   /** 12.12: поки чернетка готується в BAS, ручний № / дата / «Готово» не потрібні (№ прийде з BAS) — ховаємо, щоб «Зробити» лишалась на один екран (1280×600). */
   function bzManHide(t) { const B = bzBas(t); return !!B && !bzTest() && (B.st === 'queued' || B.st === 'draft' || ((B.st === '' || B.st === 'gone' || B.st === 'error') && B.can)); }
   /** Рядок під «Рахунок з BAS»: проведено (№ і дата підставлені) або чому чернетку не зробити — без окремого блока (один екран на 1280×600). */
@@ -6846,13 +6846,14 @@
   const bzNum = v => { const n = Number(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.')); return String(v == null ? '' : v).trim() === '' || !isFinite(n) ? NaN : Math.round(n * 100) / 100; };
   function bzBasHtml(t) {
     const B = bzBas(t); if (!B) return '';
-    const doc = (k, d) => d ? '<div class="bz-doc"><span>' + k + ' <b>№ ' + esc(d.num) + '</b>' + (d.date ? ' від ' + esc(ddmm(d.date)) : '') + '</span><span class="bz-st ' + (d.posted ? 'ok' : 'wait') + '">' + (d.posted ? '✓ проведено' : 'не проведено') + '</span></div>' : '';
-    // 12.12: компактно, щоб «Зробити» лишалась на один екран — у кожному стані 1–3 рядки
     const tst = bzTest(), H = '<h3>' + (tst ? 'Проба: чернетки в тестовій базі BAS' : 'Чернетки в BAS');
+    const doc = (k, d) => d ? '<div class="bz-doc"><span>' + k + (tst ? ', тестовий' : '') + ' <b>№ ' + esc(d.num) + '</b>' + (d.date ? ' від ' + esc(ddmm(d.date)) : '') + '</span><span class="bz-st ' + (d.posted ? 'ok' : 'wait') + '">' + (d.posted ? '✓ проведено' : 'не проведено') + '</span></div>' : '';
+    // 12.12: компактно, щоб «Зробити» лишалась на один екран — у кожному стані 1–3 рядки
     const man = bzManHide(t) ? ' <button type="button" class="btn small" id="bzManOn">вписати № вручну</button>' : '';
     if (B.st === 'queued') return '<div class="bz-sec">' + H + man + '</h3><p class="bz-note">Чернетки рахунку й акта — у черзі: програма на ноутбуці з BAS створить їх за ~15 хв. Щоб швидше — на ноутбуці натисніть ярлик «Оновити з програмою».' + (B.late ? ' <b>Чекає вже понад годину — перевірте, що ноутбук з BAS увімкнено.</b>' : '') + '</p></div>';
-    if (B.st === 'draft') return '<div class="bz-sec">' + H + man + '</h3>' + doc('Рахунок', B.inv) + doc('Акт', B.act) +
-      '<p class="bz-note" title="Чернетка не потрібна — видаліть її в BAS, тут з\'явиться «Створити ще раз».">' + (tst ? 'Це лише проба: порівняйте їх зі своїми. Справжній рахунок і акт зробіть як завжди.' : 'Перевірте їх у BAS і проведіть. Податкова накладна — як завжди.') + '</p></div>';
+    const again = tst && B.st === 'draft' && B.can && bz.canMark ? ' <button type="button" class="btn small" id="bzDraft">Повторити пробу</button>' : '';
+    if (B.st === 'draft') return '<div class="bz-sec">' + H + man + again + '</h3>' + doc('Рахунок', B.inv) + doc('Акт', B.act) +
+      '<p class="bz-note" ' + (tst ? '' : 'title="Чернетка не потрібна — видаліть її в BAS, тут з\'явиться «Створити ще раз»."') + '>' + (tst ? 'Це лише проба: порівняйте їх зі своїми. Справжній рахунок і акт зробіть як завжди.' : 'Перевірте їх у BAS і проведіть. Податкова накладна — як завжди.') + '</p></div>';
     if (B.st === 'posted') return '';   // рядок «✓ проведено» — під «Рахунок з BAS» (bzManNote), без окремого блока
     const no = (B.checks || []).filter(c => !c.ok), tpl = (B.checks || []).find(c => c.ok && /^зразок/.test(c.t));
     const err = B.st === 'error' ? '<div class="bz-red">Не вдалося створити: ' + esc(B.err || 'помилка BAS') + '</div>' : '';
@@ -6860,10 +6861,10 @@
     if (no.length && !B.can && B.st !== 'error') return '';   // причина — одним рядком під «Рахунок з BAS» (bzManNote)
     return '<div class="bz-sec">' + H + man + '</h3>' + err +
       (no.length ? '<ul class="bz-chk">' + no.map(c => '<li class="no"><span aria-hidden="true">✗</span> ' + esc(c.t) + '</li>').join('') + '</ul>'
-        : B.st === 'error' ? '' : '<p class="bz-chk1" title="' + esc((B.checks || []).map(c => '✓ ' + c.t).join('\n')) + '"><span aria-hidden="true">✓</span> Готово до BAS' + (tpl ? ' · ' + esc(tpl.t) : '') + '</p>') +
+        : B.st === 'error' ? '' : '<p class="bz-chk1" title="' + esc((B.checks || []).map(c => '✓ ' + c.t).join('\n')) + '"><span aria-hidden="true">✓</span> ' + (tst ? 'Можна створити пробу' : 'Готово до BAS') + (tpl ? ' · ' + esc(tpl.t) : '') + '</p>') +
       // власниця 14.12: міжнародний рахунок — два рядки (до кордону й після); суми можна змінити перед створенням, друга рахується сама
-      (B.two && !no.length && B.st !== 'error' ? '<div class="bz-two"><label title="' + esc(B.two.labels[0]) + '">' + esc(B.two.labels[0]) + ', ' + esc(t.cur === 'EUR' ? '€' : t.cur === 'UAH' || !t.cur ? 'грн' : t.cur) + '<input id="bzP1" inputmode="decimal" autocomplete="off" value="' + esc(String(B.two.parts[0]).replace('.', ',')) + '"' + (can ? '' : ' disabled') + '></label><label title="' + esc(B.two.labels[1]) + '">' + esc(B.two.labels[1]) + ', ' + esc(t.cur === 'EUR' ? '€' : t.cur === 'UAH' || !t.cur ? 'грн' : t.cur) + '<input id="bzP2" inputmode="decimal" autocomplete="off" value="' + esc(String(B.two.parts[1]).replace('.', ',')) + '"' + (can ? '' : ' disabled') + '></label></div><p class="bz-note" id="bzPn">' + esc(B.two.note.charAt(0).toUpperCase() + B.two.note.slice(1)) + '. Є розбивка в заявці клієнта — впишіть її. Створюються лише чернетки.</p>' : '') +
-      (no.length && !B.can ? '' : '<div class="bz-acts"><button type="button" class="btn" id="bzDraft"' + (can ? '' : ' disabled') + '>' + (B.st === 'error' || B.st === 'gone' ? 'Створити ще раз' : (tst ? 'Створити пробні рахунок і акт' : 'Створити рахунок і акт у BAS')) + '</button>' + (B.two ? '' : '<span class="muted small">нічого не проводить — лише чернетки</span>') + '</div>') + '</div>';
+      (B.two && !no.length ? '<div class="bz-two"><label title="' + esc(B.two.labels[0]) + '">' + esc(B.two.labels[0]) + ', ' + esc(t.cur === 'EUR' ? '€' : t.cur === 'UAH' || !t.cur ? 'грн' : t.cur) + '<input id="bzP1" inputmode="decimal" autocomplete="off" value="' + esc(String(B.two.parts[0]).replace('.', ',')) + '"' + (can ? '' : ' disabled') + '></label><label title="' + esc(B.two.labels[1]) + '">' + esc(B.two.labels[1]) + ', ' + esc(t.cur === 'EUR' ? '€' : t.cur === 'UAH' || !t.cur ? 'грн' : t.cur) + '<input id="bzP2" inputmode="decimal" autocomplete="off" value="' + esc(String(B.two.parts[1]).replace('.', ',')) + '"' + (can ? '' : ' disabled') + '></label></div><p class="bz-note" id="bzPn">' + esc(B.two.note.charAt(0).toUpperCase() + B.two.note.slice(1)) + '. Є розбивка в заявці клієнта — впишіть її. Створюються лише чернетки.</p>' : '') +
+      (no.length && !B.can ? '' : '<div class="bz-acts"><button type="button" class="btn" id="bzDraft"' + (can ? '' : ' disabled') + '>' + (B.st === 'error' || B.st === 'gone' ? 'Створити ще раз' : (tst ? 'Створити пробні рахунок і акт' : 'Створити рахунок і акт у BAS')) + '</button>' + (B.two || tst ? '' : '<span class="muted small">нічого не проводить — лише чернетки</span>') + '</div>') + '</div>';
   }
   function bzCard() {
     const box = $('bzRc'), t = bz.todo.find(x => x.id === bzSel); if (!t) { box.innerHTML = '<p class="muted">Виберіть рейс ліворуч.</p>'; return; }
@@ -6892,11 +6893,11 @@
       db.onclick = () => { try { di.showPicker(); } catch (er) { di.removeAttribute('tabindex'); di.focus(); } }; di.onchange = show; di.oninput = show; }
     { const m = $('bzManOn'); if (m) m.onclick = () => { $('bzMan').hidden = false; m.remove(); $('bzNo').focus(); }; }
     { const b = $('bzDraft'); if (b) b.onclick = async () => {   // З-039: у чергу мосту; сама чернетка з'явиться в BAS за ~15 хв
-        const p1 = $('bzP1'), p2 = $('bzP2'), parts = p1 && p2 ? [bzNum(p1.value), bzNum(p2.value)] : null;
+        const p1 = $('bzP1'), p2 = $('bzP2'), B0 = bzBas(t), parts = p1 && p2 ? [bzNum(p1.value), bzNum(p2.value)] : bzTest() && B0 && B0.two ? B0.two.parts : null;   // повтор проби — суми, які пропонує програма
         if (parts && !(parts[0] > 0 && parts[1] > 0 && Math.round(parts[0] * 100) + Math.round(parts[1] * 100) === Math.round(t.sum * 100))) return toast('Суми двох рядків мають бути більші за нуль і разом давати ' + esc(bzSum(t)), 'err');
-        b.disabled = true; b.textContent = 'Ставлю в чергу…';
-        try { await api('bas.draft', parts ? { tripId: t.id, parts } : { tripId: t.id }); toast('✔ ' + esc(t.id) + ': чернетки рахунку й акта — у черзі для BAS'); await bzLoad(); }
-        catch (er) { toast(esc(er.message), 'err'); b.disabled = false; b.textContent = bzTest() ? 'Створити пробні рахунок і акт' : 'Створити рахунок і акт у BAS'; } }; }
+        const lbl = b.textContent; b.disabled = true; b.textContent = 'Ставлю в чергу…';
+        try { await api('bas.draft', parts ? { tripId: t.id, parts } : { tripId: t.id }); toast('✔ ' + esc(t.id) + ': ' + (bzTest() ? 'пробні чернетки — у черзі для тестової бази BAS' : 'чернетки рахунку й акта — у черзі для BAS')); await bzLoad(); }
+        catch (er) { toast(esc(er.message), 'err'); b.disabled = false; b.textContent = lbl; } }; }
     { const p1 = $('bzP1'), p2 = $('bzP2'), n = $('bzPn');   // змінили одну суму — друга = сума рейсу − перша
       if (p1 && p2 && typeof t.sum === 'number') { const link = (a, o) => a.addEventListener('input', () => { const v = bzNum(a.value), okV = v > 0 && v < t.sum; a.classList.toggle('bad', !okV);
         if (okV) { o.value = String(Math.round((t.sum - v) * 100) / 100).replace('.', ','); o.classList.remove('bad'); if (n) { n.textContent = 'Суми змінено вручну · разом ' + bzSum(t) + '. Створюються лише чернетки.'; n.classList.remove('bad'); } } else if (n) { n.textContent = 'Сума рядка — більша за нуль і менша за ' + bzSum(t) + '.'; n.classList.add('bad'); } });
