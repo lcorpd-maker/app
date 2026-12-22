@@ -8534,6 +8534,7 @@
     Object.keys((o && o.routes) || {}).forEach(id => { const x = o.routes[id], mv = x && x.moved, row = { 'Рейс ID': id, 'Авто ID': id.split('-')[0] }; if (!x) return;
       if (x.other && !renum) {   // № вписала людина, а він уже в іншого рейсу: питаємо, самі не міняємо
         ask('Номер ' + id.split('-').pop() + ' уже зайнятий', 'У «Маршрутах» під цим номером інший рейс. Рейс у програмі збережено, але в таблицю ще не записано. Дати йому вільний номер ' + x.free + '?', 'Так, № ' + x.free).then(y => { if (y) tfFlush([id], true); else rsSaved(row, x); }); return; }
+      if (!mv && renum && (x.written || (x.state && x.state.s === 'ok'))) { rsSaved(row, x); return toast('✔ Номер ' + esc(id.split('-').pop()) + ' звільнився: рейс записано в «Маршрути» під ним.'); }
       if (!mv && renum) { rsSaved(row, x); return toast('Номер ще не змінено: таблиця «Маршрути» зараз зайнята.', 'warn', { label: 'Спробувати ще раз', run: () => tfFlush([id], true) }); }
       if (!mv) return rsSaved(row, x);
       // цей № у «Маршрутах» тим часом зайняв інший рейс — сервер дав наступний
