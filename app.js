@@ -9637,12 +9637,12 @@
     if (b.querySelector('[data-exdel]')) b.querySelector('[data-exdel]').onclick = () => { keep(); d.photo = ''; renderExp(); };
     const rateUpd = () => { if (!$('exRate')) return; const a = +String($('exSum').value).replace(/\s/g, '').replace(',', '.'), u = +String($('exUah').value).replace(/\s/g, '').replace(',', '.'); $('exRate').textContent = a > 0 && u > 0 ? 'Курс: ' + (u / a).toFixed(2).replace('.', ',') + ' грн за 1 ' + (CUR_S[d.cur] || d.cur || 'одиницю') : 'Курс порахується сам.'; };
     if ($('exUah')) { $('exUah').oninput = rateUpd; $('exSum').oninput = rateUpd; rateUpd(); }
-    const exPick = async e => { const f = e.target.files[0]; if (!f || d.busy || d.proc) return; d.k = exProc = newId(); keep(); d.proc = true; goTxt(); let bad = false; try { d.photo = await shrinkPhoto(f); } catch (er) { bad = true; } d.proc = false; if (exProc === d.k) exProc = '';   // поки фото готується, «Записати» чекає — інакше витрата пішла б без чека
+    const exPick = async e => { const f = e.target.files[0]; if (!f || d.busy || d.proc) return; d.k = exProc = newId(); keep(); d.proc = true; goTxt(); let bad = false; try { d.photo = await shrinkPhoto(f); } catch (er) { bad = true; } d.proc = false; if (exProc === d.k) exProc = ''; if (bad) toast('Не вдалося прочитати фото — спробуйте ще раз', 'err');   // поки фото готується, «Записати» чекає — інакше витрата пішла б без чека
       if (exDraft !== d) {   // вийшов, поки фото готувалось: чернетка та сама — фото кладемо в неї
         if (exDraft.k === d.k) { exDraft.proc = false; exDraft.photo = exDraft.photo || d.photo; draftSave('exp', exClean(exDraft)); if (!$('exp').hidden && !exDraft.busy) renderExp(); }
         else if (!exDraft.type && !exDraft.sum && !exDraft.photo) draftSave('exp', exClean(d));
         return; }
-      keep(); draftSave('exp', exClean(d)); if (bad) toast('Не вдалося прочитати фото — спробуйте ще раз', 'err'); if (!$('exp').hidden) renderExp(); };
+      keep(); draftSave('exp', exClean(d)); if (!$('exp').hidden) renderExp(); };
     if ($('exFC')) $('exFC').onchange = exPick; if ($('exFG')) $('exFG').onchange = exPick;
     if ($('exSave')) $('exSave').onclick = async () => {
       if (d.busy || d.proc) return; keep(); const num = v => String(v).replace(/\s/g, '').replace(',', '.'), sum = num(d.sum), uah = num(d.uah);
