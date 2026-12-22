@@ -2536,7 +2536,7 @@
     const r = tcCalc(); if (!r) return;
     const office = me.role !== 'водій', ev = r.ev, x = r.text, now = r.now, started = todayStarted(r) && !office, m = todayStarted(r) ? ev.mode : null;
     const moving = tc.cur && tc.cur.moving && !tc.cur.stale && (tc.cur.speed || 0) > 10;
-    const shL = office && window.DRV.shiftLine ? window.DRV.shiftLine(ev, now).replace('відпочинок через', 'до відпочинку за кермом ще') : '', dT = t => new Date(t).toLocaleDateString('uk-UA', { weekday: 'short', day: '2-digit', month: '2-digit' }) + ' ' + hm(t);   // офіс: ті самі рядки, що були в розділі «Час водія» на Дошці
+    const shL = office && window.DRV.shiftLine ? window.DRV.shiftLine(ev, now).replace('відпочинок через', 'ще може їхати сьогодні') : '', dT = t => new Date(t).toLocaleDateString('uk-UA', { weekday: 'short', day: '2-digit', month: '2-digit' }) + ' ' + hm(t);   // офіс: ті самі рядки, що були в розділі «Час водія» на Дошці
     let h = '<div class="tc-top"><div class="tc-now">' + (m ? 'Зараз: <b>' + esc(TM[m][0]) + '</b> з ' + hm(ev.modeFrom) : office ? 'Водій не відмічав режими · цифри за GPS' + (tc.cur && tc.cur.at && !isNaN(new Date(tc.cur.at)) ? ', станом на ' + hm(new Date(tc.cur.at).getTime()) : '') : 'День ще не почато') + '</div>' +
       (office ? '<span class="muted small">' + (tc.truck ? 'машина ' + esc(tc.truck) : '') + '</span>' + (tachoPh ? '<a class="btn small tc-call" href="tel:' + esc(tachoPh.replace(/[^\d+]/g, '')) + '" title="' + esc(tachoPh) + '">Подзвонити</a>' : '') : started ? '<button class="btn" id="tcEnd"' + (moving ? ' disabled' : '') + '>Кінець дня</button>' : '<button class="primary" id="tcStart">Почати день</button>') + '</div>';
     h += '<section class="card timebox tone-' + x.tone + '"><div class="tb-main"><span class="tb-ico" aria-hidden="true">' + esc(x.icon) + '</span>' + esc(x.main) + '</div>' + (shL || x.sub ? '<div class="tb-sub">' + (shL ? shL.split(' · ').map(t => esc(cap(t))).join('<br>') + (ev.restDeadline && ev.dayStart ? '<br>Зміну закінчити до ' + hm(ev.restDeadline) : '') : esc(x.sub)) + '</div>' : '') + '</section>';
@@ -2554,7 +2554,7 @@
     h += '<section class="card tc-nums"><h2>' + (office ? 'За нормами, орієнтовно' : 'Орієнтовно') + '</h2>' +
       lim('За кермом без перерви', ev.cont, 270, '4 год 30 хв') +
       lim('За кермом цієї зміни', ev.day, ev.dayLimit > 540 ? 600 : 540, ev.dayLimit > 540 ? '9 год (можна 10)' : '9 год') +
-      (office && ev.dayStart ? '<div><span>Зміна почалась</span><b>' + dT(ev.dayStart) + '</b></div>' + (ev.restDeadline ? '<div><span>Зміну закінчити</span><b>до ' + dT(ev.restDeadline) + '<small>' + Math.round((ev.restDeadline - ev.dayStart) / 3600000) + ' год від початку, тоді 9 год відпочинку</small></b></div>' : '') : '') +
+      (office && ev.dayStart && ev.restDeadline ? '<div><span>Зміна почалась</span><b>' + dT(ev.dayStart) + '</b></div>' + (ev.restDeadline ? '<div><span>Зміну закінчити</span><b>до ' + dT(ev.restDeadline) + '<small>' + Math.round((ev.restDeadline - ev.dayStart) / 3600000) + ' год від початку, тоді 9 год відпочинку</small></b></div>' : '') : '') +
       lim('Цей тиждень', ev.week, 3360, '56 год') +
       lim('Два тижні', ev.twoWeek, 5400, '90 год') +
       (office && ev.weeklyRestDue ? '<div><span>Відпочинок 45 год</span><b>почати до ' + dT(ev.weeklyRestDue) + '</b></div>' : '') +
@@ -7213,9 +7213,9 @@
   /** Картка водія: наведення або клік (на дотик — клік). Лише те, що вже прийшло з дошкою. */
   /** З-018: з панелі машини — у її історію (рейси, кругорейси, ремонти за період). */
   function bpHist(x) { return hzCan() && x && x.id ? ' <button type="button" class="linkbtn bp-hist" data-hsgo="truck" data-hsid="' + esc(x.id) + '">Історія машини ›</button>' : ''; }
-  /* 21.12 («Менше шуму»): шапка розгортки — «Подзвонити» і «Документи й історія», без повтору водія й причепа (вони в рядку машини) */
+  /* 21.12 («Менше шуму»): шапка розгортки — «Подзвонити» і «Документи й історія водія», без повтору водія й причепа (вони в рядку машини) */
   const bpHdI = (x, dName, ph) => (ph ? '<a class="btn small bpx-call" href="tel:' + esc(ph.replace(/[^\d+]/g, '')) + '" title="' + esc((dName ? dName + ' · ' : '') + ph) + '">Подзвонити</a>' : '<span class="muted">телефону немає' + (isOffice() ? ' · <a href="#" class="link" data-bpph>додати</a>' : '') + '</span>') +
-    bpDrvCard(x, dName, ph, 'Документи й історія') + (trlCan() ? '<button type="button" class="linkbtn" data-bptrl title="' + esc('Причіп: ' + (x.trailer || 'не вказано')) + '">Змінити причіп</button>' : '');
+    bpDrvCard(x, dName, ph, 'Документи й історія водія') + (trlCan() ? '<button type="button" class="linkbtn" data-bptrl title="' + esc('Причіп: ' + (x.trailer || 'не вказано')) + '">Змінити причіп</button>' : '');
   function bpDrvCard(x, dName, ph, lab) {
     const tel = ph ? ph.replace(/[^\d+]/g, '') : '', dd2 = (x.problems || []).filter(q => q.k === 'doc' && /паспорт|віз|посвідч|права|медо|водій|tachograph|тахо/i.test(q.t));
     return '<span class="bpx-dw"><button type="button" class="bpx-drv" aria-expanded="false" title="Телефон, документи водія, історія">' + (lab ? esc(lab) : dName ? esc(dName) : 'водія не вказано') + '</button>' +

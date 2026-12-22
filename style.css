@@ -7187,7 +7187,7 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 .tc-of .tc-nums > div:last-child { border-bottom: 0; }
 #tacho.tc-of > #tcBody { margin-top: 8px; } .tc-of #tcBody > .card { margin-bottom: 12px; } .tc-of .tc-more { padding-top: 12px; padding-bottom: 12px; }
 .tc-of .tb-main { font-size: 18px; }
-.tc-of .tc-now { flex: 1 1 auto; } .tc-of .tc-call { text-decoration: none; min-height: 36px; font-size: 13px; padding: 0 14px; } @media (max-width: 899px) { .tc-of .tc-now { flex-basis: 100%; } .tc-of .tc-top > .muted { flex: 1; } .tc-of .tc-call { min-height: 44px; } .bpanel .bp-now2 .n2 .linkbtn { min-height: 44px; } }
+.tc-of .tc-now { flex: 1 1 auto; } .tc-of .tc-call { text-decoration: none; min-height: 36px; font-size: 13px; padding: 0 14px; } @media (max-width: 899px) { .tc-of .tc-now { flex-basis: 100%; } .tc-of .tc-top > .muted { flex: 1; } .tc-of .tc-call { min-height: 44px; } .bpanel .bp-now2 .n2 .linkbtn { min-height: 44px; margin-bottom: -10px; } }
 .tc-of .tc-nums > div b small { font-size: 13px; font-weight: 400; } .tc-of .tc-nums > div:not(.bad) b small { color: var(--muted); }
 .tc-of .tc-recs p { margin: 0 0 4px; } .tc-of #tcAdd { margin: 0; }
 .tc-of .tc-more summary::after { content: '⌄'; margin-left: 8px; transform: translateY(-3px); } .tc-of .tc-more[open] summary::after { content: '⌃'; transform: translateY(3px); }
