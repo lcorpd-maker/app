@@ -7201,3 +7201,4 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 .tfsheet fieldset > p:last-child { margin-bottom: 4px; } .tftpl[hidden], .tfst > [hidden], .tfst p:empty { display: none; }
 /* коротке питання «Так / Ні»: вікно вузьке, кнопки однакової висоти (раніше розтягувалось на весь екран) */
 .ask.askq { max-width: min(460px, calc(100vw - 24px)); } .ask.askq .ask-btns > button { margin: 0; height: 100%; }
+.tfsheet fieldset { min-width: 0; width: 100%; box-sizing: border-box; }

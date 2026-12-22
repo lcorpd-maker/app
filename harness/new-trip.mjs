@@ -10,7 +10,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = join(roo
 const FX = JSON.parse(await readFile(join(root, 'harness', 'fixtures.json'), 'utf8'));
 const SIZES = { 390: 844, 1280: 600, 1440: 790, 1536: 730, 1920: 950 };
 const widths = (process.env.WIDTHS || '1536').split(',').map(Number), themes = (process.env.THEMES || 'light').split(','), role = process.env.ROLE || 'логіст';
-const cases = (process.argv[2] || 'cold,number,save,taken,moved,typed,cancel,order,edit,old').split(',');
+const cases = (process.argv[2] || 'cold,number,save,taken,moved,typed,cancel,movededit,order,edit,old').split(',');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const srv = await new Promise(res => { const s = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]);
   try { const b = await readFile(join(root, p === '/' ? 'index.html' : p.slice(1))); r.writeHead(200, { 'content-type': TYPES[extname(p)] || 'text/html' }); r.end(b); } catch { r.writeHead(404); r.end(); } })
@@ -31,7 +31,7 @@ for (const theme of themes) for (const w of widths) for (const cs of cases) {
     if (d.action === 'board') return Object.assign({}, R.board, { waiting: cs === 'number' || cs === 'order' ? [{ id: 'Z-9', from: 'Ковель', to: 'Познань', load: '2026-12-28', client: 'Зразок' }] : [] });
     if (d.action === 'sync') return { ok: false, error: 'нема', code: 'bad' };
     if (d.action === 'trip.next') return old ? { ok: false, error: 'Невідома дія', code: 'bad' } : { ok: true, truck: d.truck, routes: true, skip: [], n: maxN + (taken === false && cs === 'taken' ? 4 : 3), last: { src: 'Маршрути', n: maxN + 2, from: 'Львів', to: 'Берлін', load: '2026-12-21' } };
-    if (d.action === 'routes.flush') { const id = d.ids[0]; if (cs === 'typed' && !d.renum) return { ok: true, routes: { [id]: { other: true, free: 901, state: { s: 'not', why: 'інший рейс' } } } }; if (cs === 'moved' || cs === 'typed') { const x = T.rows.find(x => x['Рейс ID'] === id); x['Рейс ID'] = '1101-' + (+id.split('-')[1] + 1); x['Номер'] = +id.split('-')[1] + 1; } return { ok: true, routes: { [id]: cs === 'moved' || cs === 'typed' ? { written: 1, state: { s: 'ok' }, moved: { from: id, to: '1101-' + (+id.split('-')[1] + 1) } } : { written: 5, row: 40, state: { s: 'ok' } } } }; }
+    if (d.action === 'routes.flush') { const id = d.ids[0]; if (cs === 'typed' && !d.renum) return { ok: true, routes: { [id]: { other: true, free: 901, state: { s: 'not', why: 'інший рейс' } } } }; if (/^moved|typed/.test(cs)) { const x = T.rows.find(x => x['Рейс ID'] === id); x['Рейс ID'] = '1101-' + (+id.split('-')[1] + 1); x['Номер'] = +id.split('-')[1] + 1; } return { ok: true, routes: { [id]: /^moved|typed/.test(cs) ? { written: 1, state: { s: 'ok' }, moved: { from: id, to: '1101-' + (+id.split('-')[1] + 1) } } : { written: 5, row: 40, state: { s: 'ok' } } } }; }
     if (d.action === 'save' && d.sheet === 'Рейси') { if (taken) { taken = false; return { ok: false, code: 'num', error: 'Рейс уже є' }; }
       const r = Object.assign({ 'Рейс ID': d.row['Авто ID'] + '-' + d.row['Номер'] }, d.row['Рейс ID'] ? row0 : {}, d.row, { _h: 'n1' });
       if (!d.row['Рейс ID']) T.rows.push(Object.assign({}, r));
@@ -80,7 +80,8 @@ for (const theme of themes) for (const w of widths) for (const cs of cases) {
           if (cs === 'order') { await page.waitForTimeout(1000); ok(await val('Куди') === 'Познань' && await val('Авто ID') === '1101' && await page.inputValue('#tfWt') === '21,5', 'із заявки підставлено не все'); await shot('form'); ok(await val('Номер') === String(want), 'номер у рейсі із заявки: ' + await val('Номер')); }
         }
         if (cs !== 'number') {
-          if (cs !== 'order') await fill({ 'Звідки': 'Львів', 'Куди': 'Краків', 'Дата завантаження': '2026-12-29', 'Вантаж': 'метал' }), await page.fill('#tfWt', '22');
+          if (cs !== 'order') await fill({ 'Звідки': 'Львів', 'Куди': 'Краків', 'Дата завантаження': '2026-12-29', 'Вантаж': 'метал' }), await page.fill('#tfWt', cs === 'taken' ? '20' : '22');
+          if (cs === 'taken') { await fill({ 'Вантаж': 'метал 22 т' }); await page.press('.tfsheet [data-c="Вантаж"]', 'Tab'); ok(await val('Вантаж') === 'метал' && await page.inputValue('#tfWt') === '22', 'вага з «Вантажу» не перейшла у своє поле'); }
           if (cs === 'typed') await fill({ 'Номер': '900' });
           await page.evaluate(() => document.getElementById('tfWt').scrollIntoView({ block: 'center' })); await shot('filled'); const t1 = Date.now(); await page.click('.tfsheet [data-a="1"]'); await page.waitForSelector('.tfsheet', { state: 'detached', timeout: 6000 }).catch(async () => E.push('не збереглось: ' + await txt('#tfMsg')));
           await page.waitForFunction(() => /1101-\d+/.test((document.getElementById('tripBody') || {}).textContent || ''), null, { timeout: 4000 }).catch(() => E.push('картка не відкрилась')); const dt = Date.now() - t1; if (cs !== 'taken') ok(dt < 1300, 'збереження до картки: ' + dt + ' мс (сервер 700)');
@@ -88,6 +89,8 @@ for (const theme of themes) for (const w of widths) for (const cs of cases) {
           if (cs !== 'order') ok(s.row['Вантаж'] === 'метал — 22 т' && s.row['Тонн'] === '22', 'вага: ' + JSON.stringify(s.row));
           if (cs === 'taken') ok(s.row['Номер'] === String(maxN + 4), 'повтор з наступним номером: ' + s.row['Номер']);
           if (cs === 'order') { ok(s.order && s.order.id === 'Z-9' && s.order.h === 'zh1', 'заявку не передано'); ok(!calls.some(c => c.action === 'save' && c.sheet === 'Заявки'), 'зайвий запис заявки'); }
+          if (cs === 'movededit') { await page.waitForSelector('#tripEdit:not([disabled])'); await page.click('#tripEdit'); await page.waitForSelector('#tfWt'); await page.waitForTimeout(2000); const was = s.row['Авто ID'] + '-' + s.row['Номер'], to = '1101-' + (+s.row['Номер'] + 1);
+            await page.fill('#tfWt', '20'); await page.click('.tfsheet [data-a="1"]'); await page.waitForTimeout(1200); const s2 = calls.filter(c => c.action === 'save').pop(); ok(s2.row['Рейс ID'] === to, 'відкрите вікно зберегло старий № ' + was + ': ' + s2.row['Рейс ID']); }
           await page.waitForTimeout(1800); const fl = calls.filter(c => c.action === 'routes.flush'); ok(old ? !fl.length : fl.length >= 1, 'routes.flush: ' + fl.length);
           ok(old || s.numAuto === (cs !== 'typed'), 'numAuto: ' + s.numAuto);
           if (cs === 'typed') { ok(/уже зайнятий/.test(await txt('.ask-wrap')), 'немає питання про номер'); await shot('ask'); await page.click('.ask-wrap [data-a="1"]'); await page.waitForTimeout(1900); ok(calls.some(c => c.action === 'routes.flush' && c.renum) && /тепер/.test(await txt('#toast')), 'номер не змінено'); }

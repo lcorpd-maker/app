@@ -8223,7 +8223,8 @@
   /* 22.12 (З-091): вага в тоннах. Окремого поля раніше не було — логісти й бот дописують її в «Вантаж»: «метал — 22 т». Так і лишаємо
      (це бачать усі екрани й «Маршрути»), а у формі вага — окреме поле; число лягає ще й у колонку «Тонн». */
   const TF_W1 = /^(.*?)(?:^|[\s,;]*[\u2014\u2013-]\s*|[\s,;]+)(\d{1,3}(?:[.,]\d+)?)\s*(?:т|тн|тонн?[аи]?)\.?$/i, TF_W2 = /^(\d{1,3}(?:[.,]\d+)?)\s*(?:т|тн|тонн?[аи]?)(?=[\s,;.\u2014\u2013-])[\s,;.\u2014\u2013-]*(.+)$/i;
-  const tfWeight = s => { s = String(s == null ? '' : s).trim(); let m = s.match(TF_W1); if (m && /\d$/.test(m[1].trim()) && !/\u2014\s*[\d.,]+\s*[^\d\s]*$/.test(s)) return { cargo: s, t: '' };   // «20-22 т», «1 200 т» — не вгадуємо
+  const tfWeight = s => { s = String(s == null ? '' : s).trim(); let m = s.match(TF_W1); if (m && /\d$/.test(m[1].trim()) && !/\u2014\s*[\d.,]+\s*[^\d\s]*$/.test(s)) return { cargo: s, t: '' };
+    if (m && /\d\s*(т|тн|тонн?[аи]?)(?![а-яіїєґa-z])|(^|\s)(до|від|або|чи|і|й|та)\s*$|[+/]\s*$/i.test(m[1])) return { cargo: s, t: '' };   // «20-22 т», «1 200 т», «20 або 22 т», «20 т + 2 т» — не вгадуємо
     if (m) return { cargo: m[1].trim(), t: m[2] }; m = s.match(TF_W2); return m ? { cargo: m[2].trim(), t: m[1] } : { cargo: s, t: '' }; };
   const tfWNum = x => { const t = String(x == null ? '' : x).replace(/[\s\u00a0]/g, '').replace(/(т|тн|тонн?[аи]?|кг)\.?$/i, '').replace(',', '.'); return t === '' ? null : +t; };
   const tfWTxt = n => String(Math.round(n * 1000) / 1000).replace('.', ',');
@@ -8394,6 +8395,8 @@
     const wtUpd = () => { const e = q('#tfWt'), h = q('#tfWtH'); if (!e) return; const n = tfWNum(e.value), kg = n > 60 || /кг/i.test(e.value);
       h.classList.toggle('warn', n != null && (isNaN(n) || kg || n > 25)); h.textContent = n == null ? '' : isNaN(n) || n < 0 ? 'Вага — числом, у тоннах' : kg ? 'Схоже на кілограми: ' + money(n) + ' кг = ' + tfWTxt(n / 1000) + ' т' : n > 25 ? 'Більше 25 т — перевірте' : ''; };
     if (q('#tfWt')) { q('#tfWt').oninput = wtUpd; q('#tfWt').onchange = e => { const n = tfWNum(e.target.value); if (n > 0 && (n > 60 || /кг/i.test(e.target.value))) e.target.value = tfWTxt(n / 1000); wtUpd(); }; wtUpd(); }
+    // вагу вписали у «Вантаж» («труби 24 т») — переносимо в «Вагу», щоб було видно, що саме збережеться
+    const cgIn = q('[data-c="Вантаж"]'), cgSplit = () => { const x = cgIn && q('#tfWt') ? tfWeight(cgIn.value) : { t: '' }; if (x.t && cgIn.value.trim() !== w0.cargo) { cgIn.value = x.cargo; q('#tfWt').value = x.t; wtUpd(); } }; if (cgIn) cgIn.addEventListener('change', cgSplit);
     let gone = [];
     /* 22.12 (З-091): № = останній рейс машини + 1. Останній шукаємо і в програмі, і в «Маршрутах» (там рейси часто вносять раніше), і кажемо, чому саме такий.
        Одразу — з копії на пристрої, за 1–2 с — перевірений сервером. Вписане людиною не чіпаємо, лише радимо. */
@@ -8425,10 +8428,11 @@
     let dirty = false, asking = false; w.addEventListener('input', () => { dirty = true; }); w.addEventListener('change', () => { dirty = true; });
     w._guard = () => { if (!dirty) { close(); return true; } if (popClosing) try { history.pushState({ dlg: 1, s: history.state && history.state.s }, ''); dlgEntries++; } catch (e) {}
       if (!asking) { asking = true; setTimeout(() => ask('Закрити без збереження?', isNew ? 'Заповнене в новому рейсі пропаде.' : 'Ваші зміни в рейсі не збережуться.', 'Закрити', true).then(ok => { asking = false; if (ok) setTimeout(close, 120); }), 60); } return true; };
+    w._moved = mv => { if (isNew || String(v['Рейс ID']) !== mv.from) return; v['Рейс ID'] = mv.to; const b = q('.tform > p b'); if (b) b.textContent = mv.to; };   // рейс отримав інший №, поки це вікно відкрите
     const save = async (reason, hash) => {   // hash — свіжий відбиток рядка, коли інший змінив інші поля (З-051)
       const row = {}; w.querySelectorAll('[data-c]').forEach(e => { const c = e.dataset.c; let val = e.value.trim(); if (c === 'Фрахт' || c === 'Сума для рахунку' || c === 'Готівкою' || c === 'Відстрочка, днів' || c === 'Номер' || c === 'Простій, днів' || c === 'Допомога, грн') val = val.replace(/\s/g, '').replace(',', '.');
         const old = c in v ? (e.type === 'date' ? tfDate(v[c]) : String(v[c] == null ? '' : v[c])) : ''; if (isNew || val !== old) row[c] = val; });
-      if (q('#tfWt')) { const n = tfWNum(q('#tfWt').value), c = q('[data-c="Вантаж"]').value.trim(); if (n != null && q('#tfWt').value.trim() !== wt0 && (isNaN(n) || n < 0 || n > 60)) { q('#tfMsg').textContent = 'Вага — числом, у тоннах (напр. 22 або 21,5)'; return; }
+      cgSplit(); if (q('#tfWt')) { const n = tfWNum(q('#tfWt').value), c = q('[data-c="Вантаж"]').value.trim(); if (n != null && q('#tfWt').value.trim() !== wt0 && (isNaN(n) || n < 0 || n > 60)) { q('#tfMsg').textContent = 'Вага — числом, у тоннах (напр. 22 або 21,5)'; return; }
         delete row['Вантаж']; if (isNew || c !== w0.cargo || q('#tfWt').value.trim() !== wt0) { const x = tfWeight(c), full = n ? tfCargo(x.t ? x.cargo : c, n) : c, tn = n || (x.t ? tfWNum(x.t) : 0);   // вагу вписали просто у «Вантаж» — теж вважається
           if (isNew || full !== String(v0['Вантаж'] == null ? '' : v0['Вантаж'])) row['Вантаж'] = full; if (has('Тонн') && (isNew || tn !== (+v0['Тонн'] || 0))) row['Тонн'] = tn ? String(tn) : ''; } }
       if (q('#tf_adr')) { const a = q('#tf_adr').checked ? 'так' : ''; if (isNew || a !== String(v['АДР'] || '')) row['АДР'] = a; }
@@ -8533,6 +8537,7 @@
       if (!mv) return rsSaved(row, x);
       // цей № у «Маршрутах» тим часом зайняв інший рейс — сервер дав наступний
       const T = SHC && SHC.m['Рейси'], r = T && T.rows && T.rows.find(q => String(q['Рейс ID']) === mv.from), n = mv.to.replace(/^.*-/, ''); if (r) { r['Рейс ID'] = mv.to; r['Номер'] = +n; shcPut('Рейси', T); }
+      document.querySelectorAll('.ask-wrap').forEach(x => { if (x._moved) x._moved(mv); });
       const here = tripD && tripD.id === mv.from && tripOn(); boardStale(); if (here) openTrip(mv.to, tripFrom);
       toast('Рейс <b>' + esc(mv.from) + '</b> тепер <b>' + esc(mv.to) + '</b>: номер ' + esc(mv.from.replace(/^.*-/, '')) + ' у «Маршрутах» уже має інший рейс.', 'warn', here ? null : { label: 'Відкрити рейс', run: () => openTrip(mv.to) }); });
   }
