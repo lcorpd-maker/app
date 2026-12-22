@@ -4047,7 +4047,7 @@
     const d = x.drive; if (!d) return '';
     if (d.line != null) {   // З-080: зміна — від відпочинку ≥ 9 год, рядок рахує сервер. Перерва — видно, коли скоро або пора; інакше — у підказці
       const src = DRV_SRC[d.src] || 'за GPS', known = /^цієї зміни/.test(d.line), alarm = d.tone === 'soon' || d.tone === 'red';
-      return '<span title="' + esc(d.main + (d.sub ? ' · ' + d.sub : '') + ' · ' + src) + '">' + (known ? (alarm ? '<b' + (d.tone === 'red' ? ' class="tone-red"' : '') + '>' + esc(d.main) + '</b> · ' + esc(d.line) : esc(cap(d.line))) : esc(d.main)) + '</span>';
+      return '<span title="' + esc(d.main + (d.sub ? ' · ' + d.sub : '') + ' · ' + src) + '">' + (known ? (alarm ? '<b class="b1-rest">' + esc(d.main) + '</b> · ' + esc(d.line) : esc(cap(d.line))) : esc(d.main)) + '</span>';
     }
     const left = d.dayLeft != null ? ' · сьогодні лишилось за кермом ' + hTxt(Math.max(0, d.dayLeft - (d.dayLeft > 540 ? 60 : 0))) : '';
     return esc(d.main + left) + ' · <span class="muted">' + esc(DRV_SRC[d.src] || 'за GPS') + '</span>';
