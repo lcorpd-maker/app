@@ -6925,3 +6925,14 @@ body[data-role="водій"] #stBox > .drvinstr { margin-bottom: 12px; }
 @media (max-width: 760px) { .l2-nwr { flex-wrap: wrap; } .l2-nwt { flex: 1 1 60%; } .l2-nwr .l2-b { margin-left: auto; min-height: 44px; } }
 .l2-nwf { padding-top: 8px; border-top: 1px solid var(--line); }
 #tripTd { scroll-margin-top: 76px; }
+.stnote { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 14px; } .stnote:empty { display: none; } .next-action .stnote .stmsg, .next-action .stnote .undo-line { margin: 0; }
+.hintcard { padding: 12px 14px; gap: 6px; } .hintcard .ask-btns button { min-height: 48px; padding: 6px 8px; }
+@media (max-width: 420px) { html:not([data-zoom]) .hintcard .ask-btns:not(.one) { grid-template-columns: 1fr 1fr; } html:not([data-zoom]) .hintcard .ask-btns .primary { order: 0; } }
+.tdoff .linkbtn, .l2-nwf .l2-lk { font-size: 14px; color: var(--accent-text); min-height: 32px; padding: 0; } @media (max-width: 760px) { .tdoff .linkbtn, .l2-nwf .l2-lk { min-height: 44px; } }
+.tdkind summary::after, .l2-nwp summary::after { content: "▾"; margin-left: 8px; } .tdkind[open] summary::after, .l2-nwp[open] summary::after { content: "▴"; }
+.exfix .chips { margin: 8px 0 0; } .exfix p.small { margin: 8px 0; } #exp .exact .linkbtn { padding-left: 0; }
+#rpt details .kv b { white-space: nowrap; flex: 0 0 auto; } #rpt details .kv span { min-width: 0; }
+.tl-fix { background: none; border: 0; padding: 0; min-height: 32px; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; } @media (max-width: 760px) { .tl-fix { min-height: 44px; } }
+.l2-npr { color: var(--bad-fg); } .exst.nochk { background: var(--warn-bg); color: var(--warn-fg); }
+.l2-nwf { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 18px; } .l2-nwf .l2-nwp { margin: 0; }
+.hintcard .ask-btns { margin-top: 2px; } .hintcard .ask-btns button { margin: 0; }
