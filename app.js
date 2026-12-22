@@ -8205,7 +8205,7 @@
     if (c && c.trucks && me && me.login === login) { if (!tfLists) tfLists = c; return tfLists; }
     return fresh;
   }
-  /* 22.12 (З-091): довідники готуються самі, щойно програма відкрита і людина не зайнята, — і в «Подивитися як…» теж (лише в пам'яті).
+  /* 22.12 (З-093): довідники готуються самі, щойно програма відкрита і людина не зайнята, — і в «Подивитися як…» теж (лише в пам'яті).
      Раніше перше відкриття «Нового рейсу» чекало 7–10 с під сірим екраном. Не вдалося — наступна спроба за хвилину. */
   let tfTry = 0, tfOpening = false;
   function tfWarm() { if (me && canTrip() && !tfLists && !tfFresh && !document.hidden && navigator.onLine && Date.now() - tfTry > 60000) { tfTry = Date.now(); tfLoad().catch(() => {}); } }
@@ -8220,7 +8220,7 @@
       tpl: tp instanceof Error || !tp || !tp.rows ? null : tp.rows,
       cols: t instanceof Error ? null : t.columns };
   }
-  /* 22.12 (З-091): вага в тоннах. Окремого поля раніше не було — логісти й бот дописують її в «Вантаж»: «метал — 22 т». Так і лишаємо
+  /* 22.12 (З-093): вага в тоннах. Окремого поля раніше не було — логісти й бот дописують її в «Вантаж»: «метал — 22 т». Так і лишаємо
      (це бачать усі екрани й «Маршрути»), а у формі вага — окреме поле; число лягає ще й у колонку «Тонн». */
   const TF_W1 = /^(.*?)(?:^|[\s,;]*[\u2014\u2013-]\s*|[\s,;]+)(\d{1,3}(?:[.,]\d+)?)\s*(?:т|тн|тонн?[аи]?)\.?$/i, TF_W2 = /^(\d{1,3}(?:[.,]\d+)?)\s*(?:т|тн|тонн?[аи]?)(?=[\s,;.\u2014\u2013-])[\s,;.\u2014\u2013-]*(.+)$/i;
   const tfWeight = s => { s = String(s == null ? '' : s).trim(); let m = s.match(TF_W1); if (m && /\d$/.test(m[1].trim()) && !/\u2014\s*[\d.,]+\s*[^\d\s]*$/.test(s)) return { cargo: s, t: '' };
@@ -8238,7 +8238,7 @@
     opts = opts || {};
     const isNew = !r, z = opts.order || null, w = document.createElement('div'); w.className = 'ask-wrap';
     if (document.querySelector('.tfsheet') || tfOpening) return;   // подвійний натиск: вікно вже відкривається
-    /* 22.12 (З-091): вікно — одразу. Довідники зазвичай уже на пристрої; якщо ні — видно саме вікно з написом, а не сірий екран. */
+    /* 22.12 (З-093): вікно — одразу. Довідники зазвичай уже на пристрої; якщо ні — видно саме вікно з написом, а не сірий екран. */
     const shell = b => '<div class="ask tsheet tfsheet" role="dialog" aria-modal="true"><h2>' + (isNew ? 'Новий рейс' : 'Виправити рейс') + '</h2>' + b + '<div class="ask-btns"><button class="btn" data-a="0">Скасувати</button><button class="primary" data-a="1">' + (isNew ? 'Створити рейс' : 'Зберегти зміни') + '</button></div></div>';
     let L = tfLists, TPL = [], shut = false;
     const tplSort = rows => (rows || []).filter(x => x['Назва']).sort((a, b) => (+b['Використано'] || 0) - (+a['Використано'] || 0));
@@ -8346,7 +8346,7 @@
         : ''; h.hidden = !TPL.length; stUpd();
       tplSel = q('#tfTpl'); if (tplSel) tplSel.onchange = tplPick; };
     if (isNew && !z) { tplDraw(); if (!SHC || !shcFresh('Шаблони рейсів')) { const t0 = Date.now(); api('list', { sheet: 'Шаблони рейсів' }).then(o => { shcPut('Шаблони рейсів', o, t0); if (!w.isConnected || !o.rows || (tplSel && tplSel.value !== '')) return; const n = tplSort(o.rows); if (JSON.stringify(n) !== JSON.stringify(TPL)) { TPL = n; tplDraw(); } }).catch(() => {}); } }
-    // 22.12 (З-091): рейс із вільної заявки — прямо звідси, а не лише з таблиці «Заявки»
+    // 22.12 (З-093): рейс із вільної заявки — прямо звідси, а не лише з таблиці «Заявки»
     const ordDraw = () => { const h = q('#tfOrdW'), W = (board && board.waiting) || []; if (!h || h.querySelector('select')) return; h.hidden = !W.length; if (!W.length) return;
       h.innerHTML = '<label for="tfOrd">Із заявки без рейсу (' + W.length + ')</label><select id="tfOrd"><option value="">— без заявки —</option>' + W.map(x => '<option value="' + esc(x.id) + '">' + esc([tripTextP(x), x.load && dd(x.load), x.client].filter(Boolean).join(' · ')) + '</option>').join('') + '</select><p class="muted small tfclhint" role="status"></p>'; stUpd();
       const sl = h.querySelector('select'), hint = h.querySelector('p');
@@ -8398,7 +8398,7 @@
     // вагу вписали у «Вантаж» («труби 24 т») — переносимо в «Вагу», щоб було видно, що саме збережеться
     const cgIn = q('[data-c="Вантаж"]'), cgSplit = () => { const x = cgIn && q('#tfWt') ? tfWeight(cgIn.value) : { t: '' }; if (x.t && cgIn.value.trim() !== w0.cargo) { cgIn.value = x.cargo; q('#tfWt').value = x.t; wtUpd(); } }; if (cgIn) cgIn.addEventListener('change', cgSplit);
     let gone = [];
-    /* 22.12 (З-091): № = останній рейс машини + 1. Останній шукаємо і в програмі, і в «Маршрутах» (там рейси часто вносять раніше), і кажемо, чому саме такий.
+    /* 22.12 (З-093): № = останній рейс машини + 1. Останній шукаємо і в програмі, і в «Маршрутах» (там рейси часто вносять раніше), і кажемо, чому саме такий.
        Одразу — з копії на пристрої, за 1–2 с — перевірений сервером. Вписане людиною не чіпаємо, лише радимо. */
     let noSeq = 0, noRetry = false; const noIn = q('[data-c="Номер"]');
     const noWhy = (x, wait) => { const el = q('#tfNo'); if (!el || !x) return; const L1 = x.last, t = x.truck;
@@ -8468,7 +8468,7 @@
       } else { if (!Object.keys(row).length) { close(); toast('Змін немає — нічого не зберігав.'); return; } row['Рейс ID'] = v['Рейс ID']; }
       const b = q('[data-a="1"]'); b.disabled = true; busy(true);
       try {
-        // 22.12 (З-091): людина чекає лише на запис рейсу. «Маршрути», шаблон, такі самі рейси на інші дати — далі у фоні (tail)
+        // 22.12 (З-093): людина чекає лише на запис рейсу. «Маршрути», шаблон, такі самі рейси на інші дати — далі у фоні (tail)
         const out = await api('save', Object.assign({ sheet: 'Рейси', row, ifHash: isNew ? undefined : (hash || v._h), reason, routesLater: true, numAuto: isNew && !!noIn && !noIn.dataset.touched }, isNew && z && z['Заявка ID'] ? { order: { id: z['Заявка ID'], h: z._h } } : {}));
         const tplNew = isNew && !z && !tplUse && q('#tfSaveTplW') && !q('#tfSaveTplW').hidden && q('#tfSaveTpl').checked ? (q('#tfTplName').value || tplName()).trim() : '';
         close(); boardStale();
@@ -8528,7 +8528,7 @@
     };
     w.onclick = e => { const bt = e.target.closest('[data-a]'); if (!bt) return; if (bt.dataset.a === '0') w._guard(); else save(); };
   }
-  /** 22.12 (З-091): дописати щойно збережені рейси в «Маршрути» — після відповіді людині. Не вдалося (закрили програму, немає зв'язку) — сервер допише сам за 5 хв. */
+  /** 22.12 (З-093): дописати щойно збережені рейси в «Маршрути» — після відповіді людині. Не вдалося (закрили програму, немає зв'язку) — сервер допише сам за 5 хв. */
   async function tfFlush(ids, renum) {
     let o = null; try { o = await api('routes.flush', Object.assign({ ids }, renum ? { renum: true } : {})); } catch (e) { if (renum) toast('Номер не змінено: ' + esc(errT(e)), 'err'); return; }
     Object.keys((o && o.routes) || {}).forEach(id => { const x = o.routes[id], mv = x && x.moved, row = { 'Рейс ID': id, 'Авто ID': id.split('-')[0] }; if (!x) return;
