@@ -4837,7 +4837,7 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
   .l2.l2-fix .l2-c .l2-ct .l2-t2 { display: none; }
   .l2.l2-fix .l2-c .l2-ct .l2-t2.l2-t2s { display: block; flex: none; white-space: nowrap; min-width: 0; }
 }
-@media (max-width: 1399px) { .l2-bt .l2-best { display: block; margin: 0; font-size: 10.5px; line-height: 1.1; } }
+@media (max-width: 1500px) { .l2-bt .l2-best { display: block; margin: 0; font-size: 10.5px; line-height: 1.1; } }
 .l2-wd.emp { min-width: 72px; }
 .l2-cv { min-width: 56px; padding: 0 5px; } .l2-ico { margin-left: 3px; } .l2-cv.l2-cvm { min-width: 0; padding: 0 4px; flex: none; }
 @media (max-width: 760px) {
@@ -7202,10 +7202,10 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 .sv-1 { display: flex; gap: 4px; align-items: center; line-height: 1.25; white-space: nowrap; } .two > .sv-1 { line-height: 1.3; }
 .sv-1 > .sv-a, .sv-1 > .sv-p { flex: 0 0 16px; text-align: center; font-size: 11px; }   /* стале місце: стрілка, під нею один знак */
 .sv-c.exp .sv-a { color: var(--exp-fg); } .sv-c.imp .sv-a { color: var(--imp-fg); } .sv-p { color: var(--bad-fg); font-weight: 800; } .sv-1 > .sv-p { font-size: 12px; }
-.sv-n { flex: none; display: inline-flex; align-items: center; gap: 4px; } .sv-n b { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sv-n { flex: 0 1 auto; min-width: 0; overflow: hidden; display: inline-flex; align-items: center; gap: 4px; } .sv-n > * { flex: none; } .sv-n b { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sv-n i { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--ink-2); } .sv-n i.sv-ok { color: var(--ok-fg); }
 .sv .l2-dot { margin: 0; } .sv .sv-n .l2-eq { color: var(--ink); border-color: var(--line-strong); background: none; margin-left: 0; }
-.sv-x { flex: 0 1 auto; min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; text-align: right; font-weight: 500; } .sv-1:nth-child(2) > .sv-x { flex-shrink: 0; }
+.sv-x { flex: 0 0 auto; max-width: 100%; margin-left: auto; overflow: hidden; text-overflow: ellipsis; text-align: right; font-weight: 500; }
 .sv-r.soon, .sv-r.free, .sv-s.stay { font-weight: 700; }
 .sv-d, .sv-w { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); } .sv-d { flex: 1 1 0; } .sv-d b, .sv-w b { color: var(--ink); font-weight: 700; }
 .sv-t { font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--ink-2); } .sv-d > .sv-t { margin-right: 6px; }
@@ -7215,9 +7215,14 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 @container (max-width: 205px) { .sv-c .sv-w { font-size: 11.5px; letter-spacing: -.3px; } }
 @container (max-width: 172px) { .sv-c .sv-lf { display: none; } .sv-c .sv-ls { display: inline; } .sv-c .sv-x, .sv-c .sv-d { font-size: 11.5px; letter-spacing: -.15px; } .sv-h > .sv-hl { display: none; } .sv-h > .sv-hs { display: inline; } }
 /* @container міряє без рамки й полів: плашка 152 = 140 */
-@container (max-width: 142px) { .sv-c .sv-x { letter-spacing: -.35px; } .sv-c .sv-w.rt { gap: 1px; } .sv-c .sv-w { font-size: 11px; } .sv-c .sv-n b { font-size: 13.5px; } }
-@container (max-width: 130px) { .sv-c .sv-n, .sv-c .sv-1 { gap: 3px; } .sv-c .sv-w { padding-left: 3px; } .sv-c .sv-ar { margin: 0 -1px; } .sv-c .sv-x .sv-wl { display: none; } .sv-c .sv-x .sv-wd { display: inline; } .sv-c .sv-n:has(+ .sv-x) > .sv-mg { display: none; } }
+@container (max-width: 150px) { .sv-c .mk2 .sv-wf { display: none; } .sv-c .sv-n b { font-size: 14px; } }
+@container (max-width: 142px) { .sv-c .sv-x { letter-spacing: -.35px; } .sv-c .mk1 .sv-wl { display: none; } .sv-c .mk1 .sv-wd { display: inline; } .sv-c .sv-w.rt { gap: 1px; } .sv-c .sv-w { font-size: 11px; } .sv-c .sv-n b { font-size: 13.5px; } }
+@container (max-width: 130px) { .sv-c .sv-n, .sv-c .sv-1 { gap: 3px; } .sv-c .sv-w { padding-left: 3px; } .sv-c .sv-w.rt { gap: 2px; } .sv-c .sv-w:not(.rt) .sv-ar { margin: 0 -1px; } .sv-c .sv-wl { display: none; } .sv-c .sv-wd { display: inline; } }
 @container (max-width: 122px) { .sv-c .sv-x { font-size: 11px; } .sv-c .sv-n b { font-size: 13px; } .sv-c .sv-1, .sv-c .sv-n { gap: 2px; } }
+@container (max-width: 116px) { .sv-c .mk1 .sv-wf { display: none; } }
+@container (max-width: 110px) { .sv-c .sv-1 > .sv-a, .sv-c .sv-1 > .sv-p { flex-basis: 13px; } }
+@container (max-width: 104px) { .sv-c .sv-wf { display: none; } }
+@container (max-width: 100px) { .sv-c .sv-1 > .sv-a { display: none; } }
 .sv-free > div { display: flex; flex-direction: column; gap: 4px; padding: 5px 0; } .sv-free p { margin: 0; padding: 0 6px; font-size: 12px; color: var(--ink-2); } .sv-free .l2-more { align-self: flex-start; margin-left: 6px; }
 .sv-f { display: block; width: 100%; min-height: 0; padding: 2px 6px; border: 0; border-radius: 4px; background: none; color: var(--ink-2); font: inherit; font-size: 12px; line-height: 1.3; text-align: left; cursor: pointer; }
 .sv-f > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sv-f b { color: var(--ink); font-size: 13px; } .sv-f .sv-y { color: var(--ink); } .sv-f .l2-dot { margin-left: 4px; }
