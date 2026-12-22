@@ -383,6 +383,8 @@
     v.steps = v.points.flow.map(x => Object.assign({}, x)); v.next = (v.points.next || {}).step || ''; v.nextPt = (v.points.next || {}).pt || ''; v.flowed = true; return v;
   }
   const ST_LU = { l: ['на завантаженні', 'завантажено'], u: ['на розвантаженні', 'розвантажено'] }, stK = s => ST_LU.l.includes(s) ? 'l' : ST_LU.u.includes(s) ? 'u' : '';
+  /** Точка кроку в звичайному рейсі: завтра логіст може додати ще одну, а відмітка з черги має лягти на ту, де водій був. */
+  const stPt0 = s => ({ l: 'L1', u: 'U1' })[stK(s)];
   /** Рейс уже поїхав далі завантажень (відмічено щось після них) — пропущене завантаження більше не перепитуємо. */
   const stGone = S => { const e = S.map(x => stK(x.step)).lastIndexOf('l'); return S.some((x, j) => x.at && j > e); };
   /** Наступний крок після змін на екрані: перший після останнього зробленого; точки проїхали не за планом — пропущена (так само, як stopsNext_ на сервері). */
@@ -411,7 +413,7 @@
     const q = outbox().filter(x => x.action === 'trip.status.add' && x.data.tripId === sv.trip.id && x.data.event !== 'проблема');
     if (!q.length) return sv;
     const o = JSON.parse(JSON.stringify(sv));
-    let lx = null; q.forEach(x => { const st = o.steps.find(y => y.step === x.data.event && !y.at && (!x.data.point || y.pt === x.data.point)); if (st) { st.at = new Date(x.data.clientAt).toISOString(); st.id = 'q:' + x.data.opId; } lx = st || null; });
+    let lx = null; q.forEach(x => { const st = o.steps.find(y => y.step === x.data.event && !y.at && (!x.data.point || (y.pt || stPt0(y.step)) === x.data.point)); if (st) { st.at = new Date(x.data.clientAt).toISOString(); st.id = 'q:' + x.data.opId; } lx = st || null; });
     stNextSet(o);
     const lq = q[q.length - 1]; o.last = { event: lq.data.event, pt: ptNum(lx).trim(), at: new Date(lq.data.clientAt).toISOString(), id: 'q:' + lq.data.opId, canUndo: !flushing };
     return o;
@@ -2715,7 +2717,7 @@
       if (all && me.role === 'водій' && !me.viewAs && !(v.docsAsk && v.docsAsk.ua)) store.set('cmrAsk', JSON.stringify({ login: me.login, id: v.trip.id, from: v.trip.from, to: v.trip.to, at: Date.now() }));
       stCur = o; stPending = true;
       renderStatus('✔ Відмічено: <b>' + esc(evT) + '</b> · <span class="muted">надсилаю логісту…</span>'); if (!when) window.scrollTo(0, 0);
-      apiQ('trip.status.add', { tripId: v.trip.id, event, point: pt || undefined, text, clientAt: when || undefined }, evT)
+      apiQ('trip.status.add', { tripId: v.trip.id, event, point: pt || stPt0(event), text, clientAt: when || undefined }, evT)
         .then(r => { stPending = false;
           if (r.queued) { if (!when) stCur.last = { event, pt: ptNum(sx).trim(), at: now, id: 'q:' + r.opId, canUndo: true }; stCur.steps.forEach(x => { if (x.id === 'new') x.id = 'q:' + r.opId; });
             if ($('stBox')) renderStatus('✔ Відмічено: <b>' + esc(evT) + '</b> · збережено на телефоні — <b>надішлеться само</b>, щойно з\'явиться зв\'язок.'); return; }
@@ -7859,7 +7861,7 @@
     p.querySelectorAll('[data-bpo2="unl"]').forEach(b => b.onclick = () => { const o = $('bpProb').querySelector('[data-bpo="unl"]'); if (o) o.click(); });   // v57.1: «≈ дата» у смужці етапів
     if (wr && st.next) { const nxS = stNextX(st), nxL = nxS ? stLab(nxS) : ST_LABEL[st.next] || cap(st.next); $('bpMark').innerHTML = '<button type="button" class="btn small bp-mark" id="bpMarkB">Відмітити за водія: «' + esc(nxL) + '»</button>';
       $('bpMarkB').onclick = async () => { const lo = (st.steps || []).filter(x => x.at).pop(), when = await askWhen(st.next, lo && lo.at, null, undefined, nxS); if (!when) return;
-        bgBtn($('bpMarkB'), 'trip.status.add', { tripId: tid, event: st.next, point: st.nextPt || undefined, clientAt: when, opId: 'OM-' + newId().slice(0, 16) }, { what: 'крок «' + nxL + '»', label: '✔ Відмічено: «' + nxL + '»', ok: '✔ Відмічено за водія', done: reload }); }; }
+        bgBtn($('bpMarkB'), 'trip.status.add', { tripId: tid, event: st.next, point: st.nextPt || stPt0(st.next), clientAt: when, opId: 'OM-' + newId().slice(0, 16) }, { what: 'крок «' + nxL + '»', label: '✔ Відмічено: «' + nxL + '»', ok: '✔ Відмічено за водія', done: reload }); }; }
     $('bpProb').querySelectorAll('[data-bpa]').forEach(b => b.onclick = async () => {
       const state = b.dataset.bpa; let text = '';
       if (state === 'вирішено') { text = await askText('Як вирішили?', 'Напр. EX передали, митниця пропустила', 'Вирішено'); if (!text) return; }
@@ -8565,7 +8567,9 @@
     const A = { city: 'Звідки', date: 'Дата завантаження', addr: 'Адреса завантаження', time: 'Час завантаження', contact: 'Контакт складу', ref: 'Референс' }, B = { city: 'Куди', date: 'Дата розвантаження', addr: 'Адреса розвантаження' };
     const fld = c => q('[data-c="' + c + '"]'), get = c => ((fld(c) || {}).value || '').trim(), blank = x => PT_F.every(f => !x[f]);
     const home = add.parentElement, mark = document.createComment('pt'); add.before(mark);
-    let P = null, was = '', gone = null;
+    let P = null, was = '', gone = null, tplC = '';
+    /** Згорнути в звичайні поля можна, лише коли лишились ті самі дві точки (L1, U1): інакше відмітка прибраної точки перейшла б на іншу. */
+    const ptPlain = () => !v['Рейс ID'] || (P[0].id === 'L1' && P[1].id === 'U1');
     const ser = L => JSON.stringify({ p: L.map(x => ({ id: x.id || '', k: x.k, city: x.city, addr: x.addr, date: x.date, time: x.time, contact: x.contact, ref: x.ref })) });
     const live = () => P.filter(x => !blank(x) || P.filter(y => y.k === x.k && !blank(y)).length === 0 && P.find(y => y.k === x.k) === x);   // порожній новий блок не зберігаємо
     const passed = x => { const st = tripD && tripD.id === String(v['Рейс ID'] || '') && tripD.st, at = n => ((st && st.steps) || []).some(y => y.step === n && y.at); if (!st || !x.id) return null;
@@ -8600,18 +8604,21 @@
         if (m && !await ask('Прибрати пройдену точку?', 'Водій уже відмітив: ' + ptLbl(p).toLowerCase() + (p.city ? ', ' + p.city : '') + '. Точка зникне з рейсу, відмітка лишиться в журналі.', 'Прибрати', true)) return;
         const at = P.indexOf(p); if (at < 0) return; P.splice(at, 1); gone = blank(p) ? null : { x: p, i: at };
         // лишилось по одній і нічого зайвого в розвантаженні — звичайні поля
-        if (!gone && P.length === 2 && !P[1].time && !P[1].contact && !P[1].ref) { push(); P = null; draw(); } else { draw(); push(); const t = box.querySelector('[data-ptb]') || add.querySelector('button'); if (t) t.focus(); }
+        if (!gone && P.length === 2 && ptPlain() && !P[1].time && !P[1].contact && !P[1].ref) { push(); P = null; draw(); } else { draw(); push(); const t = box.querySelector('[data-ptb]') || add.querySelector('button'); if (t) t.focus(); }
         w.dispatchEvent(new Event('input')); }
       else if (b && gone) { const g = gone; gone = null; P.splice(Math.min(g.i, P.length), 0, g.x); draw(); push(); w.dispatchEvent(new Event('input')); focus(P.indexOf(g.x)); } });
     { const p0 = ptOf(v['Точки']); if (p0) { P = p0.map(x => { const o = { id: x.id || '', k: x.k }; PT_F.forEach(f => o[f] = String(x[f] == null ? '' : x[f])); return o; }); was = v['Рейс ID'] ? ser(P) : ''; draw(); if (!v['Рейс ID']) push(); } }
     return { on: () => !!P,
       /** Шаблон заповнив звичайні поля — переносимо їх у першу й останню точку; put — шаблон із кількома точками (had — точки поставив попередній шаблон). */
       pull() { if (!P) return; const a = P[0], b = P.filter(x => x.k === 'u').pop(); [[A, a], [B, b]].forEach(([M, x]) => Object.keys(M).forEach(f => { if (get(M[f])) x[f] = get(M[f]); })); draw(); },
-      put(val, had) { const L = ptOf(val); if (!L) { if (had && P) { P = null; gone = null; draw(); } return; }
+      put(val, had) { const L = ptOf(val), c0 = fld(A.contact); if (tplC && c0 && c0.value === tplC) c0.value = ''; tplC = '';   // контакт складу з попереднього шаблону — не від цього
+         if (!L) { if (had && P) { P = null; gone = null; draw(); } return; }
+        tplC = String((L[0] || {}).contact || '');
         P = L.map(x => { const o = { id: '', k: x.k }; PT_F.forEach(f => o[f] = String(x[f] == null ? '' : x[f])); return o; }); const a = P[0], b = P[P.length - 1]; a.id = 'L1'; b.id = 'U1'; a.date = get(A.date); b.date = get(B.date); a.ref = get(A.ref); a.time = get(A.time); a.contact = a.contact || get(A.contact); gone = null; draw(); push(); },
       focus: c => { if (!P) return null; const f = o => Object.keys(o).find(k => o[k] === c), a = f(A), b = f(B); return a ? box.querySelector('[data-pt="0"][data-f="' + a + '"]') : b ? box.querySelector('[data-pt="' + (P.length - 1) + '"][data-f="' + b + '"]') : null; },
       /** Для збереження: { val } — нове значення «Точок», {} — без змін, { err } — чого бракує. */
-      take() { if (!P) return was ? { val: '' } : {}; const L = live(), bad = L.find(x => !x.city && L.filter(y => y.k === x.k).length > 1);
+      take() { if (!P) { if (!was) return {}; start(); const val = ser(P); P = null; return { val }; }   // знову звичайний рейс — сервер сам прибере «Точки»
+         const L = live(), bad = L.find(x => !x.city && L.filter(y => y.k === x.k).length > 1);
         if (bad) { const i = P.indexOf(bad), e = box.querySelector('[data-pt="' + i + '"][data-f="city"]'); if (e) { e.classList.add('bad'); e.setAttribute('aria-invalid', 'true'); if (!e.nextElementSibling) e.insertAdjacentHTML('afterend', '<p class="small bad pt-err" role="alert">Впишіть місто</p>'); e.focus({ preventScroll: true }); e.closest('.pt').scrollIntoView({ block: 'center' }); } return { err: 'Впишіть місто: ' + ptLbl(bad).toLowerCase() + (blank(bad) ? '' : ' — або приберіть цю точку') }; }
         const now = ser(L); return now === was ? {} : { val: now }; } };
   }
@@ -9534,7 +9541,7 @@
       bgDo('trip.status.time', { tripId: id, id: x.id, at: t, opId: 'ST-' + newId().slice(0, 16) }, { what: 'час кроку', ok: '✔ Час виправлено: «' + esc(x.step + ptNum(x)) + '» — ' + tkTime(new Date(t).toISOString()), apply: () => { x.at = new Date(t).toISOString(); tripStPaint(); }, undo: () => { x.at = was; tripStPaint(); }, done: () => { boardStale(); tripStRefresh(); } }); });
     if ($('tripMark')) $('tripMark').onclick = async () => { const s0 = stNextX(v), [lo, hi] = stLoHi(v, v.steps.indexOf(s0)), when = await askWhen(v.next, lo && lo.at, hi && hi.at, undefined, s0); if (!when || !s0) return;   // не «зараз»: логіст часто відмічає вчорашнє
       const ev = v.next, pt = v.nextPt || '', lab = stLab(s0);
-      bgDo('trip.status.add', { tripId: id, event: ev, point: pt || undefined, clientAt: when, opId: 'OM-' + newId().slice(0, 16) }, { what: 'крок «' + lab + '»', ok: '✔ Відмічено за водія: «' + esc(lab) + '»',
+      bgDo('trip.status.add', { tripId: id, event: ev, point: pt || stPt0(ev), clientAt: when, opId: 'OM-' + newId().slice(0, 16) }, { what: 'крок «' + lab + '»', ok: '✔ Відмічено за водія: «' + esc(lab) + '»',
         apply: () => { s0.at = new Date(when).toISOString(); stNextSet(v); tripStPaint(); },
         undo: () => { s0.at = ''; v.next = ev; v.nextPt = pt; tripStPaint(); }, done: () => { boardStale(); tripStRefresh(); } }); };
   }
