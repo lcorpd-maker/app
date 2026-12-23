@@ -16,17 +16,17 @@ await new Promise(res => srv.listen(0, '127.0.0.1', res));
 const browser = await chromium.launch(existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
 let bad = 0; const ok = (c, m, x) => { if (!c) bad++; console.log((c ? '✓ ' : '✗ ') + m + (c || x === undefined ? '' : ' — ' + String(JSON.stringify(x)).slice(0, 300))); };
 const NM = 'Jędrzychowice, A4', CASES = {
-  ahead: { k: 'ahead', lvl: 'ok', title: 'В\'їзд у Польщу: ' + NM, text: 'Так записано в RMPD, до кордону ≈ 31 км. RMPD перевірено.' },
-  check: { k: 'ahead', lvl: 'warn', title: 'В\'їзд у Польщу: ' + NM, text: 'Так записано в RMPD, до кордону ≈ 31 км. RMPD ще перевіряють: без «перевірено» в Польщу не в\'їжджайте.' },
+  ahead: { k: 'ahead', lvl: 'ok', km: 31, title: 'В\'їзд у Польщу: ' + NM, text: 'Так записано в RMPD, до кордону ≈ 31 км. RMPD перевірено.' },
+  check: { k: 'ahead', lvl: 'warn', km: 31, title: 'В\'їзд у Польщу: ' + NM, text: 'Так записано в RMPD, до кордону ≈ 31 км. RMPD ще перевіряють: без «перевірено» в Польщу не в\'їжджайте.' },
   plan: { k: 'plan', lvl: 'ok', title: 'В\'їзд у Польщу: ' + NM, text: 'Так записано в RMPD. RMPD перевірено.' },
-  other: { k: 'other', lvl: 'bad', title: 'Це не той в\'їзд у Польщу', text: 'У RMPD: ' + NM + '. Ви біля: Olszyna, A18. Не в\'їжджайте, подзвоніть логісту.' },
-  wrong: { k: 'wrong', lvl: 'bad', title: 'Ви в\'їхали не там, де записано в RMPD', text: 'У RMPD: ' + NM + '. За GPS: Olszyna, A18. Зупиніться в безпечному місці й подзвоніть логісту.' }, none: null };
+  other: { k: 'other', lvl: 'bad', title: 'Це не той в\'їзд у Польщу', text: 'У RMPD: ' + NM + '\nВи біля: Olszyna, A18\nНе в\'їжджайте, подзвоніть логісту.' },
+  wrong: { k: 'wrong', lvl: 'bad', title: 'Ви в\'їхали не там, де записано в RMPD', text: 'У RMPD: ' + NM + '\nЗа GPS: Olszyna, A18\nЗупиніться в безпечному місці й подзвоніть логісту.' }, none: null };
 const STEPS = ['на завантаженні', 'завантажено', 'замитнення', 'на кордоні', 'кордон пройдено', 'розмитнення', 'на розвантаженні', 'розвантажено'];
 for (const [name, x] of Object.entries(CASES)) for (const [w, h, th] of [[390, 844, 'light'], [390, 844, 'dark'], [360, 640, 'light']]) {
   if (w === 360 && name !== 'other') continue;
   const st = JSON.parse(JSON.stringify(R['trip.status'])); st.trip = Object.assign(st.trip || {}, { from: 'Берлін', to: 'Львів' }); st.points = undefined; st.hint = null; st.next = 'на кордоні'; st.rmpdIn = x || undefined;
   st.steps = STEPS.map((s, i) => ({ step: s, at: i < 3 ? new Date(Date.now() - (9 - i) * 36e5).toISOString() : '', id: i < 3 ? 's' + i : '' })); st.docsAsk = undefined; st.addr = { load: 'Берлін, Industriestraße 45', cOut: 'Берлін, Zollamt', unload: 'м. Львів, вул. Складська 12', cIn: 'м. Львів, митний пост «Західний»' }; st.last = null; st.problems = [];
-  st.rmpd = { id: 'x', state: name === 'ahead' || x && x.lvl === 'bad' ? 'ok' : 'wait', label: 'RMPD є, його ще перевіряють', hint: 'Чекайте перед в\'їздом у Польщу. Якщо ви вже в Польщі — не їдьте.', file: true, ver: 'x' + name }; if (st.rmpd.state === 'ok') { st.rmpd.label = 'RMPD готовий, перевірено'; delete st.rmpd.hint; }
+  st.rmpd = { id: 'x', state: name === 'ahead' || name === 'plan' || x && x.lvl === 'bad' ? 'ok' : 'wait', label: 'RMPD є, його ще перевіряють', hint: 'Чекайте перед в\'їздом у Польщу. Якщо ви вже в Польщі — не їдьте.', file: true, ver: 'x' + name }; if (st.rmpd.state === 'ok') { st.rmpd.label = 'RMPD готовий, перевірено'; delete st.rmpd.hint; }
   const state = JSON.parse(JSON.stringify(R['truck.state'] || { ok: true })); state.logistTel = '+380000000000';
   const ans = d => d.action === 'login.code' || d.action === 'me' ? Object.assign({ token: 'mock' }, R.me) : d.action === 'batch' ? { ok: true, results: (d.calls || []).map(ans) } : d.action === 'trip.status' ? st : d.action === 'truck.state' ? state : R[d.action === 'list' ? 'list:' + d.sheet : d.action] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true });
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', locale: 'uk-UA', timezoneId: 'Europe/Kyiv', deviceScaleFactor: 2 });
@@ -35,10 +35,10 @@ for (const [name, x] of Object.entries(CASES)) for (const [w, h, th] of [[390, 8
   const p = await ctx.newPage(); p.on('pageerror', e => ok(false, name + ': помилка JS', e.message));
   await p.goto('http://127.0.0.1:' + srv.address().port + '/', { waitUntil: 'domcontentloaded' }); await p.waitForSelector('#code', { state: 'visible' }); await p.fill('#code', '1234567890'); await p.press('#code', 'Enter');
   await p.waitForFunction(() => !!document.body.dataset.role, null, { timeout: 30000 }); await p.waitForSelector('#stBox .hero'); await p.waitForTimeout(700);
-  const q = await p.evaluate(() => { const e = document.querySelector('.rmpdin'), a = e && e.querySelector('a'), g = document.querySelector('.stgo'); return { n: document.querySelectorAll('.rmpdin').length, w: document.querySelectorAll('.rmpdwait:not(.rmpdin)').length, t: e ? e.innerText : '', tel: a ? a.getAttribute('href') + '|' + Math.round(a.getBoundingClientRect().height) : '', x: document.documentElement.scrollWidth - document.documentElement.clientWidth, go: g ? Math.round(g.getBoundingClientRect().bottom) : null }; });
-  const id = name + ' ' + w + ' ' + th;
-  if (x) { ok(q.n === 1 && q.w === 0 && q.t.includes(x.title) && q.t.includes(x.text), id + ': одна картка, без другої «ще готується»', q); ok(x.lvl === 'bad' ? /^tel:\+380000000000\|/.test(q.tel) && +q.tel.split('|')[1] >= 48 : !q.tel, id + ': дзвінок лише коли в\'їзд не той', q.tel); }
-  else ok(q.n === 0 && q.w === 1, id + ': без в\'їзду — як досі, «ще перевіряють»', q);
+  const q = await p.evaluate(() => { const vis = e => e && e.getClientRects().length > 0, L = [...document.querySelectorAll('#stBox .rmpdin')].filter(vis), e = L[0], a = e && e.querySelector('a'), g = document.querySelector('.stgo'), h = document.querySelector('#stBox .hero'); return { n: L.length, plates: [...document.querySelectorAll('#stBox .rmpdwait, #stBox [data-rmpd]')].filter(vis).length, up: e ? e.getBoundingClientRect().top < h.getBoundingClientRect().top : null, t: e ? e.innerText : '', all: document.querySelector('#stBox').innerText, tel: a ? a.getAttribute('href') + '|' + Math.round(a.getBoundingClientRect().height) : '', x: document.documentElement.scrollWidth - document.documentElement.clientWidth, go: g ? Math.round(g.getBoundingClientRect().bottom) : null }; });
+  const id = name + ' ' + w + ' ' + th, red = x && x.lvl === 'bad';
+  if (x) { ok(q.n === 1 && q.t.includes(x.title) && q.plates === (red ? 2 : 1), id + ': ' + (red ? 'червона картка й плашка RMPD' : 'в\'їзд — рядком у єдиній плашці RMPD'), [q.n, q.plates, q.t]); ok(q.up, id + ': до в\'їзду — над рейсом', q.up); ok(red ? /^tel:\+380000000000\|/.test(q.tel) && +q.tel.split('|')[1] >= 48 : !q.tel, id + ': дзвінок лише коли в\'їзд не той', q.tel); }
+  else ok(q.n === 0 && q.plates === 1, id + ': без в\'їзду — плашка як досі', [q.n, q.plates]);
   ok(q.x <= 0, id + ': без гортання вбік', q.x); console.log('  кнопка кроку до ' + q.go + ' px');
   await p.screenshot({ path: join(OUT, 'entry_' + name + '_' + w + '_' + th + '.png') }); await ctx.close();
 }

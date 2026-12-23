@@ -133,15 +133,6 @@
       <div id="tripBody"></div>
     </section>
 
-    <!-- Документи й терміни (етап 2) -->
-    <section id="docs" hidden>
-      <button class="link back" data-back>← Назад</button>
-      <div class="bhead"><div><h1>Документи й терміни</h1><p class="muted small" id="dSub"></p></div><button class="btn" id="dRefresh">↻ Оновити</button></div>
-      <div class="toolbar"><input id="dSearch" type="search" placeholder="Машина, водій, документ"><div class="chips" id="dChips"></div></div>
-      <div id="dList"></div>
-      <p class="muted small">Дані — з бази (аркуші «Терміни документів» і «ТІР карнети», переносяться щоночі з «Маршрутів»). Документи звільнених водіїв і здані карнети не показуються.</p>
-    </section>
-
     <!-- v57.1: «Клієнти» з фільтром «з боргом» (власниця 30.11: «Боржники» — всередині «Клієнтів») -->
     <section id="clients2" hidden>
       <div class="bhead"><div><h1>Клієнти</h1><p class="muted small" id="c2Sub"></p></div></div>
@@ -149,19 +140,11 @@
       <div id="c2Body"></div>
     </section>
 
-    <!-- v57.1: «Документи» — як аркуші «зелена карта» і «ТІР карнет» у «Маршрутах»: машини рядками, документи колонками -->
-    <section id="docs2" hidden>
-      <div class="bhead"><div><h1>Документи</h1><p class="muted small" id="d2Sub"></p></div></div>
-      <div class="d2-bar"><input id="d2Search" type="search" placeholder="Машина, водій, документ, карнет" aria-label="Пошук"><div class="seg" id="d2Seg" role="group" aria-label="Чиї документи"></div></div>
-      <div id="d2Sum" class="d2-sum"></div>
-      <div id="d2Body"></div>
-      <details class="muted small cfoot d2-foot"><summary>Як це працює</summary>Дані — з «Маршрутів» (аркуші «Зелена картка», «Водії», «ТІР карнет»), переносяться щоночі. Клік по рядку — картка машини чи водія: там «Оновити» документ і файл.</details>
-    </section>
-
     <!-- v53: «Парк» і «Водії» (рішення 27.11) -->
     <section id="park" hidden>
       <button class="link back" data-back>← Назад</button>
       <div class="bhead"><div><h1 id="pkH">Парк</h1><p class="muted small" id="pkSub"></p><p class="muted small fresh" id="pkFresh" hidden></p></div></div>
+      <div class="ptabs" id="pkTabs" role="group" aria-label="Розділ" hidden></div>
       <div class="toolbar"><input id="pkSearch" type="search" placeholder="Машина, держномер, водій, документ" aria-label="Пошук"><div class="seg" id="pkSeg" role="group" aria-label="Що показати"></div><div class="seg" id="pkFlt" role="group" aria-label="Фільтр"></div></div>
       <div id="pkPush" hidden></div>
       <div id="pkList"></div>
@@ -284,6 +267,13 @@
       <div class="bhead"><div><h1>Кругорейси</h1><p class="muted small fresh" id="crFresh" hidden></p></div></div>
       <div class="toolbar"><input id="crSearch" type="search" placeholder="Кругорейс, машина, водій, місто" aria-label="Пошук кругорейсу"><span id="crBar" class="cr-bar"></span></div>
       <div id="crBody"></div>
+    </section>
+
+    <!-- З-099: картка водія -->
+    <section id="dcard" hidden>
+      <div class="dc-top"><button class="link back" id="dcBack" type="button">← Назад</button><select id="dcSel" aria-label="Інший водій" hidden></select></div>
+      <div class="dc-hd"><h1 id="dcH">Картка водія</h1><span class="mu" id="dcSub"></span><span class="sp"></span><span id="dcBtns"></span></div>
+      <div id="dcBody" class="dc"></div>
     </section>
 
     <!-- З-018: картки історії машини й водія -->
