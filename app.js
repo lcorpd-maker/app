@@ -8818,7 +8818,7 @@
   const RP_CODE = /^(gps|gpsBackup|tractor|trailer|carrierId|carrierZip|senderZip|recipientZip|dateFrom|dateTo|cmr)$/;
   /* 24.12: «Дані для SENT» — те саме вікно (спільні поля й CMR — одні), плюс список товарів для форми SENT 300 Freetrack; товари можна виправити тут.
      SG_LIST[рейс] — правки товарів логіста, поки вкладка відкрита (перечитування CMR їх не губить). */
-  const SG_LIST = {}, sgKg = v => { const n = Number(String(v || '').replace(/\s/g, '').replace(',', '.')); return isFinite(n) && n > 0 ? n : 0; };
+  const SG_LIST = {}, SG_BASE = {}, sgKg = v => { const t = String(v || '').replace(/\s/g, '').replace(',', '.'); return /^\d{1,8}(\.\d{1,3})?$/.test(t) ? Number(t) : 0; };   // та сама умова, що на сервері (sentFillClean_)
   const sgTodo = g => [!g.cn && 'код', !String(g.name || '').trim() && 'назва', !sgKg(g.qty) && 'кількість'].filter(Boolean);
   const sgNum = n => { const a = String(Math.round(n * 1000) / 1000).split('.'); return a[0].replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + (a[1] ? ',' + a[1] : ''); };
   const sgSum = L => { const o = {}; L.forEach(g => { if (sgKg(g.qty)) o[g.unit] = (o[g.unit] || 0) + sgKg(g.qty); }); const U = { kg: 'кг', l: 'л', 'szt.': 'шт' }; return Object.keys(o).map(u => sgNum(o[u]) + ' ' + (U[u] || u)).join(' + '); };
@@ -8888,7 +8888,7 @@
       const x = box.querySelector(':scope > .dlg-x'), sc = box.scrollTop, cps = RP_COPIED[tid] || {}, nval = p.fields.filter(f => f.val).length, ncp = p.fields.filter(f => f.val && cps[f.k]).length;
       box.className = 'ask tsheet echsheet rpsheet' + (ph ? ' rp-wide' : '') + (done ? ' rp-short' : '');
       box.innerHTML = '<div class="rp-main"><h2 id="rpT">Дані для ' + NM + ' · <span class="nw">' + esc(p.tripId) + '</span></h2>' +
-        '<p class="muted small">' + esc((p.route && [p.route.from, p.route.to].filter(Boolean).join(' → ')) || '') + (p.cross ? ' · перехід ' + esc(p.cross) : '') + (c.goods ? ' · вантаж: ' + esc(c.goods) : '') + '. ' + (SN ? '<span title="SENT 300 — польська декларація перевізника на перевезення товарів під контролем (олива, пальне, одяг, зерно…)">SENT — польська декларація на товари під контролем, EX — експортна митна декларація.</span> Програма готує поля й товари, декларацію подаєте ви.' : '<span title="RMPD — польська електронна заявка на проїзд вантажівки через Польщу; CMR — міжнародна накладна на вантаж">RMPD — польська заявка на проїзд, CMR — накладна.</span> Програма готує поля, заявку подаєте ви.') + '</p>' +
+        '<p class="muted small">' + esc((p.route && [p.route.from, p.route.to].filter(Boolean).join(' → ')) || '') + (p.cross ? ' · перехід ' + esc(p.cross) : '') + (c.goods ? ' · вантаж: ' + esc(c.goods) : '') + '. ' + (SN ? '<span title="SENT 300 — польська декларація перевізника на перевезення товарів під контролем (олива, пальне, одяг, зерно…); EX — експортна митна декларація">Програма готує поля й товари, декларацію SENT подаєте ви.</span>' : '<span title="RMPD — польська електронна заявка на проїзд вантажівки через Польщу; CMR — міжнародна накладна на вантаж">RMPD — польська заявка на проїзд, CMR — накладна.</span> Програма готує поля, заявку подаєте ви.') + '</p>' +
         (done ? '<p class="rp-done" role="status"><b>' + NM + ' на цей рейс уже є</b> — ' + esc(R.label) + (R.who ? ' (' + esc(R.who) + (R.when ? ', ' + esc(R.when) : '') + ')' : '') + (SN ? '. Нову декларацію подавати не треба.</p>' : '. Нову заявку подавати не треба.</p>') : '') +
         (other ? '<p class="ec-warn rp-err">У машини є RMPD (' + esc(R.label) + (R.when ? ', ' + esc(R.when) : '') + '), але не прив\'язаний до цього рейсу — перевірте, чи він для цього рейсу.</p>' : '') +
         (p.tips && p.tips.length && !done ? '<p class="rp-tip">' + p.tips.map(esc).join(' ') + '</p>' : '') +
@@ -8907,6 +8907,7 @@
         (SN && !done ? goodsSec() : '') +
         (btns ? '<div class="ec-top">' + btns + '</div>' : '') +
         // 21.12 (сторонній, дизайнер): що буде після кнопки і де коментар
+        (SN && !done && !wide() ? '<p class="muted small">Передати ці дані у Freetrack можна з комп\'ютера, де стоїть розширення.</p>' : '') +
         (!done && !work && wide() ? '<p class="muted small rp-exth">Відкриється Freetrack: на формі ' + (SN ? 'SENT (кнопка «SENT 300»)' : 'RMPD') + ' розширення покаже ці дані плашкою, «Заповнити форму» впише їх, «Надіслати» натискаєте ви.</p>' : '') +
         (done ? '<details class="rp-same rp-all"><summary class="muted small">Дані ' + (SN ? 'декларації' : 'заявки') + ' — ' + p.fields.length + ' ' + plural(p.fields.length, 'поле', 'поля', 'полів') + ' · <u>показати ▾</u></summary>' + secs.map(sec).join('') + '</details>' : secs.map(sec).join('')) +
         // 21.12 (власниця): коментар для поля «Коментар» у формі RMPD Freetrack — логіст вписує за потреби
@@ -8925,16 +8926,17 @@
       const src = !L.length ? '' : ed ? 'Виправлено вами' : G.from ? 'Джерело: ' + G.from + (G.ph ? ' — звірте коди й вагу з фото EX' : G.from === 'CMR' || G.from === 'заявка' ? ' — звірте' : '') : '';
       return '<section class="ec-b sgoods" aria-labelledby="sgT"><h3 id="sgT">Список товарів' + (L.length ? ' — ' + L.length : '') + '</h3>' +
         (src || ed ? '<p class="small muted sgd-src">' + esc(src) + (G.photo && !(phId === G.photo && wide()) ? ' · <button type="button" class="linkbtn" data-sgph="1">фото EX ›</button>' : '') + (ed && G.list && G.list.length ? ' · <button type="button" class="linkbtn" data-sgreset="1">повернути з документа</button>' : '') + '</p>' : '') +
+        (ed && SG_BASE[tid] !== JSON.stringify(G.list || []) && (G.list || []).length ? '<p class="small sgd-new"><b>У документах з\'явились інші товари' + (G.from ? ' (' + esc(G.from) + ')' : '') + '.</b> <button type="button" class="linkbtn" data-sgreset="1">взяти їх замість ваших правок ›</button></p>' : '') +
         (L.length ? '<div class="sgd-h" aria-hidden="true"><span>Код</span><span>Назва</span><span>Кількість</span><span></span><span></span></div>' + L.map((g, i) => { const t = sgTodo(g), n = i + 1, iv = (k, x) => t.indexOf(x) >= 0 ? ' aria-invalid="true"' : '';
           return '<div class="sgd-r' + (t.length ? ' sgd-bad' : '') + '" data-sgi="' + i + '"><select data-sg="cn" aria-label="Код товару ' + n + '"' + iv('cn', 'код') + '><option value="">код…</option>' + (G.cn || []).map(c => '<option' + (c === g.cn ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' +
             '<input data-sg="name" maxlength="120" value="' + esc(g.name || '') + '" title="' + esc(g.name || '') + '" placeholder="назва латиницею" aria-label="Назва товару ' + n + '"' + iv('name', 'назва') + '>' +
             '<input data-sg="qty" inputmode="decimal" value="' + esc(String(g.qty || '').replace('.', ',')) + '" placeholder="скільки" aria-label="Кількість товару ' + n + '"' + iv('qty', 'кількість') + '>' +
             '<select data-sg="unit" aria-label="Одиниця товару ' + n + '">' + U.map(u => '<option value="' + esc(u) + '"' + (u === g.unit ? ' selected' : '') + '>' + esc({ kg: 'кг', l: 'л', 'szt.': 'шт' }[u] || u) + '</option>').join('') + '</select>' +
             '<button type="button" class="btn small sgd-x" data-sgdel="' + i + '" aria-label="Прибрати товар ' + n + '" title="Прибрати товар">✕</button>' +
-            (t.length ? '<small class="sgd-m">впишіть: ' + t.join(', ') + '</small>' : g.uns && !ed ? '<small class="sgd-m">звірте з документом</small>' : '') + '</div>'; }).join('') : '<p class="muted small">' + (G.wait ? 'МД ще читається — відкрийте вікно за кілька хвилин.' : 'Товарів з переліку SENT у документах рейсу не знайдено.') + '</p>') +
+            (t.length ? '<small class="sgd-m">допишіть: ' + t.join(', ') + '</small>' : g.uns ? '<small class="sgd-m">звірте з документом</small>' : '') + '</div>'; }).join('') : '<p class="muted small">' + (G.wait ? 'МД ще читається — відкрийте вікно за кілька хвилин.' : 'Товарів з переліку SENT у документах рейсу не знайдено.') + '</p>') +
         '<div class="sgd-f"><button type="button" class="btn small" data-sgadd="1">+ Додати товар</button><span class="small" id="sgSum">' + (L.length ? 'Разом: <b>' + esc(sgSum(L) || '—') + '</b>' : '') + '</span></div>' +
         (sk.length ? '<details class="rp-same"><summary class="muted small">не внесено — ' + sk.length + ' ' + plural(sk.length, 'товар', 'товари', 'товарів') + ' поза переліком SENT · <u>показати ▾</u></summary><ul class="sgd-sk">' + sk.map(x => '<li>' + esc([x.code, x.name, x.kg ? sgNum(x.kg) + ' кг' : ''].filter(Boolean).join(' · ')) + '</li>').join('') + '</ul></details>' : '') + '</section>'; };
-    const sgEdit = () => SG_LIST[tid] || (SG_LIST[tid] = goods().map(g => Object.assign({}, g)));
+    const sgEdit = () => { if (!SG_LIST[tid]) { SG_BASE[tid] = JSON.stringify((p.goods || {}).list || []); SG_LIST[tid] = goods().map(g => Object.assign({}, g)); } return SG_LIST[tid]; };
     const goTo = k => { const el = box.querySelector(k === 'goods' ? '.sgd-r.sgd-bad' : k === 'todo' ? '.ef-todo' : k === 'uns' ? '.ef-uns' : '.ef-new, .ef-uns'); if (!el) return;
       const d = el.closest('details'); if (d) d.open = true; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('ef-flash'); void el.offsetWidth; el.classList.add('ef-flash'); };
     const reload = async how => {
@@ -9007,10 +9009,10 @@
       try { const r = await api('tripdoc.photo', { id }); if (phId === id && w.isConnected) { phData = r; draw(); } } catch (e) { phId = ''; err = 'Фото не відкрилось: ' + errT(e); if (w.isConnected) draw(); }
     };
     if (SN) box.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.sg, row = k && e.target.closest('[data-sgi]'); if (!row) return;
-      const g = sgEdit()[+row.dataset.sgi]; g[k] = k === 'qty' ? e.target.value.trim().replace(/\s/g, '').replace(',', '.') : e.target.value.trim();
+      const g = sgEdit()[+row.dataset.sgi]; g.uns = false; g[k] = k === 'qty' ? e.target.value.trim().replace(/\s/g, '').replace(',', '.') : e.target.value.trim();
       // під час введення й лише цей рядок: зсув рядків чи перемальовування при виході з поля губили б клік по кнопці
       const t = sgTodo(g); [['cn', 'код'], ['name', 'назва'], ['qty', 'кількість']].forEach(([a, x]) => { const el = row.querySelector('[data-sg="' + a + '"]'); if (t.indexOf(x) >= 0) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid'); });
-      row.classList.toggle('sgd-bad', t.length > 0); let m = row.querySelector('.sgd-m'); if (!t.length) { if (m) m.remove(); } else { if (!m) { m = document.createElement('small'); m.className = 'sgd-m'; row.append(m); } m.textContent = 'впишіть: ' + t.join(', '); }
+      row.classList.toggle('sgd-bad', t.length > 0); let m = row.querySelector('.sgd-m'); if (!t.length) { if (m) m.remove(); } else { if (!m) { m = document.createElement('small'); m.className = 'sgd-m'; row.append(m); } m.textContent = 'допишіть: ' + t.join(', '); }
       box.querySelector('#sgSum').innerHTML = 'Разом: <b>' + esc(sgSum(goods()) || '—') + '</b>';
       const bn = goods().filter(x => sgTodo(x).length).length, jb = box.querySelector('[data-rpjump="goods"]'); if (jb) { jb.textContent = bn ? 'дописати товари: ' + bn + ' ›' : 'товари заповнено ✓'; jb.disabled = !bn; } });
     w.onclick = async e => {
