@@ -1,0 +1,43 @@
+// 24.12: водій на митниці — «на замитненні» без запитання, головна кнопка «Додати документи». node harness/cust.mjs; знімки — harness/out/cust_*.png. Дані вигадані.
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { mkdirSync, existsSync } from 'node:fs';
+import { dirname, extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..'), OUT = join(root, 'harness', 'out'); mkdirSync(OUT, { recursive: true });
+const R = JSON.parse(await readFile(join(root, 'harness', 'fixtures.json'), 'utf8')).roles['водій'];
+const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const srv = createServer(async (q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), p = u === '/' ? '/index.html' : u; try { const b = await readFile(join(root, p.slice(1))); r.writeHead(200, { 'content-type': TY[extname(p)] || 'application/octet-stream' }); r.end(b); } catch { r.writeHead(404); r.end(); } });
+await new Promise(res => srv.listen(0, '127.0.0.1', res));
+const browser = await chromium.launch(existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
+const PIC = { name: 'p.png', mimeType: 'image/png', buffer: await readFile(join(root, 'icons', 'icon-192.png')).catch(() => readFile(join(root, 'icon-192.png'))) };
+let bad = 0; const ok = (c, m, x) => { if (!c) bad++; console.log((c ? '✓ ' : '✗ ') + m + (c || x === undefined ? '' : ' — ' + String(JSON.stringify(x)).slice(0, 300))); };
+const STEPS = ['на завантаженні', 'завантажено', 'замитнення', 'на кордоні', 'кордон пройдено', 'розмитнення', 'на розвантаженні', 'розвантажено'], ago = h => new Date(Date.now() - h * 36e5).toISOString();
+const CASES = { now: null, at: { place: 'Муроване', since: ago(1.2) }, left: { place: 'Муроване', since: ago(.4), left: true } };
+await Promise.all(Object.entries(CASES).map(async ([name, cu]) => { for (const [w, h, th] of [[390, 844, 'light'], [390, 844, 'dark'], [360, 640, 'light']]) {
+  const st = JSON.parse(JSON.stringify(R['trip.status'])); Object.assign(st, { points: undefined, hint: null, next: 'замитнення', cust: cu || undefined, rmpdIn: undefined, rmpd: null, last: null, docsAsk: { after: 'замитнення', have: 0, need: false, must: ['CMR', 'інвойс', 'митна декларація'] } });
+  st.trip = Object.assign(st.trip || {}, { from: 'Жвирка', to: 'Лілль', crossing: 'Краківець' }); st.steps = STEPS.map((s, i) => ({ step: s, at: i < 2 ? ago(6 - i * 2) : '', id: i < 2 ? 's' + i : '' })); st.last = { event: 'завантажено', at: ago(4), id: 's1', canUndo: false };
+  st.addr = { load: 'с. Жвирка, вул. Складська 1', cOut: 'с. Муроване, митний термінал', unload: 'Lille, Rue du Test 5', cIn: '' };
+  const sent = [], ans = d => (/^(tripdoc|trip\.status)\.add$/.test(d.action) && sent.push([d.action, d.event]), ans0(d));
+  const ans0 = d => d.action === 'login.code' || d.action === 'me' ? Object.assign({ token: 'mock' }, R.me) : d.action === 'batch' ? { ok: true, results: (d.calls || []).map(ans) } : d.action === 'trip.status' ? st : /^tripdoc/.test(d.action) ? { ok: true, trip: { id: st.trip.id, truck: st.trip.truck, from: 'Жвирка', to: 'Лілль' }, list: [], kinds: ['CMR', 'Інвойс', 'Накладна / ТТН', 'Митні (T1 / EX / TIR)', 'Вантаж', 'Пошкодження', 'Інше'], undoMin: 15, rmpd: null } : R[d.action === 'list' ? 'list:' + d.sheet : d.action] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', locale: 'uk-UA', timezoneId: 'Europe/Kyiv', deviceScaleFactor: 2 });
+  await ctx.addInitScript(t => { localStorage.setItem('theme', t); localStorage.setItem('navhint_v47', '1'); const o = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^news|^tour|intro|onb/i.test(k) ? '1' : o.call(this, k); }; }, th);
+  await ctx.route(/script\.google\.com/, r => { let d = {}; try { d = JSON.parse(r.request().postData() || '{}'); } catch (e) {} r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ans(d)) }); });
+  ctx.setDefaultTimeout(8000); const p = await ctx.newPage(), id = name + ' ' + w + ' ' + th; p.on('pageerror', e => ok(false, id + ': помилка JS', e.message));
+  await p.goto('http://127.0.0.1:' + srv.address().port + '/', { waitUntil: 'domcontentloaded' }); await p.waitForSelector('#code', { state: 'visible' }); await p.fill('#code', '1234567890'); await p.press('#code', 'Enter');
+  await p.waitForSelector('#stBox .hero', { timeout: 30000 }); await p.waitForTimeout(700);
+  const q = await p.evaluate(() => { const g = document.querySelector('.stgo'), r = g.getBoundingClientRect(); return { go: g.textContent.trim(), bot: Math.round(r.bottom), st: document.querySelector('#stBox .hero .st').textContent, n: document.querySelectorAll('#stBox .primary').length, x: document.documentElement.scrollWidth - innerWidth, hint: !!document.querySelector('.hintcard') }; });
+  ok(cu ? q.go === 'Додати документи' && q.st === (cu.left ? 'поїхав з митниці' : 'на замитненні') && !q.hint : q.go === 'Замитнився', id + ': головна кнопка й етап', q); ok(q.x <= 0 && q.bot <= h, id + ': кнопка в першому екрані, без гортання вбік', q);
+  ok(!cu || (await p.evaluate(() => { const b = document.querySelector('.cugo .btn').getBoundingClientRect(); return b.bottom <= innerHeight && b.height >= 48; })), id + ': «Замитнився, фото потім» видно й без гортання');
+  await p.screenshot({ path: join(OUT, 'cust_' + name + '_' + w + '_' + th + '.png') }); if (name === 'at') {
+    await p.click('#cuDocs'); await p.waitForSelector('#tdG', { state: 'attached' }); await p.waitForTimeout(400); await p.setInputFiles('#tdG', [PIC, PIC, PIC]); await p.waitForSelector('#tdSave:not([disabled])'); await p.waitForTimeout(900);
+    const t = await p.evaluate(() => [document.querySelector('#tdSave').textContent, document.querySelector('#tdOnly').textContent, document.documentElement.scrollWidth - innerWidth]); ok(/^Замитнився, надіслати · 3/.test(t[0]) && t[2] <= 0, id + ': кнопка надсилання каже про замитнення', t);
+    await p.locator('#tdSave').scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await p.screenshot({ path: join(OUT, 'cust_docs_' + w + '_' + th + '.png') });
+    await p.click(w === 360 ? '#tdOnly' : '#tdSave'); await p.waitForTimeout(1500); if (await p.$('.ask.way')) ok(false, id + ': дорогу в експорті не питаємо');
+    const n = sent.filter(x => x[0] === 'tripdoc.add').length, s = sent.filter(x => x[0] === 'trip.status.add'); ok(n === 3 && (w === 360 ? s.length === 0 : s.length === 1 && s[0][1] === 'замитнення'), id + ': 3 фото й ' + (w === 360 ? 'без кроку' : 'крок «замитнення»'), sent);
+  }
+  await ctx.close();
+} }));
+await browser.close(); srv.close(); console.log(bad ? 'ВАД: ' + bad : 'cust: усе гаразд'); process.exit(bad ? 1 : 0);
