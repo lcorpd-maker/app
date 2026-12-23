@@ -22,6 +22,10 @@ const STATES = {
   // вписане не зникає: оновлення списку («ще N ›», синхронізація) і збій сервера при зміні валюти
   'не-губить': { id: N, act: async p => { await p.fill('#bcTo', 'Черкаси (Україна)'); await p.fill('#bcP1', '1500'); await p.evaluate(() => { const m = document.querySelector('#bzTl .bz-lmore, .bz-side .bz-lmore'); if (m) m.click(); }); await p.waitForTimeout(6000);
     return [await V(p, '#bcTo') !== 'Черкаси(Україна)' && 'місто', await V(p, '#bcP1') !== '1500' && 'сума']; } },
+  'меню-й-назад': { id: N, act: async p => { await p.fill('#bcTo', 'Черкаси (Україна)'); await p.fill('#bcP1', '1500'); await p.selectOption('#bcCur', 'UAH'); await p.waitForFunction(() => /НБУ/.test(document.querySelector('#bcN').textContent)); await p.selectOption('#bcCur', 'EUR'); await p.waitForFunction(() => !/НБУ|Перерах/.test(document.querySelector('#bcN').textContent));
+    await p.click('nav >> text=Виїзди'); await p.waitForTimeout(800); await p.click('nav >> text=Зробити'); await p.waitForSelector('#bcTo', { timeout: 8000 }); await p.waitForTimeout(500);
+    return [await V(p, '#bcTo') !== 'Черкаси(Україна)' && 'місто', await V(p, '#bcP1') !== '1500' && 'сума']; } },
+  'сервер-перепитує': { id: N, pdf: [{ ok: false, code: 'rough', error: 'Поділ приблизний' }], act: async (p, log) => { await p.fill('#bcP1', '1500'); await p.click('#bcMk'); await p.waitForSelector('.askq'); await p.click('.askq [data-a="1"]'); await p.waitForTimeout(800); const L = log.filter(x => x.action === 'cert.pdf'); return [!(L.length === 2 && L[1].roughOk) && 'повтор з підтвердженням']; } },
   'збій-валюти': { id: N, fail: 'UAH', act: async p => { await p.selectOption('#bcCur', 'UAH'); await p.waitForFunction(() => document.querySelector('#bcCur').value === 'EUR', null, { timeout: 15000 }); return [!/€/.test(await T(p)) && 'лишилось євро', await p.isDisabled('#bcMk') && 'кнопка']; } },
   'гривня': { id: N, act: async p => { await p.selectOption('#bcCur', 'UAH'); await p.waitForFunction(() => /НБУ/.test(document.querySelector('#bcN').textContent)); return []; } },
   'одна-сума': { id: N, act: async p => { await p.check('#bcOne'); return [await V(p, '#bcSum') !== '1920' && 'уся сума']; } },
@@ -35,7 +39,7 @@ let bad = 0;
 async function run(name, w, h, theme) {
   const st = STATES[name], inv = JSON.parse(JSON.stringify(R.inv)), log = []; if (st.inv) st.inv(inv);
   const answer = d => { log.push(d); if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me); if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(answer) };
-    if (d.action === 'inv') return inv; if (d.action === 'cert.pdf') return { ok: true, no: d.no };
+    if (d.action === 'inv') return inv; if (d.action === 'cert.pdf' && st.pdf && log.filter(x => x.action === 'cert.pdf').length <= st.pdf.length) return st.pdf[0]; if (d.action === 'cert.pdf') return { ok: true, no: d.no };
     if (d.action === 'sync') return { ok: true, res: {}, at: Date.now() };
     if (d.action === 'cert.form' && st.fail && d.cur === st.fail) return { ok: false, error: 'Збій', code: 'bad' };
     if (d.action === 'cert.form') { const f = JSON.parse(JSON.stringify(R['cert.form:' + d.tripId + (d.cur === 'UAH' ? ':UAH' : '')])); if (st.form) st.form(f); return f; }
