@@ -676,7 +676,7 @@
     const old = !!R && (!!err || !t || dayAgo(t) !== 0 || Date.now() - t >= HOME_OLD), off = navigator.onLine === false;
     if (!old) { el.hidden = true; el.textContent = ''; el.style.minWidth = ''; return; }
     const day = t ? dayT(t) : '', hm = t ? new Date(t).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : '';
-    const x = (err ? (off ? 'Немає інтернету. ' : 'Не оновилось. ') : wait ? 'Закрийте форму — покажу свіже. ' : 'Оновлюю… ') + (!t ? 'Дані збережені раніше' : day ? (day === 'вчора' ? 'Дані вчорашні, ' : 'Дані від ' + day + ', ') + hm : 'Дані станом на ' + hm);
+    const x = (err ? (off ? 'Немає мережі. ' : 'Не оновилось. ') : wait ? 'Закрийте форму — покажу свіже. ' : 'Оновлюю… ') + (!t ? 'Дані збережені раніше' : day ? (day === 'вчора' ? 'Дані вчорашні, ' : 'Дані від ' + day + ', ') + hm : 'Дані станом на ' + hm);
     let s = el.querySelector('span'), b = el.querySelector('button');
     if (!s) { s = document.createElement('span'); el.append(s); }
     // після збою кнопка лишається й під час повтору (бліда): інакше другий клік потрапляв би на сусіднє посилання, а фокус губився
