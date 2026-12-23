@@ -10351,7 +10351,7 @@
     if ($('tripTdoc')) { $('tripTdoc').innerHTML = tdocCard(v.list || [], true, '', v.miss, v.closed, v.maybe); bindTdocList($('tripTdoc')); }
     if (Date.now() - tripToHv < 6000) { tcShow('drv'); [80, 500, 1200].forEach(ms => setTimeout(() => { const x = $('tripHov'); if (x && Date.now() - tripToHv < 7000) x.scrollIntoView({ block: 'start' }); }, ms)); }   // зі сповіщення про зміну водія
     if (Date.now() - tripToDocs < 6000) { tcShow('docs'); [80, 500].forEach(ms => setTimeout(() => { const x = $('tripTdoc'); if (x && Date.now() - tripToDocs < 7000) x.scrollIntoView({ block: 'start' }); }, ms)); }   // з віконця машини
-    const n = (v.list || []).length, sd = $('tcSum_docs'); if (sd) sd.textContent = n ? n + ' ' + plural(n, 'файл', 'файли', 'файлів') + (v.miss && v.miss.length ? ' · не видно: ' + v.miss.join(', ') : v.maybe && v.maybe.length ? ' · перевірте: ' + v.maybe.join(', ') : ' від водія й логіста') : 'файлів ще немає'; if (!n && !need.length) tcShut('docs');
+    const n = (v.list || []).length, sd = $('tcSum_docs'); if (sd) sd.textContent = n ? n + ' ' + plural(n, 'файл', 'файли', 'файлів') + (v.miss && v.miss.length ? ' · не видно: ' + v.miss.join(', ') : v.maybe && v.maybe.length ? ' · перевірте: ' + v.maybe.join(', ') : v.list.some(x => x.soon) ? ' · фото ще читаються' : ' від водія й логіста') : 'файлів ще немає'; if (!n && !need.length) tcShut('docs');
   }
   /** Порожній розділ — згорнуто, з підписом у рядку (без пустот); розгорнуте вручну не чіпаємо. */
   function tcShut(k) { const d = document.querySelector('#tcCols [data-sec="' + k + '"]'); if (d && tcOpen[k] == null && d.open) d.open = false; }
