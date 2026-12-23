@@ -7836,3 +7836,8 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 @media (min-width: 1200px) and (max-width: 1700px) { .l2-hd:has(> .l2-upd:not([hidden])) .k3-par { display: none; } }
 @media (min-width: 1200px) { .l2-hd:has(> .l2-upd:not([hidden])) { flex-wrap: nowrap; } .l2-hd > .l2-upd { flex: none; white-space: nowrap; } .l2-hd:has(> .l2-upd:not([hidden])) .l2-sum { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .l2-hd > .l2-upd.old { padding-block: 0; } }
 @media (min-width: 1200px) and (max-width: 1399px) { .l2-hd:has(> .l2-upd:not([hidden])) .l2-lw, .l2-hd:has(> .l2-upd:not([hidden])) .k3-hech { display: none; } .l2-hd { gap: 10px; } .l2-hd:has(> .l2-upd:not([hidden])) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+/* 23.12: «+ Додати CMR» у шапці списку CMR — праворуч, заголовок обтікає */
+.rpsheet .rp-cmrs .rp-cadd { float: right; margin: 0 0 4px 10px; }
+.rpsheet .rp-cmrs .rp-cadd + h3 { overflow-wrap: anywhere; }
+.rpsheet .rp-cmrs::after { content: ""; display: block; clear: both; }
+@media (max-width: 600px) { .rpsheet .rp-cmrs .rp-cadd { float: none; margin: 0 0 6px; } }
