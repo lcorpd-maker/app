@@ -1836,6 +1836,10 @@ html[data-zoom] .wm, html[data-zoom] .wk-cur { hyphens: auto; -webkit-hyphens: a
 .echsheet h2 .nw { white-space: nowrap; }
 .ec-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .ec-top .primary { display: inline-flex; width: auto; margin-top: 0; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: var(--r); text-decoration: none; font-weight: 700; }
+.ec-dh { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.ec-dh .ef-h4 { margin: 0; }
+.ec-off small { display: block; margin-top: 2px; }
+.ec-off { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; color: var(--muted); font-size: 14px; }
 .echsheet .ec-sent { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
 .echsheet .ec-sent:empty { display: none; }
 .echsheet .ec-sent.ok { color: var(--ok-fg); font-weight: 600; }
