@@ -7827,3 +7827,4 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 .rpsheet .rp-cmrs .rp-cadd { float: right; margin: 0 0 4px 10px; }
 .rpsheet .rp-cmrs .rp-cadd + h3 { overflow-wrap: anywhere; }
 .rpsheet .rp-cmrs::after { content: ""; display: block; clear: both; }
+@media (max-width: 600px) { .rpsheet .rp-cmrs .rp-cadd { float: none; margin: 0 0 6px; } }
