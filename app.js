@@ -8420,7 +8420,7 @@
   function echFillJson(p) {
     return JSON.stringify({ lcorp: 'ech-fill', v: 1, trip: p.tripId, at: new Date().toISOString(), firmEmail: p.firmEmail || '',   // 16.12: + тип для форми й пошта фірми; v лишається 1 (18.12) — розширення 1.1.1 приймає лише v:1 і зайві поля пропускає, 1.3 читає нові
       checkpoint: { name: p.checkpoint.name, queue: p.checkpoint.queueText || '', queueKind: p.checkpoint.queue || '' },   // 18.12: queueKind — код черги для звірки перед «Підтвердити»
-      drivers: p.drivers.map(d => Object.assign({ citizenship: d.citizenship, first: d.first, last: d.last, firstLat: d.firstLat, lastLat: d.lastLat, phone: d.phone, phoneCode: d.phoneCode, phoneLocal: d.phoneLocal },
+      drivers: p.drivers.filter(d => !d.off).map(d => Object.assign({ citizenship: d.citizenship, first: d.first, last: d.last, firstLat: d.firstLat, lastLat: d.lastLat, phone: d.phone, phoneCode: d.phoneCode, phoneLocal: d.phoneLocal },
         d.passport ? { passport: d.passport } : {}, d.email ? { email: d.email } : {})),
       truck: { country: p.truck.country, type: p.truck.type, formType: p.truck.formType || '', brand: p.truck.brand, plate: p.truck.plate },
       trailer: { has: p.trailer.has, country: p.trailer.country, plate: p.trailer.plate },
@@ -8450,6 +8450,7 @@
           : '<span class="ef-v ef-w">' + esc(o.todo || 'вписати') + '</span><span class="ef-a">' + (eb || '<span class="tag warn">впишіть вручну</span>') + '</span>') + '</div>'; };
     const yn = v => v === true ? 'Так' : v === false ? 'Ні' : '';
     const cp = p.checkpoint, ds = p.drivers.length ? p.drivers : [{ citizenship: 'Україна', first: '', last: '', phone: '', firstHint: 'водія не знайдено' }];
+    (p.others || []).forEach(d => ds.push(Object.assign({ off: true, extra: true }, d)));   // 23.12: хто ще записаний на машину — не в формі, доки логіст не натисне «Додати»
     if (!p.drivers.length) p.drivers = ds;   // вписане для водія, якого не знайдено, теж іде в дані для розширення
     const canPass = true;
     const YN = ['Так', 'Ні'], ynv = x => x === 'Так' ? true : x === 'Ні' ? false : null, T = x => String(x == null ? '' : x).trim();
@@ -8491,7 +8492,14 @@
         '<p class="pf-msg" role="alert"></p>' +
         '<div class="pf-btns">' + (d.passSaved && ['адмін', 'керівник'].indexOf(me.role) >= 0 ? '<button type="button" class="btn danger pf-del" data-pdel="' + i + '">Видалити паспорт</button>' : '') + '<button type="button" class="btn" data-pcancel="1">Скасувати</button><button type="submit" class="primary">Зберегти</button></div>' +
         '<p class="muted small pf-note">Бачать лише логіст, керівник і адмін. У журналі змін — лише перші й останні 2 знаки.</p></form>'; };
-    const drvH = () => ds.map((d, i) => (ds.length > 1 ? '<h4 class="ef-h4">Водій ' + (i + 1) + (i ? ' <small>у формі — «Ще один водій»</small>' : '') + '</h4>' : '') +
+    /* 23.12 (власниця: «логіст має мати можливість забрати другого водія»): прибраний (d.off) не йде в розширення; база не міняється, «Повернути» — тут же */
+    const onDs = () => ds.filter(d => !d.off), miss = () => {   // «Бракує» по водіях рахуємо з того, що на екрані: додали, прибрали чи зберегли — перелік одразу правильний
+      const on = onDs(), out = on.flatMap((d, k) => { const who = on.length > 1 ? 'Водій ' + (k + 1) + ': ' : 'Водій: ';
+        return [d.noWorker && 'немає в «Працівниках» — прізвище й ім\'я впишіть', !d.first && 'ім\'я', !d.passport && 'паспорт', d.passport && d.passState === 'expired' && 'паспорт прострочений', !d.phone && 'телефон', d.phone && !d.phoneCode && 'код країни телефону', !d.citizenship && 'громадянство'].filter(Boolean).map(m => who + m); });
+      return out.concat((p.missing || []).filter(m => !/^Водій( \d+)?: /.test(String(m)))); };
+    const drvN = d => [d.last, d.first].filter(Boolean).join(' ') || 'без імені';
+    const drvH = () => ds.map((d, i) => d.off ? '<div class="ec-off"><span>' + (d.extra ? 'Другий водій? ' : '') + esc(drvN(d)) + (d.extra ? '<small>' + esc(d.src || '') + '. Додайте, лише якщо їдуть удвох.</small>' : '<small>прибрано з цієї реєстрації</small>') + '</span><button type="button" class="btn small" data-doff="' + i + '" aria-label="' + (d.extra ? 'Додати' : 'Повернути') + ' водія: ' + esc(drvN(d)) + '">' + (d.extra ? 'Додати' : 'Повернути') + '</button></div>' :
+      (ds.length > 1 ? '<div class="ec-dh"><h4 class="ef-h4">' + (onDs().length > 1 ? 'Водій ' + (onDs().indexOf(d) + 1) : 'Водій') + (d.src ? ' <small>' + esc(d.src) + '</small>' : '') + '</h4>' + (onDs().length > 1 ? '<button type="button" class="btn small" data-doff="' + i + '" aria-label="Прибрати водія: ' + esc(drvN(d)) + '">Прибрати</button>' : '') + '</div>' : '') +
       F('Громадянство', d.citizenship, { ed: 'd' + i + '.pass', focus: 'cit' }) + F('Ім\'я', d.first, { ed: 'd' + i + '.first', todo: d.first ? '' : (d.firstHint || 'вписати') }) + F('Прізвище', d.last, { ed: 'd' + i + '.last' }) +
       (d.lastLat ? F('Латиницею (як у паспорті)', [d.firstLat, d.lastLat].filter(Boolean).join(' '), { sub: 'якщо форма просить латиницю — звірте з паспортом' }) : '') +
       F('Серія та номер закордонного паспорта', d.passport, { ed: 'd' + i + '.pass', focus: 'pass', todo: d.passport ? '' : 'не збережено — «Зберегти для цього водія» нижче', sub: d.passport ? passSub(d) : '' }) +
@@ -8554,12 +8562,12 @@
       '<div class="ec-top">' + goBtn() + (phone ? '' : '<button type="button" class="btn" id="ecAll">Скопіювати все для розширення</button><button type="button" class="link" id="ecExt">' + (p.extLinked === true ? 'Підключити заново' : 'Підключити розширення') + '</button>') + '</div>' +
       sentHtml() +
       (p.warn && p.warn.length ? '<ul class="ec-warn">' + p.warn.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul>' : '') +
-      (p.missing && p.missing.length ? '<ul class="ec-warn"><li><b>Бракує в програмі:</b> ' + esc(p.missing.join(', ')) + '. Впишіть у формі єЧерги або збережіть тут.</li></ul>' : '') +
+      (miss().length ? '<ul class="ec-warn"><li><b>Бракує в програмі:</b> ' + esc(miss().join(', ')) + '. Впишіть у формі єЧерги або збережіть тут.</li></ul>' : '') +
       '<section class="ec-b" aria-labelledby="ecb1"><h3 id="ecb1"><span class="ec-n">1</span>Пункт пропуску</h3>' +
         F('Пункт пропуску', cp.name, { ed: 'cp.name', sub: cp.cross && cp.cross !== cp.name ? '«Перехід» у рейсі: ' + cp.cross : '' }) +
         F('Черга', cp.queueText, { todo: cp.queueText ? '' : 'оберіть: «для вантажівок ≥ 7,5 тонн» або «для порожніх вантажівок ≥ 7,5 тонн»' }) +
         '<p class="ec-hint">' + esc(cp.hint) + '</p></section>' +
-      '<section class="ec-b" aria-labelledby="ecb2"><h3 id="ecb2"><span class="ec-n">2</span>Водій' + (ds.length > 1 ? 'і' : '') + '</h3>' + drvH() + '</section>' +
+      '<section class="ec-b" aria-labelledby="ecb2"><h3 id="ecb2"><span class="ec-n">2</span>Водій' + (onDs().length > 1 ? 'і' : '') + '</h3>' + drvH() + '</section>' +
       '<section class="ec-b" aria-labelledby="ecb3"><h3 id="ecb3"><span class="ec-n">3</span>Транспорт</h3>' +
         F('Країна реєстрації', p.truck.country, { ed: 'truck.country' }) + F('Тип ТЗ', p.truck.formType || p.truck.type, { ed: 'truck.type', todo: p.truck.formType || p.truck.type ? '' : 'оберіть у формі', sub: p.truck.formType && p.truck.type && p.truck.type !== p.truck.formType ? 'пункт списку у формі; у базі: ' + p.truck.type : '' }) + F('Марка', p.truck.brand, { ed: 'truck.brand', todo: p.truck.brand ? '' : 'марки в базі немає' }) +
         F('Номер', p.truck.plate, { ed: 'truck.plate', todo: p.truck.plate ? '' : 'держномера в базі немає', sub: p.truck.plateRaw && p.truck.plateRaw !== p.truck.plate ? 'латиницею; у базі ' + p.truck.plateRaw : 'латиницею' }) +
@@ -8588,10 +8596,8 @@
           busy(false); }
         else E.set(v);
         touched[k] = note; ed = ''; edMsg = '';
-        if (Array.isArray(p.missing) && String(E.get() == null ? '' : E.get())) {   // вписане зникає з «Бракує» — лише точні рядки сервера
-          const dm = k.match(/^d(\d+)\.(\w+)$/), who = dm ? (ds.length > 1 ? 'Водій ' + (+dm[1] + 1) + ': ' : 'Водій: ') : '';
-          const gone = dm ? { first: [who + 'ім\'я'], phone: [who + 'телефон'].concat(ds[+dm[1]].phoneCode ? [who + 'код країни телефону'] : []) }[dm[2]] || []
-            : { 'truck.brand': ['Марка тягача'], 'truck.plate': ['Номер тягача'], 'trailer.has': ['Чи з напівпричепом'], 'trailer.plate': ['Номер напівпричепа', 'Повний номер напівпричепа'], 'cargo.has': ['З вантажем чи порожня'], 'cargo.docNo': ['Номер митної декларації'] }[k] || [];
+        if (Array.isArray(p.missing) && String(E.get() == null ? '' : E.get())) {   // вписане зникає з «Бракує» — лише точні рядки сервера (водіїв рахує miss())
+          const gone = { 'truck.brand': ['Марка тягача'], 'truck.plate': ['Номер тягача'], 'trailer.has': ['Чи з напівпричепом'], 'trailer.plate': ['Номер напівпричепа', 'Повний номер напівпричепа'], 'cargo.has': ['З вантажем чи порожня'], 'cargo.docNo': ['Номер митної декларації'] }[k] || [];
           p.missing = p.missing.filter(m => gone.indexOf(m) < 0);
           if (k === 'cargo.has' && p.cargo.has === false) p.missing = p.missing.filter(m => m !== 'Номер митної декларації'); }
         draw(); const b = w.querySelector('[data-eed="' + k + '"]'); if (b) b.focus(); $('ecLive').textContent = 'Збережено: ' + note + '.'; return; }
@@ -8608,7 +8614,6 @@
       finally { busy(false); sb.disabled = false; }
       if (!r) return;
       ['citizenship', 'passport', 'passValidTo', 'passState', 'email', 'passSaved', 'passUpdated', 'passWho'].forEach(k => { if (r[k] !== undefined) d[k] = r[k]; });
-      if (d.passport && Array.isArray(p.missing)) { const who = ds.length > 1 ? 'Водій ' + (i + 1) + ': ' : 'Водій: '; p.missing = p.missing.filter(m => m !== who + 'паспорт' && !(d.citizenship && m === who + 'громадянство')); }   // 18.12: збережене зникає з «Бракує»
       editing = -1; formMsg = { i, kind: d.passState ? 'warn' : 'ok', text: (r.saved ? 'Збережено для ' + (d.last || 'водія') + '.' : 'Без змін.') + (d.passState ? ' ' + passWarnTxt(d) : '') };
       draw(); const c = w.querySelector('[data-pmsg="' + i + '"]'); if (c) c.focus();
     });
@@ -8634,10 +8639,12 @@
         ['citizenship', 'passport', 'passValidTo', 'passState', 'email', 'passSaved', 'passUpdated', 'passWho'].forEach(k => { if (r[k] !== undefined) d[k] = r[k]; });
         editing = -1; formMsg = { i, kind: 'ok', text: 'Паспорт видалено.' }; draw(); const c = w.querySelector('[data-pmsg="' + i + '"]'); if (c) c.focus(); return; }
       if (e.target.closest('[data-pcancel]')) { const i = editing; editing = -1; draw(); const b = w.querySelector('[data-epass="' + i + '"]'); if (b) b.focus(); return; }
+      const dOff = e.target.closest('[data-doff]'); if (dOff) { if (holdDirty(e)) return; const i = +dOff.dataset.doff; ds[i].off = !ds[i].off; ed = ''; editing = -1; formMsg = null; draw();
+        const b = w.querySelector('[data-doff="' + i + '"]') || w.querySelector('[data-doff]'); if (b) b.focus(); $('ecLive').textContent = drvN(ds[i]) + (ds[i].off ? ': прибрано з цієї реєстрації' : ': додано до реєстрації'); return; }
       if (e.target.closest('#ecExt')) { if (await echExtOpen()) { p.extLinked = true; plainFor = ''; sent = { kind: 'warn', text: 'Передавайте дані після того, як вставите код у розширення.', more: 'Значок розширення → «Код з програми» → «Зберегти» → має з\'явитись «✓ Підключено».' }; paintSent(); const x = w.querySelector('#ecExt'); if (x) x.textContent = 'Підключити заново'; } return; }   // вікно з даними лишається відкритим: правки не губляться
       if (e.target.closest('.ec-go')) { sendExt(e); return; }   // 21.12: посилання відкриває єЧергу саме, а дані тим часом ідуть розширенню
       const c = e.target.closest('[data-ecopy]'); if (c) { const el = $(c.dataset.ecopy); copyBtnDone(c, await copyTxt(el.textContent, el)); return; }
-      if (e.target.closest('#ecAll')) { if (holdDirty(e)) return; const b = $('ecAll'); copyBtnDone(b, await copyTxt(echFillJson(p))); if (b.classList.contains('done')) toast('Скопійовано. На сторінці форми єЧерги натисніть ліворуч унизу «Заповнити з Л-КОРП» і вставте (Ctrl+V).' + (p.drivers.some(d => d.passport) ? '<br><b>У буфері обміну — паспорт водія.</b> Після вставки скопіюйте щось інше.' : '')); }
+      if (e.target.closest('#ecAll')) { if (holdDirty(e)) return; const b = $('ecAll'); copyBtnDone(b, await copyTxt(echFillJson(p))); if (b.classList.contains('done')) toast('Скопійовано. На сторінці форми єЧерги натисніть ліворуч унизу «Заповнити з Л-КОРП» і вставте (Ctrl+V).' + (p.drivers.some(d => !d.off && d.passport) ? '<br><b>У буфері обміну — паспорт водія.</b> Після вставки скопіюйте щось інше.' : '')); }
     };
     dlgOpener = document.activeElement; document.body.appendChild(w); setTimeout(() => { const f = w.querySelector('.ec-go'); if (f) f.focus(); }, 40);
   }
