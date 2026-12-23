@@ -6472,9 +6472,11 @@
   /** Створену з програми й ще не здану накладну можна скасувати з картки рейсу й панелі машини. */
   const npDelBtn = (P, id, at) => P && /^Накладну створено/.test(P.label) ? '<button type="button" class="linkbtn" data-npdel="' + esc(id) + '" data-at="' + at + '" data-ttn="' + esc((/ТТН (\d+)/.exec(P.label) || [])[1] || '') + '">Скасувати накладну</button>' : '';
   document.addEventListener('click', async e => { const b = e.target.closest('[data-npdel]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const id = b.dataset.npdel, ttn = b.dataset.ttn;
-    if (!await ask('Скасувати накладну ' + ttn + '?', 'Вона зникне з кабінету Нової пошти, а рейс знову чекатиме відправки.', 'Скасувати накладну', true)) return;
-    busy(true); try { await api('np.new.del', { ttn }); const row = { 'Пакет надіслано': '', 'Спосіб надсилання': '', 'ТТН НП': '', 'Статус ТТН': '' }; (b.dataset.at === 'bp' ? npBpAfter(id) : npTripAfter)(id, row); boardStale(); toast('✔ Накладну скасовано'); }
+    if (!await ask('Скасувати накладну ' + ttn + '?', 'Вона зникне з кабінету Нової пошти, а рейс знову чекатиме відправки. Якщо в конверті документи кількох рейсів, то всі вони.', 'Скасувати накладну', true)) return;
+    busy(true); try { npBack(await api('np.new.del', { ttn }), b.dataset.at === 'bp' ? npBpAfter(id) : npTripAfter); boardStale(); toast('✔ Накладну скасовано'); }
     catch (er) { toast(esc(errT(er)), 'err'); } finally { busy(false); } }, true);
+  /** Накладну скасовано: усі рейси конверта знову на тому кроці, що був до відправки (акт готовий чи ні — каже сервер). */
+  const npBack = (r, after) => (r.trips || []).forEach(t => { const row = { 'Пакет надіслано': '', 'Спосіб надсилання': '', 'ТТН НП': '', 'Статус ТТН': '', 'Акт і рахунок готові': t.act, 'Передано в бухгалтерію': t.handed }; tripRowSync(t.id, row); after(t.id, row); });
   /** Нова ТТН — одразу у відкритій картці рейсу. */
   const npTripAfter = (id, row) => { tripRowSync(id, row); if (tripD && String(tripD.id) === String(id)) { if (tripD.r) Object.assign(tripD.r, row); tripPaint(); } };
   /** Нова ТТН — одразу у відкритій панелі машини. */
@@ -6529,7 +6531,7 @@
       const trips = F.more.length ? [...w.querySelectorAll('input[name="npt"]:checked')].map(i => i.value) : [F.trip.id], K = q('#npnKeep');
       run = true; m.textContent = ''; w.querySelectorAll('button, input, select').forEach(x => { x.dataset.d = x.disabled ? '1' : ''; x.disabled = true; }); go.textContent = 'Створюю…';
       let r; try { r = await api('np.new.create', { trips, to: Object.assign({}, to, { phone: npPhoneOk(to.phone) }), payer: q('input[name="npPay"]:checked').value, weight: q('#npn_kg').value, cost: q('#npn_cost').value.replace(/\s/g, '').replace(',', '.'), keep: !K.hidden && K.querySelector('input').checked, opId: op }); }
-      catch (e) { run = false; w.querySelectorAll('button, input, select').forEach(x => { x.disabled = x.dataset.d === '1'; }); go.textContent = 'Створити накладну'; m.textContent = errT(e); if (/телефон|phone/i.test(e.message)) inv(['phone']); return; }
+      catch (e) { run = false; w.querySelectorAll('button, input, select').forEach(x => { x.disabled = x.dataset.d === '1'; }); go.textContent = 'Створити накладну'; m.textContent = errT(e); if (/телефон отримувача/i.test(e.message)) inv(['phone']); return; }
       run = false; const got = r.trips || trips; const row = { 'Пакет надіслано': new Date().toISOString(), 'Спосіб надсилання': 'Нова пошта', 'ТТН НП': r.ttn, 'Статус ТТН': 'накладну створено, ще не здано у відділення' }; F.done = { ttn: r.ttn, trips: got };
       if (!r.warn && after) got.forEach(id => after(id, row)); boardStale();
       box('<h2 id="npnH">✔ ' + (r.found || r.again ? 'Накладна вже була створена' : 'Накладну створено') + '</h2><p class="npn-t"><b class="tnum">' + esc(r.ttn.replace(/^(\d\d)(\d{4})(\d{4})(\d{4})$/, '$1 $2 $3 $4')) + '</b><button type="button" class="btn small" data-a="copy" data-t="' + esc(r.ttn) + '">Копіювати</button></p>' +
@@ -6539,7 +6541,7 @@
     async function undo() {
       const b = q('[data-a="del"]'), m = q('.msg'); if (run || !b) return; if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Так, скасувати'; m.textContent = 'Накладна зникне з кабінету Нової пошти, а рейс знову чекатиме відправки.'; return; }
       run = true; b.disabled = true; b.textContent = 'Скасовую…';
-      try { await api('np.new.del', { ttn: F.done.ttn }); run = false; if (after) F.done.trips.forEach(id => after(id, { 'Пакет надіслано': '', 'Спосіб надсилання': '', 'ТТН НП': '', 'Статус ТТН': '' })); boardStale(); close(); toast('✔ Накладну скасовано'); }
+      try { const back = await api('np.new.del', { ttn: F.done.ttn }); run = false; if (after) npBack(back, after); boardStale(); close(); toast('✔ Накладну скасовано'); }
       catch (e) { run = false; b.disabled = false; b.textContent = 'Скасувати накладну'; delete b.dataset.sure; m.textContent = errT(e); }
     }
   }
