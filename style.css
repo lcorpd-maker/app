@@ -7875,3 +7875,4 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 .cr-x .cr-loss { color: var(--bad-fg); }
 /* телефон, режим «рейс»: прибуток і простої — окремим рядком, інакше стискають номер і фрахт */
 @media (max-width: 699px) { .cr-r:has(.cr-p > small) { grid-template-areas: "c st" "t t" "f f" "p p" "s s"; } .cr-r:has(.cr-p > small) .cr-p { justify-content: flex-start; } }
+@media (max-width: 699px) { #crBar .cr-bal { flex: 1 1 100%; justify-content: center; text-align: center; } }
