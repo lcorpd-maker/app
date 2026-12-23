@@ -972,7 +972,7 @@
       (c.sub ? ' · ' + c.sub : '') + (c.stay ? ' · стоїть на етапі ' + c.stay + ' (понад норму)' : '') + (c.soon && o.hot ? ' · вільна ' + c.soon + ', наступного рейсу немає' : '') + (hot ? ' · у «Терміновому»' : '') + (col ? ' · ' + col : '') + (c.q ? ' · ' + l2QTxt(c.q) : '');
     const lab = (hot ? '<span class="sr">термінове, </span>' : '') + (c.est ? '≈ ' : '') + (bare ? '' : lane === 'imp' ? '◀ ' : '')   /* «Україна» — без значка ↔ (власниця 08.12) */ + '<b>' + esc(c.truck) + '</b>' + (o.hot ? l2Prob(c) : '') + (c.trl && !bare && (o.rt != null || !o.hot || !dnMark(c)) ? l2Trl(c.trl) : '')   /* З-062 (власниця 14.12): причіп — легким сірим підписом одразу після номера, перед ▶ і значками (сервер: trl); на вузькій — цифри або в підказці (l2TrlFit) */ +
       (c.q && o.rt != null ? '<span class="l2-eq ' + esc(c.q.st) + '" aria-label="' + esc(l2QTxt(c.q)) + '">Ч</span>' : '') +   // 10.12: машина в єЧерзі (сервер lh2Q_) — одразу після номера, щоб не обрізалась; лише у великому Конвеєрі керівника (у логіста черги — у «Кордоні»)
-      (bare || o.ico === false || (c.q && o.rt != null) ? '' : l2Body(c))   /* машина в єЧерзі — замість значка кузова «Ч» (кузов — у підказці), щоб «2 дні» не обрізались */ + (c.mega && !bare ? '<span class="l2-mega" title="мега">M</span>' : '') + (lane === 'exp' && !bare ? ' ▶' : '') + (c.done ? ' ✓' : '') +
+      (bare || o.ico === false || (c.q && o.rt != null) ? '' : l2Body(c))   /* машина в єЧерзі — замість значка кузова «Ч» (кузов — у підказці), щоб «2 дні» не обрізались */ + (c.mega && !bare ? '<span class="l2-mega" title="мега">M</span>' : '') + (lane === 'exp' && !bare ? '<span class="l2-ar1"> ▶</span>' : '') + (c.done ? ' ✓' : '') +
       (c.stay ? '<span class="l2-stay ' + (c.stayLvl === 'bad' ? 'bad' : 'warn') + '"> ' + esc(c.stay) + '</span>' : '');
     // підпис етапу («· дорога») — перед «≈ ср», щоб на вузькій колонці обрізалось менш важливе
     const drvOn = c.drv && o.hot && !bare, extra = (drvOn && o.rt == null ? '<span class="l2-cvx l2-drvx"> ' + esc(c.drv) + '</span>' : '') + (o.txt ? '<span class="l2-cvx"> · ' + esc(o.txt) + '</span>' : '') + (c.soon && o.hot && !o.soonOff ? '<span class="l2-cvx l2-soonx"> вільна ' + esc(c.soon) + '</span>' : '');
@@ -1229,7 +1229,7 @@
     T.forEach(e => { e.textContent = e.dataset.full; e.classList.add('off'); });
     // підпис етапу / маршрут на фішці (l2-cvx) і так скорочується «…» — міряємо без нього; «вільна ср» (l2-soonx) — з ним
     const rx = [...box.querySelectorAll('.l2-cvx:not(.l2-soonx)')]; rx.forEach(x => x.style.display = 'none');
-    const base = new Map(); T.forEach(e => [chipOf(e), lineOf(e), cellOf(e)].forEach(x => { if (x && !base.has(x)) base.set(x, ow(x)); }));
+    const base = new Map(); T.forEach(e => [chipOf(e), lineOf(e), cellOf(e)].forEach(x => { if (x && !base.has(x)) base.set(x, x.matches('.big .l2-cv1') ? 0 : ow(x)); }));   // великий Конвеєр: рядок має влізти повністю, а не «не гірше, ніж було» (23.12: «2 дні» обрізались)
     const worse = e => [chipOf(e), lineOf(e), cellOf(e)].some(x => x && ow(x) > base.get(x) + 1);
     const vis = x => x && getComputedStyle(x).display !== 'none';
     T.forEach(e => { const b = chipOf(e), ico = b && b.querySelector('.l2-ico'), rt = b && b.querySelector('.l2-cvrt');
@@ -1239,7 +1239,7 @@
       if (rt && rt.offsetParent) { e.textContent = e.dataset.full; e.classList.add('off'); const t2 = document.createElement('span'); t2.className = 'l2-trl2'; t2.textContent = e.dataset.full + ' · '; rt.prepend(t2); if (e.dataset.short && rt.scrollWidth > rt.clientWidth + 1) t2.textContent = e.dataset.short + ' · '; return; }   // 21.12: на рядку з водієм — цифри причепа, щоб не обрізалось прізвище (повний — у підказці)
       // компактний Конвеєр (без рядка маршруту): лишаємо цифри причепа, ховаючи менш важливе по черзі — поки не влізе
       if (e.dataset.short) e.textContent = e.dataset.short;
-      const drop = [ico, ...b.querySelectorAll('.l2-mega, .l2-cvx, .l2-eq, .l2-stay')].filter(vis);
+      const drop = [ico, ...b.querySelectorAll('.l2-mega, .l2-cvx, .l2-eq'), b.querySelector('.big .l2-ar1'), b.querySelector('.l2-stay')].filter(vis);
       for (const x of drop) { x.classList.add('l2-trlx'); if (!worse(e)) return; }
       // і так не влазить (дуже вузька фішка «+2») — номер машини важливіший: повертаємо все, причіп — лише в підказці
       drop.forEach(x => x.classList.remove('l2-trlx')); e.textContent = e.dataset.full; e.classList.add('off'); });
