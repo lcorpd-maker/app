@@ -7116,7 +7116,7 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 .tdlist .exst { margin-left: 0; }
 .exmain small.tdauto { color: var(--ink); margin-top: 2px; }
 .tdmiss { margin: 0 0 8px; padding: 8px 12px; border-radius: var(--r); background: var(--warn-bg); color: var(--warn-fg); font-size: 15px; }
-.tdm-b { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin-top: 4px; font-size: 14px; } .tdmiss .linkbtn, .tdclosed .linkbtn { font-size: 14px; min-height: 32px; padding: 0; } .tdmiss .linkbtn { color: inherit; text-decoration: underline; } .tdclosed { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.tdmiss.soft { background: transparent; border: 1px solid var(--line); color: var(--ink); } .tdm-b { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin-top: 4px; font-size: 14px; } .tdmiss .linkbtn, .tdclosed .linkbtn { font-size: 14px; min-height: 32px; padding: 0; } .tdmiss .linkbtn { color: inherit; text-decoration: underline; } .tdclosed { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
 @media (max-width: 760px) { .tdmiss .linkbtn, .tdclosed .linkbtn { min-height: 44px; } }
 body[data-role="водій"] #stBox > .drvinstr { margin-bottom: 12px; }
 .probdlg .ask { scroll-padding-bottom: 150px; }
