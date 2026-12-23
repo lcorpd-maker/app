@@ -7874,6 +7874,8 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 .way-off .way { max-width: 520px; }
 @media (max-width: 375px) { .tsheet label.wayo { gap: 7px; padding: 6px 8px; } .wayo small { font-size: 13.5px; } .way .ask-btns button { font-size: 16px; } }
 
+/* 23.12: віконце машини — «не в єЧерзі» біля кордону, «на базі» в місці */
+.l2x-v b { font-weight: 700; }   .l2x-row > .l2x-by { align-self: center; } .l2x-by { color: var(--muted); font-weight: 400; white-space: nowrap; } .l2x-v .l2-wtw { color: var(--warn-fg); }
 /* 15.12 (власниця): перемикач прибутку «по кругорейсу / по рейсу» — головна, «Результат», «Кругорейси» */
 .pm-sw { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; vertical-align: middle; margin-left: 6px; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
 .pm-sw button { border: 0; background: none; color: var(--muted); padding: 2px 9px; min-height: 24px; font: inherit; cursor: pointer; white-space: nowrap; }
