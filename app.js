@@ -10330,14 +10330,14 @@
   /* ── З-071 (15.12): ключ Claude для читання CMR з фото водія («Дані для RMPD»). Сервер тримає його у властивостях бази, назад — лише «задано». ── */
   /* ── 15.12 (З-071): «Дані для RMPD» у «Здоров'ї» — ключ Claude (читання CMR з фото) і пошта для RMPD. Ключ назад не віддається.
        18.12 (раунд 2): стан за кодом останньої помилки (ключ / рахунок / тимчасово) з порадою, що робити; ключ і пошта — окремими групами. ── */
-  const HL_AI_T = '<h2>RMPD · читання CMR і пошта</h2>';
+  const HL_AI_T = '<h2>Читання фото (Claude) і пошта для RMPD</h2>';
   async function hlAiDraw() {
     const box = $('hlAi'); if (!box) return;
     let i = null; try { i = await api('ai.info', {}); } catch (e) { box.innerHTML = HL_AI_T + '<p class="msg">' + esc(errT(e)) + '</p>'; return; }
     const er = i.err && i.err.text ? i.err : null, code = er ? String(er.code || '') : '', when = er && er.at ? ' (' + tkTime(er.at) + ')' : '';
     const row = (lv, b, sm) => '<div class="hl-row lv-' + lv + '"><span class="hl-dot">' + (lv === 'ok' ? '●' : lv === 'bad' ? '✕' : '▲') + '</span><div><b>' + b + '</b>' + (sm ? '<small>' + sm + '</small>' : '') + '</div></div>';
     // 18.12 (керівник): усі платні запити, і невдалі теж; хто читав
-    const use = i.req30 ? 'за 30 днів прочитано CMR: ' + i.read30 + (i.fail30 ? ', не вдалося: ' + i.fail30 : '') + (i.docKind30 ? ' · фото документів водіїв: ' + i.docKind30 : '') + ' · запитів до Claude: ' + i.req30 + ' · ' + (i.cost30 >= 0.01 ? '≈ $' + String(i.cost30).replace('.', ',') : 'менше 1 цента США') + ' (орієнтовно)' + (i.last ? ' · востаннє ' + esc(tkTime(i.last)) : '')
+    const use = i.req30 ? 'за 30 днів прочитано CMR: ' + i.read30 + (i.fail30 ? ', не вдалося: ' + i.fail30 : '') + ' · усіх запитів до Claude: ' + i.req30 + ' · ' + (i.cost30 >= 0.01 ? '≈ $' + String(i.cost30).replace('.', ',') : 'менше 1 цента США') + ' (орієнтовно)' + (i.last ? ' · CMR востаннє ' + esc(tkTime(i.last)) : '')
       + (i.other30 ? ' · на фото не CMR: ' + i.other30 : '') + (i.priceAt ? ' · ціни ' + esc(i.priceAt) : '') + (i.who30 && i.who30.length ? '<span class="hl-who">хто читав: ' + i.who30.map(w => esc(w.who) + ' — ' + w.n).join(', ') + '</span>' : '') : 'за 30 днів CMR не читали';
     const since = er && er.at ? ' з ' + esc(tkTime(er.at)) : '', lim = 'ліміт витрат ставлять на console.anthropic.com → Limits';
     const key = !i.set ? row('warn', 'Ключ Claude не задано', 'CMR і фото документів не читаються — логісти вписують відправника й одержувача з фото вручну. Ключ створюють на console.anthropic.com → API Keys (рахунок фірми), там само ' + lim.replace('ліміт витрат ставлять на console.anthropic.com → Limits', 'ставлять місячний ліміт витрат') + '.')
@@ -10346,7 +10346,7 @@
       : code === 'налаштування' ? row('bad', 'Читання CMR і фото документів зламалось' + since, esc(er.text) + ' — скажіть розробнику')
       : row('ok', 'Ключ Claude задано — CMR читаються', use + ' · ' + lim + (er ? '<br>остання тимчасова помилка' + esc(when) + ': ' + esc(er.text) + ' — робити нічого не треба' : ''));
     const K = i.docKind, w = K && K.wait ? 'чекають: ' + K.wait + (K.waitH ? ', найдавніше ' + K.waitH + ' год' : '') : 'усе свіже прочитано', slow = K && (K.why || (K.waitH >= 6 && K.last && Date.now() - new Date(K.last).getTime() > 6 * 36e5)), never = K && K.wait && !K.last && !K.why;
-    const kindRow = !K || !i.set || /^(ключ|рахунок|налаштування)/.test(code) ? '' : row(slow || never ? 'warn' : 'ok', never ? 'Фото документів водіїв ще не починали читати' : slow ? 'Фото документів водіїв: читання стоїть' : 'Фото документів водіїв читаються', (K.last ? 'востаннє ' + esc(tkTime(K.last)) + ' · ' : '') + w + (K.why ? ' · ' + esc(K.why) : slow ? ' · якщо завтра так само, скажіть розробнику' : ''));
+    const kindRow = !K || !i.set || /^(ключ|рахунок|налаштування)/.test(code) ? '' : row(slow || never || (K && K.lost) ? 'warn' : 'ok', never ? 'Фото документів водіїв ще не починали читати' : slow ? 'Фото документів водіїв: читання стоїть' : 'Фото документів водіїв читаються', (K.last ? 'востаннє ' + esc(tkTime(K.last)) + ' · ' : '') + w + (K.lost ? ' · не встигли прочитати за 3 дні: ' + K.lost + ' (уже не читатимуться, відкрийте їх у рейсах)' : '') + (i.docKind30 ? ' · за 30 днів: ' + i.docKind30 + (K.cost >= 0.01 ? ', ≈ $' + String(K.cost).replace('.', ',') : ', менше 1 цента США') : '') + (K.why ? ' · ' + esc(K.why) : slow ? ' · якщо завтра так само, скажіть розробнику' : ''));
     box.innerHTML = HL_AI_T + '<p class="muted small" title="Claude — сервіс штучного інтелекту Anthropic. Один CMR — близько 1 цента США, «Перечитати точніше» — кілька центів; невдало одне фото читається не більше двох разів.">Claude (ШІ) читає з фото CMR відправника, одержувача й номер — для вікна «Дані для RMPD» у рейсі, і визначає, що за документ на кожному фото водія ⓘ</p>' +
       '<h3 class="hl-sub">Ключ Claude</h3>' + key + kindRow + (i.set && /^(ключ|рахунок|налаштування)/.test(code) ? '<p class="muted small hl-use">До збою: ' + use + '</p>' : '') +
       '<div class="hl-npf"><input id="hlAiKey" type="password" autocomplete="off" placeholder="' + (i.set ? 'новий ключ' : 'ключ (sk-ant-…)') + '" aria-label="Ключ API Claude"><button class="btn" id="hlAiSave">Зберегти ключ</button>' + (i.set ? '<button class="btn" id="hlAiOff">Прибрати ключ</button>' : '') + '</div>' +
@@ -10355,7 +10355,7 @@
     if (i.set) hlOrdDraw();
     const put = async (act, data, ok, inp) => { busy(true); try { await api(act, data); if (inp) $(inp).value = ''; toast(ok); hlAiDraw(); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
     $('hlAiSave').onclick = () => { const k = $('hlAiKey').value.trim(); if (!k) return toast('Вставте ключ', 'err'); busy(true); api('ai.key', { key: k }).then(r => { $('hlAiKey').value = ''; toast(r && r.checked ? '✔ Ключ збережено й перевірено — CMR читатимуться' : '✔ Ключ збережено — перевіримо під час першого читання CMR'); hlAiDraw(); }, e => toast(esc(errT(e)), 'err')).finally(() => busy(false)); };
-    if ($('hlAiOff')) $('hlAiOff').onclick = async () => { if (!await ask('Прибрати ключ Claude?', 'Програма перестане читати CMR з фото. Логісти вписуватимуть відправника й одержувача вручну.', 'Прибрати', true)) return; put('ai.key', { key: '', clear: true }, '✔ Ключ прибрано'); };
+    if ($('hlAiOff')) $('hlAiOff').onclick = async () => { if (!await ask('Прибрати ключ Claude?', 'Програма перестане читати CMR і розпізнавати фото документів. Логісти вписуватимуть відправника й одержувача вручну.', 'Прибрати', true)) return; put('ai.key', { key: '', clear: true }, '✔ Ключ прибрано'); };
     $('hlAiMailSave').onclick = () => { const m = $('hlAiMail').value.trim(); if (!m) return toast('Вставте пошту', 'err'); put('rmpd.email', { email: m }, '✔ Пошту збережено', 'hlAiMail'); };
   }
   /* ── 22.12 (З-096): замір, як точно програма читає заявки клієнтів, — на заявках, з яких рейси вже внесли. Рейсів не чіпає. ── */
