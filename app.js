@@ -7771,7 +7771,7 @@
     if ($('bcOwn')) $('bcOwn').onclick = async e => { const b = e.currentTarget; if (!await ask('Довідку дав сам клієнт?', 'Програма своєї не створить: лише позначить, що довідка є, і прибере рейс зі списку.', 'Так, довідка є')) return;
       bgBtn(b, 'save', { sheet: 'Рейси', row: { 'Рейс ID': id, 'Довідка видана': isoDay(new Date()) } }, { what: 'довідка', label: '✔ Позначено', ok: '✔ Довідку позначено виданою', after: () => { if (bzCt === id) { bzCt = ''; bzCtD = false; } return bzLoad(); } }); };
     $('bcMk').onclick = async () => {
-      const b = $('bcMk'), h0 = b.textContent, q = { tripId: id, no: $('bcNo').value.trim(), date: $('bcDt').value, from: $('bcFrom').value.trim(), to: $('bcTo').value.trim(), cross: $('bcCross').value.trim(), basis: $('bcBasis').value.trim(), cur: S.cur, ins: $('bcIns').checked, hand: !one() && hand(), rough: rough() && !other(), try: tries[tries.push(Math.random().toString(36).slice(2, 12)) - 1], seen: M ? M.at : '' };
+      const b = $('bcMk'), h0 = b.textContent, q = { tripId: id, no: $('bcNo').value.trim(), date: $('bcDt').value, from: $('bcFrom').value.trim(), to: $('bcTo').value.trim(), cross: $('bcCross').value.trim(), basis: $('bcBasis').value.trim(), cur: S.cur, ins: $('bcIns').checked, hand: !one() && hand(), rough: rough() && !other(), mark: F.mark, try: tries[tries.push(Math.random().toString(36).slice(2, 12)) - 1], seen: M ? M.at : '' };
       if (one()) { q.one = true; q.sum = val('bcSum'); } else q.parts = [val('bcP1'), val('bcP2')];
       const sure = async t => { if (!await ask('Сума не як у рейсі', t, 'Усе одно створити', 'no')) return false; q.sumOk = true; return true; };
       if (M && !await ask('Замінити довідку № ' + M.no + '?', (M.scan ? 'Підписана довідка стане неактуальною: нову треба роздрукувати й підписати знову.' : 'Нова довідка стане на місце попередньої.') + ' Попередня лишиться в історії.', 'Так, замінити', M.scan ? 'no' : '')) return;
@@ -7782,6 +7782,11 @@
         if (n > 1 || !(er.code === 'differs' ? await sure(er.message + '. Ціну рейсу могли щойно змінити.') : er.code === 'rough' && await ask('Суми приблизні', er.message + '.', 'Так, створити'))) throw er; if (er.code === 'rough') q.roughOk = true; return send(n + 1); } };
       try { await send(0); }
       catch (er) {
+        if (er.code === 'trip') {   // логіст змінив рейс, поки картка відкрита
+          let f2 = null; try { f2 = await api('cert.form', { tripId: id }); } catch (e2) {}
+          making = false; box.inert = false; if (!here()) return toast(esc(errT(er)), 'err'); b.textContent = h0; bzCtD = true; show();
+          if (await ask('Рейс щойно змінили', er.message.replace(/^Рейс щойно змінили: /, 'Тепер: ') + '. Заповнити довідку заново? Вписане вами зникне.', 'Заповнити заново', '', 'Лишити моє')) return fresh();
+          if (f2) F.mark = f2.mark; return show(); }
         // відповідь не дійшла або довідку вже змінили: питаємо сервер, що є насправді; вписане без згоди не стираємо
         let now = null, know = false; const lost = er.net || er.code === 'server';
         if (er.code === 'stale' || lost) { try { now = (await api('cert.form', { tripId: id })).made; know = true; } catch (e2) {} }
@@ -10879,7 +10884,7 @@
       [f('Км', 'Км'), f('Контейнер', 'Контейнер'), f('Термінал', 'Термінал'), f('Повернути порожній до', 'Повернути до'), f('Повернуто', 'Повернення порожнього')].join('');
     const ptT = k => PT.filter(x => x.k === k).map(x => x.city + (x.date ? ' ' + trDd(x.date) : ', дату не внесено')).join(' → ');
     const routeS = PT ? [ptT('l'), v('Перехід') && !/україн/i.test(v('Перехід')) ? v('Перехід') : '', ptT('u')].filter(Boolean).join(' → ') : [v('Звідки') + (l ? ' ' + trDd(l) : ''), v('Перехід') && !/україн/i.test(v('Перехід')) ? v('Перехід') : '', v('Куди') + (u ? ' ' + trDd(u) : ', дату не внесено')].filter(Boolean).join(' → ');
-    const certJ = (() => { try { const c = JSON.parse(v('Довідка — дані') || '{}') || {}, way = ['Звідки', 'Куди'].map(k => String(v(k) || '').trim().toLowerCase()).join('|'); return c.no && c.cl && String(c.cl) !== String(v('Клієнт ID') || '') && c.day && c.day !== trDay(r['Дата завантаження']) ? { alien: true } : Object.assign(c, { chg: c.way && c.way !== way ? 'маршрут змінився' : '' }); } catch (e) { return {}; } })(), certD = certJ.alien ? '' : String(v('Довідка видана') || '').slice(0, 10);   // alien — під цим № уже інший рейс (як certOf_ на сервері)
+    const certJ = (() => { try { const c = JSON.parse(v('Довідка — дані') || '{}') || {}, way = ['Звідки', 'Куди'].map(k => String(v(k) || '').trim().toLowerCase()).join('|'); return c.no && c.cl && String(c.cl) !== String(v('Клієнт ID') || '') && c.day && trDay(r['Дата завантаження']) && Math.abs(new Date(c.day) - new Date(trDay(r['Дата завантаження']))) > 5 * 864e5 ? { alien: true } : Object.assign(c, { chg: c.way && c.way !== way ? 'маршрут змінився' : '' }); } catch (e) { return {}; } })(), certD = certJ.alien ? '' : String(v('Довідка видана') || '').slice(0, 10);   // alien — під цим № уже інший рейс (як certOf_ на сервері)
     const brdS = [v('Перехід'), r['Перетин кордону'] ? 'перетнули ' + fmt(r['Перетин кордону']) : trDay(r['Кордон за планом']) ? 'за планом ' + trDd(trDay(r['Кордон за планом'])) : '', v('МД') && 'МД ' + v('МД'), v('Довідка для митниці') && (certJ.no ? (certJ.scan ? 'довідка підписана' : 'довідка чекає підпису') : certD ? 'довідка готова' : 'довідку готує бухгалтер')].filter(Boolean).join(' · ');
     const intl = echIntl(r['Тип'], r['Перехід']);
     // З-120: логіст позначає, що митниці потрібна довідка про транспортні витрати, і бере звідси готовий PDF
