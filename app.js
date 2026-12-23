@@ -152,10 +152,11 @@
     return L;   // вкладки-таблиці вже відкриваються з копії на пристрої (З-044); їх у sync — пізніше
   }
   const SYNC_ACTS = ['board', 'home.v2', 'home.logist', 'home.boss2', 'home.boss3', 'debts', 'inv', 'expense', 'pack.list', 'notes'];
+  const SYNC_HOME = /^home\.(v2|boss3)$/;   // 23.12: ці головні мають свою копію (l2_, k3_) з часом і написом «Оновлюю…»; стара з пам'яті синхронізації видавалась би за свіжу
   function syncHit(k, action) {
     if (SYNC_ACTS.indexOf(action) < 0) return null;
     const s = syncMem[k]; if (!s || !me || s.login !== syncWho()) return null;
-    if (Date.now() - s.at > SYNC_FRESH) { if (!s.disk) return null; if (!syncBusy) syncSoon(200); }   // 11.12: копія з пристрою після перезапуску — показати одразу, свіже вже йде
+    if (Date.now() - s.at > SYNC_FRESH) { if (!s.disk || SYNC_HOME.test(action)) return null; if (!syncBusy) syncSoon(200); }   // 11.12: копія з пристрою після перезапуску — показати одразу, свіже вже йде
     const r = JSON.parse(JSON.stringify(s.r)); try { apiNorm(action, r); } catch (e) {} return r;   // кожному — своя копія, як із сервера
   }
   /** Будь-яка відповідь сервера: читання — запам'ятати як свіже; запис — усе запам'ятоване вже не те. */
@@ -599,7 +600,7 @@
   /* 21.12 (власниця, «Менше шуму», варіант А2): тонкий рядок угорі (€ · «Календар · сьогодні N подій» · «Нотатки N»), Конвеєр на всю ширину,
      під ним Термінове ліворуч і Кордон праворуч. «Шукати вантаж» і «Борги» з головної прибрано; «Тиждень» і «Нотатки» — за кнопками з рядка вгорі. */
   function l2Skel() {
-    return '<div id="l2" class="l2 l2-a2"><header class="l2-hd"><h1 id="l2H">Головна</h1><p class="l2-sum" id="l2Sum"></p><span class="l2-eur" id="l2Eur"></span></header>' +
+    return '<div id="l2" class="l2 l2-a2"><header class="l2-hd"><h1 id="l2H">Головна</h1><span class="l2-upd" id="l2Upd" role="status" hidden></span><p class="l2-sum" id="l2Sum"></p><span class="l2-eur" id="l2Eur"></span></header>' +
       '<section class="l2-w l2-week" id="l2Week" aria-labelledby="l2WeekT" hidden></section><section class="l2-w l2-note" id="l2Note" aria-labelledby="l2NoteT" hidden></section>' +   // 22.12: календар і нотатки відкриваються одразу під рядком, що його відкрив (раніше — в самому низу)
       '<section class="l2-w l2-conv l2-convtop" id="l2Conv" aria-labelledby="l2ConvT"></section>' +
       '<div class="l2-top"><div class="l2-col l2-colL"><section class="l2-w l2-urg" id="l2Urg" aria-labelledby="l2UrgT"></section></div>' +
@@ -664,16 +665,45 @@
   let tripToPb = 0, tripToHv = 0;
   let tripToDocs = 0;   // з віконця машини картка рейсу відкривається одразу на документах
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-pushon]')) openPush(); });
+  /** 23.12: головна відкривається з копії на пристрої, а свіже з сервера йде до хвилини. Доки на екрані дані іншого дня або старші за 10 хв — кажемо це поруч
+      із заголовком: «Оновлюю… Дані вчорашні, 18:40»; не вдалось — «Не оновилось. Дані … Оновити». R — те, що зараз на екрані (_at — коли його віддав сервер;
+      копії без нього мають today і at), err — чому не вдалось. */
+  const HOME_OLD = 10 * 60000, dayAgo = t => Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
+  const dayT = t => { const n = dayAgo(t); return n === 0 ? '' : n === 1 ? 'вчора' : dd(isoDay(new Date(t))); };
+  const homeFresh = R => !!R && !!R._at && dayAgo(R._at) === 0 && Date.now() - R._at < HOME_OLD;
+  function homeUpd(el, R, err, wait) {   // wait — свіже вже є, але відкрита форма не дає перемалювати
+    if (!el) return; const t = R ? R._at || (R.today ? Date.parse(R.today + 'T' + (/^\d\d:\d\d$/.test(R.at || '') ? R.at : '00:00')) : 0) : 0;
+    const old = !!R && (!!err || !t || dayAgo(t) !== 0 || Date.now() - t >= HOME_OLD), off = navigator.onLine === false;
+    if (!old) { el.hidden = true; el.textContent = ''; el.style.minWidth = ''; return; }
+    const day = t ? dayT(t) : '', hm = t ? new Date(t).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : '';
+    const x = (err ? (off ? 'Немає мережі. ' : 'Не оновилось. ') : wait ? 'Закрийте форму — оновлю. ' : 'Оновлюю… ') + (!t ? 'Дані збережені раніше' : day ? (day === 'вчора' ? 'Дані вчорашні, ' : 'Дані від ' + day + ', ') + hm : 'Дані станом на ' + hm);
+    let s = el.querySelector('span'), b = el.querySelector('button');
+    if (!s) { s = document.createElement('span'); el.append(s); }
+    // після збою кнопка лишається й під час повтору (бліда): інакше другий клік потрапляв би на сусіднє посилання, а фокус губився
+    if (err && !b) { b = document.createElement('button'); b.type = 'button'; b.className = 'linkbtn'; b.textContent = 'Оновити'; b.onclick = () => { if (b.getAttribute('aria-disabled') !== 'true') homeAgain(); }; el.append(b); }
+    if (b) { if (!err && !el.hidden && !el.style.minWidth) el.style.minWidth = Math.ceil(el.getBoundingClientRect().width) + 'px'; b.setAttribute('aria-disabled', String(!err)); }
+    el.hidden = false; el.classList.toggle('old', !t || !!day || !!err); el.classList.toggle('fail', !!err); el.title = err || ''; if (s.textContent !== x) s.textContent = x;
+  }
+  let l2Shown = null, mechShown = null, mechErr = '', mechBusy = false;
+  /** Напис на тій головній, що на екрані. l2Shown — намальоване (поки відкрита форма, свіже чекає). */
+  function homeUpdAll() {
+    if (!me || $('home').hidden) return;
+    if ($('l2Upd')) homeUpd($('l2Upd'), l2Shown, l2Err, l2 !== l2Shown); if ($('k3Upd')) homeUpd($('k3Upd'), k3, k3Err); if ($('mechUpd')) homeUpd($('mechUpd'), mechShown, mechErr);
+  }
+  function homeAgain() { if ($('l2')) { if (!l2Busy) l2Load(); } else if ($('k3')) { if (!k3Busy) k3Load(); } else if ($('mechBox') && !mechBusy) mechLoad(); }
+  let l2Busy = false, k3Busy = false;
   async function l2Load(force) {
-    dnewLoad(force); const nav = navSeq, login = me.login;
+    dnewLoad(force); const nav = navSeq, login = me.login; l2Busy = true; l2Err = '';
     if (!l2) { try { const c = JSON.parse(store.get('l2_' + login) || 'null'); if (c && c.v === 2) l2 = c; } catch (e) {} }
     if (force || !l2xBusy()) l2Draw();
-    try { const r = await api('home.v2', force ? { force: true } : {}); if (nav !== navSeq || !me || me.login !== login) return; l2 = r; l2At = Date.now(); l2Err = '';
+    try { const r = await api('home.v2', force ? { force: true } : {}).finally(() => { l2Busy = false; }); if (nav !== navSeq || !me || me.login !== login) return; l2 = r; l2At = r._at = Date.now(); l2Err = '';
       try { store.set('l2_' + login, JSON.stringify(r)); } catch (e) {} }
-    catch (e) { if (homeNoAction(e)) { homeOldForced = true; l2 = null; try { store.del('l2_' + login); } catch (x) {} if (nav === navSeq) renderHome(); return; } l2Err = errT(e); }
-    if (nav === navSeq && $('l2') && (force || !l2xBusy())) l2Draw();   // 17.12: фонове оновлення не стирає відкриту форму в «Терміновому»
+    catch (e) { if (homeNoAction(e)) { homeOldForced = true; l2 = null; try { store.del('l2_' + login); } catch (x) {} if (nav === navSeq) renderHome(); return; } l2Err = !force && homeFresh(l2) ? '' : errT(e); }   // свіже вже принесла синхронізація — збій цього запиту нічого не міняє
+    if (nav === navSeq && $('l2')) { if (force || !l2xBusy()) l2Draw(); else { homeUpdAll(); l2Later(); } }   // 17.12: фонове оновлення не стирає відкриту форму в «Терміновому»; 23.12: закрили її — показуємо свіже
   }
-  setInterval(() => { if (me && $('l2') && !$('home').hidden && !document.hidden && Date.now() - l2At >= 5 * 60000) l2Load(); }, 30000);
+  let l2LaterT = 0; function l2Later() { clearTimeout(l2LaterT); l2LaterT = setTimeout(() => { if (!$('l2') || $('home').hidden) return; if (l2xBusy()) l2Later(); else l2Draw(); }, 1000); }
+  // l2Busy: доки перший запит іде (буває й 40 с), другий такий самий не шлемо; повернулись на сторінку — оновлюємо одразу, а не за пів хвилини
+  { const tick = () => { if (me && $('l2') && !$('home').hidden && !document.hidden && !l2Busy && Date.now() - l2At >= 5 * 60000) { l2Load(); } }; setInterval(tick, 30000); document.addEventListener('visibilitychange', tick); }
   const l2H = (id, t, meta, link) => '<div class="l2-wh"><h2 id="' + id + '">' + esc(t) + '</h2>' + (meta ? '<span class="l2-m" title="' + esc(String(meta).replace(/<[^>]*>/g, '')) + '">' + meta + '</span>' : '') + (link || '') + '</div>';
   // i — порядковий номер дії; 0 — заповнена (головна) кнопка. Полірування 08.12: у «Терміновому» заповнена лише одна на машину — для найтерміновішої проблеми
   const l2EchL = a => a.a === 'ech' ? Object.assign({}, a, { l: !l2Phone() && window.innerWidth >= 1400 ? 'Зареєструвати в єЧергу' : 'Зареєструвати' }) : a;   // ясно, що реєструвати (нарада 08.12)
@@ -684,7 +714,7 @@
   function l2Draw() {
     const box = $('l2'); if (!box) return;
     const h = l2, ph = l2Phone();
-    box.classList.toggle('l2-open', l2Any());
+    box.classList.toggle('l2-open', l2Any()); l2Shown = h; homeUpdAll();
     if (!h) { ['l2Week', 'l2Note'].forEach(id => { if ($(id)) $(id).hidden = true; }); ['l2Urg', 'l2Brd', 'l2Conv'].forEach(id => { $(id).hidden = false; $(id).innerHTML = l2Err ? '<p class="msg">' + esc(l2Err) + '</p>' : hSk(2); }); $('l2Sum').textContent = l2Err ? '' : 'Завантажую дані…'; return; }
     const H = h.head, NC = h.notes && h.notes.ok !== false ? h.notes.count || {} : null;
     const tdy = (h.week.find(d => d.today) || { items: [] }).items.filter(i => !i.late).length;   // прострочені — окремо поруч, двічі не рахуємо
@@ -692,8 +722,7 @@
     $('l2Sum').innerHTML = '<button type="button" class="l2-nhd" data-l2more="week" aria-expanded="' + !!l2Open.week + '" aria-controls="l2Week" title="' + (l2Open.week ? 'Згорнути календар' : 'Відкрити календар на тиждень') + '">Календар · сьогодні ' + (tdy ? tdy + ' ' + plural(tdy, 'подія', 'події', 'подій') : 'подій немає') + (l2Open.week ? '\u00a0⌃' : '\u00a0›') + '</button>' +
       (h.calLate ? '<span class="l2-sep"> · </span><button type="button" class="l2-nhd l2-red" data-l2more="week" data-l2keep="1" aria-controls="l2Week" title="Показати в календарі">' + h.calLate + ' ' + plural(h.calLate, 'прострочене', 'прострочені', 'прострочених') + '<span class="l2-lw"> ' + plural(h.calLate, 'завдання', 'завдання', 'завдань') + '</span>' + (l2Open.week ? '' : '\u00a0›') + '</button>' : '') +
       (NC ? '<span class="l2-sep"> · </span><button type="button" class="l2-nhd" data-l2more="note" aria-expanded="' + !!l2Open.note + '" aria-controls="l2Note" title="' + (l2Open.note ? 'Згорнути нотатки' : 'Відкрити нотатки') + '">Нотатки ' + (NC.personal || 0) + (NC.late ? ',\u00a0<b>' + (NC.late === 1 ? 'одна' : NC.late) + ' з минулою датою</b>' : '') + (l2Open.note ? '\u00a0⌃' : '\u00a0›') + '</button>' : '') +
-      (pushCan() && !me.viewAs && Notification.permission === 'default' && store.get('pushKey') ? '<span class="l2-sep"> · </span><button type="button" class="l2-nhd" data-pushon>🔔 Увімкнути сповіщення</button>' : '') +
-      (l2Err ? ' · <span class="l2-red">' + esc(l2Err) + '</span>' : '');
+      (pushCan() && !me.viewAs && Notification.permission === 'default' && store.get('pushKey') ? '<span class="l2-sep"> · </span><button type="button" class="l2-nhd" data-pushon>🔔 Увімкнути сповіщення</button>' : '');
     if (!store.get('pushKey') && pushCan() && !l2Draw._pk) { l2Draw._pk = 1; api('push.key').then(k => { if (k.on && k.key) store.set('pushKey', k.key); }).catch(() => {}); }
     $('l2Eur').innerHTML = (H.eur ? '1 € = <b>' + String(H.eur.rate.toFixed(2)).replace('.', ',') + ' ₴</b>' + '<span class="l2-esrc">' + (H.eur.src === 'НБУ' ? ' (НБУ)' : ' (введено вручну)') + '</span> · ' : '') + esc(new Date().toLocaleDateString('uk-UA', { weekday: 'short' }) + ' ' + dd(h.today));
     $('l2Eur').title = H.eur ? (H.eur.src === 'НБУ' ? 'Курс НБУ' : 'Курс введено вручну') : '';   // на вузькому ноутбуці джерело курсу — лише в підказці, щоб рядок лишався одним
@@ -794,7 +823,8 @@
         ((ph || opn(r)) && r.mine.some(m => m.hint) ? '<ul class="l2-bph">' + r.mine.filter(m => m.hint).map(m => '<li><b>' + esc(m.truck) + '</b> ' + esc(m.hint) + '</li>').join('') + '</ul>' : ''); };   // на телефоні підказок при наведенні немає — пишемо під фішками
     const link = B.url ? '<a class="l2-hl" href="' + esc(B.url) + '" target="_blank" rel="noopener">єЧерга ›</a>' : '';
     if (!R.length) return l2H('l2BrdT', 'Кордон', 'немає даних черг — відкрийте «Черга зараз» у розширенні єЧерги', link);
-    const meta = (window.innerWidth < 1400 ? 'черга' + (B.at ? ' · ' + esc(B.at) : '') : 'черга на виїзд' + (B.at ? ' · оновлено ' + esc(B.at) : '')) + (B.stale ? ' · <span class="l2-s">дані давні</span>' : '');
+    const bt = h._at || h.today + 'T12:00', bd = B.at && dayT(bt) ? dayT(bt) + ', ' : '';   // копія з іншого дня: «вчора, 09:36», інакше час читався б як сьогоднішній
+    const meta = (window.innerWidth < 1400 ? 'черга' + (B.at ? ' · ' + bd + esc(B.at) : '') : 'черга на виїзд' + (B.at ? ' · оновлено ' + bd + esc(B.at) : '')) + (B.stale ? ' · <span class="l2-s">дані давні</span>' : '');
     if (ph) return l2H('l2BrdT', 'Кордон', meta, link) + '<div class="l2-bp">' + R.map(r => { const k = 'brd:' + r.key, open = !!l2Open[k];
       return '<div class="l2-bpr"><button type="button" class="l2-bpb" data-l2more="' + esc(k) + '" aria-expanded="' + open + '"' + (r.mine.length ? '' : ' disabled') + '><b>' + esc(r.name) + (r.best ? ' <small class="l2-best">найкоротша черга</small>' : '') + '</b><span class="tnum">' + (r.out ? esc(r.out.txt) + ' ' + ar(r.out.trend) : '—') + '</span>' +
         '<span class="l2-s">' + (r.mine.length ? r.mine.length + ' ' + plural(r.mine.length, 'моя', 'мої', 'моїх') + (open ? ' ⌃' : ' ›') : 'моїх немає') + '</span></button>' + (open ? '<div class="l2-bpm">' + mineH(r) + '</div>' : '') + '</div>'; }).join('') + '</div>';
@@ -1645,7 +1675,7 @@
   const k3M = (v, c) => (v < 0 ? '−' : '') + money0(Math.abs(v)) + ' ' + (K3CUR[c] || c);
   const k3Km = (v, c) => (c === 'EUR' ? Number(v).toFixed(2).replace('.', ',') : money0(v)) + ' ' + (K3CUR[c] || c);
   function k3Skel() {
-    return '<div id="k3" class="l2 k3"><header class="l2-hd"><h1 id="k3H">Головна</h1><p class="l2-sum" id="k3Sum"></p></header>' +
+    return '<div id="k3" class="l2 k3"><header class="l2-hd"><h1 id="k3H">Головна</h1><span class="l2-upd" id="k3Upd" role="status" hidden></span><p class="l2-sum" id="k3Sum"></p></header>' +
       // 10.12 (власниця, макет A): Конвеєр — першим на всю ширину; під ним справи · ціна за км · прибуток; «Тиждень» — унизу
       '<section class="l2-w l2-conv" id="k3Conv" aria-labelledby="l2ConvT"></section>' +
       '<div class="k3-top"><section class="l2-w k3-need" id="k3Need" aria-labelledby="k3NeedT"></section><section class="l2-w k3-price" id="k3Price" aria-labelledby="k3PriceT"></section><section class="l2-w k3-prof" id="k3Prof" aria-labelledby="k3ProfT"></section></div>' +
@@ -1653,29 +1683,29 @@
       '<div class="k3-bot" id="k3Bot"></div></div>';
   }
   async function k3Load(force) {
-    const nav = navSeq, login = me.login;
+    const nav = navSeq, login = me.login; k3Busy = true; k3Err = '';
     if (!k3) { try { const c = JSON.parse(store.get('k3_' + login) || 'null'); if (c && c.v === 3) k3 = c; } catch (e) {} }
     k3Draw();
-    try { const r = await api('home.boss3', Object.assign({ kmDays: k3KmD() }, force ? { force: true } : {})); if (nav !== navSeq || !me || me.login !== login) return; k3 = r; k3At = Date.now(); k3Err = '';
+    try { const r = await api('home.boss3', Object.assign({ kmDays: k3KmD() }, force ? { force: true } : {})).finally(() => { k3Busy = false; }); if (nav !== navSeq || !me || me.login !== login) return; k3 = r; k3At = r._at = Date.now(); k3Err = '';
       try { store.set('k3_' + login, JSON.stringify(r)); } catch (e) {} }
-    catch (e) { if (homeNoAction(e)) { homeOldForced = true; k3 = null; try { store.del('k3_' + login); } catch (x) {} if (nav === navSeq) renderHome(); return; } k3Err = errT(e); }
+    catch (e) { if (homeNoAction(e)) { homeOldForced = true; k3 = null; try { store.del('k3_' + login); } catch (x) {} if (nav === navSeq) renderHome(); return; } k3Err = !force && homeFresh(k3) ? '' : errT(e); }
     if (nav === navSeq && $('k3')) k3Draw();
   }
-  setInterval(() => { if (me && $('k3') && !$('home').hidden && !document.hidden && Date.now() - k3At >= 5 * 60000) k3Load(); }, 30000);
+  { const tick = () => { if (me && $('k3') && !$('home').hidden && !document.hidden && !k3Busy && Date.now() - k3At >= 5 * 60000) k3Load(); }; setInterval(tick, 30000); document.addEventListener('visibilitychange', tick); }
   // розбивка парку — одна функція для шапки і рядка конвеєра на телефоні (нарада 08.12): «у рейсі · по Україні · не в рейсі»
   // 11.12 (оцінка кабінетів): «у рейсі» — як на Дошці (і за кордоном, і по Україні), розбивка в дужках
   const k3Split = (H, f) => { f = f || (n => n); return f(H.trip + H.dom) + ' у рейсі (' + f(H.trip) + ' міжнародних, ' + f(H.dom) + ' по Україні) · ' + f(H.free) + ' не в рейсі' + (H.base ? ' · ' + f(H.base) + ' на базі' : ''); };
   function k3Draw() {
     const box = $('k3'); if (!box) return;
     const h = k3, ph = l2Phone();
-    box.classList.toggle('l2-open', l2Any());
+    box.classList.toggle('l2-open', l2Any()); homeUpdAll();
     if (!h) { ['k3Need', 'k3Price', 'k3Prof', 'k3Conv', 'k3Week'].forEach(id => { $(id).innerHTML = k3Err ? '<p class="msg">' + esc(k3Err) + '</p>' : hSk(2); }); $('k3Sum').textContent = k3Err ? '' : 'Завантажую дані…'; $('k3Bot').innerHTML = ''; return; }
     const H = h.head, lnk = (k, n, t, cls) => '<a href="#board" class="' + (cls || '') + '" data-k3b="' + k + '" title="' + esc('Дошка машин: ' + t) + '">' + n + ' ' + t + '</a>';
     // шапка за групами (09.12): «2 водії не можуть їхати · ще 3 групи справ»; червоне — лише коли водій не може їхати
     const needL = H.need ? (H.needT ? '<a href="#k3NeedT" class="k3-hn" data-k3go="need">' + (H.needStop || H.needRest ? [H.needStop ? '<span class="l2-red">' + esc(H.needStop) + '</span>' : '', esc(H.needRest || '')].filter(Boolean).join(' · ') : esc(H.needT)) + '</a>'
       : '<a href="#k3NeedT" class="l2-red" data-k3go="need">' + H.need + ' ' + plural(H.need, 'справа потребує', 'справи потребують', 'справ потребують') + ' вас</a>') : h.calLate ? '<a href="#k3Week" class="l2-red" data-k3go="week">' + h.calLate + ' ' + plural(h.calLate, 'прострочене завдання', 'прострочені завдання', 'прострочених завдань') + '</a>' : '<span class="k3-ok">✓ нагального немає</span>';
     $('k3Sum').innerHTML = ph ? lnk('all', H.trucks, plural(H.trucks, 'машина', 'машини', 'машин'), 'k3-hl0') + ' · ' + needL
-      : lnk('all', H.trucks, plural(H.trucks, 'машина', 'машини', 'машин'), 'k3-hl0') + ': ' + lnk('go', H.trip + H.dom, 'у рейсі') + ' (' + lnk('trip', H.trip, 'міжнародних') + ', ' + lnk('dom', H.dom, 'по Україні') + '), ' + lnk('free', H.free, 'не в рейсі') + (H.base ? ', ' + lnk('base', H.base, 'на базі') : '') + (H.ech ? ', ' + lnk('ech', H.ech, 'в єЧерзі') : '') + ' · ' + needL + (k3Err ? ' · <span class="l2-red">' + esc(k3Err) + '</span>' : '');
+      : lnk('all', H.trucks, plural(H.trucks, 'машина', 'машини', 'машин'), 'k3-hl0') + ': ' + lnk('go', H.trip + H.dom, 'у рейсі') + '<span class="k3-par"> (' + lnk('trip', H.trip, 'міжнародних') + ', ' + lnk('dom', H.dom, 'по Україні') + ')</span>, ' + lnk('free', H.free, 'не в рейсі') + (H.base ? ', ' + lnk('base', H.base, 'на базі') : '') + (H.ech ? '<span class="k3-hech">, ' + lnk('ech', H.ech, 'в єЧерзі') + '</span>' : '') + ' · ' + needL;
     // 10.12 (власниця, «ваша ідея з поправкою команди»): нагального немає — картки «Потребує мене» немає, шапка каже «✓ нагального немає»,
     // «Ціна за км» — на всю ширину трьома блоками в ряд, звільнене місце — Конвеєру й «Тижню» (k3FitGroups)
     const nn = !ph && !(h.need || []).length; box.classList.toggle('k3-nn', nn); $('k3Need').hidden = nn;
@@ -2139,7 +2169,7 @@
     if (me.role === 'механік') {
       const items = navItems(), pins = navPins().map(id => items.find(n => n.id === id)).filter(Boolean);
       // 3-тє коло: «Закріплене» дублювало меню — прибрано, місце віддано документам
-      w.innerHTML = '<div id="mechBox"><section class="card"><p class="muted">Завантажую строки документів…</p></section></div>';
+      w.innerHTML = '<p class="l2-upd" id="mechUpd" role="status" hidden></p><div id="mechBox"><section class="card"><p class="muted">Завантажую строки документів…</p></section></div>';
       w.onclick = e => { const a = e.target.closest('a[data-nav]'); if (a && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); navGo(a.dataset.nav); return; }
         const b = e.target.closest('[data-hgo]'); if (b) { e.preventDefault(); if (b.dataset.hgo === 'docs') return openDocs('', b.dataset.grp); if (b.dataset.pkg) pkKind = b.dataset.pkg; navGo(b.dataset.hgo); if (b.dataset.pkg && pkKind !== b.dataset.pkg) { pkKind = b.dataset.pkg; pkDraw(); } } };   // рядок відкриває «Документи» на своїй групі
       mechLoad();
@@ -2147,12 +2177,17 @@
   }
   /** З-025 (07.12): головна механіка — строки документів тягачів, причепів і водіїв з «Парку» (ті самі дані й правила, що в «Парку» і «Документах»).
    *  Механіку важливий 30-денний коридор: частина продовжень потребує, щоб машина була на місці (рішення власниці 30.11). */
+  // свіже — кожні 5 хв і одразу, коли повернулись на сторінку (як у логіста й керівника); не вдалось — пробуємо ще
+  let mechAt = 0; { const tick = () => { if (me && $('mechBox') && !$('home').hidden && !document.hidden && !mechBusy && (mechErr || Date.now() - mechAt >= 5 * 60000)) mechLoad(); }; setInterval(tick, 30000); document.addEventListener('visibilitychange', tick); }
+  const mechKey = p => JSON.stringify([isoDay(new Date()), p.trucks, p.trailers, p.drivers, p.brk, p.svcSoonKm], (k, v) => k === 'odoAt' ? undefined : v);   // час знімка спідометра на екрані не показано
   async function mechLoad() {
     const nav = navSeq, box = () => $('mechBox');
     let pk = null; try { pk = JSON.parse(store.get('mech_' + me.login) || 'null'); } catch (e) {}
-    if (pk) mechDraw(pk);
-    try { pk = await api('park'); try { store.set('mech_' + me.login, JSON.stringify({ trucks: pk.trucks, trailers: pk.trailers, drivers: pk.drivers, brk: pk.brk, svcSoonKm: pk.svcSoonKm })); } catch (e) {} if (nav === navSeq && box()) mechDraw(pk); }
-    catch (e) { if (nav === navSeq && box() && !pk) box().innerHTML = '<section class="card"><p class="msg">' + esc(errT(e)) + '</p></section>'; }
+    mechErr = ''; mechBusy = true; mechShown = pk; homeUpdAll(); const draw = p => { const b = box(), k = mechKey(p); if (b && b._key !== k) { mechDraw(p); b._key = k; } };   // ті самі дані на екрані — не перемальовуємо, щоб не губити фокус
+    if (pk) draw(pk);
+    try { pk = await api('park'); mechAt = pk._at = Date.now(); mechShown = pk; homeUpdAll(); try { store.set('mech_' + me.login, JSON.stringify({ _at: mechAt, trucks: pk.trucks, trailers: pk.trailers, drivers: pk.drivers, brk: pk.brk, svcSoonKm: pk.svcSoonKm })); } catch (e) {} if (nav === navSeq) draw(pk); }
+    catch (e) { mechErr = errT(e); if (nav === navSeq && box() && !pk) box().innerHTML = '<section class="card"><p class="msg">' + esc(errT(e)) + '</p></section>'; }
+    finally { mechBusy = false; homeUpdAll(); }
   }
   /* 4-те коло: ТО за кілометрами (park.trucks[].svc — стан рахує сервер) і «Внести ТО» → svc.add (механік, керівник, адмін) */
   const svcCan = () => !!me && ['механік', 'керівник', 'адмін'].indexOf(me.role) >= 0;
