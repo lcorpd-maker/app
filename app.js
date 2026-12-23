@@ -2687,7 +2687,7 @@
   function pushGo(m) {
     if (!me || !m) return; const tag = String(m.tag || ''), trip = String(m.trip || '');
     document.querySelectorAll('.ask-wrap').forEach(w => dlgClose(w));
-    if (/^NT-/.test(trip) && isOffice()) openProbs(); else if (me.role === 'водій') { if (/^(todrv|docs|rmpd)-/.test(tag)) openTdoc(trip); else if (/^hov/.test(tag)) openPay(drvSums() ? 'pay' : 'trips', false, true); else if (/^pick/.test(tag)) openTruck(); else if (/^exp|^ex-/.test(tag)) openExp(); else if (/^rpt/.test(tag)) openRpt(); else if (/^(money|payq)/.test(tag)) openPay(drvSums() ? 'pay' : 'trips'); else renderHome(); }
+    if (/^NT-/.test(trip) && isOffice()) openProbs(); else if (me.role === 'водій') { if (/^(todrv|docs|rmpd|road)-/.test(tag)) openTdoc(trip); else if (/^hov/.test(tag)) openPay(drvSums() ? 'pay' : 'trips', false, true); else if (/^pick/.test(tag)) openTruck(); else if (/^exp|^ex-/.test(tag)) openExp(); else if (/^rpt/.test(tag)) openRpt(); else if (/^(money|payq)/.test(tag)) openPay(drvSums() ? 'pay' : 'trips'); else renderHome(); }
     else if (isOffice() && trip) { if (/^(hov|pick)/.test(tag)) tripToHv = Date.now(); openTrip(trip, 'home'); } else renderHome();
     window.scrollTo(0, 0);
   }
