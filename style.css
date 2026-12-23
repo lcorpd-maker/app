@@ -7784,6 +7784,8 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 .l2 .l2-fr.l2-ring, .sv .sv-f.l2-ring { box-shadow: inset 0 0 0 2px var(--bad-fg); border-radius: 6px; } .l2 .l2-fr.l2-ring { padding-inline: 5px; }
 .sv .sv-c.mt.l2-ring { border-width: 2px; box-shadow: none; margin: -1px; width: calc(100% + 2px); }   /* порожня й термінова — пунктир лишається, але червоний */
 .l2-urk { display: inline-block; width: 15px; height: 10px; border: 2px solid var(--bad-fg); border-radius: 3px; vertical-align: -1px; }
+#hlDs > .btn { margin-top: 12px; } .hl-p { display: block; font-style: normal; } .hl-p + .hl-p { margin-top: 6px; }
+.hl-ds-a { display: flex; align-items: center; width: fit-content; min-height: 44px; margin-top: 4px; color: var(--accent-text); } .hl-fold > div.hl-one { display: block; padding-left: 0; }
 /* 23.12 (власниця): на базі — окремий етап; будиночок лишається в «Не в рейсі» й на телефоні */
 .l2-base { display: inline-flex; align-items: center; margin-left: 3px; color: var(--ink); vertical-align: -1px; } .l2-base svg { width: 12px; height: 11px; flex: none; } .sv-n > .l2-base { margin-left: 0; }
 .sv-f .l2-base, .l2-fr .l2-base, .l2-cv .l2-base { color: var(--ink); }
@@ -7827,6 +7829,24 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 @media (max-height: 700px) and (min-width: 1200px) and (max-width: 1399px) { .l2-cvbig .l2-cvc:not(.l2-b2):has(> :nth-child(2)) .l2-cv1 { font-size: 12px; letter-spacing: -.3px; } }
 @media (max-width: 760px) { #k3Conv .l2-wh { flex-wrap: wrap; } #k3Conv .l2-wh .l2-m { order: 3; flex: 1 0 100%; white-space: normal; overflow: visible; } }
 @container (max-width: 52px) { .l2-uac .l2-cv.big .l2-cv1:has(.l2-mv) { gap: 0; font-size: 11px; letter-spacing: -.4px; } .l2-uac .l2-cv.big .l2-mv, .l2-uac .l2-cv.big .l2-mv svg { width: 6px; height: 7px; } .l2-uac .l2-cv.big .l2-mv { font-size: 9px; } }   /* 14 машин по Україні на 1280: позначка руху менша, номер цілий */
+
+/* 23.12: на головній — копія з пристрою, доки свіже їде з сервера (homeUpd) */
+.l2-upd { font-size: 13px; line-height: 1.3; color: var(--ink-2); margin: 0; } .l2-upd[hidden] { display: none; }
+.l2-upd.old { padding: 2px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-fg); font-weight: 600; } p.l2-upd { width: fit-content; margin-bottom: 8px; }
+/* доки напис видно — шапка в один рядок: курс теж із копії, тож ховаємо; на 1200–1399 замість «Головна» (вона підсвічена в меню), інакше екран стрибав би */
+.l2-hd:has(> .l2-upd:not([hidden])) .l2-eur { display: none; }
+/* збій — зі знаком і рамкою, щоб відрізнявся від звичайного очікування */
+.l2-upd.fail { box-shadow: inset 0 0 0 1px currentColor; border-radius: 12px; } .l2-upd .linkbtn { text-underline-offset: 1px; text-decoration-thickness: 1px; } .l2-upd.fail > span::before { content: '⚠\FE0E\00a0' / ''; }
+.l2-upd .linkbtn { color: inherit; font: inherit; text-decoration: underline; min-height: 24px; padding: 0 4px; margin: -4px -4px -4px 6px; vertical-align: middle; } .l2-upd .linkbtn[aria-disabled=true] { opacity: .45; cursor: default; }
+@media (max-width: 1199px) { .l2-upd .linkbtn { min-height: 44px; padding: 0 8px; margin: -12px -8px -12px 2px; } }
+@media (min-width: 1200px) and (max-width: 1700px) { .l2-hd:has(> .l2-upd:not([hidden])) .k3-par { display: none; } }
+@media (min-width: 1200px) { .l2-hd:has(> .l2-upd:not([hidden])) { flex-wrap: nowrap; } .l2-hd > .l2-upd { flex: none; white-space: nowrap; } .l2-hd:has(> .l2-upd:not([hidden])) .l2-sum { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .l2-hd > .l2-upd.old { padding-block: 0; } }
+@media (min-width: 1200px) and (max-width: 1399px) { .l2-hd:has(> .l2-upd:not([hidden])) .l2-lw, .l2-hd:has(> .l2-upd:not([hidden])) .k3-hech { display: none; } .l2-hd { gap: 10px; } .l2-hd:has(> .l2-upd:not([hidden])) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+/* «Боржники», «Клієнти»: той самий напис — поруч із заголовком, щоб список не стрибав */
+#debts .bhead h1, #clients2 .bhead h1 { display: inline-block; margin-right: 12px; } #dbUpd, #c2Upd { display: inline-block; margin: 0; vertical-align: middle; position: relative; top: -4px; } #dbUpd[hidden], #c2Upd[hidden] { display: none; }
+@media (max-width: 760px) { .bhead > div:has(> .l2-upd:not([hidden]):not(.fail)) > .muted { display: none; } }   /* телефон: поки чекаємо — на місці підсумку, список не стрибає */
+@media (max-width: 760px) { #dbUpd, #c2Upd { top: 0; } }
+#debts:has(#dbUpd.fail:not([hidden])) #dbRefresh { display: none; }   /* збій: одна кнопка «Оновити» — у написі */
 /* 23.12: «+ Додати CMR» у шапці списку CMR — праворуч, заголовок обтікає */
 .rpsheet .rp-cmrs .rp-cadd { float: right; margin: 0 0 4px 10px; }
 .rpsheet .rp-cmrs .rp-cadd + h3 { overflow-wrap: anywhere; }
@@ -7834,3 +7854,56 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 @media (max-width: 600px) { .rpsheet .rp-cmrs .rp-cadd { float: none; margin: 0 0 6px; } }
 /* 23.12: віконце машини — «не в єЧерзі» біля кордону, «на базі» в місці */
 .l2x-v b { font-weight: 700; }   .l2x-row > .l2x-by { align-self: center; } .l2x-by { color: var(--muted); font-weight: 400; white-space: nowrap; } .l2x-v .l2-wtw { color: var(--warn-fg); }
+/* 15.12 (власниця): перемикач прибутку «по кругорейсу / по рейсу» — головна, «Результат», «Кругорейси» */
+.pm-sw { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; vertical-align: middle; margin-left: 6px; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.pm-sw button { border: 0; background: none; color: var(--muted); padding: 2px 9px; min-height: 24px; font: inherit; cursor: pointer; white-space: nowrap; }
+.pm-sw button[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); }
+.pm-sw button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tb-top .pm-sw { margin-left: auto; align-self: center; }
+.cr-tp { display: block; }
+@media (max-width: 699px) { .pm-sw button { min-height: 44px; padding: 4px 14px; } }
+.res-pm { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.cr-pm { align-self: center; }
+.k3-pmr { margin: 2px 0 4px; } .k3-pmr .pm-sw { margin-left: 0; }
+/* 15.12: картка «Прибуток» вузька — до 1600 px період «≈ за 30 днів» лише в підказці заголовка, щоб перемикач вміщався */
+@media (min-width: 1200px) and (max-width: 1599px) { .k3:not(.k3-nn) .k3-top { grid-template-columns: minmax(0, 38fr) minmax(0, 36fr) minmax(0, 26fr); } #k3Prof .pm-sw { font-size: 11px; } #k3Prof .pm-sw button { padding: 2px 7px; } }
+/* 15.12: картка рахунку для рейсу, який логіст ще не передав */
+.bz-nh { margin: 0 0 8px; padding: 6px 10px; border-left: 3px solid var(--warn-bd); background: var(--warn-bg); color: var(--warn-fg); border-radius: 4px; }
+/* 15.12: у вузькій колонці прибутку перемикач переноситься під заголовок, не обрізається */
+.l2-fix #k3Prof .l2-wh { flex-wrap: wrap; row-gap: 2px; } #k3Prof .l2-wh .pm-sw { margin-left: 0; flex: none; }
+.tb-kv .cr-nt { display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 1px; }
+/* 15.12: заголовок групи «Ще в логіста» — як інші групи, стрілка одразу біля назви */
+.bz-lg > summary h3::after { margin-left: 8px; }
+
+/* 23.12: «≈ разом у €» біля сум у кількох валютах; зарплата водія в «Кругорейсах» логіста; підсумок «Гроші водію» */
+.cr-eur { color: var(--muted); font-weight: 400; font-size: 12.5px; white-space: nowrap; }
+.tb-ms .cr-eur { font-size: inherit; }
+.mg-dlg h3 { margin: 10px 0 4px; font-size: 14px; }
+.mg-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mg-g1 { grid-template-columns: minmax(0, 1fr); }
+.mg-c { display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.mg-c > span { font-size: 13px; color: var(--muted); }
+.mg-c > b { font-size: 17px; white-space: nowrap; }
+.mg-c > small { font-size: 12.5px; color: var(--muted); overflow-wrap: break-word; }
+.mg-wait { min-height: 220px; }
+@media (min-width: 1280px) { .cr-lg .cr-h, .cr-lg .cr-r { grid-template-columns: minmax(150px, 1.1fr) minmax(190px, 1.6fr) minmax(100px, .7fr) minmax(154px, .8fr) minmax(108px, .7fr) minmax(118px, .8fr); } }
+@media (max-width: 1279px) and (min-width: 700px) { .cr-lg .cr-h, .cr-lg .cr-r { grid-template-columns: minmax(130px, 1fr) minmax(150px, 1.4fr) 104px 110px 110px 112px; } }
+@media (max-width: 699px) { .cr-lg .cr-r { grid-template-areas: "c st" "t t" "f k" "s s"; } .cr-lg .cr-s.cr-e { display: none; } .cr-f { flex-wrap: wrap; } .mg-g { gap: 6px; } .mg-c { padding: 7px 8px; } .mg-c > b { font-size: 15px; } }
+.cr-l .tb-mh > b { white-space: nowrap; }
+.cr-lg .cr-go .cr-s:has(> .muted:only-child) { visibility: hidden; }
+@media (min-width: 421px) { .ask.mg-dlg .ask-btns { grid-template-columns: 1fr 1.7fr; } }
+.mg-upd { opacity: .5; }
+#home.bz-tight .bz-pw { display: none; }
+.bz-tl .bz-g > summary h3::after { margin-left: 8px; }
+.cr-p small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+/* головна бухгалтера, коли все вже до мінімуму (1280 × 600): клієнт — одним рядком, згорнуті групи — поруч */
+#home.bz-tight #bzTl > .bz-it > span:first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#home.bz-tight #bzTl > .bz-it > span:first-child small { overflow: hidden; text-overflow: ellipsis; }
+#home.bz-tight #bzTl > .bz-it > .tag { flex: none; }
+#home.bz-tight #bzTl > .bz-g:not([open]) { display: inline-block; vertical-align: top; margin-right: 20px; }
+@media (min-width: 700px) { .cr-l:not(.cr-lg) .cr-ti { grid-template-columns: 84px minmax(0, 1fr) 118px 100px 190px; } }
+.cr-x .tb-kv b .muted.small { font-weight: 400; font-size: 13px; }
+.cr-x .cr-loss { color: var(--bad-fg); }
+/* телефон, режим «рейс»: прибуток і простої — окремим рядком, інакше стискають номер і фрахт */
+@media (max-width: 699px) { .cr-r:has(.cr-p > small) { grid-template-areas: "c st" "t t" "f f" "p p" "s s"; } .cr-r:has(.cr-p > small) .cr-p { justify-content: flex-start; } }
+@media (max-width: 699px) { #crBar .cr-bal { flex: 1 1 100%; justify-content: center; text-align: center; } }
