@@ -7004,7 +7004,8 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 .tc-w { text-align: right; white-space: nowrap; font-size: 14px; }
 .st-warn { color: var(--warn-fg); font-weight: 600; }
 .tc-mt { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 6px; }
-.tc-mt td { padding: 4px 0; border-bottom: 1px solid var(--line); } .tc-mt td:last-child { text-align: right; font-weight: 600; }
+.tc-mt td { padding: 4px 0; border-bottom: 1px solid var(--line); } .tc-mt td:first-child { white-space: normal; padding-right: 10px; }   /* 23.12: довга примітка біля «Прибутку» не виштовхує суми за край картки */
+.tc-mt td:last-child { text-align: right; font-weight: 600; }
 .tc-mt tr.t td { font-weight: 700; border-bottom: 0; }
 .tc-note { margin: 8px 0 0; font-size: 14px; white-space: pre-line; }
 .tc-h4 { margin: 10px 0 4px; font-size: 13.5px; color: var(--muted); }
