@@ -7825,5 +7825,5 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 #home.bz-tight #bzTl > .bz-it > span:first-child small { overflow: hidden; text-overflow: ellipsis; }
 #home.bz-tight #bzTl > .bz-it > .tag { flex: none; }
 #home.bz-tight #bzTl > .bz-g:not([open]) { display: inline-block; vertical-align: top; margin-right: 20px; }
-@media (min-width: 700px) { .cr-l:not(.cr-lg) .cr-ti { grid-template-columns: 84px minmax(0, 1fr) 118px 100px 160px; } }
+@media (min-width: 700px) { .cr-l:not(.cr-lg) .cr-ti { grid-template-columns: 84px minmax(0, 1fr) 118px 100px 190px; } }
 .cr-x .tb-kv b .muted.small { font-weight: 400; font-size: 13px; }
