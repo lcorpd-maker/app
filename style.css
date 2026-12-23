@@ -7976,3 +7976,5 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 .trlph { white-space: nowrap; } @media (max-width: 760px) { .trlph { min-height: 44px; } }
 
 #exRate:empty, #xfR:empty { display: none; } #exRate.odd, #xfR.odd { color: var(--warn-fg); font-weight: 700; } .exfix #xfG, .exfix #xfC { margin-bottom: 12px; }
+#exMsgG:empty { display: none; } #tkBody .tkph-q + .tkph-b .btn { justify-content: center; text-align: center; } .bp-lnk { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+@media (max-height: 760px) and (min-width: 700px) { .exfix .exsum { min-height: 48px; font-size: 24px !important; } }
