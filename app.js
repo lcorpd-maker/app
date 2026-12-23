@@ -10375,15 +10375,16 @@
   /* ── 11.12 (З-054): щоденна копія бази листом на пошту ІНШОГО акаунта Google — лише адмін; адресу сервер назад віддає скорочено ── */
   /** Чи дописує програма вночі строки документів у «зелену карту», звідки їх бере бот нагадувань. Вмикає лише адмін. */
   function hlDsDraw(s) {
-    const box = $('hlDs'); if (!box || !s) return; const on = s.mode === 'усі', H = s.health || {}, ill = on && !s.first && H.level && H.level !== 'ok', dat = n => n + ' ' + plural(n, 'дату', 'дати', 'дат'), L = s.list || [];
-    const at = s.when ? ' (перевірено ' + esc(s.when) + ')' : '', n = on && !s.first ? s.written || 0 : s.plan || s.written || 0, was = !s.first && !s.plan, dif = s.diff ? '. Є розбіжності, вони вище в «Інтеграціях»' : '';
+    const box = $('hlDs'); if (!box || !s) return; const on = s.mode === 'усі', H = s.health || {}, ill = on && !s.first && H.level && H.level !== 'ok', dat = n => n + ' ' + plural(n, 'дату', 'дати', 'дат');
+    const at = s.when ? ' (перевірено ' + esc(s.when) + ')' : '', dif = s.diff ? '. Є що перевірити, список вище в «Інтеграціях»' : '', Z = s.done, P = s.plan || 0;   // P — що зміниться цієї ночі; Z — останні зміни в таблиці
     const T = ill ? ['Запис дозволено, але є що перевірити', esc(H.text)]
-      : on && s.first ? ['Дозволено: перший запис цієї ночі', s.plan ? 'програма змінить у таблиці бота ' + dat(s.plan) + at : 'усі дати в таблиці бота вже правильні' + at]
-      : on ? ['Програма оновлює таблицю бота щоночі', (s.when ? esc(s.when) + ': ' : '') + (n ? 'змінено ' + dat(n) : 'усі дати однакові, змінювати нічого')]
-      : ['Бот бачить лише дати з таблиці', 'поновлену в програмі дату бот не знає і нагадує за старою' + (!s.checked ? '. ' + (s.problem ? 'Перевірка не вдалась: ' + esc(s.problem) : 'Дозволити можна після першої нічної перевірки')
-        : s.old ? '. Перевірка давно не запускалась' : s.plan ? '. Після дозволу ' + (plural(s.plan, 1, 2, 5) === 2 ? 'зміняться ' : 'зміниться ') + dat(s.plan) + at + dif : s.same && !s.diff ? '. Розбіжностей зараз немає' + at + (s.unknown ? ', ' + s.unknown + ' ' + plural(s.unknown, 'номер', 'номери', 'номерів') + ' з таблиці немає в «Парку»' : '') : dif)];
-    box.innerHTML = '<h2>Бот нагадувань про документи</h2><div class="hl-row lv-' + (ill ? H.level : on ? 'ok' : 'warn') + '"><span class="hl-dot">' + (ill && H.level === 'bad' ? '■' : on && !ill ? '●' : '▲') + '</span><div><b>' + T[0] + '</b><small>' + T[1] + '</small></div></div>' +
-      (n && L.length ? '<details class="hl-fold"><summary><b>' + (was ? 'Що змінено ' + esc(s.when) : 'Що зміниться') + '</b></summary>' + L.map(x => '<div class="hl-row hl-one"><div>' + esc(x) + '</div></div>').join('') + (n > L.length ? '<p class="muted small">і ще ' + (n - L.length) + '</p>' : '') + '</details>' : '') +
+      : on && s.first ? ['Дозволено: перший запис цієї ночі', (P ? 'програма змінить у таблиці бота ' + dat(P) : 'змінювати поки нічого') + at + dif]
+      : on ? ['Програма оновлює таблицю бота щоночі', (s.when ? esc(s.when) + ': ' : '') + (s.written ? 'змінено ' + dat(s.written) : 'усі дати однакові, змінювати нічого')]
+      : [Z ? 'Запис у таблицю вимкнено' : 'Бот бачить лише дати з таблиці', (Z ? 'уже змінені дати лишились у таблиці, а нових дат із програми бот не бачитиме' : 'поновлену в програмі дату бот не знає і нагадує за старою') + (!s.checked ? '. ' + (s.problem ? 'Перевірка не вдалась: ' + esc(s.problem) : 'Дозволити можна після першої нічної перевірки')
+        : s.old ? '. Перевірка давно не запускалась' : P ? '. Після дозволу ' + (plural(P, 1, 2, 5) === 2 ? 'зміняться ' : 'зміниться ') + dat(P) + at + dif : s.same && !s.diff ? '. Розбіжностей зараз немає' + at + (s.unknown ? ', ' + s.unknown + ' ' + plural(s.unknown, 'номера', 'номерів', 'номерів') + ' з таблиці немає в «Парку»' : '') : dif)];
+    const fold = (t, L, n) => L && L.length ? '<details class="hl-fold"><summary><b>' + t + '</b></summary>' + L.map(x => '<div class="hl-row hl-one"><div>' + esc(x) + '</div></div>').join('') + (n > L.length ? '<p class="muted small">і ще ' + (n - L.length) + '</p>' : '') + '</details>' : '';
+    box.innerHTML = '<h2>Бот нагадувань про документи</h2><div class="hl-row lv-' + (ill ? H.level : on && !(s.first && s.diff) ? 'ok' : 'warn') + '"><span class="hl-dot">' + (ill && H.level === 'bad' ? '■' : on && !ill && !(s.first && s.diff) ? '●' : '▲') + '</span><div><b>' + T[0] + '</b><small>' + T[1] + '</small></div></div>' +
+      (P ? fold('Що зміниться', s.list, P) : '') + (Z ? fold('Останні зміни, ' + esc(Z.when), Z.list, Z.n) : '') +
       (/^https:/.test(s.url || '') ? '<a class="hl-ds-a" href="' + esc(s.url) + '" target="_blank" rel="noopener">Відкрити таблицю бота</a>' : '') +
       (on || s.checked ? '<button type="button" class="btn" id="hlDsBtn">' + (on ? 'Вимкнути запис у таблицю' : 'Дозволити запис у таблицю') + '</button>' : '');
     if ($('hlDsBtn')) $('hlDsBtn').onclick = async () => {
