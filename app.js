@@ -3527,7 +3527,7 @@
   function trPack(r) {
     const v = k => String(r[k] || '').trim(), day = x => String(x || '').slice(0, 10), age = x => x ? Math.round((new Date(trToday() + 'T00:00:00') - new Date(day(x) + 'T00:00:00')) / 864e5) : 0;
     if (v('Отримано клієнтом')) return { step: 'got', label: 'Клієнт отримав документи', lvl: '', since: day(v('Отримано клієнтом')) };
-    if (v('Пакет надіслано')) return { step: 'sent', label: (v('ТТН НП') && /ще не (здано|надав)/i.test(v('Статус ТТН')) ? 'Накладну створено, конверт ще не здано' : 'Надіслано клієнту') + (v('ТТН НП') ? ' · ТТН ' + v('ТТН НП') + (/авто/.test(v('Спосіб надсилання')) ? ' (знайдено автоматично)' : '') : v('Спосіб надсилання') ? ' · ' + v('Спосіб надсилання') : ''), lvl: '', since: day(v('Пакет надіслано')), np: v('Статус ТТН') };
+    if (v('Пакет надіслано')) return { step: 'sent', label: (v('ТТН НП') && /ще не (здано|надав)/i.test(v('Статус ТТН')) ? 'Накладну створено, конверт ще не здано' : v('ТТН НП') && /^видален/i.test(v('Статус ТТН')) ? 'Накладну видалено в Новій пошті' : 'Надіслано клієнту') + (v('ТТН НП') ? ' · ТТН ' + v('ТТН НП') + (/авто/.test(v('Спосіб надсилання')) ? ' (знайдено автоматично)' : '') : v('Спосіб надсилання') ? ' · ' + v('Спосіб надсилання') : ''), lvl: '', since: day(v('Пакет надіслано')), np: v('Статус ТТН') };
     if (v('На перевірці в клієнта')) return { step: 'review', label: 'На перевірці в клієнта', lvl: age(v('На перевірці в клієнта')) > 3 ? 'warn' : '', since: day(v('На перевірці в клієнта')) };
     if (v('Акт і рахунок готові')) { const a = age(v('Акт і рахунок готові')); return { step: 'docs', label: 'Акт і рахунок готові — зібрати й надіслати', lvl: a > 5 ? 'bad' : 'warn', since: day(v('Акт і рахунок готові')) }; }
     if (v('Передано в бухгалтерію')) { const a = age(v('Передано в бухгалтерію')); return { step: 'handed', label: 'У бухгалтерії — акт і рахунок', lvl: a > 1 ? 'warn' : '', since: day(v('Передано в бухгалтерію')) }; }
@@ -3574,7 +3574,7 @@
       if (!P.step && ended && u >= PACK_FROM) put(r, { o: 0, lv: trAge(u) >= 3 ? 'bad' : 'warn', st: 'Передати в бухгалтерію', tx: 'розвантажено ' + dd(u) + (trAge(u) ? ' · ' + trAge(u) + ' дн тому' : ' сьогодні'), act: 'hand' });
       else if (P.step === 'docs') put(r, { o: 1, lv: P.lvl, st: 'Акт готовий', tx: 'зібрати пакет і надіслати' + (trAge(P.since) ? ' · готовий ' + trAge(P.since) + ' дн тому' : '') });
       else if (P.step === 'review' && P.lvl) put(r, { o: 2, lv: 'warn', st: 'У клієнта на перевірці', tx: trAge(P.since) + ' дн — нагадати' });
-      else if (P.step === 'sent' && trAge(P.since) > 7 && !/отриман/i.test(P.np || '')) put(r, { o: 2, lv: 'warn', st: 'Пакет у дорозі', tx: P.label.replace('Надіслано клієнту · ', '') + ' · ' + trAge(P.since) + ' дн' });
+      else if (P.step === 'sent' && trAge(P.since) > 7 && !/отриман/i.test(P.np || '')) put(r, { o: 2, lv: 'warn', st: /^Накладну/.test(P.label) ? 'Конверт не здано' : 'Пакет у дорозі', tx: P.label.replace('Надіслано клієнту · ', '') + ' · ' + trAge(P.since) + ' дн' });
       else if (P.step === 'got') { const p = trPay(r); if (p[0] === 'bad') put(r, { o: 3, lv: 'bad', st: 'Оплата', tx: p[1] }); }
       const b = B[id];
       if (b && !trFr(r) && !(b.y.freight)) put(r, { o: 5, lv: 'warn', st: 'Фрахт не вказано', tx: b.cur ? 'рейс уже йде' : 'наступний рейс' });
@@ -3688,7 +3688,7 @@
     if (e.target.closest('[data-trtall]')) { trTabsAll = !trTabsAll; return renderTrips2(); }
     // 5-те коло: «Нова пошта ›» — той самий сценарій відправки пакета, що в панелі машини (ТТН НП)
     const np = e.target.closest('[data-trnp]'); if (np) { e.stopPropagation(); const tid = np.dataset.trnp, tk0 = np.dataset.trk; navMark('board');
-      openBoard().then(() => { const x = board && board.trucks.find(y => String(y.id) === tk0); if (!x) { toast('Машину ' + esc(tk0) + ' не знайдено на дошці', 'err'); return; } bpSendOpen = true; bPanelOpen(x, null, tid); setTimeout(() => npChips('pkTtn', tid), 60); }); return; }
+      openBoard().then(() => { const x = board && board.trucks.find(y => String(y.id) === tk0); if (!x) { toast('Машину ' + esc(tk0) + ' не знайдено на дошці', 'err'); return; } bpSendOpen = true; bPanelOpen(x, null, tid); setTimeout(() => npChips('pkTtn', tid, npBpAfter(tid)), 60); }); return; }
     const h = e.target.closest('[data-trhand]'); if (h) { e.stopPropagation(); const id = h.dataset.trhand, row = { 'Передано в бухгалтерію': new Date().toISOString(), 'Передав у бухгалтерію': me.name };
       const r = current.rows.find(x => String(x['Рейс ID']) === id), back = r ? keep(r, row) : () => {};   // 10.12 (швидкість): одразу, збереження у фоні
       bgDo('save', { sheet: 'Рейси', row: Object.assign({ 'Рейс ID': id }, row) }, { what: 'рейс ' + id, ok: PK_OK.hand(id),
@@ -6442,7 +6442,7 @@
       '<fieldset><legend class="sr">Рейси</legend>' + p.trips.map(t => '<label class="np-row"><input type="checkbox" value="' + esc(t.id) + '"' + (pre && t.wait ? ' checked' : '') + '><span><b>' + esc(t.id) + '</b> ' + esc(t.route) + '<small>' + esc([t.client, t.unload && 'розвантаження ' + dd(t.unload), t.st].filter(Boolean).join(' · ')) + '</small></span></label>').join('') + '</fieldset>' +
       '<label class="np-f">' + (p.trips.length ? 'Інший рейс' : 'Номер рейсу') + '<input id="npOther" autocomplete="off" placeholder="напр. 1440-170"></label><p class="msg" role="alert"></p>' +
       '<div class="ask-btns"><button type="button" class="btn" data-a="x">Пізніше</button><button type="button" class="primary" data-a="ok">Прив\'язати</button></div>' +
-      '<p class="np-no"><button type="button" class="linkbtn" data-a="skip" title="Програма більше не питатиме про цю накладну">Не стосується рейсів</button>' + (p.client ? '' : '<button type="button" class="linkbtn" data-a="who">Ніколи не питати про цього отримувача</button>') + '</p></div>';
+      '<p class="np-no"><button type="button" class="linkbtn" data-a="never" title="Програма більше не питатиме про цю накладну">Не стосується рейсів</button>' + (p.client ? '' : '<button type="button" class="linkbtn" data-a="who">Ніколи не питати про цього отримувача</button>') + '</p></div>';
     document.body.appendChild(w); npEsc(w);
     let other = ''; const msg = w.querySelector('.msg'), close = () => { w.remove(); if (from && from.isConnected) from.focus(); };
     w.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b && e.target !== w) return; const a = b ? b.dataset.a : 'x'; if (a === 'x') return close();
@@ -6469,6 +6469,8 @@
     w.innerHTML = '<div class="ask md-dlg" role="dialog" aria-modal="true" aria-labelledby="npListH"><h2 id="npListH">Накладні Нової пошти: до яких рейсів?</h2>' + (npPend || []).map(p => '<button type="button" class="np-li np-pick" data-npp="' + esc(p.ttn) + '"><b>' + esc([p.date && dd(p.date), npWho(p)].filter(Boolean).join(' · ')) + '</b><small>' + esc(['ТТН ' + p.ttn, p.city].filter(Boolean).join(' · ')) + '</small></button>').join('') + '<div class="ask-btns one"><button class="btn" data-a="x">Закрити</button></div></div>';
     document.body.appendChild(w); npEsc(w); w.addEventListener('click', ev => { if (ev.target === w || ev.target.closest('[data-a]') || ev.target.closest('[data-npp]')) w.remove(); }); }, true);
   /** Свіжі накладні клієнту рейсу — під полем ТТН у «Надіслано»: клік вписує номер. */
+  /** Нова ТТН — одразу у відкритій панелі машини. */
+  const npBpAfter = tid => (id, row) => { const y = bPanelX; [y && y.trip, y && y.last, y && y.prev].filter(t => t && String(t.id) === id).forEach(t => bpTripApply(t, row)); bpSendOpen = false; if (id === String(tid) && y) bpPackRepaint(y, tid); };
   async function npChips(inputId, tid, after) {   // after(id, {поля}) — показати нову ТТН у відкритій картці
     const inp = $(inputId); if (!inp || inp.dataset.npc) return; inp.dataset.npc = '1';
     const box = document.createElement('div'); box.className = 'npch'; box.innerHTML = '<span class="muted small">шукаю накладні в кабінеті…</span>';
@@ -6509,7 +6511,7 @@
     const val = () => { keepShow(); };
     w.addEventListener('input', e => { const k = String(e.target.id).replace('npn_', ''); if (NPN_K.indexOf(k) < 0) return; to[k] = e.target.value; e.target.removeAttribute('aria-invalid'); if (k === 'city') { to.cref = to.wref = ''; to.wh = q('#npn_wh').value = ''; list('wh', []); } if (k === 'wh') to.wref = ''; if (k === 'city' || k === 'wh') find(k, e.target.value); val(); });
     w.addEventListener('focusin', e => { if (e.target.id === 'npn_wh' && to.cref && !to.wref && !q('#npnR_wh').innerHTML) find('wh', ''); });
-    w.addEventListener('click', e => { const b = e.target.closest('[data-pk]'); if (!b) return; const k = b.dataset.pk, x = R[+b.dataset.i]; to[k] = x.name; q('#npn_' + k).value = x.name; q('#npn_' + k).removeAttribute('aria-invalid'); if (k === 'city') { to.cref = x.ref; to.wref = ''; } else to.wref = x.ref; list(k, []); q(k === 'city' ? '#npn_wh' : '#npn_contact').focus(); val(); });
+    w.addEventListener('click', e => { const b = e.target.closest('[data-pk]'); if (!b) return; const k = b.dataset.pk, x = R[+b.dataset.i]; to[k] = x.name; q('#npn_' + k).value = x.name; q('#npn_' + k).removeAttribute('aria-invalid'); if (k === 'city') { to.cref = x.ref; to.wref = ''; } else to.wref = x.ref; q('.msg').textContent = ''; list(k, []); q(k === 'city' ? '#npn_wh' : '#npn_contact').focus(); val(); });
     keepShow(); { const e0 = NPN_K.slice(0, 4).find(k => !String(to[k]).trim() || (k === 'city' && !to.cref) || (k === 'wh' && !to.wref)); (e0 ? q('#npn_' + e0) : q('[data-a="go"]')).focus(); }
     const inv = K => { NPN_K.slice(0, 4).forEach(k => q('#npn_' + k).toggleAttribute('aria-invalid', K.indexOf(k) >= 0)); if (K.length) q('#npn_' + K[0]).focus(); };
     async function make() {
@@ -6520,10 +6522,10 @@
       run = true; m.textContent = ''; w.querySelectorAll('button, input, select').forEach(x => { x.dataset.d = x.disabled ? '1' : ''; x.disabled = true; }); go.textContent = 'Створюю…';
       let r; try { r = await api('np.new.create', { trips, to: Object.assign({}, to, { phone: npPhoneOk(to.phone) }), payer: q('input[name="npPay"]:checked').value, weight: q('#npn_kg').value, cost: q('#npn_cost').value.replace(/\s/g, '').replace(',', '.'), keep: !K.hidden && K.querySelector('input').checked, opId: op }); }
       catch (e) { run = false; w.querySelectorAll('button, input, select').forEach(x => { x.disabled = x.dataset.d === '1'; }); go.textContent = 'Створити накладну'; m.textContent = errT(e); if (/телефон|phone/i.test(e.message)) inv(['phone']); return; }
-      run = false; const row = { 'Пакет надіслано': new Date().toISOString(), 'Спосіб надсилання': 'Нова пошта', 'ТТН НП': r.ttn, 'Статус ТТН': 'накладну створено, ще не здано у відділення' }; F.done = { ttn: r.ttn, trips };
-      if (!r.warn && after) trips.forEach(id => after(id, row)); boardStale();
-      box('<h2 id="npnH">✔ ' + (r.found ? 'Накладна вже була створена' : 'Накладну створено') + '</h2><p class="npn-t"><b class="tnum">' + esc(r.ttn.replace(/^(\d\d)(\d{4})(\d{4})(\d{4})$/, '$1 $2 $3 $4')) + '</b><button type="button" class="btn small" data-a="copy" data-t="' + esc(r.ttn) + '">Копіювати</button></p>' +
-        '<p>' + esc(F.client.name + (r.found ? '. Адресу перевірте в кабінеті Нової пошти' : ', ' + to.city + ', ' + to.wh)) + '.' + (r.sum ? ' Доставка ' + esc(r.sum) + ' грн.' : '') + '</p>' + (r.warn ? '<p class="npn-w">' + esc(r.warn) + '.</p>' : '<p>Номер записано в ' + (trips.length > 1 ? 'рейси ' : 'рейс ') + esc(trips.join(', ')) + '. У відділенні назвіть цей номер і віддайте конверт.</p>') +
+      run = false; const got = r.trips || trips; const row = { 'Пакет надіслано': new Date().toISOString(), 'Спосіб надсилання': 'Нова пошта', 'ТТН НП': r.ttn, 'Статус ТТН': 'накладну створено, ще не здано у відділення' }; F.done = { ttn: r.ttn, trips: got };
+      if (!r.warn && after) got.forEach(id => after(id, row)); boardStale();
+      box('<h2 id="npnH">✔ ' + (r.found || r.again ? 'Накладна вже була створена' : 'Накладну створено') + '</h2><p class="npn-t"><b class="tnum">' + esc(r.ttn.replace(/^(\d\d)(\d{4})(\d{4})(\d{4})$/, '$1 $2 $3 $4')) + '</b><button type="button" class="btn small" data-a="copy" data-t="' + esc(r.ttn) + '">Копіювати</button></p>' +
+        '<p>' + esc(F.client.name + (r.found || r.again ? '. Адресу перевірте в кабінеті Нової пошти' : ', ' + to.city + ', ' + to.wh)) + '.' + (r.sum ? ' Доставка ' + esc(r.sum) + ' грн.' : '') + '</p>' + (r.warn ? '<p class="npn-w">' + esc(r.warn) + '.</p>' : '<p>Номер записано в ' + (got.length > 1 ? 'рейси ' : 'рейс ') + esc(got.join(', ')) + '. У відділенні назвіть цей номер і віддайте конверт.</p>') +
         '<p class="msg" role="alert"></p><div class="ask-btns one"><button type="button" class="primary" data-a="x">Готово</button></div>' + (r.can ? '<p class="np-no"><button type="button" class="linkbtn" data-a="del">Скасувати накладну</button></p>' : '')); q('.primary').focus();
     }
     async function undo() {
@@ -8029,6 +8031,7 @@
      Сам крок водія без підтвердження — «Водій розвантажився — підтвердіть». */
   const bpUnloaded = t => !!t && !t.order && (!!t.unlOk || (!!t.unload && t.unload <= isoDay(new Date())));
   const bpDrvUnl = t => !!t && !t.order && !bpUnloaded(t) && /розвантажено/i.test((t.st && t.st.event) || '');
+  const pkStep = (x, P) => x[0] === 'sent' && P.step === 'sent' && /^Накладну створено/.test(P.label) ? 'Накладна' : x[1];   // створена, ще не здана — крок не називаємо «Надіслано»
   const PK_STEPS = [['handed', 'Передано'], ['docs', 'Акт і рахунок'], ['review', 'Перевірка клієнтом'], ['sent', 'Надіслано'], ['got', 'Отримано']];
   let bpSendOpen = false;
   function bpHandoff(t, tid) {
@@ -8039,7 +8042,7 @@
     if (!P && bpDrvUnl(t)) return lg ? '<section class="bp-sec bp-ho"' + at + '><span>Водій відмітив «розвантажено»' + (t.st.at ? ' ' + esc(tkTime(t.st.at)) : '') + ' — підтвердіть</span><button type="button" class="btn small primary" data-pka="unlok">Підтвердити розвантаження</button></section>' : '<section class="bp-sec bp-ho"' + at + '><span>Водій відмітив «розвантажено» — чекає підтвердження логіста</span></section>';
     if (!P) return bpUnloaded(t) && lg ? '<section class="bp-sec bp-ho"' + at + '><span>' + (bPanelX && bPanelX.trip && (tid || t.id) !== bPanelX.trip.id ? '<b>Попередній рейс ' + esc(tid || t.id) + '</b> · ' : '') + 'Розвантажено' + (t.unlOk ? ' · підтвердив ' + esc(t.unlBy || 'логіст') : t.unload ? ' ' + esc(dd(t.unload)) : '') + ' — передайте бухгалтеру для акту й рахунку</span><button type="button" class="btn small primary" data-pka="hand">Передати в бухгалтерію</button></section>' : '';
     const ci = PK_STEPS.findIndex(x => x[0] === P.step);
-    const steps = '<ol class="pks">' + PK_STEPS.map((x, i) => '<li class="' + (i < ci || (P.step === 'sent' && x[0] === 'review') ? 'done' : i === ci ? 'cur' + (P.lvl ? ' ' + P.lvl : '') : '') + (x[0] === 'review' ? ' opt' : '') + '">' + esc(x[1]) + '</li>').join('') + '</ol>';
+    const steps = '<ol class="pks">' + PK_STEPS.map((x, i) => '<li class="' + (i < ci || (P.step === 'sent' && x[0] === 'review') ? 'done' : i === ci ? 'cur' + (P.lvl ? ' ' + P.lvl : '') : '') + (x[0] === 'review' ? ' opt' : '') + '">' + esc(pkStep(x, P)) + '</li>').join('') + '</ol>';
     const files = (P.files || []).length ? '<p class="pkf">' + P.files.map(f => '<button type="button" class="pk-num" data-pkfl="' + esc(f.id) + '" data-pkn="' + esc(f.name) + '">' + esc(f.name) + '</button>').join(' · ') + '</p>' : '';
     const A = [];
     if (P.step === 'handed') { if (bh) A.push('<button type="button" class="btn small primary" data-pka="docs">Акт і рахунок готові</button>', '<label class="btn small pkup">Прикріпити файл<input type="file" accept="application/pdf,image/*" data-pkup hidden></label>'); if (lg) A.push('<button type="button" class="linkbtn" data-pka="unhand">Скасувати передачу</button>'); }
@@ -8061,7 +8064,7 @@
     };
     if (a === 'unlok') { const x = bPanelX, tt = t || (x && [x.trip, x.last, x.prev].find(y => y && y.id === tid)), at = tt && tt.st && tt.st.at;
       return bpTripSave(tid, { 'Розвантаження підтверджено': now, 'Підтвердив розвантаження': me.name, 'Дата розвантаження': at ? isoDay(new Date(at)) : isoDay(new Date()) }, '✔ Розвантаження підтверджено — можна передавати в бухгалтерію'); }
-    if (a === 'send') { bpSendOpen = true; const x = bPanelX; if (x && !bpPackRepaint(x, tid)) bPanelOpen(x, null, tid); setTimeout(() => npChips('pkTtn', tid, (id, row) => { const y = bPanelX; [y && y.trip, y && y.last, y && y.prev].filter(t => t && String(t.id) === id).forEach(t => bpTripApply(t, row)); bpSendOpen = false; if (id === String(tid) && y) bpPackRepaint(y, tid); }), 60); return; }
+    if (a === 'send') { bpSendOpen = true; const x = bPanelX; if (x && !bpPackRepaint(x, tid)) bPanelOpen(x, null, tid); setTimeout(() => npChips('pkTtn', tid, npBpAfter(tid)), 60); return; }
     if (a === 'sendx') { bpSendOpen = false; const x = bPanelX; if (x && !bpPackRepaint(x, tid)) bPanelOpen(x, null, tid); return; }
     if (a === 'sent') {
       const how = (document.querySelector('input[name="pkHow"]:checked') || {}).value || 'Нова пошта', ttn = ($('pkTtn') ? $('pkTtn').value : '').replace(/\D/g, '');
@@ -10716,7 +10719,7 @@
     const u = trUnl(r), P = trPack(r), lg = ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0, bh = ['адмін', 'керівник', 'бухгалтер'].indexOf(me.role) >= 0;
     if (!u || u > trToday() || (!P.step && u < PACK_FROM)) return '';   // пакети ведемо з 28.11 — давні рейси не тягнемо
     const ci = P.step ? PK_STEPS.findIndex(x => x[0] === P.step) : -1;
-    const steps = '<ol class="pks">' + PK_STEPS.map((x, i) => '<li class="' + (i < ci || (P.step === 'sent' && x[0] === 'review') || (P.step === 'got' && i <= ci) ? 'done' : i === ci ? 'cur' + (P.lvl ? ' ' + P.lvl : '') : '') + (x[0] === 'review' ? ' opt' : '') + '">' + esc(x[1]) + '</li>').join('') + '</ol>';
+    const steps = '<ol class="pks">' + PK_STEPS.map((x, i) => '<li class="' + (i < ci || (P.step === 'sent' && x[0] === 'review') || (P.step === 'got' && i <= ci) ? 'done' : i === ci ? 'cur' + (P.lvl ? ' ' + P.lvl : '') : '') + (x[0] === 'review' ? ' opt' : '') + '">' + esc(pkStep(x, P)) + '</li>').join('') + '</ol>';
     const A = [];
     // 21.12: «Передати в бухгалтерію» — у шапці картки рейсу (одна кнопка на екрані)
     if (P.step === 'handed') { if (bh) A.push('<button type="button" class="' + (me.role === 'керівник' ? 'btn' : 'primary') + '" data-tpa="docs">Акт і рахунок готові</button>'); if (lg) A.push('<button type="button" class="linkbtn" data-tpa="unhand">Скасувати передачу</button>'); }
@@ -11135,12 +11138,12 @@
     box.innerHTML = '<h2>Нова пошта</h2><div class="hl-row lv-' + (info.set ? 'ok' : 'warn') + '"><span class="hl-dot">' + (info.set ? '●' : '▲') + '</span><div><b>Ключ Нової пошти ' + (info.set ? 'вказано' : 'не вказано') + '</b><small>' + (info.set ? 'статуси ТТН оновлюються раз на 3 год' + (info.last ? ' · востаннє ' + esc(tkTime(info.last)) : '') : 'без ключа статуси ТТН і довідник відділень не працюють') + '</small></div></div>' +
       '<div class="hl-npf"><input id="hlNpKey" type="password" autocomplete="off" placeholder="' + (info.set ? 'новий ключ — щоб замінити' : 'вставте ключ з кабінету Нової пошти') + '" aria-label="Ключ API Нової пошти"><button class="primary" id="hlNpSave">Зберегти ключ</button></div>' +
       (info.set && info.make ? '<div class="hl-row lv-' + (info.make.on ? 'ok' : '') + '"><span class="hl-dot">' + (info.make.on ? '●' : '○') + '</span><div><b>Створення накладних з програми ' + (info.make.on ? 'увімкнено' : 'вимкнено') + '</b><small>' + (info.make.on ? 'логіст створює справжні накладні в кабінеті з картки рейсу' : 'накладні створюють у кабінеті Нової пошти. Після ввімкнення логіст зможе створити справжню накладну з картки рейсу') + '</small>' +
-        (info.make.n ? '<small>за 30 днів: ' + (info.make.more ? 'понад ' : '') + info.make.n + ' ' + plural(info.make.n, 'накладна', 'накладні', 'накладних') + (info.make.sum ? ', за наш рахунок ' + info.make.sum + ' грн' : '') + (info.make.last ? '; остання ' + esc(tkTime(info.make.last.at)) + ', ' + esc(info.make.last.who) : '') + '</small>' : '') + '</div></div>' +
+        (info.make.n ? '<small>за 30 днів: ' + (info.make.more ? 'понад ' : '') + info.make.n + ' ' + plural(info.make.n, 'накладна', 'накладні', 'накладних') + (info.make.sum ? ', за наш рахунок ' + money(info.make.sum) + ' грн' : '') + (info.make.last ? '; остання ' + esc(tkTime(info.make.last.at)) + ', ' + esc(info.make.last.who) : '') + '</small>' : '') + '</div></div>' +
         '<div class="hl-npf hl-npm"><label>За доставку зазвичай платить <select id="hlNpPay"><option value="Sender"' + (info.make.payer === 'Sender' ? ' selected' : '') + '>Л-КОРП</option><option value="Recipient"' + (info.make.payer === 'Recipient' ? ' selected' : '') + '>Клієнт</option></select></label><button class="btn" id="hlNpOn">' + (info.make.on ? 'Вимкнути створення' : 'Увімкнути створення') + '</button></div>' : '') +
       (info.set ? '<button class="btn" id="hlNpRec">Що є в кабінеті Нової пошти</button><div id="hlNpOut"></div>' : '');
     $('hlNpSave').onclick = async () => { const k = $('hlNpKey').value.trim(); if (!k) return toast('Вставте ключ', 'err'); busy(true); try { await api('np.key', { key: k }); $('hlNpKey').value = ''; toast('✔ Ключ збережено'); hlNpDraw(); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
     const mk = async d => { busy(true); try { await api('np.new.cfg', d); toast('✔ Збережено'); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } hlNpDraw(); };
-    if ($('hlNpOn')) { $('hlNpOn').onclick = () => mk({ on: !info.make.on }); $('hlNpPay').onchange = e => mk({ payer: e.target.value }); }
+    if ($('hlNpOn')) { $('hlNpOn').onclick = async () => { if (info.make.on || await ask('Увімкнути створення накладних?', 'Логісти зможуть створювати справжні накладні в кабінеті Нової пошти з картки рейсу. Вимкнути можна будь-коли.', 'Увімкнути')) mk({ on: !info.make.on }); }; $('hlNpPay').onchange = e => mk({ payer: e.target.value }); }
     if ($('hlNpRec')) $('hlNpRec').onclick = hlNpRec;
   }
   /* ── З-071 (15.12): ключ Claude для читання CMR з фото водія («Дані для RMPD»). Сервер тримає його у властивостях бази, назад — лише «задано». ── */

@@ -7969,6 +7969,7 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 
 /* 24.12 (Д12, п. 33): накладні Нової пошти — питання на головній логіста, вікно «до якого рейсу» і форма «Створити накладну» */
 .np-li { position: relative; padding-right: 22px; } .np-li::after { content: '›'; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 18px; }
+.pksend .npch { order: 5; } .pksend .np-mk { padding-top: 8px; border-top: 1px solid var(--line); } .np-pick + .ask-btns { margin-top: 14px; }
 .np-mk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; flex-basis: 100%; } .ask .np-f input[aria-invalid] { border-color: var(--bad-fg); box-shadow: 0 0 0 1px var(--bad-fg); }
 @media (min-width: 761px) and (max-height: 660px) { .ask.npn { max-height: calc(100dvh - 12px); padding-top: 12px; padding-bottom: 12px; } .ask.npn .np-f input:not([type="radio"]), .ask.npn .np-f select { min-height: 38px; padding-top: 4px; padding-bottom: 4px; } .ask.npn .ask-btns { bottom: -12px; } .ask.npn .ask-btns button { min-height: 44px; } }
 .np-sub { overflow-wrap: anywhere; } .np-dlg fieldset:empty { display: none; } .np-dlg .np-row:last-child, .npn .np-row:last-child { border-bottom: 0; }
