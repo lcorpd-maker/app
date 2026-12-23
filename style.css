@@ -7966,3 +7966,20 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 @media (min-width: 1400px) and (max-width: 1899px) { .bcompact.b2 col.w-trip { width: 21.8%; } }   /* клієнт · пункт кордону · фрахт — повністю */
 .tq-d small { font-variant-numeric: normal; font-size: 12px; letter-spacing: -.01em; }
 .tq-d .nw, .bcard .nw, .b2-crs .nw { white-space: nowrap; }
+
+/* 24.12 (Д12, п. 33): накладні Нової пошти — питання на головній логіста, вікно «до якого рейсу» і форма «Створити накладну» */
+.np-b { display: inline-block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.np-sub { overflow-wrap: anywhere; } .np-dlg fieldset:empty { display: none; } .np-dlg .np-row:last-child, .npn .np-row:last-child { border-bottom: 0; }
+.ask.md-dlg .np-row { align-items: center; min-height: 44px; margin: 0; padding: 4px 0; } .ask.md-dlg .np-row input, .ask .npn-r input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; }
+.ask .np-f { display: grid; gap: 4px; margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--ink); align-content: start; } .np-f input:not([type="radio"]), .np-f select { width: 100%; min-height: 44px; margin: 0; font-size: 16px; }
+.np-no { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 8px 0 0 !important; } .np-no .linkbtn { min-height: 44px; padding: 0; font-size: 14px; }
+.ask.npn { max-width: min(640px, calc(100vw - 24px)); } .npn legend { font-size: 15px; } .ask.npn h2 { margin-bottom: 8px; } .ask.npn .np-sub { margin-bottom: 6px; } .ask.npn fieldset { margin-bottom: 4px; } .ask.npn .ask-btns .msg { grid-column: 1 / -1; order: -2; margin: 0; } .ask.npn > .dlg-x { position: relative; top: auto; }
+.npn-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 0 14px; } .npn-3 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr) minmax(0, 1.1fr); gap: 0 14px; }
+.npn-2 .c2npres { margin: -4px 0 10px; } .npn-2 .c2npo { width: 100%; min-height: 40px; color: var(--ink); }
+.npn-3 { align-items: end; } .npn-r { display: flex; gap: 18px; align-items: center; min-height: 44px; color: var(--ink); font-size: 16px; } .ask .npn-r label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; font-weight: 400; cursor: pointer; }
+.ask.md-dlg .npn-w { padding: 8px 12px; border-radius: var(--r); background: var(--warn-bg); color: var(--warn-fg); } .npn-w .linkbtn { color: inherit; padding: 0; text-decoration: underline; }
+.ask.npn .npn-from { font-size: 14px; color: var(--ink-2); margin-bottom: 4px; } .ask.md-dlg .npn-t { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; } .npn-t b { font-size: 24px; } .npn-t .btn { min-height: 44px; margin: 0; }
+.ask.npn .ask-btns { position: sticky; bottom: -18px; background: var(--card); padding: 8px 0; }
+.hl-npm { align-items: center; } .hl-npm label { display: inline-flex; align-items: center; gap: 8px; } .hl-npm select { width: auto; }
+@media (max-width: 760px) { .npn-2, .npn-3 { grid-template-columns: minmax(0, 1fr); } .npn-3 { grid-template-columns: 1fr 1fr; } .npn-3 > div { grid-column: 1 / -1; } .npch .c2npo, .npch .btn { min-height: 44px; } }
+@media (max-width: 420px) { .ask.npn .ask-btns:not(.one) { grid-template-columns: 1fr 1.5fr; } .ask.npn .ask-btns .primary { order: 0; } .ask.npn .ask-btns button { font-size: 16px; padding: 0 8px; } }
