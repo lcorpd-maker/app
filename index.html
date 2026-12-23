@@ -135,7 +135,7 @@
 
     <!-- v57.1: «Клієнти» з фільтром «з боргом» (власниця 30.11: «Боржники» — всередині «Клієнтів») -->
     <section id="clients2" hidden>
-      <div class="bhead"><div><h1>Клієнти</h1><p class="muted small" id="c2Sub"></p></div></div>
+      <div class="bhead"><div><h1>Клієнти</h1><p class="l2-upd" id="c2Upd" role="status" hidden></p><p class="muted small" id="c2Sub"></p></div></div>
       <div class="d2-bar"><input id="c2Search" type="search" placeholder="Клієнт, рейс, машина, телефон" aria-label="Пошук"><div class="seg" id="c2Seg" role="group" aria-label="Які клієнти"></div></div>
       <div id="c2Body"></div>
     </section>
@@ -170,7 +170,7 @@
     </section>
     <section id="debts" hidden>
       <button class="link back" data-back>← Назад</button>
-      <div class="bhead"><div><h1>Боржники</h1><p class="muted small" id="dbSub"></p></div><div class="row"><button class="btn" id="dbBank" hidden>Завантажити виписку</button><button class="btn" id="dbRefresh">↻ Оновити</button></div></div>
+      <div class="bhead"><div><h1>Боржники</h1><p class="l2-upd" id="dbUpd" role="status" hidden></p><p class="muted small" id="dbSub"></p></div><div class="row"><button class="btn" id="dbBank" hidden>Завантажити виписку</button><button class="btn" id="dbRefresh">↻ Оновити</button></div></div>
       <div class="db-tiles" id="dbTiles" hidden></div>
       <div class="toolbar"><input id="dbSearch" type="search" placeholder="Клієнт, рейс, машина"><div class="chips" id="dbChips"></div></div>
       <div id="dbList"></div>
