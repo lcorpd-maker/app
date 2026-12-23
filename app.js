@@ -3527,7 +3527,7 @@
   function trPack(r) {
     const v = k => String(r[k] || '').trim(), day = x => String(x || '').slice(0, 10), age = x => x ? Math.round((new Date(trToday() + 'T00:00:00') - new Date(day(x) + 'T00:00:00')) / 864e5) : 0;
     if (v('Отримано клієнтом')) return { step: 'got', label: 'Клієнт отримав документи', lvl: '', since: day(v('Отримано клієнтом')) };
-    if (v('Пакет надіслано')) return { step: 'sent', label: (v('ТТН НП') && /ще не (здано|надав)/i.test(v('Статус ТТН')) ? 'Накладну створено, конверт ще не здано' : v('ТТН НП') && /^видален/i.test(v('Статус ТТН')) ? 'Накладну видалено в Новій пошті' : 'Надіслано клієнту') + (v('ТТН НП') ? ' · ТТН ' + v('ТТН НП') + (/авто/.test(v('Спосіб надсилання')) ? ' (знайдено автоматично)' : '') : v('Спосіб надсилання') ? ' · ' + v('Спосіб надсилання') : ''), lvl: '', since: day(v('Пакет надіслано')), np: v('Статус ТТН') };
+    if (v('Пакет надіслано')) return { step: 'sent', label: (v('ТТН НП') && /ще не (здано|надав)/i.test(v('Статус ТТН')) ? 'Накладну створено, конверт ще не здано' : 'Надіслано клієнту') + (v('ТТН НП') ? ' · ТТН ' + v('ТТН НП') + (/авто/.test(v('Спосіб надсилання')) ? ' (знайдено автоматично)' : '') : v('Спосіб надсилання') ? ' · ' + v('Спосіб надсилання') : ''), lvl: '', since: day(v('Пакет надіслано')), np: v('Статус ТТН') };
     if (v('На перевірці в клієнта')) return { step: 'review', label: 'На перевірці в клієнта', lvl: age(v('На перевірці в клієнта')) > 3 ? 'warn' : '', since: day(v('На перевірці в клієнта')) };
     if (v('Акт і рахунок готові')) { const a = age(v('Акт і рахунок готові')); return { step: 'docs', label: 'Акт і рахунок готові — зібрати й надіслати', lvl: a > 5 ? 'bad' : 'warn', since: day(v('Акт і рахунок готові')) }; }
     if (v('Передано в бухгалтерію')) { const a = age(v('Передано в бухгалтерію')); return { step: 'handed', label: 'У бухгалтерії — акт і рахунок', lvl: a > 1 ? 'warn' : '', since: day(v('Передано в бухгалтерію')) }; }
@@ -3606,7 +3606,7 @@
   const trAct = st => st[0] === 'go' || st[0] === 'plan';
   function trHistRow(r, one, sub) {
     const id = String(r['Рейс ID']), l = trDay(r['Дата завантаження']), u = trUnl(r), p = trPay(r), st = trState(r), P = trPack(r);
-    const doc = P.step === 'got' ? 'документи отримано' : P.step === 'sent' ? 'пакет надіслано' : P.step === 'docs' ? 'акт готовий' : P.step === 'review' ? 'у клієнта на перевірці' : P.step === 'handed' ? 'у бухгалтерії' : st[1];
+    const doc = P.step === 'got' ? 'документи отримано' : P.step === 'sent' ? (/^Накладну/.test(P.label) ? 'конверт не здано' : 'пакет надіслано') : P.step === 'docs' ? 'акт готовий' : P.step === 'review' ? 'у клієнта на перевірці' : P.step === 'handed' ? 'у бухгалтерії' : st[1];
     const odd = l && (l > isoDay(new Date(Date.now() + 30 * 864e5)) || (u && u < l));
     const typ = /переїзд|україні|контейнер/i.test(String(r['Перехід'] || '') + ' ' + String(r['Тип'] || '')) ? (/контейнер/i.test(String(r['Перехід'] || '') + String(r['Тип'] || '')) ? 'контейнер' : /переїзд/i.test(String(r['Перехід'] || '')) ? 'переїзд' : 'по Україні') : String(r['Перехід'] || '').slice(0, 22);
     return '<tr class="' + (sub ? 'tt-sub ' : '') + (trAct(st) ? 'tt-act tt-' + st[0] + ' ' : '') + '" data-trid="' + esc(id) + '" tabindex="0">' + (one ? '' : '<td class="tt-m">' + mPlate(String(r['Авто ID'] || '—')) + '<small>' + esc(cap(String(r['Водій (як записано)'] || '').toLowerCase())) + '</small></td>') +
@@ -3618,7 +3618,7 @@
   /** Телефон: той самий рейс карткою — знак, маршрут, дати, стан, фрахт. */
   function trHistCard(r) {
     const id = String(r['Рейс ID']), l = trDay(r['Дата завантаження']), u = trUnl(r), p = trPay(r), P = trPack(r), st = trState(r);
-    const doc = P.step === 'got' ? 'документи отримано' : P.step === 'sent' ? 'пакет надіслано' : P.step === 'docs' ? 'акт готовий' : P.step === 'handed' ? 'у бухгалтерії' : st[1];
+    const doc = P.step === 'got' ? 'документи отримано' : P.step === 'sent' ? (/^Накладну/.test(P.label) ? 'конверт не здано' : 'пакет надіслано') : P.step === 'docs' ? 'акт готовий' : P.step === 'handed' ? 'у бухгалтерії' : st[1];
     return '<div class="tc' + (trAct(st) ? ' tt-act tt-' + st[0] : '') + '" data-trid="' + esc(id) + '" tabindex="0"><div class="tc1">' + mPlate(String(r['Авто ID'] || '—')) + '<b>' + esc(r['Звідки'] || '?') + ' → ' + esc(r['Куди'] || '?') + '</b></div>' +
       '<div class="tc2"><span>' + (trDd(l) || '—') + ' → ' + (u ? trDd(u) : '—') + ' · ' + esc(trCl(r['Клієнт (як записано)'])) + '</span><b class="tnum">' + (trFr(r) || '—') + '</b></div>' +
       '<div class="tc3">' + (trAct(st) ? '<span class="tt-stp ' + st[0] + '">' + esc(st[1]) + '</span>' : '<span>' + esc(doc) + '</span>') + (p[1] ? '<span class="tpay ' + p[0] + '">' + esc(p[1]) + '</span>' : '') + '</div></div>';
@@ -6432,7 +6432,7 @@
   /** 24.12 (Д12): у рядку МД над Конвеєром — скільки накладних програма не змогла прив'язати сама. Одна кнопка, щоб не забирати висоту в «Термінового». Немає таких — нічого. */
   function npStrip() {
     const L = me && me.role === 'логіст' ? npPend || [] : []; if (!L.length) return '';
-    return '<div class="md-g pick np-g"><span class="md-l">' + (L.length === 1 ? 'Накладна' : 'Накладні') + ' Нової пошти без рейсу:</span><button type="button" class="md-b" ' + (L.length === 1 ? 'data-npp="' + esc(L[0].ttn) + '"' : 'data-npl="1"') + ' title="' + esc('Натисніть, щоб вибрати рейс: ' + L.slice(0, 5).map(npWho).join(', ')) + '">' + (L.length === 1 ? 'вибрати' : L.length) + '</button></div>';
+    return '<div class="md-g pick np-g"><span class="md-l">' + (L.length === 1 ? 'Накладна' : 'Накладні') + ' Нової пошти без рейсу:</span><button type="button" class="md-b" ' + (L.length === 1 ? 'data-npp="' + esc(L[0].ttn) + '"' : 'data-npl="1"') + ' title="' + esc('Натисніть, щоб вибрати рейс: ' + L.slice(0, 5).map(npWho).join(', ')) + '">' + (L.length === 1 ? 'вибрати рейс' : L.length + ', вибрати рейси') + '</button></div>';
   }
   function npPendAsk(p) {
     const from = document.activeElement, w = document.createElement('div'); w.className = 'ask-wrap';
@@ -6488,7 +6488,7 @@
     const close = () => { if (run) return; w.remove(); document.removeEventListener('keydown', esc1); if (from && from.isConnected) from.focus(); }, esc1 = e => { if (e.key === 'Escape') close(); };
     const q = s => w.querySelector(s), box = h => { const b = w.firstChild, x = b && b.querySelector(':scope > .dlg-x'); if (!b) w.innerHTML = '<div class="ask md-dlg npn" role="dialog" aria-modal="true" aria-labelledby="npnH">' + h + '</div>'; else { b.innerHTML = h; if (x) b.prepend(x); b.scrollTop = 0; } };
     const H = '<h2 id="npnH">Накладна Нової пошти</h2>', oneBtn = '<div class="ask-btns one"><button type="button" class="btn" data-a="x">Закрити</button></div>';
-    box(H + '<p class="muted" role="status">Готую форму…</p>' + oneBtn); document.body.appendChild(w); document.addEventListener('keydown', esc1); q('[data-a="x"]').focus();
+    box(H + '<p class="muted" role="status">Готую форму…</p>' + oneBtn); document.body.appendChild(w); document.addEventListener('keydown', esc1); w._guard = () => run; q('[data-a="x"]').focus();
     w.addEventListener('click', e => { if (e.target === w && !F) return close(); const b = e.target.closest('[data-a]'); if (!b) return; ({ x: close, go: make, copy: async () => copyBtnDone(b, await copyTxt(b.dataset.t)), del: undo, cl: () => { const c = F.client; close(); c2F = 'all'; store.set('c2F', 'all'); c2Open = c.id; if ($('c2Search')) $('c2Search').value = ''; navGo('clients'); } })[b.dataset.a](); });
     try { F = await api('np.new.form', { trip: tid }); } catch (e) { F = null; return box(H + '<p class="msg" role="alert">' + esc(errT(e)) + '</p>' + oneBtn); }
     if (!w.isConnected) return; if (F.off) { const m = F.off; F = null; return box(H + '<p>' + esc(m) + '.</p>' + oneBtn); }
