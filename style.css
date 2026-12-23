@@ -7799,3 +7799,12 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 
 /* ── 23.12: головна бухгалтера на 1280 × 600 із групою «Закрито» — без гортання ── */
 #home.bz-tight { margin-top: -8px; } #home.bz-tight .bz-lcol > .card { padding-top: 8px; padding-bottom: 8px; } #home.bz-tight .bz-g > summary { min-height: 0; padding: 0; } #home.bz-tight .bz-g > summary h3 { margin: 6px 0 0; line-height: 20px; }
+/* 23.12: кілька CMR у «Дані для RMPD» — кнопки рядка й текст коментаря */
+.rpsheet .rp-cmrs .rp-cb { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.rpsheet .rp-cmrs .rp-cmn { margin: 8px 0 0; color: var(--ink-2); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.rpsheet .rp-cmrs .ef-v { white-space: nowrap; }
+@media (max-width: 600px) { .rpsheet .rp-cmrs .rp-cb { grid-column: 1 / -1; justify-content: flex-start; } }
+.rpsheet .rp-ph .rp-pht { margin: 0 0 6px; font-weight: 600; color: var(--ink-2); }
+.rpsheet .rp-cmrs div.rp-cmn { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 10px; margin: 0 0 6px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.rpsheet .rp-cmrs div.rp-cmn p { margin: 0; flex: 1 1 260px; font-size: 13px; line-height: 1.4; color: var(--ink-2); overflow-wrap: anywhere; }
+.rpsheet .rp-cmrs #rpCmT { display: block; margin-top: 4px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r); color: var(--ink); background: var(--bg); }
