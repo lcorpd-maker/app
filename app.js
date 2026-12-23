@@ -675,10 +675,10 @@
   const homeFresh = R => !!R && !!R._at && dayAgo(R._at) === 0 && Date.now() - R._at < HOME_OLD;
   function homeUpd(el, R, err, wait) {   // wait — свіже вже є, але відкрита форма не дає перемалювати
     if (!el) return; const hasT = !!R && (!!R._at || /^\d\d:\d\d$/.test(R.at || '')), t = R ? R._at || (R.today ? Date.parse(R.today + 'T' + (hasT ? R.at : '00:00')) : 0) : 0;
-    const old = !!R && (!!err || !t || dayAgo(t) !== 0 || Date.now() - t >= HOME_OLD), off = navigator.onLine === false;
+    const old = !!R && (!!err || !t || dayAgo(t) !== 0 || Date.now() - t >= HOME_OLD), off = navigator.onLine === false || /Немає зв'язку/.test(err || '');
     if (!old) { el.hidden = true; el.textContent = ''; el.style.minWidth = ''; return; }
     const day = t ? dayT(t) : '', hm = hasT ? new Date(t).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : '';
-    const x = (err ? (off ? 'Немає мережі. ' : 'Не оновилось. ') : wait ? 'Закрийте форму — оновлю. ' : 'Оновлюю… ') + (!t || !day && !hm ? 'Дані збережені раніше' : day ? (day === 'вчора' ? 'Дані вчорашні' : 'Дані від ' + day) + (hm ? ', ' + hm : '') : 'Дані станом на ' + hm);
+    const x = (err ? (off ? 'Немає зв\'язку. ' : 'Не оновилось. ') : wait ? (wait === true ? 'Закрийте форму — оновлю. ' : wait) : 'Оновлюю… ') + (!t || !day && !hm ? 'Дані збережені раніше' : day ? (day === 'вчора' ? 'Дані вчорашні' : 'Дані від ' + day) + (hm ? ', ' + hm : '') : 'Дані станом на ' + hm);
     let s = el.querySelector('span'), b = el.querySelector('button');
     if (!s) { s = document.createElement('span'); el.append(s); }
     // після збою кнопка лишається й під час повтору (бліда): інакше другий клік потрапляв би на сусіднє посилання, а фокус губився
@@ -12310,17 +12310,18 @@
   /* ── v57.1 · «Клієнти» (логіст): рядок на клієнта — контакт, борг, найдовша прострочка; «з боргом» — колишні «Боржники»; клік — рейси й текст нагадування ── */
   let c2 = null, c2F = store.get('c2F') || 'debt', c2Open = '';
   async function openClients2(force) {
-    show('clients2'); if (!c2 || force) $('c2Body').innerHTML = hSk(6);
+    show('clients2'); if (!c2 || force) $('c2Body').innerHTML = hSk(6); else c2Draw();   // список малювався за іншими даними, поки вкладка була закрита: кнопки мають стосуватись того, що на екрані
+   
     const nav = navSeq;
     if (!c2 && !force) { const cp = await devGet('§c2'); if (cp && cp.rows && !c2 && nav === navSeq) { c2 = cp; if (!debts) debts = cp.debts; c2Draw(); } }   // 11.12: одразу з пристрою (було 5,8 с)
     return c2Load();
   }
   /* c2Next — свіже, що чекає: поки відкрита форма доставки, не перемальовуємо (губився б курсор), а кнопки списку працюють за тим, що намальовано */
   let c2Err = '', c2Busy = false, c2Next = null, c2NextT = 0;
-  const c2Form = () => !!$('c2npCity'), c2UpdDraw = () => homeUpd($('c2Upd'), c2 && c2.debts, c2Err, !!c2Next);
+  const c2Form = () => !!$('c2npCity'), c2UpdDraw = () => homeUpd($('c2Upd'), c2 && c2.debts, c2Err, c2Next ? 'Збережіть або закрийте форму — оновлю. ' : '');
   function c2Take() {
     clearTimeout(c2NextT); if (!c2Next || syncWho() !== c2Next.who) { c2Next = null; return; }
-    if (!$('clients2').hidden && c2Form()) { c2NextT = setTimeout(c2Take, 1000); return c2UpdDraw(); }
+    if (c2Form()) { c2NextT = setTimeout(c2Take, 1000); return c2UpdDraw(); }
     const n = c2Next; c2Next = null; if (n.seq !== wrSeq || bgN > 0) { c2Load(); return; }
     c2 = n.c2; debts = c2.debts; c2Draw();
   }
@@ -12494,8 +12495,8 @@
     const o = e.target.closest('[data-c2o]'); if (o) { c2Open = c2Open === o.dataset.c2o && innerWidth < 1200 ? '' : o.dataset.c2o; if (c2Np && c2Np.id !== c2Open) c2Np = null; c2Draw(); }
   });
   async function openDebts(force) {
-    show('debts'); $('dbBank').hidden = !me || ['адмін', 'керівник', 'бухгалтер'].indexOf(me.role) < 0; if (!debts || force) $('dbList').innerHTML = '<p class="muted">Завантажую…</p>';
-    if (!debts && !force) { debts = syncOld('debts'); if (debts) renderDebts(); }   // після перезапуску — одразу з пристрою, з позначкою часу
+    show('debts'); $('dbBank').hidden = !me || ['адмін', 'керівник', 'бухгалтер'].indexOf(me.role) < 0; if (!debts) $('dbList').innerHTML = '<p class="muted">Завантажую…</p>';
+    if (!debts && !force) debts = syncOld('debts'); if (debts) renderDebts();   // після перезапуску — одразу з пристрою, з позначкою часу
     return dbLoad(force);
   }
   /** 23.12: свіже з сервера; доки його немає або не вдалось — напис під заголовком (homeUpd), список не стираємо. */
@@ -12506,10 +12507,10 @@
     return null;
   }
   async function dbLoad(force) {
-    const who = syncWho(); dbErr = ''; dbBusy = true; dbTry = Date.now(); homeUpd($('dbUpd'), debts, '');
+    const who = syncWho(); dbErr = ''; dbBusy = true; dbTry = Date.now(); homeUpd($('dbUpd'), debts, ''); const rb = $('dbRefresh'); if (force) { rb.setAttribute('aria-disabled', 'true'); rb.textContent = '↻ Оновлюю…'; }   // список лишається на екрані
     try { const r = await dbAsk(() => api('debts', force ? { force: true } : {})); if (syncWho() !== who) return; if (r) debts = r; if (debts && !$('debts').hidden) renderDebts(); }
-    catch (e) { if (syncWho() !== who) return; if (!debts) $('dbList').innerHTML = errBox(e); else { dbErr = force || !homeFresh(debts) ? errT(e) : ''; if (force && !$('debts').hidden) renderDebts(); } }   // «↻ Оновити» стерло список на час запиту — повертаємо
-    finally { dbBusy = false; if (syncWho() === who) homeUpd($('dbUpd'), debts, dbErr); }
+    catch (e) { if (syncWho() !== who) return; if (!debts) $('dbList').innerHTML = errBox(e); else dbErr = force || !homeFresh(debts) ? errT(e) : ''; }
+    finally { dbBusy = false; rb.removeAttribute('aria-disabled'); rb.textContent = '↻ Оновити'; if (syncWho() === who) homeUpd($('dbUpd'), debts, dbErr); }
   }
   // екран лишили відкритим: старше 5 хв (синхронізація не дійшла) — беремо самі; відкрите вікно не чіпаємо
   { const tick = () => { if (!me || document.hidden || document.querySelector('.ask-wrap') || Date.now() - dbTry < 2 * 60000) return;   // після збою — раз на 2 хв
@@ -13213,7 +13214,7 @@
   applyTheme(); setInterval(applyTheme, 5 * 60 * 1000);
   $('back').onclick = () => renderHome();
   document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => renderHome());
-  if ($('dbRefresh')) { $('dbRefresh').onclick = () => openDebts(true); $('dbSearch').oninput = () => debts && renderDebts(); }
+  if ($('dbRefresh')) { $('dbRefresh').onclick = e => e.currentTarget.getAttribute('aria-disabled') !== 'true' && openDebts(true); $('dbSearch').oninput = () => debts && renderDebts(); }
   if ($('pyRefresh')) $('pyRefresh').onclick = () => openPay(null, true);
   if ($('dbBank')) { $('dbBank').onclick = openBank; $('bkBack').onclick = () => show('debts'); $('bkFile').onchange = e => e.target.files[0] && bankFile(e.target.files[0]); $('bkApply').onclick = bankApply; }
   $('tachoBack').onclick = () => { if (!me || me.role === 'водій') return renderHome();
