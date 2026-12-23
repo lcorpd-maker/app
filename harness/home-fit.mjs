@@ -30,6 +30,7 @@ for (const theme of themes) for (const role of roles) for (const w of widths) {
   await page.waitForFunction(() => !!document.body.dataset.role); await page.waitForTimeout(2500);
   const a = await page.evaluate(() => { const de = document.documentElement; return { hs: de.scrollWidth - de.clientWidth, vs: de.scrollHeight - innerHeight }; });
   const cut = await page.evaluate(() => [...document.querySelectorAll('.l2-bs .l2-cv1, .l2-bb, .sv-c .sv-1')].filter(e => e.offsetParent).flatMap(e => { const s = e.querySelector('.l2-stay, .sv-r'); if (!s) return []; const b = (e.closest('button') || e).getBoundingClientRect(), r = s.getBoundingClientRect(); return r.right > b.right - 1 || s.scrollWidth > s.clientWidth + 1 && s.clientWidth ? [e.textContent.trim().slice(0, 20)] : []; })); if (cut.length) E.push('дні обрізано: ' + cut.join(', '));   // на базі видно, скільки стоїть
+  const cutN = await page.evaluate(() => [...document.querySelectorAll('.sv-c .sv-n')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && !/—$/.test(e.textContent)).map(e => e.textContent)); if (cutN.length) E.push('номер чи причіп обрізано: ' + cutN.join(', '));
   if (a.hs > 0) E.push('вбік ' + a.hs); if (a.vs > 0) E.push('вниз ' + a.vs);
   const f = join(out, ['головна', role, w, theme].join('-') + '.png'); await page.screenshot({ path: f, fullPage: !!process.env.FULL });
   console.log((E.length ? '✗ ' : '✓ ') + f.split('/').pop(), E.join('; ')); bad += E.length; await ctx.close();
