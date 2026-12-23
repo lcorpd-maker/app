@@ -19,7 +19,8 @@ function busy(role, n) {   // відповіді ролі, де рядок «У�
   const R = JSON.parse(raw).roles[role];
   const walk = o => { if (!o || typeof o !== 'object') return; const dom = Array.isArray(o.rows) && Array.isArray(o.free) && o.rows.find(r => r && r.lane === 'dom' && r.cells);
     if (dom) { let i = 0; dom.cells = {}; dom.stages = {}; const ids = {};
-      ST.forEach(([s, k], j) => { dom.stages[s] = n[j]; ids[s] = []; for (let q = 0; q < n[j]; q++) { i++; const t = String(3000 + i * 11), [from, to] = RT[i % 4]; ids[s].push(t); (dom.cells[k] = dom.cells[k] || []).push({ truck: t, sub: s, from, to, trl: i % 2 ? 'BC' + t + 'XT' : '', body: 'тент' }); } });
+      ST.forEach(([s, k], j) => { dom.stages[s] = n[j]; ids[s] = []; for (let q = 0; q < n[j]; q++) { i++; const t = String(3000 + i * 11), [from, to] = RT[i % 4]; ids[s].push(t); (dom.cells[k] = dom.cells[k] || []).push({ truck: t, sub: s, from, to, trl: i % 2 ? 'BC' + t + 'XT' : '', body: 'тент', base: i % 3 === 1 || undefined }); } });
+      o.free.forEach((f, q) => { if (q % 2) f.base = true; }); o.rows.filter(r => r.lane !== 'dom').forEach(r => { const c = Object.values(r.cells).flat()[0]; if (c) c.base = true; });   // частина машин — на базі (будиночок біля номера)
       dom.n = i; if (o.n) o.n.dom = i;
       const v = o.view && o.view.rows.find(r => r.lane === 'dom'); if (v) { v.n = i; v.st.forEach(s => { s.t = ids[s.k] || []; s.n = s.t.length; s.t.forEach(t => { o.view.chips[t] = {}; }); }); } }
     Object.values(o).forEach(walk); };
