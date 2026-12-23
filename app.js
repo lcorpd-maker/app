@@ -13196,7 +13196,8 @@
     const trips = cTrips.filter(t => String(t.from).trim() && String(t.to).trim());
     if (!trips.length) { $('cOut').innerHTML = '<p class="msg">Заповніть хоча б один рейс: звідки і куди.</p>'; return; }
     const idle = $('cIdle').value.trim().replace(/[.,]$/, '');   // «2 дн» чи «−3» раніше мовчки ставало нулем
-    if (idle && !/^\d+([.,]\d+)?$/.test(idle)) { toast('Простій — лише кількість днів, наприклад 2 або 0,5', 'err'); $('cIdle').focus(); return; }
+    if (idle && !/^\d+([.,]\d+)?$/.test(idle)) { $('cOut').innerHTML = '<p class="msg">У полі «Простій» — лише кількість днів, наприклад 2 або 0,5.</p>'; $('cIdle').setAttribute('aria-invalid', 'true'); $('cIdle').focus(); return; }
+    $('cIdle').removeAttribute('aria-invalid');
     busy(true); $('cGo').disabled = true;
     try {
       const r = await api('calc', { truck: $('cTruck').value, date: cDateIso(), idle, trips, fuelUA: $('cFuelUA').value, fuelEU: (v => v > 0 && calcInit && calcInit.rates && calcInit.rates.EUR ? Math.round(v * calcInit.rates.EUR * 100) / 100 : '')(parseFloat(String($('cFuelEU').value).replace(',', '.'))), norm: $('cNorm').value, target: $('cTarget').value, perWeek: $('cPerWeek').value, tc: $('cTC').value });
@@ -13205,7 +13206,7 @@
       if ($('cMake')) $('cMake').onclick = () => { const t = trips[0], pre = { 'Звідки': t.from, 'Куди': t.to };
         if (cDateIso()) pre['Дата завантаження'] = cDateIso();
         if (t.freight) { pre['Фрахт'] = String(t.freight).replace(/[^\d.,]/g, ''); pre['Валюта'] = t.cur || 'EUR'; }
-        else { const pp = r.price && r.price.trips && r.price.trips.find(x => x.n === 1); if (pp && pp.target) { pre['Фрахт'] = String(Math.round(pp.target)); pre['Валюта'] = pp.cur || 'EUR'; } }
+        else { const pp = r.price && r.price.trips && r.price.trips.find(x => x.n === 1); if (pp && pp.target > 0) { pre['Фрахт'] = String(Math.round(pp.target)); pre['Валюта'] = pp.cur || 'EUR'; } }
         if (t.cross) pre['Перехід'] = t.cross; else if (t.type === 'Контейнеровоз') pre['Перехід'] = 'Контейнеровоз';
         if (t.via) pre['Звідки'] = t.from + ' → ' + t.via; if (t.t) pre['Тонн'] = t.t; if (t.adr) pre['АДР'] = 'так';
         tripForm(null, { truck: $('cTruck').value, preset: pre }); };
@@ -13220,7 +13221,7 @@
   function calcHistAdd(trips, r) {
     try {
       const pp = r.price && r.price.trips && r.price.trips.find(x => x.n === 1), cur = (pp && pp.cur) || trips[0].cur || 'EUR', km = typeof r.km === 'number' ? r.km : null;
-      const price = trips[0].freight ? parseFloat(String(trips[0].freight).replace(/\s/g, '').replace(',', '.')) : pp && pp.target ? Math.round(pp.target) : null;
+      const price = trips[0].freight ? parseFloat(String(trips[0].freight).replace(/\s/g, '').replace(',', '.')) : pp && pp.target > 0 ? Math.round(pp.target) : null;
       const res = r.p1 === undefined ? '' : r.verdict && r.verdict.kind === 'price' ? 'ціна для клієнта' : r.result >= 0 ? 'вигідно' : r.verdict && r.verdict.kind === 'cover' ? 'не покриває витрат' : 'збитково';
       const e = { login: me && me.login, at: Date.now(), route: trips.map(t => t.from + ' → ' + t.to).join(' · '), km, price, cur, perKm: price && km ? Math.round(price / km * 100) / 100 : null, res,
         inp: { trips: trips.map(t => Object.assign({}, t)), truck: $('cTruck').value, date: cDateIso(), idle: $('cIdle').value } };
@@ -13248,9 +13249,8 @@
     let h = T.map(t => { const kmP = [t.kmLoaded != null && (t.empty || t.ret) ? cdNum(t.kmLoaded) + ' з вантажем' : '', t.empty ? cdNum(t.empty) + ' порожнем' : '', t.ret ? cdNum(t.ret) + ' повернення контейнера' : ''].filter(Boolean).join(' + ');
       return '<section class="cd-t">' + (many ? '<h3>' + t.n + '. ' + esc(t.route) + '</h3>' : '') +
         row('Кілометри', cdNum(t.km) + ' км', esc([kmP, t.kmSrc].filter(Boolean).join(' · '))) + time(t) +
-        (t.litres && r.norm ? row('Паливо', cdNum(t.litres) + ' л', (t.l100 ? '≈ ' + cdNum(t.l100) + ' л на 100 км: норма ' + cdNum(r.norm) + ' з поправкою на ' + (t.tMan ? 'вагу ' : 'середню вагу ') + cdNum(t.tons) + ' т, пору року й тип рейсу' : '') +
-          (t.litX ? '; + ' + cdNum(t.litX) + ' л на короткий рейс' : '') + (t.litQ ? '; + ' + cdNum(t.litQ) + ' л на стоянках' : '')) : '') + '</section>'; }).join('');
-    h += '<section class="cd-t">' + row('Простій', idle ? cdNum(idle) + ' дн.' : 'не враховано', idle ? 'вписано вами, додано до часу рейсу' : 'рахуємо лише сам рейс; якщо машина стоятиме, впишіть дні в поле «Простій» і натисніть «Порахувати»') + '</section>';
+        (t.litres && r.norm ? row('Паливо', cdNum(t.litres) + ' л', [t.l100 ? '≈ ' + cdNum(t.l100) + ' л на 100 км: норма ' + cdNum(r.norm) + ' з поправкою на ' + (t.tMan ? 'вагу ' : 'середню вагу ') + cdNum(t.tons) + ' т, пору року й тип рейсу' : '', t.litX ? cdNum(t.litX) + ' л на короткий рейс' : '', t.litQ ? cdNum(t.litQ) + ' л на стоянках' : ''].filter(Boolean).join('; + ')) : '') + '</section>'; }).join('');
+    h += '<section class="cd-t">' + row('Простій', idle ? cdNum(idle) + ' дн.' : 'не враховано', idle ? 'вписано вами; разом із рейсом ' + cdNum(r.days.all) + ' дн.' : 'рахуємо лише сам рейс; якщо машина стоятиме, впишіть дні в поле «Простій» і натисніть «Порахувати»') + '</section>';
     const ua = T.some(t => /Україна|Контейнер/.test(t.type || '')), zero = 'рейс у нуль' + (idle ? '' : ', без простою');
     const N = c && { vat: ['ПДВ', 'з фрахту по Україні'], fuel: ['Паливо', cdNum(c.litres) + ' л, у середньому ' + cdNum(c.fuelPrice) + NB + 'грн/л' + (c.litAbroad ? ', з них ' + cdNum(c.litAbroad) + ' л за кордоном' : '')], adblue: ['AdBlue', 'за кілометрами'], tolls: ['Платні дороги', ''],
       driver: ['Витрати водія в дорозі', cdNum(c.drvDays) + ' дн.'], parts: ['Шини, запчастини, ремонт', 'за ' + cdNum(c.km) + ' км'], extra: ['Додаткові витрати', 'вписано вами'], tax: ['Податок', ''], unacc: ['Запас на дрібні витрати', ''],
@@ -13259,13 +13259,14 @@
       rest: ['Решта витрат фірми', 'AdBlue, шини й ремонт, витрати водія в дорозі, податок, запас, утримання машини' + (idle ? ', простій ' + cdNum(idle) + ' дн.' : '')] };
     const sp = (c && c.salPct) || [], salT = of => sp.length ? sp.map(x => cdNum(x * 100)).join('–') + NB + '% ' + of + (c.salFix ? ' і ставка маршруту або вписана вами' : '') : 'ставка маршруту або вписана вами';
     const list = (L, m, of) => L.map(x => row(x.k === 'salary' ? 'Зарплата водія' : N[x.k][0], m(x.v), x.k === 'salary' ? salT(of) : [esc(N[x.k][1]), x.p ? cdNum(x.p) + NB + '% ' + of : ''].filter(Boolean).join(' · '))).join('');
-    if (full && c && T.every(t => t.freight > 0)) {
+    if (full && c && (!c.atMin || T.every(t => t.freight > 0))) {
       const own = x => x.k === 'truck' || x.k === 'idle', A = c.now.filter(x => !own(x)), B = c.now.filter(own), mn = v => '− ' + grn(v);
       h += '<section class="cd-t"><h3>Від фрахту до прибутку</h3>' + row('Фрахт', grn(c.freight), '', 'sum') + list(A, mn, 'фрахту') + row('Лишається після витрат рейсу', grn(c.left), '', 'sum') + list(B, mn, 'фрахту') + row('Прибуток', grn(r.result), '', 'sum' + (r.result < 0 ? ' neg' : '')) + '</section>';
     } else if (c && c.atMin) {
       const C = CUR_S[c.atMin.cur] || c.atMin.cur;
-      h += '<section class="cd-t"><h3>З чого складається ціна «' + (full ? 'у нуль' : 'не нижче') + '»' + (many ? ' за всі рейси разом' : '') + '</h3>' + list(c.atMin.rows, v => cdNum(v) + NB + C, 'ціни') + row('Разом', cdNum(c.atMin.min) + NB + C, zero, 'sum') + '</section>';
-    } else if (!full) h += '<section class="cd-t"><h3>Що входить у ціну «не нижче»</h3><p>' + (ua ? 'ПДВ, паливо' : 'Паливо') + ' й AdBlue, платні дороги, зарплата й дорожні витрати водія, шини й ремонт, податок, запас на дрібні витрати, утримання машини за дні рейсу (постійні витрати фірми, амортизація, відсотки)' + (idle ? ' і ' + cdNum(idle) + ' дн. простою' : '') + '.</p></section>';
+      h += '<section class="cd-t"><h3>З чого складається ціна «' + (full ? 'у нуль' : 'не нижче') + '»' + (many ? ' за всі рейси разом' : '') + '</h3>' + list(c.atMin.rows, v => cdNum(v) + NB + C, 'ціни').replace(salT('ціни'), salT('ціни') + (sp.length ? ', з більшим фрахтом більша' : '')) + row('Разом', cdNum(c.atMin.min) + NB + C, zero, 'sum') + '</section>';
+    } else if (!full && r.quote) h += '<section class="cd-t"><h3>Що входить у ціну «не нижче»</h3><p>' + (ua ? 'ПДВ, паливо' : 'Паливо') + ' й AdBlue, платні дороги, зарплата й дорожні витрати водія, шини й ремонт, податок, запас на дрібні витрати, утримання машини за дні рейсу (постійні витрати фірми, амортизація, відсотки)' + (idle ? ' і ' + cdNum(idle) + ' дн. простою' : '') + '.</p></section>';
+    if (!full && r.quote) h += '<section class="cd-t"><h3>Що таке «звичайна ціна»</h3><p>Це «не нижче» плюс середній заробіток фірми за день машини на всі дні рейсу. Орієнтуйтеся на неї, коли домовляєтеся з клієнтом.</p></section>';
     return h;
   }
   /** v57.1 (01.12, власниця): логісту не показуємо прибуток у гривнях — лише чи вигідно і умовний рівень рейсу (100 % = середнє фірми). */
@@ -13273,14 +13274,14 @@
     // 01.12 (власниця + команда): логісту — ціни у валюті рейсу, без прибутку й відсотків. «Назвати клієнту» / «не нижче»; якщо фрахт вписано — оцінка одним словом.
     const q = r.quote, C = q ? (CUR_S[q.cur] || q.cur) : '€', m = x => x == null ? '—' : Math.round(x).toLocaleString('uk-UA') + ' ' + C, pk = x => x == null ? '' : ' <small>≈ ' + x.toLocaleString('uk-UA', { maximumFractionDigits: 2 }) + ' ' + C + '/км</small>';
     const stale = r.params && r.params.stale ? '<span class="cstale">паливо й витрати від ' + esc(r.params.updated ? new Date(r.params.updated).toLocaleDateString('uk-UA') : '—') + ' — ціну перевірте</span>' : '';
-    const pct = x => x == null ? '—' : (x * 100).toFixed(1).replace('.', ',') + ' %', pcl = x => x == null ? '' : x < 0 ? 'neg' : x < 0.05 ? 'low' : '';
+    const pct = x => x == null ? '—' : (x * 100).toFixed(1).replace('.', ',').replace('-', '−') + '\u00a0%', pcl = x => x == null ? '' : x < 0 ? 'neg' : x < 0.05 ? 'low' : '';
     let h = '<section class="card cres cq">';
     // 01.12 (власниця): прибутковість у % — лише коли ставку клієнта вписано по всіх рейсах (команда: без фрахту % вводить в оману)
     const hasF = r.trips.every(t => t.freight > 0), many = r.trips.length > 1, uaV = r.trips.every(t => /Україна|Контейнер/.test(t.type || '')) ? ' (з ПДВ)' : r.trips.every(t => !/Україна|Контейнер/.test(t.type || '')) ? ' (без ПДВ)' : '', dc = x => (+x || 0).toLocaleString('uk-UA', { maximumFractionDigits: 2 });   // 16.12 (зауваження, Калькулятор п.3): не більше 2 знаків після коми
     if (hasF && r.margin != null) h += '<div class="cpm"><div class="cpm-main ' + pcl(r.margin) + '"><span>Прибутковість ' + (many ? 'кругорейсу' : 'рейсу') + '</span><b>' + pct(r.margin) + '</b><small>' + (r.target ? 'бажана ' + Math.round(r.target * 100) + ' % · ' : '') + 'з кожних 100 грн фрахту без ПДВ ' + (r.margin >= 0 ? 'лишається ' + Math.round(r.margin * 100) + ' грн' : 'бракує ' + Math.round(-r.margin * 100) + ' грн') + '</small></div></div>';
     const sec = hasF && r.margin != null ? ' sec' : '';
     if (!q) h += '<div class="cverdict">Не вдалося порахувати ціну — перевірте км і рейси</div>';
-    else if (q.now == null) h += '<div class="cq-main' + sec + '"><span>Назвати клієнту' + uaV + '</span><b>' + m(q.ask) + '</b>' + pk(q.perKm.ask) + '</div>' +
+    else if (q.now == null) h += '<div class="cq-main' + sec + '"><span>Назвати клієнту' + (many ? ' за всі рейси разом' : '') + uaV + '</span><b>' + m(q.ask) + '</b>' + pk(q.perKm.ask) + '</div>' +
       '<small class="cq-why">ставку клієнта не вписано — показано, скільки назвати (із запасом на торг) і нижче чого не опускатися</small>' + '<div class="cq-row"><span>Звичайна ціна</span><b>' + m(q.norm) + '</b></div><div class="cq-row min"><span>Не нижче</span><b>' + m(q.min) + '</b><small>це рейс «у нуль»: нижче — не покриває витрат фірми, лише з погодженням керівника</small></div>';
     else { const dn = q.now - q.norm, G = { good: ['good', dn ? 'на ' + m(dn) + ' вище звичайної ціни' : 'дорівнює звичайній ціні'], ok: ['ok', 'на ' + m(-dn) + ' нижче звичайної, але вище мінімуму'], low: ['low', 'нижче мінімуму на ' + m(q.min - q.now) + ' — брати лише з погодженням керівника'] }[q.grade];
       h += '<div class="cq-main ' + G[0] + sec + '"><span>' + (many ? 'Ставка клієнта разом' : 'Ставка клієнта') + uaV + '</span><b>' + m(q.now) + '</b>' + pk(q.perKm.now) + '<small>' + G[1] + '</small></div>' +
@@ -13305,15 +13306,15 @@
     const max = Math.max(r.bench * 1.4, r.perDay, r.threshold * 1.2, 1), pos = x => Math.max(0, Math.min(100, x / max * 100)).toFixed(1) + '%';
     const PR = v.kind === 'price' && r.price && r.price.trips ? r.price : null, pC = p => ' ' + esc(CUR_S[p.cur] || p.cur);   // З-117: фрахт не вписано — показуємо ціну, а не «прибуток» з мінусом
     let h = PR ? '<section class="card cres cq">' + PR.trips.map(p => { const of = r.trips.length > 1 ? ' · рейс ' + p.n : '';
-      if (!(p.target > 0)) return '<div class="cq-main"><span>Ціна для клієнта' + of + '</span><small>інші рейси вже покривають витрати цього — будь-яка ставка додає прибуток</small></div>';
-      return '<div class="cq-main"><span>Назвати клієнту' + of + (p.vat ? ' (з ПДВ)' : ' (без ПДВ)') + '</span><b>' + cdNum(p.target) + pC(p) + '</b>' + (p.perKm ? ' <small>≈ ' + cdNum(p.perKm) + pC(p) + '/км</small>' : '') + '<small>прибутковість ' + Math.round(PR.target * 100) + '\u00a0%</small></div>' +
+      if (!(p.target > 0)) return '<div class="cq-main"><span>Ціна для клієнта' + of + '</span><small>кругорейс у плюсі й без цієї ставки — орієнтуйтеся на ціну ринку</small></div>';
+      return '<div class="cq-main"><span>Наша ціна для клієнта' + of + (p.vat ? ' (з ПДВ)' : ' (без ПДВ)') + '</span><b>' + cdNum(p.target) + pC(p) + '</b>' + (p.perKm ? ' <small>≈ ' + cdNum(p.perKm) + pC(p) + '/км</small>' : '') + '<small>прибутковість ' + Math.round(PR.target * 100) + '\u00a0%</small></div>' +
         (p.zero > 0 ? '<div class="cq-row"><span>У нуль</span><b>' + cdNum(p.zero) + pC(p) + '</b></div>' : '') + (p.min > 0 ? '<div class="cq-row min"><span>Лише витрати в дорозі</span><b>' + cdNum(p.min) + pC(p) + '</b><small>без утримання машини й черг</small></div>' : ''); }).join('') +
       '<p class="muted small">' + esc(r.route) + ' · ' + r.km.toLocaleString('uk-UA') + ' км · ' + cdNum(r.days.all) + ' дн.' + (r.days.idle ? ' з простоєм ' + cdNum(r.days.idle) + ' дн.' : ', без простою') + '</p>'
       : '<section class="card cres ' + (v.kind === 'price' ? '' : ok ? 'ok' : v.kind === 'cover' ? 'mid' : 'bad') + '"><div class="cverdict">' + head + '</div><div class="cmetrics">' +
       (r.costs ? m('Лишається після витрат рейсу', grn(r.costs.left), cdNum(r.costs.leftKm) + ' грн/км', r.costs.left < 0) + m('Утримання машини' + (r.days.idle ? ' і простій' : ''), grn(r.costs.truck), cdNum(r.days.all) + ' дн. машини', false)
         : m('Прибуток після прямих витрат', grn(r.p1), (r.p1km || 0).toLocaleString('uk-UA') + ' грн/км', r.p1 < 0) + m('Утримання машини, черги, простій', grn(-r.other), cdNum(r.days.all) + ' дн. машини', false)) +
-      m('Прибуток', grn(r.result), 'рентабельність ' + pct(r.margin) + ' · ' + cdNum(r.reskm) + ' грн/км', r.result < 0) +
-      m('Лишається на день машини', grn(r.perDay), 'поріг ' + grn(r.threshold) + ' · середнє фірми ' + grn(r.bench) + (r.days.idle ? ' · з урахуванням простою' : ''), r.perDay < r.threshold) + '</div>' +
+      m('Прибуток', grn(r.result), 'рентабельність ' + pct(r.margin) + ' · ' + cdNum(r.reskm) + '\u00a0грн/\u2060км', r.result < 0) +
+      m('Лишається на день машини', grn(r.perDay), 'поріг ' + grn(r.threshold) + ' · середнє фірми ' + grn(r.bench) + (r.days.idle ? ' · віднято паливо й витрати на простої' : ''), r.perDay < r.threshold) + '</div>' +
       '<div class="cbar" title="Лишається після витрат рейсу на день машини; поріг — утримання машини за день"><i style="width:' + pos(r.perDay) + '"></i><em style="left:' + pos(r.threshold) + '" data-l="поріг"></em><em' + (Math.abs(r.bench - r.threshold) < max * 0.15 ? ' class="up"' : '') + ' style="left:' + pos(r.bench) + '" data-l="середнє"></em></div>' +
       '<p class="muted small">' + esc(r.route) + ' · ' + r.km.toLocaleString('uk-UA') + ' км · ' + cdNum(r.days.road) + ' дн. у дорозі' + (r.days.queue ? ' + ' + cdNum(r.days.queue) + ' дн. черги й очікування' : '') + (r.days.idle ? ' + ' + cdNum(r.days.idle) + ' дн. простою' : ', без простою') + ' · фрахт ' + grn(r.freight) + (r.vat ? ' (ПДВ ' + grn(r.vat) + ')' : '') + '</p>' +
       '<p class="small">' + (r.days.idle ? 'Ваш простій уже враховано.' : 'Прибуток порахований без простоїв.') + ' У «Результаті» число інше: там простої між рейсами й фактичні паливо та зарплата, де вони є.</p>';
@@ -13332,7 +13333,7 @@
     (r.uaVsEmpty || []).forEach(u => { if (u.gain > 0) h += '<div class="cinfo">Рейс ' + u.n + ' по Україні: якщо машині все одно треба туди доїхати, порожній переїзд тих самих ' + u.km.toLocaleString('uk-UA') + ' км коштував би ≈ ' + grn(u.empty) + ', тож цей рейс <b>на ' + grn(u.gain) + ' кращий</b>.</div>'; });
     if (v.kind !== 'price' && r.vsIdle != null && !ok) h += '<div class="cinfo">Проти простою: якщо не брати цей рейс і машина стоятиме ті самі ' + r.days.all + ' дн., фірма ' + (r.vsIdle > 0 ? 'втратить ще <b>' + grn(r.vsIdle) + '</b>' : 'втратить менше на <b>' + grn(-r.vsIdle) + '</b> — рейс гірший за простій') + '. Утримання й кредит платимо в обох випадках.</div>';
     if (r.trips.length > 1) h += '<section class="card cdet"><h2>По рейсах</h2>' + r.trips.map(t => '<div class="cd-r' + (t.res < 0 ? ' neg' : '') + '"><span>' + t.n + '. ' + esc(t.route) + '<small>' + esc(t.type) + ' · ' + cdNum(t.km) + ' км · ' + (t.hours != null ? cdNum(t.hours) + ' год' : cdNum((+t.days || 0) + (+t.queue || 0)) + ' дн.') + ' · ' + (t.freight > 0 ? 'фрахт ' + grn(t.freight) : 'фрахт не вписано') + '<br>паливо ' + grn(t.fuel) + ' · дороги ' + grn(t.tolls) + (t.salary ? ' · зарплата ' + grn(t.salary) : '') + '</small></span>' +
-      (t.freight > 0 && t.res != null ? '<b>' + grn(t.res) + (t.margin != null ? '<small>' + pct(t.margin) + '</small>' : '') + '</b>' : '') + '</div>').join('') + '</section>';
+      (t.res != null ? '<b>' + grn(t.res) + '<small>' + (t.freight > 0 ? 'прибуток' + (t.margin != null ? ' · ' + pct(t.margin) : '') : 'витрати без фрахту') + '</small></b>' : '') + '</div>').join('') + '</section>';
     h += '<section class="card cdet"><h2>Деталі розрахунку</h2>' + calcDet(r, true) + '</section>';
     return h;
   }
