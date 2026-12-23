@@ -7657,3 +7657,6 @@ html[data-zoom] body[data-role="водій"] .next-action .stgo { font-size: 16p
 .dc-map .bx > s { position: absolute; bottom: 0; height: 4px; background: var(--warn-fg); }
 .dc-map .ln:not(.hd) .dcm-t { background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--line) 45%, transparent) 0 1px, transparent 1px calc(100% / var(--d))); }
 .dc-map .ov.many > span { display: block; } @container (max-width: 24px) { .dc-map .bx > .no { display: none; } }
+
+/* ── 23.12: головна бухгалтера на 1280 × 600 із групою «Закрито» — без гортання ── */
+#home.bz-tight { margin-top: -8px; } #home.bz-tight .bz-lcol > .card { padding-top: 8px; padding-bottom: 8px; } #home.bz-tight .bz-g > summary { min-height: 0; padding: 0; } #home.bz-tight .bz-g > summary h3 { margin: 6px 0 0; line-height: 20px; }
