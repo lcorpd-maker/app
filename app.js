@@ -10758,12 +10758,15 @@
     out.forEach(g => g.pages.sort((a, b) => a.no - b.no)); return out;
   }
   const TD_OWN = { 'Інвойс': 'інвойс', 'Накладна / ТТН': 'накладна / ТТН', 'Митні (T1 / EX / TIR)': 'митна декларація', 'Митні документи': 'митна декларація' };
+  const TD_LIKE = { 'накладна / ТТН': 'накладну / ТТН', 'митна декларація': 'митну декларацію' };
   /** Що програма впізнала на сторінках (сервер: DocKind.js) — офісу: «1 CMR · 2, 3 інвойс»; одне фото — лише коли це не те, що обрав водій. */
   function tdAuto(g) {
     const by = [], one = g.pages.length < 2; let any = false;
-    g.pages.forEach(p => { if (p.auto) any = true; const a = p.auto, ks = a ? (p.cmr && a.k.indexOf('CMR') < 0 ? ['CMR'] : a.k) : [], t = !a ? (p.cmr ? 'CMR' : 'ще не прочитано') : (a.sure || p.cmr || a.k[0] === 'не розібрати' ? '' : 'схоже на ') + ks.join(' і '), b = by.find(x => x.t === t); if (b) b.no.push(p.no); else by.push({ t, no: [p.no] }); });
+    g.pages.forEach(p => { if (p.auto) any = true; const a = p.auto, ks = a ? (p.cmr && a.k.indexOf('CMR') < 0 ? ['CMR'] : a.k) : [], t = !a ? (p.cmr ? 'CMR' : 'ще не прочитано') : a.sure || p.cmr ? ks.join(' і ') : /^(не |інший)/.test(ks[0]) ? 'не розібрати' : 'схоже на ' + ks.map(k => TD_LIKE[k] || k).join(' і '), b = by.find(x => x.t === t); if (b) b.no.push(p.no); else by.push({ t, no: [p.no] }); });
     if (!any && !g.pages.some(p => p.cmr)) return '';
-    if (one) return by[0].t.replace(/^схоже на /, '') === (TD_OWN[g.x.kind] || g.x.kind) || (/^(Вантаж|Пошкодження)$/.test(g.x.kind) && /не документ|не розібрати/.test(by[0].t)) ? '' : /^схоже на /.test(by[0].t) ? by[0].t : by[0].t === 'не розібрати' ? 'не розібрати, що на фото' : 'на фото: ' + by[0].t;
+    const own = TD_OWN[g.x.kind] || g.x.kind;
+    if (/^(Вантаж|Пошкодження)$/.test(own) && by.every(b => /^(не |ще )/.test(b.t)) || (own === 'Інше' && by.every(b => b.t === 'інший документ'))) return '';
+    if (one) return by[0].t === own || by[0].t === 'схоже на ' + (TD_LIKE[own] || own) ? '' : /^схоже на /.test(by[0].t) ? by[0].t : by[0].t === 'не розібрати' ? 'не розібрати, що на фото' : 'на фото: ' + by[0].t;
     if (!any) return 'CMR — фото ' + g.pages.filter(p => p.cmr).map(p => p.no).join(', ');
     return 'Фото ' + by.map(b => b.no.join(', ') + ' — ' + b.t).join(' · ');
   }
