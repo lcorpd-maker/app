@@ -11220,7 +11220,7 @@
   function tdMiss(miss, closed, maybe) {   // maybe — може бути на фото, яке не вдалось розібрати
     const can = me && ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0, about = k => esc(TD_LIKE[k] || k), b = (k, off, t) => '<button type="button" class="linkbtn" data-tdm="' + esc(k) + '"' + (off ? ' data-off="1"' : '') + '>' + t + '</button>';
     const box = (L, t, soft) => L.length ? '<div class="tdmiss' + (soft ? ' soft' : '') + '"><div>' + t + '</div>' + (can ? '<div class="tdm-b">Уже є або не потрібно? ' + L.map(k => b(k, false, 'Не питати про ' + about(k))).join(' ') + '</div>' : '') + '</div>' : '';
-    return box(miss, 'Не видно: <b>' + esc(miss.join(', ')) + '</b>. Перевірте фото або попросіть водія.') + box(maybe, 'Не всі фото вдалося розібрати. Перевірте, чи є серед них: <b>' + esc(maybe.join(', ')) + '</b>.', true) +
+    return box(miss, 'Не видно: <b>' + esc(miss.join(', ')) + '</b>.' + (can ? ' Перевірте фото або попросіть водія.' : '')) + box(maybe, 'Програма розібрала не всі фото. Перевірте, чи є серед них: <b>' + esc(maybe.join(', ')) + '</b>.', true) +
       (closed.length ? '<div class="tdclosed">Не питаємо про ' + closed.map(k => about(k) + (can ? ' ' + b(k, true, 'Повернути') : '')).join(', ') + '</div>' : '');
   }
   /** part: 'from' — лише «Від логіста», 'own' — лише надіслане водієм; офісу — усе разом. */
