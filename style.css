@@ -7471,7 +7471,7 @@ html[data-zoom] body[data-role="водій"] .next-action .stgo { font-size: 16p
 /* «2 дні» (понад норму) і причіп поруч на низькому екрані: щільніша плашка, стрілка ховається першою (напрям підписано зліва) */
 .l2-cv.big .l2-ar1, .l2-cv .l2-ar1 { color: inherit; font-weight: inherit; }
 @media (max-height: 700px) and (min-width: 1200px) { .l2-cvbig .l2-cvc .l2-cv.big:has(.l2-stay) { padding-inline: 3px; } .l2-cvbig .l2-cv.big:has(.l2-stay) .l2-cv1 { gap: 2px; } .l2-cvbig .l2-cv.big .l2-stay { font-size: 12px; letter-spacing: -.2px; } }
-/* 23.12 (власниця): машина стоїть на базі — будиночок біля номера на Конвеєрі */
+/* 23.12 (власниця): на базі — окремий етап; будиночок лишається в «Не в рейсі» й на телефоні */
 .l2-base { display: inline-flex; align-items: center; margin-left: 3px; color: var(--ink); vertical-align: -1px; } .l2-base svg { width: 12px; height: 11px; flex: none; } .sv-n > .l2-base { margin-left: 0; }
 .sv-f .l2-base, .l2-fr .l2-base, .l2-cv .l2-base { color: var(--ink); }
 /* найтісніша плашка керівника — менший номер і будиночок, щоб машини лишались в один рядок */
@@ -7480,3 +7480,15 @@ html[data-zoom] body[data-role="водій"] .next-action .stgo { font-size: 16p
 @media (max-height: 700px) and (min-width: 1200px) { .l2-cvbig .l2-cvc:has(> :nth-child(2)) { gap: 2px; } .l2-cvbig .l2-cvc:has(> :nth-child(3)) { flex-wrap: wrap; }
   .l2-cvbig .l2-cvc:has(> :nth-child(2)) > .l2-cv.big { flex: 0 1 auto; padding-inline: 2px; } .l2-cvbig .l2-cvc:has(> :nth-child(2)) :is(.l2-trl, .l2-ico) { display: none; } .l2-cvbig .l2-cvc:has(> :nth-child(2)) .l2-cv1 { gap: 1px; } }
 .sv-f .sv-yb { white-space: normal; }   /* «на базі · без рейсу 15 днів» — переноситься, не обрізається */
+/* етап «База» в керівника: плашки по 2–3 в ряд у межах етапу; скільки стоїть — праворуч, другий рядок — чого чекає (лишається і на низькому екрані) */
+.l2-cvbig .l2-cvc.l2-b2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; align-content: center; align-items: start; } .l2-cvbig .l2-cvc.l2-b3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.l2-cvbig .l2-cvc.l2-b2 > .l2-cv.big { width: 100%; padding-inline: 5px; } @media (max-width: 1399px) { .l2-cvbig .l2-cvc.l2-b2 > .l2-cv.big { padding-inline: 3px; } .l2-cvbig .l2-cvc .l2-cv.big.l2-bs .l2-stay { font-size: 11px; padding-left: 1px; } .l2-cvbig .l2-cvc .l2-cv.big.l2-bs .l2-cvrt { font-size: 11px; } }
+.l2-cv.big.l2-bs .l2-cv1 { width: 100%; } .l2-cv.big.l2-bs .l2-stay { margin-left: auto; padding-left: 3px; font-size: 12px; letter-spacing: -.2px; }
+.l2-cvrt.l2-wt2 { color: var(--ink); font-weight: 500; letter-spacing: -.2px; } .l2-cvrt.l2-wt2.warn { font-weight: 700; } .k3:not(.k3-tight3) .l2-cvbig .l2-b2 .l2-cv.big.l2-bs .l2-cvrt, .k3:not(.k3-tight3) .l2-cvbig .l2-cvc .l2-cv.big.l2-bs .l2-cvrt { display: block; }
+.sv-r.base, .sv-s.warn { font-weight: 700; }
+/* 23.12 (власниця): рух за GPS — стрілка їде, дві риски стоїть, «?» GPS не відповідає; колір — напрям рядка */
+.l2-mv { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 10px; height: 10px; vertical-align: -1px; color: var(--ink); } .l2-mv svg { width: 10px; height: 10px; fill: currentColor; } .sv-a .l2-mv, .sv-a .l2-mv svg { width: 12px; height: 12px; }
+.l2-mv.exp { color: var(--exp-fg); } .l2-mv.imp { color: var(--imp-fg); } .l2-mv.off { font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.l2-cvrt.l2-wt2.warn, .sv-s.warn, .l2-cv .l2-wtw { color: var(--warn-fg); }
+@media (max-width: 760px) { .l2-mini .l2-mv { width: 8px; } .l2-mini .l2-mv svg { width: 8px; height: 8px; } .l2-mini .l2-cvl { font-size: 11px; } .l2-mns .l2-cv { max-width: 100%; } .l2-mns .l2-cvx { white-space: normal; overflow: visible; } .l2-cvp .l2-cv { max-width: 100%; height: auto; min-height: 36px; white-space: normal; text-align: left; } .l2-cvp .l2-cvx { white-space: normal; overflow: visible; } }
+@media (max-height: 700px) and (min-width: 1200px) { .l2-cvbig .l2-cvc:has(> :nth-child(2)) .l2-mv { width: 7px; } .l2-cvbig .l2-cvc:has(> :nth-child(2)) .l2-mv svg { width: 7px; height: 8px; } }
