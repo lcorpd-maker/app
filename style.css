@@ -7841,3 +7841,8 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 @media (max-width: 760px) { .bhead > div:has(> .l2-upd:not([hidden]):not(.fail)) > .muted { display: none; } }   /* телефон: поки чекаємо — на місці підсумку, список не стрибає */
 @media (max-width: 760px) { #dbUpd, #c2Upd { top: 0; } }
 #debts:has(#dbUpd.fail:not([hidden])) #dbRefresh { display: none; }   /* збій: одна кнопка «Оновити» — у написі */
+/* 23.12: «+ Додати CMR» у шапці списку CMR — праворуч, заголовок обтікає */
+.rpsheet .rp-cmrs .rp-cadd { float: right; margin: 0 0 4px 10px; }
+.rpsheet .rp-cmrs .rp-cadd + h3 { overflow-wrap: anywhere; }
+.rpsheet .rp-cmrs::after { content: ""; display: block; clear: both; }
+@media (max-width: 600px) { .rpsheet .rp-cmrs .rp-cadd { float: none; margin: 0 0 6px; } }
