@@ -676,7 +676,7 @@
     const old = !!R && (!!err || !t || dayAgo(t) !== 0 || Date.now() - t >= HOME_OLD), off = navigator.onLine === false;
     if (!old) { el.hidden = true; el.textContent = ''; el.style.minWidth = ''; return; }
     const day = t ? dayT(t) : '', hm = t ? new Date(t).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : '';
-    const x = (err ? (off ? 'Немає мережі. ' : 'Не оновилось. ') : wait ? 'Закрийте форму — покажу свіже. ' : 'Оновлюю… ') + (!t ? 'Дані збережені раніше' : day ? (day === 'вчора' ? 'Дані вчорашні, ' : 'Дані від ' + day + ', ') + hm : 'Дані станом на ' + hm);
+    const x = (err ? (off ? 'Немає мережі. ' : 'Не оновилось. ') : wait ? 'Закрийте форму — оновлю. ' : 'Оновлюю… ') + (!t ? 'Дані збережені раніше' : day ? (day === 'вчора' ? 'Дані вчорашні, ' : 'Дані від ' + day + ', ') + hm : 'Дані станом на ' + hm);
     let s = el.querySelector('span'), b = el.querySelector('button');
     if (!s) { s = document.createElement('span'); el.append(s); }
     // після збою кнопка лишається й під час повтору (бліда): інакше другий клік потрапляв би на сусіднє посилання, а фокус губився
@@ -2179,12 +2179,13 @@
    *  Механіку важливий 30-денний коридор: частина продовжень потребує, щоб машина була на місці (рішення власниці 30.11). */
   // свіже — кожні 5 хв і одразу, коли повернулись на сторінку (як у логіста й керівника); не вдалось — пробуємо ще
   let mechAt = 0; { const tick = () => { if (me && $('mechBox') && !$('home').hidden && !document.hidden && !mechBusy && (mechErr || Date.now() - mechAt >= 5 * 60000)) mechLoad(); }; setInterval(tick, 30000); document.addEventListener('visibilitychange', tick); }
-  const mechKey = p => JSON.stringify([p.trucks, p.trailers, p.drivers, p.brk, p.svcSoonKm]);
+  const mechKey = p => JSON.stringify([isoDay(new Date()), p.trucks, p.trailers, p.drivers, p.brk, p.svcSoonKm]);
   async function mechLoad() {
     const nav = navSeq, box = () => $('mechBox');
     let pk = null; try { pk = JSON.parse(store.get('mech_' + me.login) || 'null'); } catch (e) {}
-    mechErr = ''; mechBusy = true; mechShown = pk; homeUpdAll(); if (pk) mechDraw(pk);
-    try { pk = await api('park'); mechAt = pk._at = Date.now(); const same = mechShown && mechKey(mechShown) === mechKey(pk); mechShown = pk; homeUpdAll(); try { store.set('mech_' + me.login, JSON.stringify({ _at: mechAt, trucks: pk.trucks, trailers: pk.trailers, drivers: pk.drivers, brk: pk.brk, svcSoonKm: pk.svcSoonKm })); } catch (e) {} if (nav === navSeq && box() && !same) mechDraw(pk); }   // ті самі дані — не перемальовуємо, щоб не губити фокус
+    mechErr = ''; mechBusy = true; mechShown = pk; homeUpdAll(); const draw = p => { const b = box(), k = mechKey(p); if (b && b._key !== k) { mechDraw(p); b._key = k; } };   // ті самі дані на екрані — не перемальовуємо, щоб не губити фокус
+    if (pk) draw(pk);
+    try { pk = await api('park'); mechAt = pk._at = Date.now(); mechShown = pk; homeUpdAll(); try { store.set('mech_' + me.login, JSON.stringify({ _at: mechAt, trucks: pk.trucks, trailers: pk.trailers, drivers: pk.drivers, brk: pk.brk, svcSoonKm: pk.svcSoonKm })); } catch (e) {} if (nav === navSeq) draw(pk); }
     catch (e) { mechErr = errT(e); if (nav === navSeq && box() && !pk) box().innerHTML = '<section class="card"><p class="msg">' + esc(errT(e)) + '</p></section>'; }
     finally { mechBusy = false; homeUpdAll(); }
   }
