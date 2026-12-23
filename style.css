@@ -7004,7 +7004,8 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 .tc-w { text-align: right; white-space: nowrap; font-size: 14px; }
 .st-warn { color: var(--warn-fg); font-weight: 600; }
 .tc-mt { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 6px; }
-.tc-mt td { padding: 4px 0; border-bottom: 1px solid var(--line); } .tc-mt td:last-child { text-align: right; font-weight: 600; }
+.tc-mt td { padding: 4px 0; border-bottom: 1px solid var(--line); } .tc-mt td:first-child { white-space: normal; padding-right: 10px; }   /* 23.12: довга примітка біля «Прибутку» не виштовхує суми за край картки */
+.tc-mt td:last-child { text-align: right; font-weight: 600; }
 .tc-mt tr.t td { font-weight: 700; border-bottom: 0; }
 .tc-note { margin: 8px 0 0; font-size: 14px; white-space: pre-line; }
 .tc-h4 { margin: 10px 0 4px; font-size: 13.5px; color: var(--muted); }
@@ -7778,3 +7779,46 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 .l2 .l2-fr.l2-ring, .sv .sv-f.l2-ring { box-shadow: inset 0 0 0 2px var(--bad-fg); border-radius: 6px; } .l2 .l2-fr.l2-ring { padding-inline: 5px; }
 .sv .sv-c.mt.l2-ring { border-width: 2px; box-shadow: none; margin: -1px; width: calc(100% + 2px); }   /* порожня й термінова — пунктир лишається, але червоний */
 .l2-urk { display: inline-block; width: 15px; height: 10px; border: 2px solid var(--bad-fg); border-radius: 3px; vertical-align: -1px; }
+/* 23.12 (власниця): на базі — окремий етап; будиночок лишається в «Не в рейсі» й на телефоні */
+.l2-base { display: inline-flex; align-items: center; margin-left: 3px; color: var(--ink); vertical-align: -1px; } .l2-base svg { width: 12px; height: 11px; flex: none; } .sv-n > .l2-base { margin-left: 0; }
+.sv-f .l2-base, .l2-fr .l2-base, .l2-cv .l2-base { color: var(--ink); }
+/* найтісніша плашка керівника — менший номер і будиночок, щоб машини лишались в один рядок */
+.l2-cvbig .l2-uac .l2-cv.big { container-type: inline-size; } @container (max-width: 52px) { .l2-uac .l2-cv.big .l2-cv1:has(.l2-base) { gap: 1px; font-size: 11.5px; letter-spacing: -.2px; } .l2-uac .l2-cv.big .l2-base { margin-left: 0; } .l2-uac .l2-cv.big .l2-base svg { width: 9px; height: 9px; } }
+/* низький екран: дві машини в клітинці — поруч у її межах (без причепа), три й більше — рядками */
+@media (max-height: 700px) and (min-width: 1200px) { .l2-cvbig .l2-cvc:has(> :nth-child(2)) { gap: 2px; } .l2-cvbig .l2-cvc:has(> :nth-child(3)) { flex-wrap: wrap; }
+  .l2-cvbig .l2-cvc:has(> :nth-child(2)) > .l2-cv.big { flex: 0 1 auto; padding-inline: 2px; } .l2-cvbig .l2-cvc:has(> :nth-child(2)) :is(.l2-trl, .l2-ico) { display: none; } .l2-cvbig .l2-cvc:has(> :nth-child(2)) .l2-cv1 { gap: 1px; } }
+.sv-f .sv-yb { white-space: normal; }   /* «на базі · без рейсу 15 днів» — переноситься, не обрізається */
+/* етап «База» в керівника: плашки по 2–3 в ряд у межах етапу; скільки стоїть — праворуч, другий рядок — чого чекає (лишається і на низькому екрані) */
+.l2-cvbig .l2-cvc.l2-b2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; align-content: center; align-items: start; } .l2-cvbig .l2-cvc.l2-b3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.l2-cvbig .l2-cvc.l2-b2 > .l2-cv.big { width: 100%; padding-inline: 5px; } @media (max-width: 1399px) { .l2-cvbig .l2-cvc.l2-b2 > .l2-cv.big { padding-inline: 3px; } .l2-cvbig .l2-cvc .l2-cv.big.l2-bs .l2-stay { font-size: 11px; padding-left: 1px; } .l2-cvbig .l2-cvc .l2-cv.big.l2-bs .l2-cvrt { font-size: 11px; } }
+.l2-cv.big.l2-bs .l2-cv1 { width: 100%; } .l2-cv.big.l2-bs .l2-stay { margin-left: auto; padding-left: 3px; font-size: 12px; letter-spacing: -.2px; }
+.l2-cvrt.l2-wt2 { color: var(--ink); font-weight: 500; letter-spacing: -.2px; } .l2-cvrt.l2-wt2.warn { font-weight: 700; } .k3:not(.k3-tight3) .l2-cvbig .l2-b2 .l2-cv.big.l2-bs .l2-cvrt, .k3:not(.k3-tight3) .l2-cvbig .l2-cvc .l2-cv.big.l2-bs .l2-cvrt { display: flex; width: 100%; }
+.sv-r.base, .sv-s.warn { font-weight: 700; }
+/* 23.12 (власниця): рух за GPS — стрілка їде, дві риски стоїть, «?» GPS не відповідає; колір — напрям рядка */
+.l2-mv { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 10px; height: 10px; vertical-align: -1px; color: var(--ink); } .l2-mv svg { width: 10px; height: 10px; fill: currentColor; } .sv-a .l2-mv, .sv-a .l2-mv svg { width: 12px; height: 12px; }
+.l2-mv.exp { color: var(--exp-fg); } .l2-mv.imp { color: var(--imp-fg); } .l2-mv.off { font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.l2-cvrt.l2-wt2.warn, .sv-s.warn, .l2-cv .l2-wtw { color: var(--warn-fg); }
+@media (max-width: 760px) { .l2-mini .l2-mv { width: 8px; } .l2-mini .l2-mv svg { width: 8px; height: 8px; } .l2-mini .l2-cvl { font-size: 11px; } .l2-mns .l2-cv { max-width: 100%; } .l2-mns .l2-cvx { white-space: normal; overflow: visible; } .l2-cvp .l2-cv { max-width: 100%; height: auto; min-height: 36px; white-space: normal; text-align: left; } .l2-cvp .l2-cvx { white-space: normal; overflow: visible; } }
+@media (max-height: 700px) and (min-width: 1200px) { .l2-cvbig .l2-cvc .l2-mv { width: 8px; } .l2-cvbig .l2-cvc .l2-mv svg { width: 8px; height: 8px; } }
+.l2-nqh { display: none; } .k3-tight3 .l2-nqh, .l2 .l2-nqh { display: inline; } .l2-cvh span.l2-nqh, .sv-h > .l2-nqh, .l2-cvbig .l2-cvh span.l2-nqh { color: var(--warn-fg); font-weight: 700; font-size: 11.5px; letter-spacing: -.2px; } .k3-tight3 .l2-bsh { display: none; } .k3-tight3 .l2-cv.big.l2-bs .l2-nq, .l2 .l2-cv .l2-nq { color: var(--warn-fg); font-weight: 700; }   /* рядка «чого чекає» немає — скільки машин не в єЧерзі, видно над етапом, їхні дні — тим самим кольором */
+.l2-cvg .l2-cv.l2-bsm { display: none; } .k3.k3-tight5 .l2-cvg .l2-cv.l2-bsm { display: inline-flex; } .k3.k3-tight5 .l2-cvbig .l2-cv.big.l2-bx { display: none; }
+.l2-cvg:not(.l2-cvbig) .l2-cvc.l2-b2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; } .l2-cvg:not(.l2-cvbig) .l2-cvc.l2-b2 > .l2-cv { width: 100%; padding-inline: 4px; }
+.l2-cvrt:has(.l2-bst) { flex-wrap: wrap; height: 1.25em; justify-content: space-between; column-gap: 4px; font-size: 11px; } .l2-bsw { max-width: 100%; overflow: hidden; text-overflow: ellipsis; } .l2-bst { flex: none; font-size: 10.5px; color: var(--ink-2); font-weight: 400; font-variant-numeric: tabular-nums; } 
+.l2-cv.l2-bb.cell { display: flex; flex-wrap: wrap; justify-content: flex-start; align-content: center; height: auto; min-height: 20px; column-gap: 4px; line-height: 1.25; } .l2-cv.l2-bb.cell:has(.l2-b2n) { padding-block: 3px; } .l2-uac .l2-cv.l2-bs:not(.big) .l2-stay { padding-left: 7px; }
+.l2-cvbig .l2-b1t { display: none; } @media (min-width: 1400px) { .l2-cvbig .l2-cvc.l2-b3 > .l2-cv.big.l2-bs { padding-inline: 4px; } .k3-tight3 .l2-cvbig .l2-b1t { display: inline; } .k3-tight3 .l2-cvbig .l2-cvc.l2-b3 > .l2-cv.big { padding-inline: 4px; } } .l2-bb.cell .l2-stay { margin-left: auto; padding-left: 6px; font-size: 11.5px; } .l2-bb .l2-stay { white-space: nowrap; font-weight: 700; color: var(--ink); } .l2 .l2-cv.l2-bb .l2-nq { color: var(--warn-fg); }
+.l2-bb.cell .l2-bst { letter-spacing: -.2px; } .l2-bb.cell .l2-bst ~ .l2-stay { padding-left: 0; font-size: 11px; letter-spacing: -.3px; } .l2-bb.cell:has(.l2-bst) { column-gap: 3px; }
+@container (max-width: 135px) { .sv-c .sv-1:has(> .sv-r) .sv-n { gap: 2px; } .sv-c .sv-n .sv-t { letter-spacing: -.35px; } .sv-c .sv-1:has(> .sv-r) { gap: 3px; } .sv-c .sv-r { letter-spacing: -.3px; } }
+@media (min-height: 880px) and (min-width: 1700px) { @container (max-width: 225px) { .sv-c .sv-lf { display: none; } .sv-c .sv-ls { display: inline; } } }   /* великий шрифт: причіп важливіший за слово «стоїть» */
+@container (max-width: 205px) { .sv-c .sv-r.ld .sv-lf { display: none; } .sv-c .sv-r.ld .sv-ls { display: inline; } }   /* «12 днів» і «M»: слово «стоїть» — у підказці */
+.sv-c .sv-r.l2-nq { color: var(--warn-fg); }
+.l2-cvbig .l2-cvc .l2-bs .l2-mv.off { width: 7px; margin-right: -1px; } .l2-cvbig .l2-bs:has(.l2-mv.off) .l2-cv1 { gap: 2px; } .l2-cvbig .l2-bs:has(.l2-mv.off) .l2-b1t { letter-spacing: -.3px; } .l2-cvbig .l2-cvc .l2-bs:has(.l2-mv.off) .l2-stay { padding-left: 0; letter-spacing: -.35px; font-size: 11px; } @media (max-width: 1399px) { .l2-cvbig .l2-cvc.l2-b2 > .l2-cv.big.l2-bs:has(.l2-mv.off) { padding-inline: 2px; } .l2-cvbig .l2-cvc .l2-bs:has(.l2-mv.off) .l2-cv1 { gap: 2px; } .l2-cvbig .l2-cvc .l2-bs:has(.l2-mv.off) b { font-size: 12px; letter-spacing: -.2px; } }
+.l2-bb.cell:has(.l2-mv.off) { column-gap: 2px; } .l2-bb.cell .l2-mv.off { width: 7px; } .l2-bb.cell:has(.l2-mv.off) .l2-stay { padding-left: 0; font-size: 11px; } .l2-bb.cell:has(.l2-mv.off) .l2-prob { margin-left: 0; }   /* GPS машини мовчить: «?», причіп і дні цілі */
+.l2-b2n { flex: 1 0 100%; display: flex; justify-content: space-between; gap: 4px; font-size: 11px; line-height: 1.2; color: var(--ink-2); letter-spacing: -.25px; white-space: nowrap; } .l2-b2n .l2-wtw { font-weight: 700; }
+@media (max-width: 760px) { .l2-mini .l2-cv.l2-bb:has(.l2-b2n) { flex-wrap: wrap; align-content: center; } }
+@media (max-height: 700px) and (min-width: 1200px) { .l2-cvbig .l2-uac .l2-cv.big.l2-bs { padding-inline: 5px; } .l2-cvbig .l2-uac .l2-cv.big.l2-bs .l2-stay { font-size: 11px; } }
+.l2-bsum { margin: 0; font-size: 13px; color: var(--ink-2); } .l2-bsum b { color: var(--ink); } .l2-bsum b.l2-wtw { color: var(--warn-fg); } @media (max-width: 760px) { .l2-cv .l2-wtw { font-weight: 700; } }
+.k3.k3-tight4 { gap: 4px; } .k3.k3-tight4 .l2-w { padding-top: 3px; padding-bottom: 3px; } .k3.k3-tight4 .l2-cvbig .l2-cvc.l2-b2 { gap: 2px; }
+.sv-r.mv { color: var(--ink-2); }
+@media (max-height: 700px) and (min-width: 1200px) and (max-width: 1399px) { .l2-cvbig .l2-cvc:not(.l2-b2):has(> :nth-child(2)) .l2-cv1 { font-size: 12px; letter-spacing: -.3px; } }
+@media (max-width: 760px) { #k3Conv .l2-wh { flex-wrap: wrap; } #k3Conv .l2-wh .l2-m { order: 3; flex: 1 0 100%; white-space: normal; overflow: visible; } }
+@container (max-width: 52px) { .l2-uac .l2-cv.big .l2-cv1:has(.l2-mv) { gap: 0; font-size: 11px; letter-spacing: -.4px; } .l2-uac .l2-cv.big .l2-mv, .l2-uac .l2-cv.big .l2-mv svg { width: 6px; height: 7px; } .l2-uac .l2-cv.big .l2-mv { font-size: 9px; } }   /* 14 машин по Україні на 1280: позначка руху менша, номер цілий */
