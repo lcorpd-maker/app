@@ -8,7 +8,7 @@ import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = process.env.ROOT || join(dirname(fileURLToPath(import.meta.url)), '..'), FX = JSON.parse(await readFile(join(dirname(fileURLToPath(import.meta.url)), 'fixtures.json'), 'utf8'));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-const srv = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]); try { let b = await readFile(join(root, p === '/' ? 'index.html' : p.slice(1))); if (p === '/app.js') b = String(b).replace('  function boardStale() {', '  window.__stale = () => boardStale();\n  function boardStale() {');   // доступ до boardStale — лише в цій перевірці
+const srv = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]); try { let b = await readFile(join(root, p === '/' ? 'index.html' : p.slice(1))); if (p === '/app.js') b = String(b).replace('  function boardStale() {', '  window.__stale = () => { syncMem = {}; boardStale(); };\n  function boardStale() {');   // доступ до boardStale — лише в цій перевірці
   r.writeHead(200, { 'content-type': TYPES[extname(p)] || 'text/html' }); r.end(b); } catch { r.writeHead(404); r.end(); } });
 await new Promise(r => srv.listen(0, '127.0.0.1', r)); const url = 'http://127.0.0.1:' + srv.address().port + '/';
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}); let bad = 0;
@@ -34,7 +34,7 @@ for (const [w, hgt] of [[1440, 790], [390, 844]]) {
   const a = await full(); if (a) { await page.click('#tripBack'); await page.waitForTimeout(500); const b = await row(any); ok(b.board && b.open && b.sel && (w < 1200 || Math.abs(a.top - b.top) <= 2), w + ': «Повна картка» → «Назад» — розгортка тієї самої машини', [a, b]); } else { ok(false, w + ': немає #bpFull'); await ctx.close(); continue; }
   await full(); await page.goBack(); await page.waitForTimeout(500); { const b = await row(any); ok(b.board && b.open && b.sel, w + ': «Назад» браузера — те саме', b); }
   // у картці щось змінили — дошку треба перечитати: людина все одно повертається до тієї самої машини, а не на головну
-  await full(); await page.evaluate(() => __stale()); await page.click('#tripBack'); await page.waitForTimeout(1300); { const b = await row(any); ok(b.board && b.open && b.sel && !b.home, w + ': після змін у рейсі → «Назад» — та сама машина', b); }
+  await full(); await page.evaluate(() => __stale()); await page.click('#tripBack'); await page.waitForTimeout(1300); { const b = await row(any); const fo = await page.evaluate(() => document.activeElement !== document.body); ok(b.board && b.open && b.sel && !b.home && fo, w + ': після змін у рейсі → «Назад» — та сама машина', b); }
   // розгортку закрили — список стоїть на тій самій машині
   await page.keyboard.press('Escape'); await page.waitForTimeout(300); { const b = await row(any); ok(b.board && !b.open && b.vis, w + ': закрили розгортку — машина на екрані', b); }
   // рейс відкрито не з Дошки — повертає туди, звідки відкрили

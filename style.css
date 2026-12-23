@@ -7222,6 +7222,7 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 .sv-w.rt { display: flex; gap: 4px; } .sv-c1 { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .sv-c1:last-child:not(:first-child) { flex-shrink: 0; max-width: calc(100% - 44px); }   /* тісно — скорочується звідки, куди видно */
 .sv-ls, .sv-wd { display: none; }
 @container (max-width: 205px) { .sv-c .sv-w { font-size: 11.5px; letter-spacing: -.3px; } }
+@container (max-width: 180px) { .sv-c .sv-r .sv-wf .sv-wl { display: none; } .sv-c .sv-r .sv-wf .sv-wd { display: inline; } }   /* Д2: причіп важливіший за повне слово «вільна» */
 @container (max-width: 172px) { .sv-c .sv-lf { display: none; } .sv-c .sv-ls { display: inline; } .sv-c .sv-x, .sv-c .sv-d { font-size: 11.5px; letter-spacing: -.15px; } .sv-h > .sv-hl { display: none; } .sv-h > .sv-hs { display: inline; } }
 /* @container міряє без рамки й полів: плашка 152 = 140 */
 @container (max-width: 150px) { .sv-c .mk2 .sv-wf { display: none; } .sv-c .sv-n b { font-size: 14px; } }
