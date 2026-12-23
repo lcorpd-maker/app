@@ -7,7 +7,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = process.argv[2] || join(root, 'harness', 'out');
-const FX = JSON.parse(await readFile(join(root, 'harness', 'fixtures.json'), 'utf8'));
+const FX = JSON.parse(await readFile(process.env.FIX || join(root, 'harness', 'fixtures.json'), 'utf8'));
 const SIZES = { 390: 844, 1280: 600, 1440: 790, 1536: 730, 1920: 950 };
 const widths = (process.env.WIDTHS || '1536,1280,390').split(',').map(Number), themes = (process.env.THEMES || 'light').split(','), roles = (process.env.ROLES || 'керівник,механік').split(',');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -29,6 +29,8 @@ for (const theme of themes) for (const role of roles) for (const w of widths) {
   await page.goto(srv.url + '/', { waitUntil: 'domcontentloaded' }); await page.fill('#code', '1234567890'); await page.press('#code', 'Enter');
   await page.waitForFunction(() => !!document.body.dataset.role); await page.waitForTimeout(2500);
   const a = await page.evaluate(() => { const de = document.documentElement; return { hs: de.scrollWidth - de.clientWidth, vs: de.scrollHeight - innerHeight }; });
+  const cut = await page.evaluate(() => [...document.querySelectorAll('.l2-bs .l2-cv1, .l2-bb, .sv-c .sv-1')].filter(e => e.offsetParent).flatMap(e => { const s = e.querySelector('.l2-stay, .sv-r'); if (!s) return []; const b = (e.closest('button') || e).getBoundingClientRect(), r = s.getBoundingClientRect(); return r.right > b.right - 1 || s.scrollWidth > s.clientWidth + 1 && s.clientWidth ? [e.textContent.trim().slice(0, 20)] : []; })); if (cut.length) E.push('дні обрізано: ' + cut.join(', '));   // на базі видно, скільки стоїть
+  const cutN = await page.evaluate(() => [...document.querySelectorAll('.sv-c .sv-n')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && !/—$/.test(e.textContent)).map(e => e.textContent)); if (cutN.length) E.push('номер чи причіп обрізано: ' + cutN.join(', '));
   if (a.hs > 0) E.push('вбік ' + a.hs); if (a.vs > 0) E.push('вниз ' + a.vs);
   const f = join(out, ['головна', role, w, theme].join('-') + '.png'); await page.screenshot({ path: f, fullPage: !!process.env.FULL });
   console.log((E.length ? '✗ ' : '✓ ') + f.split('/').pop(), E.join('; ')); bad += E.length; await ctx.close();
