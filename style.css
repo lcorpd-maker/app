@@ -7823,6 +7823,11 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 @media (max-height: 700px) and (min-width: 1200px) and (max-width: 1399px) { .l2-cvbig .l2-cvc:not(.l2-b2):has(> :nth-child(2)) .l2-cv1 { font-size: 12px; letter-spacing: -.3px; } }
 @media (max-width: 760px) { #k3Conv .l2-wh { flex-wrap: wrap; } #k3Conv .l2-wh .l2-m { order: 3; flex: 1 0 100%; white-space: normal; overflow: visible; } }
 @container (max-width: 52px) { .l2-uac .l2-cv.big .l2-cv1:has(.l2-mv) { gap: 0; font-size: 11px; letter-spacing: -.4px; } .l2-uac .l2-cv.big .l2-mv, .l2-uac .l2-cv.big .l2-mv svg { width: 6px; height: 7px; } .l2-uac .l2-cv.big .l2-mv { font-size: 9px; } }   /* 14 машин по Україні на 1280: позначка руху менша, номер цілий */
+/* 23.12: «+ Додати CMR» у шапці списку CMR — праворуч, заголовок обтікає */
+.rpsheet .rp-cmrs .rp-cadd { float: right; margin: 0 0 4px 10px; }
+.rpsheet .rp-cmrs .rp-cadd + h3 { overflow-wrap: anywhere; }
+.rpsheet .rp-cmrs::after { content: ""; display: block; clear: both; }
+@media (max-width: 600px) { .rpsheet .rp-cmrs .rp-cadd { float: none; margin: 0 0 6px; } }
 /* 15.12 (власниця): перемикач прибутку «по кругорейсу / по рейсу» — головна, «Результат», «Кругорейси» */
 .pm-sw { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; vertical-align: middle; margin-left: 6px; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
 .pm-sw button { border: 0; background: none; color: var(--muted); padding: 2px 9px; min-height: 24px; font: inherit; cursor: pointer; white-space: nowrap; }
