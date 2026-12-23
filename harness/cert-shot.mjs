@@ -26,8 +26,8 @@ const STATES = {
   'гривня': { id: N, act: async p => { await p.selectOption('#bcCur', 'UAH'); await p.waitForFunction(() => /НБУ/.test(document.querySelector('#bcN').textContent)); return []; } },
   'одна-сума': { id: N, act: async p => { await p.check('#bcOne'); return [await V(p, '#bcSum') !== '1920' && 'уся сума']; } },
   'створити': { id: N, act: async (p, log) => { await p.click('#bcMk'); await p.waitForSelector('.askq'); await p.screenshot({ path: join(out, 'запит-' + p.viewportSize().width + '.png') }); await p.click('.askq [data-a="1"]'); await p.waitForTimeout(700); const q = log.find(x => x.action === 'cert.pdf'); return [!q && 'запит не пішов', q && q.parts.join('+') + '=' + (q.parts[0] + q.parts[1]) !== q.parts.join('+') + '=1920' && 'суми']; } },
-  'видана': { id: D },
-  'підписана': { id: D, form: f => { f.made.scan = true; }, inv: i => { i.cert.done[0].scan = true; } },
+  'видана': { id: D, form: f => { f.made.scan = false; }, inv: i => { i.cert.done[0].scan = false; } },
+  'підписана': { id: D },
   'зміни-не-в-pdf': { id: D, act: async p => { await p.fill('#bcTo', 'Львів (Україна)'); return [!/не в PDF/.test(await p.textContent('#bcSt')) && 'попередження']; } },
   'старий-сервер': { inv: i => { delete i.cert.make; }, act: async p => [!await p.$('[data-bzcert]') && 'кнопка «Видано» лишилась'] },
 };
