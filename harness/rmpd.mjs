@@ -53,11 +53,11 @@ for (const theme of themes) for (const w of widths) for (const st of pick) { con
   const ctx = await browser.newContext({ viewport: { width: w, height: process.env.FULL ? 3200 : (SIZES[w] || 800) }, serviceWorkers: 'block' });
   await ctx.addInitScript(t => { try { localStorage.setItem('theme', t); localStorage.setItem('navhint_v47', '1'); const o = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^news|^tour/i.test(k) ? '1' : o.call(this, k); }; } catch (e) {} }, theme);
   const R = FX.roles[role], rows = (R['list:Рейси'] || { rows: [] }).rows, cols = (R['list:Рейси'] || {}).columns || [];
-  const ADDS = [];
+  const ADDS = []; let PDFS = 0;
   const ans = d => {
     if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me, { sheets: (R.me.sheets || []).length ? R.me.sheets : [{ name: 'Рейси', columns: cols }] });
     if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(ans) };
-    if (d.action === 'tripdoc.add') { ADDS.push(d.op && d.op.kind); return Object.assign({ ok: true }, docOf(st)); }
+    if (d.action === 'tripdoc.add') { ADDS.push(d.op && d.op.kind); if (d.op && d.op.mime === 'application/pdf') PDFS++; return Object.assign({ ok: true }, docOf(st)); }
     if (d.action === 'tripdoc') return Object.assign({ ok: true }, docOf(st));
     if (d.action === 'rmpd.read') return readOf(d.tripId);
     if (d.action === 'rmpd.prep') return prepOf(st, d.tripId);
@@ -79,9 +79,8 @@ for (const theme of themes) for (const w of widths) for (const st of pick) { con
   await page.click('#tripRmpd').catch(() => {}); await page.waitForSelector('.echsheet', { timeout: 8000 }).catch(() => E.push('вікно не відкрилось')); await page.waitForTimeout(500);
   if (st === 'add') {   // 23.12: кілька фото CMR за раз; PDF — підказка, не додається
     await page.setInputFiles('#rpFile', [{ name: 'a.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(PHOTO, 'base64') }, { name: 'b.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(PHOTO, 'base64') }, { name: 'c.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test') }]).catch(e => E.push('немає поля файлу: ' + e.message));
-    await page.waitForFunction(() => /Додано 2 фото CMR/.test(document.querySelector('.echsheet').textContent), null, { timeout: 15000 }).catch(() => E.push('немає «Додано 2 фото CMR»'));
-    if (ADDS.length !== 2 || ADDS.some(k => k !== 'CMR')) E.push('tripdoc.add: ' + JSON.stringify(ADDS));
-    if (!/PDF як CMR поки не додається/.test(await page.textContent('.echsheet'))) E.push('немає підказки про PDF'); }
+    await page.waitForFunction(() => /Додано CMR: 3/.test(document.querySelector('.echsheet').textContent), null, { timeout: 15000 }).catch(() => E.push('немає «Додано CMR: 3»'));
+    if (ADDS.length !== 3 || ADDS.some(k => k !== 'CMR') || PDFS !== 1) E.push('tripdoc.add: ' + JSON.stringify(ADDS) + ' pdf ' + PDFS); }
   if (st === 'read') { await page.click('#rpRead').catch(() => E.push('немає «Звірити з CMR»')); await page.waitForSelector('.ef-new', { timeout: 8000 }).catch(() => E.push('після читання немає позначок «нове з CMR»')); await page.waitForTimeout(500); }
   }
   const ov = await page.evaluate(() => [...document.querySelectorAll('.echsheet .ef')].filter(e => e.scrollWidth > e.clientWidth + 1).length); if (ov) E.push(ov + ' рядків виходять за межі');
