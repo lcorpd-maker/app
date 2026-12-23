@@ -8707,7 +8707,7 @@
         (c.photo && !done && !(phId && wide()) ? '<button type="button" class="btn" id="rpPhoto">' + (wide() ? 'Фото CMR поруч' : 'Відкрити фото CMR') + '</button>' : '') +
         (c.photo && !badPhoto && !done ? '<button type="button" class="btn" data-rpadd="1" title="Ще одна CMR цього рейсу або чіткіше фото; можна вибрати кілька фото одразу">Додати ще CMR</button>' : '');
       const phM = (c.list || []).find(m => m.id === phId), phT = phM ? 'CMR ' + (phM.num ? '№ ' + phM.num : 'без номера') + (phM.kg ? ' · ' + String(Math.round(phM.kg)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' кг' : '') + (phM.main ? ' · з неї заповнено' : phM.now ? ' · з неї заповнено (поки)' : '') : '';
-      const ph = phId && wide() ? '<aside class="rp-ph" aria-label="Фото CMR">' + (phT ? '<p class="small rp-pht">' + esc(phT) + '</p>' : '') + (phData ? '<img alt="Фото CMR водія — натисніть, щоб збільшити" title="Натисніть, щоб збільшити" data-rpzoom="1" src="data:' + esc(phData.mime) + ';base64,' + phData.data + '">' : '<p class="muted">Завантажую фото…</p>') + '</aside>' : '';
+      const ph = phId && wide() ? '<aside class="rp-ph" aria-label="Фото CMR">' + (phT ? '<p class="small rp-pht">' + esc(phT) + '</p>' : '') + (phData && !/^image\//.test(phData.mime || 'image/') ? '<p><button type="button" class="btn" data-rppdf="1">Відкрити PDF CMR</button></p>' : phData ? '<img alt="Фото CMR водія — натисніть, щоб збільшити" title="Натисніть, щоб збільшити" data-rpzoom="1" src="data:' + esc(phData.mime) + ';base64,' + phData.data + '">' : '<p class="muted">Завантажую фото…</p>') + '</aside>' : '';
       const x = box.querySelector(':scope > .dlg-x'), sc = box.scrollTop, cps = RP_COPIED[tid] || {}, nval = p.fields.filter(f => f.val).length, ncp = p.fields.filter(f => f.val && cps[f.k]).length;
       box.className = 'ask tsheet echsheet rpsheet' + (ph ? ' rp-wide' : '') + (done ? ' rp-short' : '');
       box.innerHTML = '<div class="rp-main"><h2 id="rpT">Дані для RMPD · <span class="nw">' + esc(p.tripId) + '</span></h2>' +
@@ -8733,7 +8733,7 @@
         (done ? '<details class="rp-same rp-all"><summary class="muted small">Дані заявки — ' + p.fields.length + ' ' + plural(p.fields.length, 'поле', 'поля', 'полів') + ' · <u>показати ▾</u></summary>' + secs.map(sec).join('') + '</details>' : secs.map(sec).join('')) +
         // 21.12 (власниця): коментар для поля «Коментар» у формі RMPD Freetrack — логіст вписує за потреби
         (done ? '' : '<section class="ec-b rp-cm"><h3>Додаткова інформація</h3><label for="rpCm">Коментар <span class="muted small">— за потреби, піде в поле «Коментар» форми</span></label><textarea id="rpCm" rows="2" maxlength="500">' + esc(RP_NOTE[p.tripId] || '') + '</textarea></section>') +
-        '<input type="file" accept="image/*" multiple id="rpFile" hidden><p class="sr" aria-live="polite" id="ecLive">' + esc(work) + '</p>' +
+        '<input type="file" accept="image/*,application/pdf" multiple id="rpFile" hidden><p class="sr" aria-live="polite" id="ecLive">' + esc(work) + '</p>' +
         // 18.12 (раунд 4): підсумок читання й «скопійовано N з M» — у липкому низу, видно після переходу до нових полів
         '<div class="ask-btns one rp-foot">' + (note || ncp ? '<p class="rp-fn" role="status">' + (note ? '<span class="rp-note">' + note + '</span>' : '') + (ncp ? '<span class="muted small" id="rpCp">скопійовано ' + ncp + ' з ' + nval + '</span>' : '') + '</p>' : '') + '<button class="btn" data-a="0">Закрити</button></div></div>' + ph;
       if (x) box.prepend(x); box.scrollTop = sc;
@@ -8766,7 +8766,7 @@
         const sig = () => { const k = p.cmr || {}; return [k.model, k.tries, k.notCmr, k.strong, k.read].join('|'); }, s0 = sig();
         for (let t = 0; t < 4 && w.isConnected && sig() === s0; t++) { await new Promise(r => setTimeout(r, 30000)); await reload(true); }   // до 2 хв, щопівхвилини: чекаємо зміни прочитаного
         if (!w.isConnected) return; work = '';
-        if (sig() !== s0 && p.cmr && p.cmr.read) { prev = was; jump = 'new'; note = '✔ CMR прочитано'; } else if (sig() === s0) err = 'Фото ще читається — натисніть «Прочитати CMR з фото» за хвилину'; }
+        if (sig() !== s0 && p.cmr && p.cmr.read) { prev = was; jump = 'new'; note = '✔ CMR прочитано'; } else if (sig() === s0) err = 'Фото ще читається — натисніть «Звірити з CMR» за хвилину'; }
       else if (e1 && e1.code === 'locked') err = 'Програма зараз зайнята — натисніть ще раз за хвилину';
       else { err = 'CMR не прочитано: ' + errT(e1); errCode = e1 && e1.code || ''; if (errCode === 'notcmr') await reload(); }
       draw(); if (phId && wide() && p.cmr && p.cmr.photo && phId !== p.cmr.photo) showPhoto();   // основною стала інша CMR — фото поруч теж її
@@ -8788,13 +8788,13 @@
     const RP_PEND = {};
     const addPhotos = async files => {
       if (!files || !files.length) return; if (work) { toast('Зачекайте — ще додаю попередні фото, тоді виберіть ці ще раз', 'err'); return; }
-      const pdfs = files.filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '')), imgs = files.filter(f => pdfs.indexOf(f) < 0);
-      if (!imgs.length) { err = 'PDF як CMR поки не додається — відкрийте PDF і зробіть знімок екрана або фото сторінки, тоді додайте його.'; draw(); return; }
+      const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name || ''), imgs = files, pdfs = [];   // 23.12: і PDF (сервер приймає CMR-PDF від офісу)
       let ok = 0; const bad = [];
       for (let i = 0; i < imgs.length; i++) {
         const file = imgs[i]; work = imgs.length > 1 ? 'Додаю фото CMR ' + (i + 1) + ' з ' + imgs.length + '…' : 'Додаю фото CMR…'; err = ''; draw();
-        try { const photo = await shrinkPhoto(file, true);   // повтор після обриву — з тим самим id запису (сервер не продублює фото)
-          const fk = file.name + '|' + file.size, op = RP_PEND[fk] || { id: 'TD-' + newId().slice(0, 18), kind: 'CMR', note: 'додано в «Дані для RMPD»', photo };   // кожне фото пам'ятає свій id до успіху
+        try { const pdf = isPdf(file); if (pdf && file.size > 4500000) throw new Error('PDF завеликий (понад 4,5 МБ) — збережіть лише сторінки CMR');
+          const photo = pdf ? await new Promise((ok2, bad2) => { const fr = new FileReader(); fr.onload = () => ok2(String(fr.result).split(',')[1]); fr.onerror = () => bad2(new Error('PDF не відкрився')); fr.readAsDataURL(file); }) : await shrinkPhoto(file, true);   // повтор після обриву — з тим самим id запису (сервер не продублює фото)
+          const fk = file.name + '|' + file.size, op = RP_PEND[fk] || Object.assign({ id: 'TD-' + newId().slice(0, 18), kind: 'CMR', note: 'додано в «Дані для RMPD»', photo }, pdf ? { mime: 'application/pdf' } : {});   // кожне фото пам'ятає свій id до успіху
           RP_PEND[fk] = op;
           await api('tripdoc.add', { op, tripId: tid, opId: op.id }); delete RP_PEND[fk]; ok++; }
         catch (e) { bad.push((file.name || 'фото') + ': ' + errT(e) + (e && e.timeout ? ' (оберіть його ще раз — дубля не буде)' : '')); }
@@ -8802,8 +8802,8 @@
       }
       if (ok) { phId = ''; phData = null; errCode = ''; await reload(); }
       work = ''; if (!w.isConnected) return;
-      note = ok ? '✔ ' + (ok > 1 ? 'Додано ' + ok + ' фото CMR' : 'Фото CMR додано') + ' в документи рейсу' + (ok && p.cmr && p.cmr.canRead ? '. Щоб програма їх прочитала — «Звірити з CMR» або «Прочитати ще».' : '') : '';
-      err = (bad.length ? 'Не додано: ' + bad.join('; ') + '. ' : '') + (pdfs.length ? 'PDF як CMR поки не додається — зробіть знімок сторінки.' : '');
+      note = ok ? '✔ ' + (ok > 1 ? 'Додано CMR: ' + ok : 'CMR додано') + ' в документи рейсу' + (ok && p.cmr && p.cmr.canRead ? '. Щоб програма їх прочитала — «Звірити з CMR» або «Прочитати ще».' : '') : '';
+      err = bad.length ? 'Не додано: ' + bad.join('; ') + '.' : ''; void pdfs;
       // 21.12 (власниця): CMR читаємо лише на кнопку «Звірити з CMR» — після фото не читаємо самі
       draw(); if (ok && wide() && p.cmr && p.cmr.photo) showPhoto();
     };
@@ -8834,6 +8834,7 @@
       if (e.target.closest('[data-rppack]')) { const ids = p.cmr.pack; return tdShowPhoto(ids[0], ids, null, async id => {   // фото водія прийшли пакетом — логіст показує, яке з них CMR
         work = 'Позначаю CMR…'; err = ''; draw(); let ok = true; try { await api('tripdoc.cmr', { tripId: tid, id }); } catch (er) { ok = false; err = 'Не позначено: ' + errT(er); }
         if (ok) { phId = ''; phData = null; errCode = ''; await reload(); note = '✔ Це фото — CMR рейсу'; } work = ''; if (!w.isConnected) return; draw(); if (ok && wide() && p.cmr && p.cmr.photo) showPhoto(); }); }
+      if (e.target.closest('[data-rppdf]')) { if (phData) openBlob(phData, 'CMR.pdf'); return; }
       if (e.target.closest('[data-rpadd]')) { if (work) { toast('Зачекайте — ще додаю попередні фото', 'err'); return; } const fi = box.querySelector('#rpFile'); if (fi) fi.click(); return; }
     };
     draw(); dlgOpener = document.activeElement; document.body.appendChild(w);
