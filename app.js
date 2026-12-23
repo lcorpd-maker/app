@@ -215,7 +215,7 @@
     const has = a => changed.indexOf(a) >= 0, nav = navSeq, login = me.login;
     if (has('board') && !$('board').hidden) api('board').then(b => { if (!me || me.login !== login) return; board = b; boardDirty = false; boardAt = Date.now(); rmpdNorm(b);
       try { store.set('boardCache', JSON.stringify({ login, b, at: boardAt })); } catch (e) {} if (nav === navSeq && !$('board').hidden) renderBoard(); }).catch(() => {});
-    if (has('debts') && !$('debts').hidden) api('debts', {}).then(r => { if (nav !== navSeq || !me || me.login !== login) return; debts = r; dbErr = ''; renderDebts(); }).catch(() => {});
+    if (has('debts') && !$('debts').hidden && bgN <= 0) api('debts', {}).then(r => { if (nav !== navSeq || !me || me.login !== login) return; debts = r; dbErr = ''; renderDebts(); }).catch(() => {});
     if (has('inv') && !$('inv').hidden) api('inv').then(r => { if (nav !== navSeq || !me || me.login !== login) return; inv = r; renderInv(); }).catch(() => {});
     if ($('home').hidden) return;
     if (me.role === 'бухгалтер' && $('bzTl')) { if (has('inv') || has('pack.list')) bzLoad(); else if (has('notes')) bzNotesLoad(); }
@@ -674,11 +674,11 @@
   const dayT = t => { const n = dayAgo(t); return n === 0 ? '' : n === 1 ? 'вчора' : dd(isoDay(new Date(t))); };
   const homeFresh = R => !!R && !!R._at && dayAgo(R._at) === 0 && Date.now() - R._at < HOME_OLD;
   function homeUpd(el, R, err, wait) {   // wait — свіже вже є, але відкрита форма не дає перемалювати
-    if (!el) return; const t = R ? R._at || (R.today ? Date.parse(R.today + 'T' + (/^\d\d:\d\d$/.test(R.at || '') ? R.at : '00:00')) : 0) : 0;
+    if (!el) return; const hasT = !!R && (!!R._at || /^\d\d:\d\d$/.test(R.at || '')), t = R ? R._at || (R.today ? Date.parse(R.today + 'T' + (hasT ? R.at : '00:00')) : 0) : 0;
     const old = !!R && (!!err || !t || dayAgo(t) !== 0 || Date.now() - t >= HOME_OLD), off = navigator.onLine === false;
     if (!old) { el.hidden = true; el.textContent = ''; el.style.minWidth = ''; return; }
-    const day = t ? dayT(t) : '', hm = t ? new Date(t).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : '';
-    const x = (err ? (off ? 'Немає мережі. ' : 'Не оновилось. ') : wait ? 'Закрийте форму — оновлю. ' : 'Оновлюю… ') + (!t ? 'Дані збережені раніше' : day ? (day === 'вчора' ? 'Дані вчорашні, ' : 'Дані від ' + day + ', ') + hm : 'Дані станом на ' + hm);
+    const day = t ? dayT(t) : '', hm = hasT ? new Date(t).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : '';
+    const x = (err ? (off ? 'Немає мережі. ' : 'Не оновилось. ') : wait ? 'Закрийте форму — оновлю. ' : 'Оновлюю… ') + (!t || !day && !hm ? 'Дані збережені раніше' : day ? (day === 'вчора' ? 'Дані вчорашні' : 'Дані від ' + day) + (hm ? ', ' + hm : '') : 'Дані станом на ' + hm);
     let s = el.querySelector('span'), b = el.querySelector('button');
     if (!s) { s = document.createElement('span'); el.append(s); }
     // після збою кнопка лишається й під час повтору (бліда): інакше другий клік потрапляв би на сусіднє посилання, а фокус губився
@@ -1927,7 +1927,7 @@
     if (a.a === 'driver') return openPark('drivers');
     if (a.a === 'probs') return openProbs();
     if (a.a === 'report') return openSheetQ('Кругорейси', a.circle || '');
-    if (a.a === 'debtor') { const c = a.name || a.client; dbOld = true; return openDebts().then(() => { if ($('dbSearch')) { $('dbSearch').value = c; if (debts) renderDebts(); } }); }
+    if (a.a === 'debtor') { const c = a.name || a.client; dbOld = true; $('dbSearch').value = c; return openDebts(); }
   }
   function k3Bind() {
     const box = $('k3'); if (!box) return;
@@ -2514,7 +2514,7 @@
     else if (d.bact === 'docs') openDocs();   // правило 5: «Нагальне» → прострочені документи
     else if (d.bact === 'free') openBoardF('free');
     else if (d.bcirc) { if (d.bdo === 'remind') toast('Автоматичного нагадування водію ще немає — напишіть йому самі. Відкрито кругорейс ' + esc(d.bcirc) + '.'); openSheetQ('Кругорейси', d.bcirc); }
-    else if (d.bdebt) { const c = d.bdebt; dbOld = true; openDebts().then(() => { if ($('dbSearch')) { $('dbSearch').value = c; if (debts) renderDebts(); } }); }
+    else if (d.bdebt) { const c = d.bdebt; dbOld = true; $('dbSearch').value = c; openDebts(); }
     else if (d.mrmpd) { const x = board && board.trucks.find(y => y.id === d.mrmpd); if (x && x.trip) openTrip(x.trip.id, 'home'); }
     else if (d.htruck) boardTruck(d.htruck);
     else if (d.hgo === 'park' || d.hgo === 'drivers') openPark(d.hgo);
@@ -12315,12 +12315,21 @@
     if (!c2 && !force) { const cp = await devGet('§c2'); if (cp && cp.rows && !c2 && nav === navSeq) { c2 = cp; if (!debts) debts = cp.debts; c2Draw(); } }   // 11.12: одразу з пристрою (було 5,8 с)
     return c2Load();
   }
-  let c2Err = '', c2Busy = false;
+  /* c2Next — свіже, що чекає: поки відкрита форма доставки, не перемальовуємо (губився б курсор), а кнопки списку працюють за тим, що намальовано */
+  let c2Err = '', c2Busy = false, c2Next = null, c2NextT = 0;
+  const c2Form = () => !!$('c2npCity'), c2UpdDraw = () => homeUpd($('c2Upd'), c2 && c2.debts, c2Err, !!c2Next);
+  function c2Take() {
+    clearTimeout(c2NextT); if (!c2Next || syncWho() !== c2Next.who) { c2Next = null; return; }
+    if (!$('clients2').hidden && c2Form()) { c2NextT = setTimeout(c2Take, 1000); return c2UpdDraw(); }
+    const n = c2Next; c2Next = null; if (n.seq !== wrSeq || bgN > 0) { c2Load(); return; }
+    c2 = n.c2; debts = c2.debts; c2Draw();
+  }
   async function c2Load() {
-    const who = syncWho(), nav = navSeq; c2Err = ''; c2Busy = true; homeUpd($('c2Upd'), c2 && c2.debts, '');
-    try { const [cl, db, rq] = await Promise.all([api('list', { sheet: 'Клієнти' }), api('debts', {}), api('clients.req', {}).catch(() => null)]); if (syncWho() !== who) return; c2 = { rows: cl.rows || [], debts: db, req: (rq && rq.req) || null, merge: rq && rq.merge }; debts = db; devPut('§c2', c2); if (nav === navSeq) c2Draw(); }
+    const who = syncWho(); c2Err = ''; c2Busy = true; dbTry = Date.now(); c2UpdDraw();
+    try { const a = await dbAsk(() => Promise.all([api('list', { sheet: 'Клієнти' }), api('debts', {}), api('clients.req', {}).catch(() => null)])); if (syncWho() !== who) return; if (!a) return;
+      const [cl, db, rq] = a, n = { rows: cl.rows || [], debts: db, req: (rq && rq.req) || null, merge: rq && rq.merge }; devPut('§c2', n); c2Next = { c2: n, who, seq: wrSeq }; c2Take(); }
     catch (e) { if (syncWho() !== who) return; if (!c2) $('c2Body').innerHTML = errBox(e); else c2Err = errT(e); }
-    finally { c2Busy = false; if (syncWho() === who) homeUpd($('c2Upd'), c2 && c2.debts, c2Err); }
+    finally { c2Busy = false; if (syncWho() === who) c2UpdDraw(); }
   }
   /** 01.12: у колонці «Контакт» рейсів трапляються номери причепів і довгі цифрові рядки (рахунок/картка) — це не контакт, не показуємо. */
   const c2Contact = v => { v = String(v || '').trim(); const dg = v.replace(/\D/g, ''); return !v || /причіп|причеп|напівпр/i.test(v) || (/^[\d\s+()-]+$/.test(v) && dg.length > 12) ? '' : v; };
@@ -12435,9 +12444,9 @@
   }
   const c2Odd = x => { const D = c2.debts, nm = String(x.name || '').toLowerCase(), L = (D.basOdd || []).filter(o => (x.id && o.clientId === x.id) || String(o.client).toLowerCase() === nm); if (!L.length) return '';
     return '<div class="c2-odd"><b>У програмі оплачено, а в BAS рахунок без оплати</b> <span class="muted small">— перевірте з бухгалтером</span>' + L.slice(0, 8).map(o => '<a href="#" class="c2-oddr small" data-dtrip="' + esc(o.trip) + '"><b>' + esc(o.trip) + ' ›</b> рахунок ' + esc(o.num) + ' · ' + esc(money(o.due)) + ' ' + esc(DBCUR[o.cur] || o.cur) + (o.paid ? ' · у програмі оплачено ' + esc(dd(o.paid)) : '') + '</a>').join('') + (L.length > 8 ? '<span class="muted small">ще ' + (L.length - 8) + '</span>' : '') + '</div>'; };
-  async function c2Reload() { try { const db = await api('debts', { force: true }); if (c2) { c2.debts = db; debts = db; c2Err = ''; c2Draw(); } } catch (e) {} }
+  async function c2Reload() { try { const db = await dbAsk(() => api('debts', { force: true })); if (c2 && db) { c2.debts = db; debts = db; c2Err = ''; c2Draw(); } } catch (e) {} }
   function c2Draw() {
-    if (!c2 || $('clients2').hidden) return; homeUpd($('c2Upd'), c2.debts, c2Err);
+    if (!c2 || $('clients2').hidden) return; c2UpdDraw();
     const q = $('c2Search').value.trim().toLowerCase(), D = c2.debts, R0 = D.recentDays, byId = {}, byName = {};
     D.clients.forEach((g, i) => { g._i = i; if (g.clientId) byId[g.clientId] = g; byName[String(g.client).toLowerCase()] = g; });
     const seen = new Set(), L = c2.rows.map(r => { const g = byId[r['Клієнт ID']] || byName[String(r['Назва'] || '').toLowerCase()]; if (g) seen.add(g); return { id: r['Клієнт ID'], name: r['Назва'] || '—', contact: [r['Контакт'], r['Телефон']].map(c2Contact).filter(Boolean).join(' · ') || (g && c2Contact(g.contact)) || '', dir: r['Напрямки'] || '', note: /з об.єднання написань/.test(r['Примітки'] || '') ? '' : (r['Примітки'] || ''), code: r['Код (ЄДРПОУ / РНОКПП / VAT)'] || '', delay: r['Відстрочка, днів'] || '', np: c2NpOf(r), g }; });
@@ -12490,17 +12499,22 @@
     return dbLoad(force);
   }
   /** 23.12: свіже з сервера; доки його немає або не вдалось — напис під заголовком (homeUpd), список не стираємо. */
-  let dbErr = '', dbBusy = false;
+  let dbErr = '', dbBusy = false, dbTry = 0;
+  /** Борги (і що до них) з сервера. Відповідь, запитана до запису чи поки він іде («Оплачено»), уже стара: рейс повернувся б у список — питаємо ще раз. */
+  async function dbAsk(fn) {
+    for (let n = 0; n < 5; n++) { for (let i = 0; bgN > 0 && i < 150; i++) await new Promise(z => setTimeout(z, 400)); const seq = wrSeq, r = await fn(); if (seq === wrSeq && bgN <= 0) return r; }
+    return null;
+  }
   async function dbLoad(force) {
-    const who = syncWho(); dbErr = ''; dbBusy = true; homeUpd($('dbUpd'), debts, '');
-    try { const r = await api('debts', force ? { force: true } : {}); if (syncWho() !== who) return; debts = r; if (!$('debts').hidden) renderDebts(); }
+    const who = syncWho(); dbErr = ''; dbBusy = true; dbTry = Date.now(); homeUpd($('dbUpd'), debts, '');
+    try { const r = await dbAsk(() => api('debts', force ? { force: true } : {})); if (syncWho() !== who) return; if (r) debts = r; if (debts && !$('debts').hidden) renderDebts(); }
     catch (e) { if (syncWho() !== who) return; if (!debts) $('dbList').innerHTML = errBox(e); else { dbErr = force || !homeFresh(debts) ? errT(e) : ''; if (force && !$('debts').hidden) renderDebts(); } }   // «↻ Оновити» стерло список на час запиту — повертаємо
     finally { dbBusy = false; if (syncWho() === who) homeUpd($('dbUpd'), debts, dbErr); }
   }
   // екран лишили відкритим: старше 5 хв (синхронізація не дійшла) — беремо самі; відкрите вікно не чіпаємо
-  { const tick = () => { if (!me || document.hidden || document.querySelector('.ask-wrap')) return;
+  { const tick = () => { if (!me || document.hidden || document.querySelector('.ask-wrap') || Date.now() - dbTry < 2 * 60000) return;   // після збою — раз на 2 хв
       if (!$('debts').hidden && debts && !dbBusy && Date.now() - (debts._at || 0) >= 5 * 60000) dbLoad();
-      if (!$('clients2').hidden && c2 && !c2Busy && Date.now() - ((c2.debts || {})._at || 0) >= 5 * 60000) { if (c2Np) homeUpd($('c2Upd'), c2.debts, '', true); else c2Load(); } };
+      if (!$('clients2').hidden && c2 && !c2Busy && !c2Next && !c2Form() && Date.now() - ((c2.debts || {})._at || 0) >= 5 * 60000) c2Load(); };
     setInterval(tick, 30000); document.addEventListener('visibilitychange', tick); }
   const REM_NO = 'У клієнта лише давні рейси — спершу звірте їх з банком («Є борг» / «Оплачено»), тоді нагадуйте.';
   function remindText(g) {
@@ -12521,7 +12535,7 @@
       undo: () => { if (snap) { debts = JSON.parse(snap); if (!$('debts').hidden) renderDebts(); } },
       done: () => { toast('Оплату відмічено · ' + (part ? 'простій рейсу ' : 'рейс ') + esc(trip), '', { label: 'Скасувати', run: () => bgDo('debt.paid', { trip, part: part || 'main', no, undo: true }, { what: 'позначка оплати', ok: 'Позначку оплати знято', done: dbReload }) }); dbReload(); } });
   }
-  async function dbReload() { try { debts = await api('debts', { force: true }); dbErr = ''; if (!$('debts').hidden) renderDebts(); } catch (er) {} }
+  async function dbReload() { try { debts = await dbAsk(() => api('debts', { force: true })) || debts; dbErr = ''; if (!$('debts').hidden) renderDebts(); } catch (er) {} }
   function renderDebts() {
     homeUpd($('dbUpd'), debts, dbErr); const d = debts, q = $('dbSearch').value.trim().toLowerCase(), R = d.recentDays;
     const S = d.summary;   // правило 1: ті самі підписи й числа, що в «Грошах»

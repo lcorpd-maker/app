@@ -7837,4 +7837,6 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 @media (min-width: 1200px) { .l2-hd:has(> .l2-upd:not([hidden])) { flex-wrap: nowrap; } .l2-hd > .l2-upd { flex: none; white-space: nowrap; } .l2-hd:has(> .l2-upd:not([hidden])) .l2-sum { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .l2-hd > .l2-upd.old { padding-block: 0; } }
 @media (min-width: 1200px) and (max-width: 1399px) { .l2-hd:has(> .l2-upd:not([hidden])) .l2-lw, .l2-hd:has(> .l2-upd:not([hidden])) .k3-hech { display: none; } .l2-hd { gap: 10px; } .l2-hd:has(> .l2-upd:not([hidden])) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 /* «Боржники», «Клієнти»: той самий напис — поруч із заголовком, щоб список не стрибав */
-#debts .bhead h1, #clients2 .bhead h1 { display: inline-block; margin-right: 12px; } #dbUpd, #c2Upd { display: inline-block; margin: 0; vertical-align: middle; } #dbUpd[hidden], #c2Upd[hidden] { display: none; }
+#debts .bhead h1, #clients2 .bhead h1 { display: inline-block; margin-right: 12px; } #dbUpd, #c2Upd { display: inline-block; margin: 0; vertical-align: middle; position: relative; top: -4px; } #dbUpd[hidden], #c2Upd[hidden] { display: none; }
+@media (max-width: 760px) { .bhead > div:has(> .l2-upd:not([hidden]):not(.fail)) > .muted { display: none; } }   /* телефон: поки чекаємо — на місці підсумку, список не стрибає */
+@media (max-width: 760px) { #dbUpd, #c2Upd { top: 0; } }
