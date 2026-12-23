@@ -41,6 +41,8 @@ for (const theme of themes) for (const w of widths) {
   if (await pk.count()) { await pk.click(); await page.waitForSelector('.md-dlg'); await page.locator('input[name="mdt"]').first().check(); await shot('2-вибір-рейсу'); await page.click('.md-dlg [data-a="1"]'); await page.waitForTimeout(300);
     if (!sent.some(d => d.action === 'sw.link' && d.trip && d.mrn)) E.push('вибір рейсу не надіслано'); }
   const go = async id => { await page.evaluate(s => { const b = [...document.querySelectorAll('[data-go="' + s + '"], [data-nav="' + s + '"], a[href="#' + s + '"]')].find(e => e); if (b) b.click(); else throw new Error('немає пункту меню ' + s); }, id).catch(e => E.push(e.message)); await page.waitForTimeout(900); };
+  // «Рейси» одразу після головної, без Дошки: мітки МД мають з'явитись самі
+  await go(process.env.TRIPS || 'sheet:Рейси'); await page.waitForTimeout(900); if (!await page.locator('.tq-s .mdt').count()) E.push('«Рейси» без Дошки: міток МД немає');
   await go('board'); await shot('3-дошка');
   if (w > 900) { await page.locator('#bRows tr.brow[data-truck="1303"]').click().catch(() => {}); await page.waitForTimeout(900); await shot('4-дошка-розгортка'); }
   await go(process.env.TRIPS || 'sheet:Рейси'); await shot('5-рейси');

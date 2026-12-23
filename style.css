@@ -7845,6 +7845,8 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 .md-g.wait .md-b { border-color: transparent; background: none; padding: 0 4px; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .md-e { color: var(--bad-fg); }
 .ask.md-dlg { max-width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow-y: auto; } .ask.md-dlg .ask-btns > button { margin: 0; }
-.md-dlg fieldset { border: 0; margin: 0 0 12px; padding: 0; } .md-dlg legend { padding: 0; font-weight: 700; margin-bottom: 4px; }
+.ask.md-dlg h2 { margin-bottom: 14px; } .ask.md-dlg p { margin: 0 0 12px; } .ask.md-dlg p:empty { display: none; }
+.md-dlg fieldset { border: 0; margin: 0 0 10px; padding: 0; } .md-dlg legend { padding: 0; font-weight: 700; margin-bottom: 4px; }
 .md-o { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; } .md-o input { flex: none; width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; accent-color: var(--ink); }
-@media (max-width: 760px) { .l2-md { order: 0; gap: 8px 14px; } .md-b { min-height: 40px; min-width: 44px; } .md-g.wait .md-b { min-height: 36px; } }
+@media (max-width: 760px) { .l2-md { order: 0; gap: 8px 14px; } .md-b, .md-g.wait .md-b { min-height: 44px; min-width: 44px; } .md-o { min-height: 44px; } #tripBrd .btn.small { min-height: 44px; } }
+#tripBrd [data-mdoff] { font-size: 13px; font-weight: 500; margin-left: 4px; } @media (max-width: 760px) { #tripBrd [data-mdoff] { margin-left: 0; padding-left: 0; } }
