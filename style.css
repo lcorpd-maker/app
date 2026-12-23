@@ -7852,3 +7852,56 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 .rpsheet .rp-cmrs .rp-cadd + h3 { overflow-wrap: anywhere; }
 .rpsheet .rp-cmrs::after { content: ""; display: block; clear: both; }
 @media (max-width: 600px) { .rpsheet .rp-cmrs .rp-cadd { float: none; margin: 0 0 6px; } }
+/* 15.12 (власниця): перемикач прибутку «по кругорейсу / по рейсу» — головна, «Результат», «Кругорейси» */
+.pm-sw { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; vertical-align: middle; margin-left: 6px; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.pm-sw button { border: 0; background: none; color: var(--muted); padding: 2px 9px; min-height: 24px; font: inherit; cursor: pointer; white-space: nowrap; }
+.pm-sw button[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); }
+.pm-sw button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tb-top .pm-sw { margin-left: auto; align-self: center; }
+.cr-tp { display: block; }
+@media (max-width: 699px) { .pm-sw button { min-height: 44px; padding: 4px 14px; } }
+.res-pm { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.cr-pm { align-self: center; }
+.k3-pmr { margin: 2px 0 4px; } .k3-pmr .pm-sw { margin-left: 0; }
+/* 15.12: картка «Прибуток» вузька — до 1600 px період «≈ за 30 днів» лише в підказці заголовка, щоб перемикач вміщався */
+@media (min-width: 1200px) and (max-width: 1599px) { .k3:not(.k3-nn) .k3-top { grid-template-columns: minmax(0, 38fr) minmax(0, 36fr) minmax(0, 26fr); } #k3Prof .pm-sw { font-size: 11px; } #k3Prof .pm-sw button { padding: 2px 7px; } }
+/* 15.12: картка рахунку для рейсу, який логіст ще не передав */
+.bz-nh { margin: 0 0 8px; padding: 6px 10px; border-left: 3px solid var(--warn-bd); background: var(--warn-bg); color: var(--warn-fg); border-radius: 4px; }
+/* 15.12: у вузькій колонці прибутку перемикач переноситься під заголовок, не обрізається */
+.l2-fix #k3Prof .l2-wh { flex-wrap: wrap; row-gap: 2px; } #k3Prof .l2-wh .pm-sw { margin-left: 0; flex: none; }
+.tb-kv .cr-nt { display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 1px; }
+/* 15.12: заголовок групи «Ще в логіста» — як інші групи, стрілка одразу біля назви */
+.bz-lg > summary h3::after { margin-left: 8px; }
+
+/* 23.12: «≈ разом у €» біля сум у кількох валютах; зарплата водія в «Кругорейсах» логіста; підсумок «Гроші водію» */
+.cr-eur { color: var(--muted); font-weight: 400; font-size: 12.5px; white-space: nowrap; }
+.tb-ms .cr-eur { font-size: inherit; }
+.mg-dlg h3 { margin: 10px 0 4px; font-size: 14px; }
+.mg-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mg-g1 { grid-template-columns: minmax(0, 1fr); }
+.mg-c { display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.mg-c > span { font-size: 13px; color: var(--muted); }
+.mg-c > b { font-size: 17px; white-space: nowrap; }
+.mg-c > small { font-size: 12.5px; color: var(--muted); overflow-wrap: break-word; }
+.mg-wait { min-height: 220px; }
+@media (min-width: 1280px) { .cr-lg .cr-h, .cr-lg .cr-r { grid-template-columns: minmax(150px, 1.1fr) minmax(190px, 1.6fr) minmax(100px, .7fr) minmax(154px, .8fr) minmax(108px, .7fr) minmax(118px, .8fr); } }
+@media (max-width: 1279px) and (min-width: 700px) { .cr-lg .cr-h, .cr-lg .cr-r { grid-template-columns: minmax(130px, 1fr) minmax(150px, 1.4fr) 104px 110px 110px 112px; } }
+@media (max-width: 699px) { .cr-lg .cr-r { grid-template-areas: "c st" "t t" "f k" "s s"; } .cr-lg .cr-s.cr-e { display: none; } .cr-f { flex-wrap: wrap; } .mg-g { gap: 6px; } .mg-c { padding: 7px 8px; } .mg-c > b { font-size: 15px; } }
+.cr-l .tb-mh > b { white-space: nowrap; }
+.cr-lg .cr-go .cr-s:has(> .muted:only-child) { visibility: hidden; }
+@media (min-width: 421px) { .ask.mg-dlg .ask-btns { grid-template-columns: 1fr 1.7fr; } }
+.mg-upd { opacity: .5; }
+#home.bz-tight .bz-pw { display: none; }
+.bz-tl .bz-g > summary h3::after { margin-left: 8px; }
+.cr-p small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+/* головна бухгалтера, коли все вже до мінімуму (1280 × 600): клієнт — одним рядком, згорнуті групи — поруч */
+#home.bz-tight #bzTl > .bz-it > span:first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#home.bz-tight #bzTl > .bz-it > span:first-child small { overflow: hidden; text-overflow: ellipsis; }
+#home.bz-tight #bzTl > .bz-it > .tag { flex: none; }
+#home.bz-tight #bzTl > .bz-g:not([open]) { display: inline-block; vertical-align: top; margin-right: 20px; }
+@media (min-width: 700px) { .cr-l:not(.cr-lg) .cr-ti { grid-template-columns: 84px minmax(0, 1fr) 118px 100px 190px; } }
+.cr-x .tb-kv b .muted.small { font-weight: 400; font-size: 13px; }
+.cr-x .cr-loss { color: var(--bad-fg); }
+/* телефон, режим «рейс»: прибуток і простої — окремим рядком, інакше стискають номер і фрахт */
+@media (max-width: 699px) { .cr-r:has(.cr-p > small) { grid-template-areas: "c st" "t t" "f f" "p p" "s s"; } .cr-r:has(.cr-p > small) .cr-p { justify-content: flex-start; } }
+@media (max-width: 699px) { #crBar .cr-bal { flex: 1 1 100%; justify-content: center; text-align: center; } }
