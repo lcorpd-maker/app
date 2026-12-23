@@ -11695,7 +11695,7 @@
         else if (!r.queued && r.steps) stCur = stN(r);
         else if (stCur && stCur.trip && stCur.trip.id === tripId) { const o = JSON.parse(JSON.stringify(stCur)), x = o.steps.find(y => y.step === 'замитнення'); if (x) { x.at = new Date().toISOString(); x.id = 'q:' + r.opId; } stNextSet(o); stCur = o; }
       }
-      if (cuBtn && !err && (!cleared || stepErr)) store.set('cuSent_' + tripId, '1');   // фото вже додано — на головній лишається тільки «Замитнився»
+      if (cuBtn && !err) store.set('cuSent_' + tripId, '1');   // фото вже додано — на головній лишається тільки «Замитнився»
       if (stepErr && err) toast(stepErr, 'err');
       const noRoad = road ? await roadSend(tripId, road) : '';   // після фото: збій дороги їх не тримає; застосунок закрили посередині — решта фото в чернетці, тоді й спитаємо
       tdBusy = false;

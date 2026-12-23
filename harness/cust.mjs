@@ -38,7 +38,11 @@ await Promise.all(Object.entries(CASES).map(async ([name, cu]) => { for (const [
     await p.locator('#tdSave').scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await p.screenshot({ path: join(OUT, 'cust_docs_' + w + '_' + th + (z ? '_' + z : '') + '.png') });
     await p.click(w === 360 && !z ? '#tdOnly' : '#tdSave'); await p.waitForTimeout(1500); if (await p.$('.ask.way')) ok(false, id + ': дорогу в експорті не питаємо');
     const n = sent.filter(x => x[0] === 'tripdoc.add').length, s = sent.filter(x => x[0] === 'trip.status.add'); ok(n === 3 && (w === 360 && !z ? s.length === 0 : s.length === 1 && s[0][1] === 'замитнення' && sent[0][0] === 'trip.status.add'), id + ': 3 фото й ' + (w === 360 && !z ? 'без кроку' : 'крок «замитнення»'), sent);
+    ok(await p.evaluate(() => Object.keys(localStorage).some(k => /^cuSent_/.test(k))), id + ': телефон пам\'ятає, що фото додано (відмова з черги не проситиме їх удруге)');
     if (w === 360 && !z) { await p.evaluate(() => history.back()); await p.waitForTimeout(900); const g = await p.evaluate(() => { const e = document.querySelector('#stBox .stgo'); return e && e.textContent.trim(); }); ok(g === 'Замитнився', id + ': документи вже надіслано — головна кнопка «Замитнився»', g); }
+  }
+  if (name === 'at' && w === 390 && th === 'dark') {   // крок пішов з черги й сервер відмовив: на головній «Замитнився», не «Додати документи»
+    await p.reload(); await p.waitForSelector('#stBox .stgo'); await p.waitForTimeout(1200); const g = await p.evaluate(() => document.querySelector('#stBox .stgo').textContent.trim()); ok(g === 'Замитнився', id + ': крок на сервері не записано — головна кнопка «Замитнився»', g);
   }
   if (name === 'left' && w === 390 && th === 'dark') {   // підказка про кордон лишається; сервер відмовив у кроці — не кажемо «замитнений»
     st.hint = { step: 'на кордоні', text: 'Схоже, ви на кордоні', place: 'Краківець' }; await p.reload(); await p.waitForSelector('#cuDocs'); await p.waitForTimeout(1200); ok(await p.$('.hintcard'), id + ': підказку про кордон видно');
