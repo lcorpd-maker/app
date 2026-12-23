@@ -7540,7 +7540,7 @@
   }
   /* ── v59 · Кабінет бухгалтера «Зробити» (власниця 04.12): календар-нагадування + черга рахунків + картка рейсу. Без нових дій сервера: inv, pack.list, inv.mark, pack.file.add, save. ── */
   let bz = null, bzSel = '', bzCt = '', bzCtD = false, bzCtB = null, bzFiles = {};   // bzCtB — сама картка: вписане переживає й перехід в інший розділ
-    // bzCt — рейс, довідку якого відкрито (З-118), bzCtD — у ній є незбережене;   // bzFiles: 15.12 — файли рейсу одразу після «Створити рахунок і акт (PDF)»
+    // bzCt — рейс, довідку якого відкрито (З-120), bzCtD — у ній є незбережене;   // bzFiles: 15.12 — файли рейсу одразу після «Створити рахунок і акт (PDF)»
   /** Нагадування на 35 днів: ПН і звіти — на наступний робочий день (ПКУ 49.20), сплати — на попередній (раніше не штрафують), аванс 15–16 і залишок 30–31 — правило власниці (вихідні → наступні робочі дні). Чиста. */
   function bzCal(today) {
     const T = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())), END = new Date(T.getTime() + 35 * 864e5), out = [];
@@ -7593,7 +7593,7 @@
   document.addEventListener('click', e => { const b = e.target.closest('[data-bzcal]'); if (!b) return; bzCalAll = !bzCalAll; const c = b.closest('.bz-cal'); if (c) c.outerHTML = bzCalHtml(); });
   async function bzLoad() {
     const w = $('homeWork'); if (!w) return; const nav = navSeq;
-    const kept = bzCt && bzCtD && bzCtB && bzCtB.dataset.ct === bzCt ? bzCtB : null;   // З-118: оновлення списку чи вихід в інший розділ не стирають вписаного в довідку
+    const kept = bzCt && bzCtD && bzCtB && bzCtB.dataset.ct === bzCt ? bzCtB : null;   // З-120: оновлення списку чи вихід в інший розділ не стирають вписаного в довідку
     // 3-тє коло: на широкому екрані календар строків — під лівою карткою (замість порожнечі), на вузькому — стрічкою вгорі
     w.innerHTML = '<div class="bz-top">' + bzCalHtml() + '</div><div class="bz-wk"><div class="bz-lcol"><section class="card bz-tl" id="bzTl"><p class="muted">Завантажую рейси…</p></section>' + bzCalHtml(true) + '<section class="card bz-side bz-nt" id="bzNotes" aria-labelledby="bzNtT"></section></div><section class="card bz-rc" id="bzRc"></section></div>';
     if (kept) $('bzRc').replaceWith(kept);
@@ -7614,7 +7614,7 @@
     const bzTag = t => t.idleOnly ? '<span class="tag warn">лише простій</span>' : bz.pk[t.id] ? '<span class="tag' + (parseInt(bzAge(bz.pk[t.id].since)) >= 2 ? ' warn' : '') + '" title="логіст передав ' + esc(ddmm(bz.pk[t.id].since)) + '">' + (a => !a ? 'передано' : a === 'сьогодні' ? 'передано сьогодні' : '<span class="bz-pw">передано </span>' + esc(a) + ' тому')(bzAge(bz.pk[t.id].since)) + '</span>' : /ЄДРПОУ|код/i.test(t.check || '') ? '<span class="tag bad">немає коду</span>' : '<span class="muted small bz-np">розвант. ' + esc(ddmm(t.day).slice(0, 5)) + '</span>';
     const fromT = bz.from ? ' <span class="muted small" title="рейси, розвантажені з ' + esc(ddmm(bz.from)) + ' — відтоді рахунки ведемо в програмі">з ' + esc(ddmm(bz.from)) + '</span>' : '';
     const wk = t => '<div class="bz-it bz-w"><span><a href="#" class="tlink" data-trip="' + esc(t.trip || t.id) + '"><b>' + esc(t.trip || t.id) + '</b></a> · ' + esc(t.client || '—') + (t.over ? '<small class="st-warn">' + esc(cap(t.over)) + '</small>' + (bz.canMark ? '<button type="button" class="btn small bz-fx" data-bzfix="' + esc(t.id) + '">Рахунок виправлено</button>' : '') : '') + '<small>' + esc(t.label || '') + (t.num ? ' · рахунок № ' + esc(t.num) : '') + ' · ' + esc(bzSum(t)) + '</small></span><span class="muted small">' + esc(t.paid ? ddmm(t.paid) : bzAge(t.since)) + '</span></div>';
-    // З-118: довідку складає програма — рядок відкриває її картку праворуч; сервер ще без «cert.form» — лишається «Видано»
+    // З-120: довідку складає програма — рядок відкриває її картку праворуч; сервер ще без «cert.form» — лишається «Видано»
     const ctM = (t, tag, cls) => '<div class="bz-it' + (t.id === bzCt ? ' on' : '') + '" title="' + esc((t.from || '?') + ' → ' + (t.to || '?') + (t.cross ? ' · ' + t.cross : '')) + '" data-bzct="' + esc(t.id) + '" role="button" tabindex="0"><span><b>' + esc(t.id) + '</b> · ' + esc(t.client || '—') + '<small>' + esc((t.from || '?') + ' → ' + (t.to || '?')) + '</small></span><span class="' + (cls ? 'tag ' + cls : 'muted small bz-np') + '">' + esc(tag) + '</span></div>';
     const ct = t => bz.cert.make ? ctM(t, t.mark ? 'замовлено ' + ddmm(t.mark).slice(0, 5) : '') : '<div class="bz-it bz-w"><span><a href="#" class="tlink" data-trip="' + esc(t.id) + '"><b>' + esc(t.id) + '</b></a> · ' + esc(t.client || '—') + '<small>' + esc((t.from || '?') + ' → ' + (t.to || '?')) + (t.cross ? ' · ' + esc(t.cross) : '') + '</small></span>' + (bz.canMark ? '<button type="button" class="btn small" data-bzcert="' + esc(t.id) + '">Видано</button>' : '') + '</div>';
     // створена, але ще без підписаного скана (14 днів) — робота не закінчена, у згорнуте не ховаємо
@@ -7622,10 +7622,10 @@
     $('bzTl').innerHTML =
       '<h3>Потребують рахунку й акта <span class="bz-c">' + H.length + '</span>' + fromT + '</h3>' + (H.length ? H.slice(0, 60).map(t => it(t, bzTag(t))).join('') : '<p class="hcalm">' + (O.length ? 'Від логістів нових рейсів немає.' : 'Нових рейсів без рахунку немає.') + '</p>') +
       (O.length ? '<details class="bz-g bz-lg"' + (O.some(t => t.id === bzSel) ? ' open' : '') + '><summary><h3>Ще в логіста <span class="bz-c">' + O.length + '</span> </h3></summary><p class="muted small bz-lgn">Розвантажені, але логіст ще не передав документи. Рахунок можна готувати заздалегідь.</p>' + O.slice(0, 60).map(t => it(t, bzTag(t))).join('') + '</details>' : '') +   // 15.12 (власниця): у лічильнику лише передані логістом, решта — згорнуто окремо
-      (bz.cert.todo.length + unsig.length ? '<h3>Довідки для митниці <span class="bz-c">' + (bz.cert.todo.length + unsig.length) + '</span></h3>' + bz.cert.todo.map(ct).join('') + unsig.map(t => ctM(t, '№ ' + t.no + ' без підпису', 'warn')).join('') : '') +
+      (bz.cert.todo.length + unsig.length ? '<h3>Довідки для митниці <span class="bz-c">' + (bz.cert.todo.length + unsig.length) + '</span></h3>' + bz.cert.todo.map(ct).join('') + unsig.map(t => ctM(t, t.price ? '№ ' + t.no + ': ціна змінилась' : '№ ' + t.no + ' без підпису', 'warn')).join('') : '') +
       (bz.work.length ? '<details class="bz-g" open><summary><h3>В роботі <span class="bz-c">' + bz.work.length + '</span> <span class="muted small">рахунок є — перевірка, надсилання, чекаємо оплату</span></h3></summary>' + bz.work.map(wk).join('') + '</details>' : '') +
       (bz.closed.length ? '<details class="bz-g"><summary><h3>Закрито — оплачено <span class="bz-c">' + bz.closed.length + '</span></h3></summary>' + bz.closed.map(wk).join('') + '</details>' : '') +
-      (signd.length ? '<details class="bz-g"' + (signd.some(t => t.id === bzCt) ? ' open' : '') + '><summary><h3>Довідки видано <span class="bz-c">' + signd.length + '</span></h3></summary>' + signd.map(t => bz.cert.make ? ctM(t, (t.no ? '№ ' + t.no + ' від ' + ddmm(t.date || t.done).slice(0, 5) + (t.scan ? ' · підписана' : ' · без підпису') : ddmm(t.done))) : '<div class="bz-it bz-w"><span><b>' + esc(t.id) + '</b> · ' + esc(t.client || '—') + '</span><span class="muted small">' + esc(ddmm(t.done)) + '</span></div>').join('') + '</details>' : '');
+      (signd.length ? '<details class="bz-g"' + (signd.some(t => t.id === bzCt) ? ' open' : '') + '><summary><h3>Довідки видано <span class="bz-c">' + signd.length + '</span></h3></summary>' + signd.map(t => bz.cert.make ? ctM(t, (t.no ? '№ ' + t.no + ' від ' + ddmm(t.date || t.done).slice(0, 5) + (t.price ? ' · ціна змінилась' : t.scan ? ' · підписана' : ' · без підпису') : ddmm(t.done)), t.price ? 'warn' : '') : '<div class="bz-it bz-w"><span><b>' + esc(t.id) + '</b> · ' + esc(t.client || '—') + '</span><span class="muted small">' + esc(ddmm(t.done)) + '</span></div>').join('') + '</details>' : '');
     $('bzTl').querySelectorAll('[data-bzcert]').forEach(b => b.onclick = () => bgBtn(b, 'save', { sheet: 'Рейси', row: { 'Рейс ID': b.dataset.bzcert, 'Довідка видана': new Date().toISOString().slice(0, 10) } }, { what: 'довідка', label: '✔ Видано', row: b.closest('.bz-it'), ok: '✔ Довідку позначено виданою', after: bzLoad }));   // 10.12 (швидкість)
     $('bzTl').querySelectorAll('[data-bzfix]').forEach(b => b.onclick = async () => { const t = bz.work.concat(bz.closed).find(x => x.id === b.dataset.bzfix); if (t && await ask('Рахунок № ' + t.num + ' уже виправлено?', 'Спершу виправте рахунок і акт у BAS. ' + cap(t.over) + '. Після «Так» сума оновиться і в програмі.', 'Так, виправлено')) bgBtn(b, 'inv.mark', { tripId: t.id, num: t.num, date: t.date, over: t.over }, { what: 'рахунок', label: '✔ Виправлено', ok: '✔ Рахунок № ' + esc(t.num) + ' — суму оновлено', after: bzLoad }); });
     $('bzTl').querySelectorAll('[data-bz]').forEach(x => { x.onclick = async () => { if (!await bzLeave()) return; bzSel = x.dataset.bz; bzCt = ''; bzRender(); }; x.onkeydown = e => { if (e.key === 'Enter') x.click(); }; });
@@ -7660,7 +7660,7 @@
     const old = c.querySelector('.bz-more'); if (old) old.remove();
     const btn = t => { const m = document.createElement('button'); m.type = 'button'; m.className = 'bz-more bz-lmore'; m.dataset.bzsm = '1'; m.textContent = t; c.onclick = e => { if (e.target.closest('[data-bzsm]')) { bzSAll = !bzSAll; bzRender(); } }; return m; };
     if (bzSAll) { const m = btn('згорнути'); m.setAttribute('aria-expanded', 'true'); c.appendChild(m); return; }
-    const min = $('bzNotes') && $('bzNotes').querySelector('.bz-ev') ? (bz && bz.cert.todo.length && innerHeight <= 640 ? 1 : 2) : 3;   // З-118: на низькому екрані з довідками — один строк. 10.12: є записи «Тижня» — строків можна лишити 2
+    const min = $('bzNotes') && $('bzNotes').querySelector('.bz-ev') ? (bz && bz.cert.todo.length && innerHeight <= 640 ? 1 : 2) : 3;   // З-120: на низькому екрані з довідками — один строк. 10.12: є записи «Тижня» — строків можна лишити 2
     let n = it.length; while (n > min && de.scrollHeight > de.clientHeight + 2) { it[--n].hidden = true; }
     if (n < it.length) { const lab = k => 'ще ' + k + ' ' + plural(k, 'строк', 'строки', 'строків') + ' ›', m = btn(lab(it.length - n));
       m.title = it.slice(n).map(e => e.textContent.replace(/\s+/g, ' ').trim()).join('\n'); it[n - 1].after(m); if (de.scrollHeight > de.clientHeight + 2 && n > min) { it[n - 1].hidden = true; m.textContent = lab(it.length - n + 1); n--; }
@@ -7710,7 +7710,7 @@
     const ok = await ask('Зміни в довідці не збережено', 'Рейс ' + bzCt + ': вписане ще не в PDF. ' + (q || 'Якщо піти, воно зникне.'), q ? 'Додати скан' : 'Піти без змін', 'no'); if (ok) bzCtD = false; return ok;
   }
   /**
-   * З-118 (власниця 24.12): «Довідка про транспортні витрати» для митниці. Поля заповнює сервер (cert.form), бухгалтер перевіряє й тисне «Створити PDF» (cert.pdf).
+   * З-120 (власниця 24.12): «Довідка про транспортні витрати» для митниці. Поля заповнює сервер (cert.form), бухгалтер перевіряє й тисне «Створити PDF» (cert.pdf).
    * Сайт сум не рахує: змінили валюту чи дату — питаємо сервер; лише друга сума = сума рейсу − перша, поки її не вписали самі.
    */
   async function bzCertCard() {
@@ -7719,9 +7719,9 @@
     bzCtD = false; bzCtB = box; box.dataset.ct = id; box.innerHTML = head + '<p class="muted">Заповнюю довідку…</p>'; trip();
     let F; try { F = await api('cert.form', { tripId: id }); } catch (e) { if (bzCt === id && $('bzRc') === box) { box.innerHTML = head + errBox(e); trip(); } return; }
     if (bzCt !== id || $('bzRc') !== box) return;
-    const M = F.made, dis = bz.canMark ? '' : ' disabled', nv = x => typeof x === 'number' && x > 0 ? x.toLocaleString('uk-UA', { maximumFractionDigits: 2, minimumFractionDigits: x % 1 ? 2 : 0 }) : '', dmy = v => v ? v.slice(8, 10) + '.' + v.slice(5, 7) + '.' + v.slice(0, 4) : 'дата';
+    let M = F.made; const dis = bz.canMark ? '' : ' disabled', nv = x => typeof x === 'number' && x > 0 ? x.toLocaleString('uk-UA', { maximumFractionDigits: 2, minimumFractionDigits: x % 1 ? 2 : 0 }) : '', dmy = v => v ? v.slice(8, 10) + '.' + v.slice(5, 7) + '.' + v.slice(0, 4) : 'дата';
     const fl = (l, k, v, o) => '<label class="bz-fl"><span>' + l + '</span><input id="' + k + '" autocomplete="off" value="' + esc(v || '') + '"' + (o || '') + dis + '></label>', L = '<span class="bc-l"></span>';
-    box.innerHTML = head + '<p class="bz-sum bc-cl">' + esc(F.client || '') + (F.truck && F.truck.plate ? ' · ' + esc([F.truck.brand, F.truck.plate].filter(Boolean).join(' ')) + (F.trailer ? ' / ' + esc(F.trailer) : '') : ' · <b class="bad-t">у рейсі не вказано машину</b>') + (F.basis || dis ? '' : ' <button type="button" class="linkbtn" id="bcBs">+ договір чи заявка</button>') + '</p>' +
+    box.innerHTML = head + '<p class="bz-sum bc-cl">' + esc(F.client || '') + (F.truck && F.truck.plate ? ' · ' + esc([F.truck.brand, F.truck.plate].filter(Boolean).join(' ')) + (F.trailer ? ' / ' + esc(F.trailer) : '') : ' · <b class="bad-t">у рейсі не вказано машину</b>') + (F.basis || dis ? '' : ' <button type="button" class="linkbtn" id="bcBs">+ дописати договір чи заявку</button>') + '</p>' +
       '<div class="bz-sec"><div class="bz-f3">' + fl('Вихідний №', 'bcNo', F.no) +
       '<label class="bz-fl"><span>Дата</span><span class="bz-dtw"><button type="button" class="bz-dtb" id="bcDtB" aria-label="Дата довідки, змінити"' + dis + '>' + esc(dmy(F.date)) + '</button><input id="bcDt" type="date" value="' + esc(F.date) + '" tabindex="-1" aria-hidden="true" class="bz-dtin"></span></label>' +
       '<label class="bz-fl"><span>Валюта</span><select id="bcCur"' + dis + '><option value="EUR"' + (F.cur === 'EUR' ? ' selected' : '') + '>євро</option><option value="UAH"' + (F.cur === 'UAH' ? ' selected' : '') + '>гривня</option></select></label></div>' +
@@ -7731,28 +7731,28 @@
       '<div class="bz-f3 two" id="bcTwo">' + fl(L, 'bcP1', '', ' inputmode="decimal"') + fl(L, 'bcP2', '', ' inputmode="decimal"') + '</div>' +
       '<div class="bz-f3 two" id="bcSng">' + fl(L, 'bcSum', '', ' inputmode="decimal"') + '</div>' +
       '<p class="bz-note" id="bcN" aria-live="polite"></p>' +
-      '<label class="bc-one bc-ins"><input type="checkbox" id="bcIns"' + (F.ins === false ? '' : ' checked') + dis + '> вантаж не страхували <span class="muted">(перевірте в заявці)</span></label></div>' +
+      '<label class="bc-one bc-ins"><input type="checkbox" id="bcIns"' + (F.ins === false ? '' : ' checked') + dis + '> вантаж не страхували <b class="st-warn">перевірте в заявці</b></label></div>' +
       '<div class="bz-docs">' + (M ? '<button type="button" class="btn primary" id="bcOpen">Відкрити ' + (M.scan ? 'підписану' : 'PDF') + '</button><label class="btn bz-up"' + (dis ? ' hidden' : '') + '>' + (M.scan ? 'Замінити скан' : 'Додати підписану') + '<input type="file" accept="application/pdf,image/*" id="bcScan" hidden></label>' : '') +
-      '<button type="button" class="btn' + (M ? '' : ' primary') + '" id="bcMk">' + (M ? 'Створити ще раз' : 'Створити PDF') + '</button>' +
-      (M || F.done ? '' : '<button type="button" class="btn bc-own" id="bcOwn"' + dis + '>Клієнт дав свою довідку</button>') + '</div>' +
+      '<button type="button" class="btn' + (M ? '' : ' primary') + '" id="bcMk">' + (M ? 'Замінити довідку' : 'Створити PDF') + '</button>' +
+      (M || F.done ? '' : '<button type="button" class="btn bc-own" id="bcOwn" title="Лише позначить, що довідка є, і прибере рейс зі списку"' + dis + '>Клієнт дав свою довідку</button>') + '</div>' +
       '<p class="bz-soon" id="bcSt"></p>';
     trip(); if ($('bcBs')) $('bcBs').onclick = () => { $('bcBs').remove(); $('bcBsR').hidden = false; $('bcBasis').focus(); };
     let own = { bcP1: false, bcP2: false, bcSum: false }, S = F, seq = 0, wait = false, making = false; const typed = {};   // typed — вписане в кожній валюті, own — що вписали руками; wait — сервер рахує іншу валюту чи дату
     const rn = x => Math.round(x * 100) / 100, val = k => bzNum($(k).value), one = () => $('bcOne').checked, cs = () => S.cur === 'EUR' ? '€' : 'грн', tot = () => { const a = val('bcP1'), b = val('bcP2'); return one() ? val('bcSum') : a > 0 && b > 0 ? rn(a + b) : NaN; };
-    const diff = () => S.sum > 0 && tot() > 0 && Math.abs(tot() - S.sum) >= 0.01, hand = () => own.bcP1 || own.bcP2, rough = () => !one() && !hand() && (S.rough || !!S.est && S.est.how === 'km');
-    const st = () => { if (M) { $('bcMk').classList.toggle('primary', bzCtD); $('bcOpen').classList.toggle('primary', !bzCtD); }   // є зміни — головна «Створити ще раз», а не стара довідка
-      $('bcSt').innerHTML = M && bzCtD ? '<b class="st-warn">Зміни ще не в PDF.</b> «Створити ще раз» замінить довідку № ' + esc(M.no) + (M.scan ? ', підписати треба буде знову.' : '.')
+    const diff = () => S.sum > 0 && tot() > 0 && Math.abs(tot() - S.sum) >= 0.01, hand = () => own.bcP1 || own.bcP2, other = () => !!S.est && S.est.how === 'diff', rough = () => !one() && !hand() && (S.rough || other() || !!S.est && S.est.how === 'km');
+    const st = () => { if (M && $('bcOpen')) { $('bcMk').classList.toggle('primary', bzCtD); $('bcOpen').classList.toggle('primary', !bzCtD); }   // є зміни — головна «Замінити довідку», а не стара довідка
+      $('bcSt').innerHTML = M && bzCtD ? '<b class="st-warn">Зміни ще не в PDF.</b> «Замінити довідку» створить нову замість № ' + esc(M.no) + (M.scan ? ', підписати треба буде знову.' : '.')
       : M && M.scan ? '<b>✓ № ' + esc(M.no) + ' від ' + esc(ddmm(M.date)) + ', підписана.</b> Логіст може відкрити її в картці рейсу.'
       : M ? '<b>✓ № ' + esc(M.no) + ' від ' + esc(ddmm(M.date)) + ' створено.</b> Далі: роздрукуйте, директор підписує й ставить печатку, скан додайте сюди.' : F.done ? 'Довідку вже позначено виданою, створювала не програма.' : (F.first ? '<b class="st-warn">Перша довідка року в програмі:</b> звірте № зі своїм журналом. ' : '') + 'PDF збережеться в рейсі, його побачить і логіст.'; };
     const show = () => {
       $('bcTwo').hidden = one(); $('bcSng').hidden = !one(); $('bcMk').disabled = !bz.canMark || wait || making || !(tot() > 0); st(); if (wait) return;
       const cp = $('bcCross').value.trim(), t = tot(), P = []; box.querySelectorAll('.bc-l').forEach((e, i) => { e.textContent = [cp ? 'До кордону (' + cp + ')' : 'До кордону', cp ? 'Після кордону (' + cp + ')' : 'Після кордону', 'Уся сума'][i] + ', ' + cs(); });
       if (!one() && t > 0) P.push('Разом <b>' + esc(money(t) + ' ' + cs()) + '</b>');
-      if (diff()) P.push('<b class="bad-t">не збігається: у рейсі ' + esc(money(S.sum) + ' ' + cs()) + '</b>'); else if (t > 0 && S.sum > 0) P.push('як у рейсі');
+      if (diff()) P.push('<b class="bad-t">не збігається: у рейсі' + (M && it.price ? ' тепер' : '') + ' ' + esc(money(S.sum) + ' ' + cs()) + '</b>'); else if (t > 0 && S.sum > 0) P.push('як у рейсі');
       if (S.fx) P.push(esc(S.fx)); if (S.idle > 0) P.push('без доплати за простій'); if (S.cash > 0) P.push('без частини, яку платять готівкою');
       if (!(t > 0) && S.sum > 0) P.push('У рейсі <b>' + esc(money(S.sum) + ' ' + cs()) + '</b>');
       if (S.tripCross && cp && cp.toLowerCase() !== S.tripCross.toLowerCase()) P.push('<b class="st-warn">у рейсі інший пункт: ' + esc(S.tripCross) + '</b>');
-      const src = one() ? '' : !(t > 0) ? (!(S.sum > 0) ? '' : S.noDir ? 'У рейсі не вказано, імпорт це чи експорт, тож поділу програма не рахує. ' : S.parts ? '' : 'Рахунка з поділом у цього клієнта немає, і відстань програма не знає. ') + 'Впишіть обидві суми з листа чи заявки клієнта.' : hand() ? 'Суми вписано вручну.' : rough() ? '<b class="st-warn">Поділено приблизно, за відстанню</b>' + (S.est ? ': ' + esc(S.est.note) : '') + '. Є поділ від клієнта? Впишіть його.' : M ? 'Суми зі створеної довідки.' : S.est ? esc(cap(S.est.note)) + '. Є поділ від клієнта? Впишіть його.' : '';
+      const src = one() ? (t > 0 ? 'Без поділу митниця може врахувати всю суму, разом із дорогою після кордону.' : '<b>Впишіть суму.</b>') : !(t > 0) ? (!(S.sum > 0) ? '' : S.noDir ? 'У рейсі не вказано, імпорт це чи експорт, тож поділу програма не рахує. ' : S.parts ? '' : 'Рахунка з поділом у цього клієнта немає, і відстань програма не знає. ') + '<b>Впишіть обидві суми з листа чи заявки клієнта.</b>' : hand() ? (S.moved ? 'Ваш поділ перенесено в іншу валюту, перевірте суми.' : 'Суми вписано вручну.') : other() ? '<b class="st-warn">Перевірте:</b> ' + esc(S.est.note) + '. Впишіть правильні суми або виправте рахунок.' : rough() ? '<b class="st-warn">Поділено приблизно, за відстанню</b>' + (S.est ? ': ' + esc(S.est.note) : '') + '. Є поділ від клієнта? Впишіть його.' : M ? 'Суми зі створеної довідки.' : S.est ? esc(cap(S.est.note)) + '. Є поділ від клієнта? Впишіть його.' : '';
       $('bcN').innerHTML = [P.join(' · '), src].filter(Boolean).join('<br>');
     };
     const fill = () => { const p = S.parts || []; if (!own.bcP1 && !own.bcP2) { $('bcP1').value = nv(p[0]); $('bcP2').value = nv(p[1]); } if (!own.bcSum) $('bcSum').value = nv(S.sumDoc || S.sum); show(); };
@@ -7760,7 +7760,7 @@
     const mk = $('bcMk');
     const again = async () => {   // інша валюта чи дата: курс, суми й № — від сервера; збій — повертаємо, як було
       const n = ++seq, no0 = S.no, cur = $('bcCur').value; wait = true; show(); $('bcN').textContent = 'Перераховую…';
-      try { const r = await api('cert.form', { tripId: id, cur, date: $('bcDt').value }); if (n !== seq || !box.isConnected || $('bcMk') !== mk) return; wait = false; if (r.cur !== S.cur) { typed[S.cur] = [own, ['bcP1', 'bcP2', 'bcSum'].map(k => $(k).value)]; own = { bcP1: false, bcP2: false, bcSum: false }; const T = typed[r.cur]; if (T) { own = T[0]; ['bcP1', 'bcP2', 'bcSum'].forEach((k, i) => { $(k).value = T[1][i]; }); } } S = r; if ($('bcNo').value.trim() === no0) $('bcNo').value = r.no || no0; fill(); }
+      try { const r = await api('cert.form', { tripId: id, cur, date: $('bcDt').value }); if (n !== seq || !box.isConnected || $('bcMk') !== mk) return; wait = false; let mv = null; if (r.cur !== S.cur) { const a = val('bcP1'), t = tot(); if (!one() && hand() && t > 0 && r.sum > 0) mv = rn(r.sum * a / t); typed[S.cur] = [own, ['bcP1', 'bcP2', 'bcSum'].map(k => $(k).value)]; own = { bcP1: false, bcP2: false, bcSum: false }; const T = typed[r.cur]; if (T) { own = T[0]; ['bcP1', 'bcP2', 'bcSum'].forEach((k, i) => { $(k).value = T[1][i]; }); mv = null; } } S = r; if (mv > 0 && mv < r.sum) { own.bcP1 = own.bcP2 = S.moved = true; $('bcP1').value = nv(mv); $('bcP2').value = nv(rn(r.sum - mv)); } if ($('bcNo').value.trim() === no0) $('bcNo').value = r.no || no0; fill(); }
       catch (e) { if (n !== seq || !box.isConnected || $('bcMk') !== mk) return; wait = false; $('bcCur').value = S.cur; $('bcDt').value = S.date; $('bcDtB').textContent = dmy(S.date); toast('Не вдалося перерахувати: ' + esc(errT(e)).replace(/\.?$/, '.') + ' Повернуто, як було.', 'err'); show(); } };
     $('bcCur').onchange = again; $('bcOne').onchange = show; $('bcCross').oninput = show;
     { const di = $('bcDt'), db = $('bcDtB'); db.onclick = () => { try { di.showPicker(); } catch (er) { di.removeAttribute('tabindex'); di.focus(); } }; di.onchange = () => { if (!di.value) di.value = S.date; db.textContent = dmy(di.value); again(); }; }
@@ -7770,18 +7770,27 @@
     if ($('bcOwn')) $('bcOwn').onclick = async e => { const b = e.currentTarget; if (!await ask('Довідку дав сам клієнт?', 'Програма своєї не створить: лише позначить, що довідка є, і прибере рейс зі списку.', 'Так, довідка є')) return;
       bgBtn(b, 'save', { sheet: 'Рейси', row: { 'Рейс ID': id, 'Довідка видана': isoDay(new Date()) } }, { what: 'довідка', label: '✔ Позначено', ok: '✔ Довідку позначено виданою', after: () => { if (bzCt === id) { bzCt = ''; bzCtD = false; } return bzLoad(); } }); };
     $('bcMk').onclick = async () => {
-      const b = $('bcMk'), h0 = b.textContent, q = { tripId: id, no: $('bcNo').value.trim(), date: $('bcDt').value, from: $('bcFrom').value.trim(), to: $('bcTo').value.trim(), cross: $('bcCross').value.trim(), basis: $('bcBasis').value.trim(), cur: S.cur, ins: $('bcIns').checked, hand: !one() && hand(), seen: M ? M.at : '' };
+      const b = $('bcMk'), h0 = b.textContent, q = { tripId: id, no: $('bcNo').value.trim(), date: $('bcDt').value, from: $('bcFrom').value.trim(), to: $('bcTo').value.trim(), cross: $('bcCross').value.trim(), basis: $('bcBasis').value.trim(), cur: S.cur, ins: $('bcIns').checked, hand: !one() && hand(), rough: rough() && !other(), seen: M ? M.at : '' };
       if (one()) { q.one = true; q.sum = val('bcSum'); } else q.parts = [val('bcP1'), val('bcP2')];
       const sure = async t => { if (!await ask('Сума не як у рейсі', t, 'Усе одно створити', 'no')) return false; q.sumOk = true; return true; };
       if (M && !await ask('Замінити довідку № ' + M.no + '?', (M.scan ? 'Підписана довідка стане неактуальною: нову треба роздрукувати й підписати знову.' : 'Нова довідка стане на місце попередньої.') + ' Попередня лишиться в історії.', 'Так, замінити', M.scan ? 'no' : '')) return;
       if (diff()) { if (!await sure('У довідці ' + money(tot()) + ' ' + cs() + ', у рейсі ' + money(S.sum) + ' ' + cs() + '. Митниця порівнює довідку з рахунком.')) return; q.roughOk = true; }
-      else if (rough()) { if (!await ask('Суми приблизні', 'Поділу від клієнта не вписано, програма поділила за відстанню: ' + money(q.parts[0]) + ' ' + cs() + ' до кордону і ' + money(q.parts[1]) + ' ' + cs() + ' після. Від поділу залежать митні платежі клієнта.', 'Так, створити')) return; q.roughOk = true; }
+      else if (rough()) { if (!await ask(other() ? 'Сума не як у рахунку' : 'Суми приблизні', other() ? S.est.note + '. У довідці буде ' + money(q.parts[0]) + ' + ' + money(q.parts[1]) + ' ' + cs() + ', а митниця порівнює її з рахунком.' : 'Поділу від клієнта не вписано, програма поділила за відстанню: ' + money(q.parts[0]) + ' ' + cs() + ' до кордону і ' + money(q.parts[1]) + ' ' + cs() + ' після. Від поділу залежать митні платежі клієнта.', 'Так, створити')) return; q.roughOk = true; }
       making = true; show(); box.inert = true; b.textContent = 'Створюю PDF…'; const here = () => $('bcMk') === b, fresh = () => { if (bzCt === id) bzCtD = false; return bzLoad(); }, ok = r => { box.inert = false; toast('✔ Довідку № ' + esc(r.no || q.no) + ' створено, рейс ' + esc(id)); return fresh(); };
       const send = async n => { try { return await ok(await api('cert.pdf', q)); } catch (er) {   // ціну чи поділ могли змінити, поки картка відкрита, — сервер перепитує
         if (n > 1 || !(er.code === 'differs' ? await sure(er.message + '. Ціну рейсу могли щойно змінити.') : er.code === 'rough' && await ask('Суми приблизні', er.message + '.', 'Так, створити'))) throw er; if (er.code === 'rough') q.roughOk = true; return send(n + 1); } };
       try { await send(0); }
-      catch (er) { making = false; box.inert = false; if (er.code !== 'differs' && er.code !== 'rough') toast(esc(errT(er)), 'err'); if (er.code === 'stale' || er.timeout) return fresh();   // уже створено (кимось або попереднім довгим запитом) — показуємо, як є
-        if (here()) { b.textContent = h0; show(); } } };
+      catch (er) {
+        // відповідь не дійшла або довідку вже змінили: питаємо сервер, що є насправді; вписане без згоди не стираємо
+        let now = null, know = false; const lost = er.net || er.code === 'server';
+        if (er.code === 'stale' || lost) { try { now = (await api('cert.form', { tripId: id })).made; know = true; } catch (e2) {} }
+        making = false; box.inert = false; if (!here()) { if (er.code !== 'differs' && er.code !== 'rough') toast(esc(errT(er)), 'err'); return; }
+        b.textContent = h0; bzCtD = true; show();
+        if (know && now && now.at !== (M ? M.at : '')) {
+          if (lost && now.no === q.no && now.date === q.date && (now.by === me.login || now.by === me.name)) return ok({ no: now.no });
+          if (await ask('Довідку вже змінили', 'Тепер у рейсі № ' + now.no + ' від ' + ddmm(now.date) + (now.by ? ', хто: ' + now.by : '') + '. Показати її? Вписане вами зникне.', 'Показати її', 'no')) return fresh();
+          M = now; b.textContent = 'Замінити довідку'; return show(); }
+        if (er.code !== 'differs' && er.code !== 'rough') toast(lost ? (know ? 'Довідку поки не створено: сервер не відповів. Вписане на місці, спробуйте ще раз.' : 'Немає відповіді від сервера. Вписане на місці, спробуйте ще раз за хвилину.') : esc(errT(er)), 'err'); } };
   }
   /** Підписана довідка (скан чи фото) — далі відкривається вона: бухгалтер у «Зробити», логіст у картці рейсу. */
   async function certScanUp(id, seen, file, after, fail) {
@@ -7984,7 +7993,7 @@
     if (!t || t.order || hKindC(t.type, t.cross) !== 'i') return '';   // міжнародний — і коли пункт пропуску ще не вписано
     return bpKv('Довідка для митниці', certSt(t, can));
   }
-  /** З-118: стан довідки й «змінити» / «відкрити PDF» — однаково на Дошці й у картці рейсу («Кордон»). t — { id, cert, certDone, certNo }. */
+  /** З-120: стан довідки й «змінити» / «відкрити PDF» — однаково на Дошці й у картці рейсу («Кордон»). t — { id, cert, certDone, certNo }. */
   function certSt(t, can) {
     const sc = t.certScan;
     return '<span class="ct-s" data-can="' + (can ? 1 : '') + '">' + (t.certNo ? '<span class="tok">' + '№ ' + esc(t.certNo) + ' від ' + esc(dd(t.certDone)) + (sc ? ', <b>✓ підписана</b>' : '') + '</span>' + (sc ? '' : ', чекає підпису') + ' <button type="button" class="bp-a linkbtn" data-bpcf="' + esc(t.id) + '">' + (sc ? 'відкрити підписану' : 'відкрити без підпису') + '</button>'
@@ -10868,11 +10877,11 @@
       [f('Км', 'Км'), f('Контейнер', 'Контейнер'), f('Термінал', 'Термінал'), f('Повернути порожній до', 'Повернути до'), f('Повернуто', 'Повернення порожнього')].join('');
     const ptT = k => PT.filter(x => x.k === k).map(x => x.city + (x.date ? ' ' + trDd(x.date) : ', дату не внесено')).join(' → ');
     const routeS = PT ? [ptT('l'), v('Перехід') && !/україн/i.test(v('Перехід')) ? v('Перехід') : '', ptT('u')].filter(Boolean).join(' → ') : [v('Звідки') + (l ? ' ' + trDd(l) : ''), v('Перехід') && !/україн/i.test(v('Перехід')) ? v('Перехід') : '', v('Куди') + (u ? ' ' + trDd(u) : ', дату не внесено')].filter(Boolean).join(' → ');
-    const certJ = (() => { try { return JSON.parse(v('Довідка — дані') || '{}') || {}; } catch (e) { return {}; } })();
-    const brdS = [v('Перехід'), r['Перетин кордону'] ? 'перетнули ' + fmt(r['Перетин кордону']) : trDay(r['Кордон за планом']) ? 'за планом ' + trDd(trDay(r['Кордон за планом'])) : '', v('МД') && 'МД ' + v('МД'), v('Довідка для митниці') && (certJ.no && !certJ.scan ? 'довідка чекає підпису' : v('Довідка видана') ? 'довідка готова' : 'довідку готує бухгалтер')].filter(Boolean).join(' · ');
+    const certJ = (() => { try { const c = JSON.parse(v('Довідка — дані') || '{}') || {}, way = ['Звідки', 'Куди'].map(k => String(v(k) || '').trim().toLowerCase()).join('|'); return c.no && c.cl && String(c.cl) !== String(v('Клієнт ID') || '') && c.way && c.way !== way ? { alien: true } : c; } catch (e) { return {}; } })(), certD = certJ.alien ? '' : String(v('Довідка видана') || '').slice(0, 10);   // alien — під цим № уже інший рейс (як certOf_ на сервері)
+    const brdS = [v('Перехід'), r['Перетин кордону'] ? 'перетнули ' + fmt(r['Перетин кордону']) : trDay(r['Кордон за планом']) ? 'за планом ' + trDd(trDay(r['Кордон за планом'])) : '', v('МД') && 'МД ' + v('МД'), v('Довідка для митниці') && (certJ.no ? (certJ.scan ? 'довідка підписана' : 'довідка чекає підпису') : certD ? 'довідка готова' : 'довідку готує бухгалтер')].filter(Boolean).join(' · ');
     const intl = echIntl(r['Тип'], r['Перехід']);
-    // З-118: логіст позначає, що митниці потрібна довідка про транспортні витрати, і бере звідси готовий PDF
-    const certK = intl && !dv && cols.indexOf('Довідка для митниці') >= 0 ? kv('Довідка для митниці', certSt({ id, cert: v('Довідка для митниці'), certDone: certJ.no ? certJ.date : v('Довідка видана').slice(0, 10), certNo: certJ.no, certScan: !!certJ.scan }, canTrip() && !acc && !mgr)) : '';
+    // З-120: логіст позначає, що митниці потрібна довідка про транспортні витрати, і бере звідси готовий PDF
+    const certK = intl && !dv && cols.indexOf('Довідка для митниці') >= 0 ? kv('Довідка для митниці', certSt({ id, cert: v('Довідка для митниці'), certDone: certJ.no ? certJ.date : certD, certNo: certJ.no, certScan: !!certJ.scan }, canTrip() && !acc && !mgr)) : '';
     const clB = [f('Клієнт', 'Клієнт (як записано)'), kv('Контакт', D.st && D.st.contact ? esc(D.st.contact) : ''), f('Контакт клієнта', 'Контакт клієнта'), f('№ заявки (референс)', 'Референс'), f('Вантаж', 'Вантаж'), tfWeight(v('Вантаж')).t ? '' : f('Вага, т', 'Тонн'), f('Час завантаження', 'Час завантаження'), f('Контакт складу', 'Контакт складу'), f('Примітка водію', 'Примітка водію')].join('') +
       (orders && orders.length ? orders.map(z => kv('Заявка ' + z['Заявка ID'], esc([z['Статус'], z['Джерело']].filter(Boolean).join(' · ')))).join('') : '') + (has('Примітки') ? '<p class="tc-note">' + esc(r['Примітки']) + '</p>' : '');
     const clS = [trCl(v('Клієнт (як записано)')), v('Референс') && 'заявка ' + v('Референс'), (D.st && D.st.contact) || v('Контакт клієнта')].filter(Boolean).join(' · ');
@@ -13692,7 +13701,7 @@
      але лише коли це безпечно (немає відкритої форми чи діалогу, курсор не в полі введення); інакше — чекаємо й пробуємо знову. */
   if ('serviceWorker' in navigator) {
     const hadCtl = !!navigator.serviceWorker.controller; let swNew = false, swToast = false;
-    const swSafe = () => !pushWait && $('tdoc').hidden && !Object.keys(pdDr).length && !document.querySelector('dialog[open], [role="dialog"]:not([hidden])') && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) && !($('busy') && !$('busy').hidden);
+    const swSafe = () => !pushWait && !bzCtD && $('tdoc').hidden && !Object.keys(pdDr).length && !document.querySelector('dialog[open], [role="dialog"]:not([hidden])') && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) && !($('busy') && !$('busy').hidden);
     const swTry = () => { if (!swNew) return; if (swSafe()) { swNew = false; location.reload(); }
       else if (!swToast) { swToast = true; toast('Вийшла нова версія програми — оновиться, щойно закриєте форму', '', { label: 'Оновити зараз', run: () => location.reload() }); } };
     navigator.serviceWorker.register('sw.js').then(reg => {

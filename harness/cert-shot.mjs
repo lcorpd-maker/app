@@ -1,4 +1,4 @@
-// 24.12 (З-118): знімки картки «Довідка для митниці» бухгалтера на штучному сервері + перевірка натискань.
+// 24.12 (З-120): знімки картки «Довідка для митниці» бухгалтера на штучному сервері + перевірка натискань.
 // Запуск: CHROME=/usr/bin/google-chrome node harness/cert-shot.mjs [папка]   STATES=нова,з-поділом  SIZES=1536x730,1280x600  THEMES=light,dark
 import { chromium } from 'playwright';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -33,6 +33,13 @@ const STATES = {
   'видана': { id: D, form: f => { f.made.scan = false; }, inv: i => { i.cert.done[0].scan = false; } },
   'підписана': { id: D },
   'зміни-не-в-pdf': { id: D, act: async p => { await p.fill('#bcTo', 'Львів (Україна)'); return [!/не в PDF/.test(await p.textContent('#bcSt')) && 'попередження']; } },
+  // відповідь не дійшла, PDF не створено: вписане лишається; довідку змінив хтось інший — питаємо, перш ніж показати її
+  'обрив': { id: N, pdf: [{ ok: false, code: 'server', error: 'Сервер тимчасово не відповідає' }], act: async p => { await p.fill('#bcTo', 'Черкаси (Україна)'); await p.fill('#bcP1', '1500'); await p.click('#bcMk'); await p.waitForTimeout(1200);
+    return [await V(p, '#bcTo') !== 'Черкаси(Україна)' && 'місто', await V(p, '#bcP1') !== '1500' && 'сума', await p.isDisabled('#bcMk') && 'кнопка']; } },
+  'змінив-інший': { id: N, pdf: [{ ok: false, code: 'stale', error: 'Довідку вже змінили' }], form: (f, log) => { if (log.some(x => x.action === 'cert.pdf')) f.made = { no: '7', date: f.date, by: 'Інша людина', at: '2026-12-23T10:00:00Z' }; }, act: async (p, log) => { await p.fill('#bcP1', '1500'); await p.click('#bcMk'); await p.waitForSelector('.askq'); await p.click('.askq [data-a="0"]'); await p.waitForTimeout(300); const keep = await V(p, '#bcP1') === '1500'; await p.click('#bcMk'); await p.waitForSelector('.askq'); await p.click('.askq [data-a="1"]'); await p.waitForTimeout(700); const L = log.filter(x => x.action === 'cert.pdf');
+    return [!keep && 'сума', !(L.length === 2 && L[1].seen === '2026-12-23T10:00:00Z') && 'заміна з підтвердженням']; } },
+  'частка-в-гривні': { id: N, act: async p => { await p.fill('#bcP1', '1440'); await p.selectOption('#bcCur', 'UAH'); await p.waitForFunction(() => /НБУ/.test(document.querySelector('#bcN').textContent)); const a = +(await V(p, '#bcP1')).replace(',', '.'), b = +(await V(p, '#bcP2')).replace(',', '.'); return [Math.abs(a / (a + b) - 0.75) > 0.0001 && 'частка клієнта', !/перенесено/.test(await T(p)) && 'пояснення']; } },
+  'ціна-змінилась': { id: D, inv: i => { i.cert.done[0].price = true; }, form: f => { f.sum = 2100; }, act: async p => [!/ціна змінилась/.test(await p.textContent('#bzTl')) && 'позначка в списку'] },
   'старий-сервер': { inv: i => { delete i.cert.make; }, act: async p => [!await p.$('[data-bzcert]') && 'кнопка «Видано» лишилась'] },
 };
 let bad = 0;
@@ -42,7 +49,7 @@ async function run(name, w, h, theme) {
     if (d.action === 'inv') return inv; if (d.action === 'cert.pdf' && st.pdf && log.filter(x => x.action === 'cert.pdf').length <= st.pdf.length) return st.pdf[0]; if (d.action === 'cert.pdf') return { ok: true, no: d.no };
     if (d.action === 'sync') return { ok: true, res: {}, at: Date.now() };
     if (d.action === 'cert.form' && st.fail && d.cur === st.fail) return { ok: false, error: 'Збій', code: 'bad' };
-    if (d.action === 'cert.form') { const f = JSON.parse(JSON.stringify(R['cert.form:' + d.tripId + (d.cur === 'UAH' ? ':UAH' : '')])); if (st.form) st.form(f); return f; }
+    if (d.action === 'cert.form') { const f = JSON.parse(JSON.stringify(R['cert.form:' + d.tripId + (d.cur === 'UAH' ? ':UAH' : '')])); if (st.form) st.form(f, log); return f; }
     const k = d.action === 'list' ? 'list:' + d.sheet : d.action; return R[k] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', deviceScaleFactor: w < 500 ? 2 : 1 });
   await ctx.addInitScript(([th]) => { localStorage.setItem('theme', th); localStorage.setItem('navhint_v47', '1');
