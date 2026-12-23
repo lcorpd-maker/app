@@ -7872,3 +7872,6 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 #home.bz-tight #bzTl > .bz-g:not([open]) { display: inline-block; vertical-align: top; margin-right: 20px; }
 @media (min-width: 700px) { .cr-l:not(.cr-lg) .cr-ti { grid-template-columns: 84px minmax(0, 1fr) 118px 100px 190px; } }
 .cr-x .tb-kv b .muted.small { font-weight: 400; font-size: 13px; }
+.cr-x .cr-loss { color: var(--bad-fg); }
+/* телефон, режим «рейс»: прибуток і простої — окремим рядком, інакше стискають номер і фрахт */
+@media (max-width: 699px) { .cr-r:has(.cr-p > small) { grid-template-areas: "c st" "t t" "f f" "p p" "s s"; } .cr-r:has(.cr-p > small) .cr-p { justify-content: flex-start; } }
