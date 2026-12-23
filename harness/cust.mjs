@@ -44,6 +44,7 @@ await Promise.all(Object.entries(CASES).map(async ([name, cu]) => { for (const [
     st.hint = { step: 'на кордоні', text: 'Схоже, ви на кордоні', place: 'Краківець' }; await p.reload(); await p.waitForSelector('#cuDocs'); await p.waitForTimeout(1200); ok(await p.$('.hintcard'), id + ': підказку про кордон видно');
     noStep = true; await p.click('#cuDocs'); await p.waitForSelector('#tdG', { state: 'attached' }); await p.waitForTimeout(400); await p.setInputFiles('#tdG', [PIC]); await p.waitForSelector('#tdSave:not([disabled])'); await p.waitForTimeout(700); await p.click('#tdSave'); await p.waitForTimeout(1200);
     const tt = await p.evaluate(() => document.querySelector('#toast') ? document.querySelector('#toast').textContent : document.body.innerText); ok(/не записано/.test(tt) && !/Рейс: замитнений/.test(tt), id + ': крок не записано — так і кажемо', tt);
+    await p.evaluate(() => history.back()); await p.waitForTimeout(900); const g = await p.evaluate(() => { const e = document.querySelector('#stBox .stgo'), r = e.getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return [e.textContent.trim(), !document.querySelector('#toast').hidden, e.contains(x)]; }); ok(g[0] === 'Замитнився' && g[1] && g[2], id + ': після відмови кнопка «Замитнився» головна й повідомлення її не закриває', g);
   }
   await ctx.close();
 } }));

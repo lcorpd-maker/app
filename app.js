@@ -11646,7 +11646,7 @@
       (n0 ? '<div class="tdthumbs">' + d.photos.map((p, i) => '<span><img class="exthumb" alt="Сторінка ' + (i + 1) + '" src="data:image/jpeg;base64,' + p + '"><button class="link" data-tdel="' + i + '">прибрати</button></span>').join('') + '</div>' : '') +
       (n0 ? '<details class="tdkind"' + (d.kind || d.note ? ' open' : '') + '><summary>Підписати, що це (не обов\'язково)</summary><div class="extypes">' + td.kinds.map(k => '<button class="extype" data-tk="' + esc(k) + '" aria-pressed="' + (k === d.kind) + '">' + svgI(tdIco(k)) + '<span>' + esc(k) + '</span></button>').join('') + '</div>' +
         '<label for="tdNote">Примітка</label><input id="tdNote" value="' + esc(d.note) + '" placeholder="напр. CMR з печаткою отримувача"></details>' : '') +
-      '<p class="msg" role="alert" id="tdMsg"></p>' + (n0 ? '<div class="tdgo"><button class="primary" id="tdSave"' + (cuOn ? ' data-cu="1"' : '') + (tdBusy ? ' disabled>Надсилаю…' : d.proc ? ' disabled>Обробляю фото…' : '>' + (cuOn ? 'Замитнився, надіслати ' : 'Надіслати · ') + n0 + '\u00a0фото') + '</button>' + (cuOn && !tdBusy && !d.proc ? '<button type="button" class="btn" id="tdOnly">Надіслати, ще не замитнився</button>' : '') + '</div>' : '') + '</section>';
+      '<p class="msg" role="alert" id="tdMsg"></p>' + (n0 ? '<div class="tdgo"><button class="primary" id="tdSave"' + (cuOn ? ' data-cu="1"' : '') + (tdBusy ? ' disabled>Надсилаю…' : d.proc ? ' disabled>Обробляю фото…' : '>' + (cuOn ? 'Замитнився, надіслати ' : 'Надіслати · ') + n0 + '\u00a0фото') + '</button>' + (cuOn && !tdBusy && !d.proc ? '<button type="button" class="btn" id="tdOnly">Надіслати, ще не\u00a0замитнився</button>' : '') + '</div>' : '') + '</section>';
     if (want.length) h += rm;
     const list = tdPending().map(x => Object.assign(x, { photo: false })).concat(td.list);
     if (!td.stub || list.length) h += tdocCard(list, false, 'own');   // списку ще не знаємо — не кажемо «Ще нічого»
@@ -11694,14 +11694,15 @@
         if (r.err) stepErr = '<b>«Замитнився» не записано</b>: ' + esc(errT(r.err)) + '. Натисніть на головній.';
         else if (!r.queued && r.steps) stCur = stN(r);
         else if (stCur && stCur.trip && stCur.trip.id === tripId) { const o = JSON.parse(JSON.stringify(stCur)), x = o.steps.find(y => y.step === 'замитнення'); if (x) { x.at = new Date().toISOString(); x.id = 'q:' + r.opId; } stNextSet(o); stCur = o; }
-      } else if (cuBtn && !err) store.set('cuSent_' + tripId, '1');   // фото вже додано — на головній лишається тільки «Замитнився»
+      }
+      if (cuBtn && !err && (!cleared || stepErr)) store.set('cuSent_' + tripId, '1');   // фото вже додано — на головній лишається тільки «Замитнився»
       if (stepErr && err) toast(stepErr, 'err');
       const noRoad = road ? await roadSend(tripId, road) : '';   // після фото: збій дороги їх не тримає; застосунок закрили посередині — решта фото в чернетці, тоді й спитаємо
       tdBusy = false;
       if (!err && !/^(Вантаж|Пошкодження)$/.test(d.kind)) tdSay = null;
       if (err) { tdNext = null; renderTdoc(); $('tdMsg').textContent = (ok ? 'Збережено ' + ok + ' з ' + n + '. ' : '') + 'Не записано: ' + err + '. Фото, що лишились, на екрані — спробуйте ще раз.' + (noRoad ? ' Дорогу теж не записано: ' + noRoad : ''); return; }
       if (!other && (cmrGet() || {}).id === tripId) store.del('cmrAsk');
-      toast(queued ? 'Збережено на телефоні: ' + n + ' фото — надішлеться само.' : '✔ Надіслано логісту: ' + n + ' фото' + (road && !noRoad ? ' і дорогу' : '') + (cleared && !stepErr ? '. Рейс: замитнений' : cuBtn && !cleared ? '. Коли замитнитесь, натисніть «Замитнився» на головній' : '')); if (stepErr) toast('Фото надіслано. ' + stepErr, 'err'); if (noRoad) toast('Фото надіслано. <b>Дорогу не записано</b>: ' + esc(noRoad), 'err');
+      toast(queued ? 'Збережено на телефоні: ' + n + ' фото' + (cleared && !stepErr ? ' і «замитнився»' : '') + ' — надішлеться само.' + (cuBtn && !cleared ? ' Коли замитнитесь, натисніть «Замитнився» на головній.' : '') : '✔ Надіслано логісту: ' + n + ' фото' + (road && !noRoad ? ' і дорогу' : '') + (cleared && !stepErr ? '. Рейс: замитнений' : cuBtn && !cleared ? '. Коли замитнитесь, натисніть «Замитнився» на головній' : '')); if (stepErr) toast('Фото надіслано. ' + stepErr, 'err'); if (noRoad) toast('Фото надіслано. <b>Дорогу не записано</b>: ' + esc(noRoad), 'err');
       d.had = ''; if (tdDraft === d) tdDraft = tdNew();
       if (stCur && stCur.trip && stCur.trip.id === tripId && stCur.docsAsk) { stCur.docsAsk.need = false; try { const c = JSON.parse(store.get('homeDrv') || 'null'); if (c && c.sv && c.sv.docsAsk && c.sv.trip.id === tripId) { c.sv.docsAsk.need = false; store.set('homeDrv', JSON.stringify(c)); } } catch (e) {} }   // прохання не повертається з копії на телефоні
       if (cmrT) store.set('cmrSent_' + tripId, '1');
@@ -11719,15 +11720,15 @@
     return '«' + L[0].kind + '», ' + tdWhen(L[0].at) + (k.length ? ': ' + k.join(', ').replace(/, $/, '') : '') + '. ';
   }
   async function tdUndo(ids, box) {
-    if (td && td.trip && !(box && box.id === 'tripTdoc')) store.del('cuSent_' + td.trip.id);   // прибрав фото — на головній знову «Додати документи»
+    const cuOff = () => { if (td && td.trip && !tdPending().concat((td.list || []).filter(x => !x.toDriver)).some(x => !/^(Вантаж|Пошкодження|Проблема)$/.test(x.kind))) store.del('cuSent_' + td.trip.id); };   // паперів не лишилось — на головній знову «Додати документи»
     const all = String(ids).split(' '), inQ = id => outbox().find(x => x.action === 'tripdoc.add' && x.data.op.id === id), q = all.map(inQ).filter(Boolean);
     if (q.some(obSending)) { toast('Запис саме надсилається — спробуйте «Скасувати» за кілька секунд.'); return false; }   // критик Н3
     if ((all.length > 1 || (box && box.id === 'tripTdoc')) && !await ask(all.length > 1 ? 'Прибрати ' + all.length + ' фото з рейсу?' : 'Прибрати з рейсу?', tdWhat(all) + 'Зникне і у вас, і у водія, повернути в програму не можна. Сам файл лишиться на Google Диску фірми.', 'Так, прибрати', 'no')) return false;
-    if (q.length) { outboxSet(outbox().filter(x => q.indexOf(x) < 0)); renderOutbox(); if (q.length === all.length) { renderTdoc(); toast('Скасовано.'); return; } }
+    if (q.length) { outboxSet(outbox().filter(x => q.indexOf(x) < 0)); renderOutbox(); if (q.length === all.length) { cuOff(); renderTdoc(); toast('Скасовано.'); return; } }
     busy(true); let r = null, gone = 0, bad = false; const D = tripD, off = !!(box && box.id === 'tripTdoc');
     try { for (const id of all.filter(x => !q.some(y => y.data.op.id === x))) try { r = await api('tripdoc.undo', { id, opId: 'TDU-' + newId().slice(0, 16) }); } catch (e) { if (!off || !/не знайдено/.test(errT(e))) throw e; gone++; }   /* цю сторінку вже прибрав колега — решту прибираємо */ toast(gone === all.length ? 'Це фото вже прибрав колега.' : all.length > 1 ? 'Фото прибрано з рейсу: ' + all.length + '.' : 'Фото прибрано з рейсу.'); }
     catch (e) { bad = true; toast('<b>' + (off ? r ? 'Прибрано не все' : 'Не прибрано' : 'Не скасовано') + '</b>: ' + esc(errT(e)), 'err'); }
-    finally { busy(false); if (!r && gone && D && D.docs) { D.docs.list = (D.docs.list || []).filter(x => all.indexOf(x.id) < 0); if (tripD === D) tripDocsPaint(); } if (r) { if (off) { if (D && D.docs) Object.assign(D.docs, { list: r.list }, tdTake(r)); if (tripD === D) tripDocsPaint(); } else { td = r; renderTdoc(); } } }
+    finally { busy(false); if (!r && gone && D && D.docs) { D.docs.list = (D.docs.list || []).filter(x => all.indexOf(x.id) < 0); if (tripD === D) tripDocsPaint(); } if (r) { if (off) { if (D && D.docs) Object.assign(D.docs, { list: r.list }, tdTake(r)); if (tripD === D) tripDocsPaint(); } else { td = r; cuOff(); renderTdoc(); } } }
     return !bad;
   }
   /** PDF чи інший файл з відповіді сервера — у новій вкладці (iPhone — завантаженням). */

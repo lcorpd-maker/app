@@ -7981,3 +7981,6 @@ html[data-zoom] .cugo .stgo svg { display: none; } html[data-zoom] .tdgo:has(#td
   html[data-zoom] body[data-role="водій"] #stBox > .next-action > .cugo { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 30; margin: 0 0 12px; border-radius: 16px; background: var(--bg); box-shadow: 0 0 0 6px var(--bg); }
   html[data-zoom] body.drvbar-on[data-role="водій"]:has(#outboxBar:not([hidden])) #stBox > .next-action > .cugo { bottom: calc(var(--barh) + var(--obh, 0px) + 14px + env(safe-area-inset-bottom, 0px)); }
 }
+/* повідомлення не лягає на кнопку, яку саме радить натиснути */
+html:not([data-zoom]) body.drvbar-on:has(#tdoc[hidden]):has(.custgo) .toast { bottom: calc(var(--barh) + 88px + env(safe-area-inset-bottom)); }
+html:not([data-zoom]) body.drvbar-on:has(#tdoc[hidden]):has(.custgo):has(#outboxBar:not([hidden])) .toast { bottom: calc(var(--barh) + var(--obh, 0px) + 96px + env(safe-area-inset-bottom)); }
