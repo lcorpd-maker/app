@@ -1,4 +1,4 @@
-// 24.12 (З-120): знімки картки «Довідка для митниці» бухгалтера на штучному сервері + перевірка натискань.
+// 24.12 (З-121): знімки картки «Довідка для митниці» бухгалтера на штучному сервері + перевірка натискань.
 // Запуск: CHROME=/usr/bin/google-chrome node harness/cert-shot.mjs [папка]   STATES=нова,з-поділом  SIZES=1536x730,1280x600  THEMES=light,dark
 import { chromium } from 'playwright';
 import { readFile, mkdir } from 'node:fs/promises';
