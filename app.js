@@ -8314,7 +8314,7 @@
           (c.pack && c.pack.length ? '<button type="button" class="btn" data-rppack="1">' + (c.photo ? 'Інше з фото водія' : 'Обрати CMR з фото водія · ' + c.pack.length) + '</button>' : '') +
           (!c.photo ? '<button type="button" class="btn" data-rpadd="1">Додати фото CMR</button>' : '') +
           (c.more && c.unread && !(c.list && c.list.length > 1) ? '<button type="button" class="btn" id="rpMore" title="Платно, кілька центів за фото: програма прочитає решту фото CMR рейсу, щоб обрати найважчу й дописати інші в коментар">Прочитати ще ' + c.unread + ' CMR · платно</button>' : '') +
-          (c.canRead && !c.read ? '<button type="button" class="btn" id="rpRead" title="Платно, кілька центів: програма прочитає фото CMR і порівняє з рейсом. Потрібно, коли в рейсі бракує країни чи міста або хочете перевірити">Звірити з CMR</button>' : '') +
+          (c.canRead && !c.read ? '<button type="button" class="btn" id="rpRead" title="Платно, кілька центів за кожне фото CMR: програма прочитає фото CMR і порівняє з рейсом (якщо CMR кілька — прочитає до 6). Потрібно, коли в рейсі бракує країни чи міста або хочете перевірити">Звірити з CMR</button>' : '') +
 
           (c.read && c.canRead && !c.strong ? '<button type="button" class="btn" id="rpStrong" title="Читає сильнішою моделлю — повільніше й дорожче (кілька центів); для рукописних і нечітких CMR">Перечитати точніше<span class="rp-why">(рукописна CMR)</span></button>' : '')) +
         (c.photo && !done && !(phId && wide()) ? '<button type="button" class="btn" id="rpPhoto">' + (wide() ? 'Фото CMR поруч' : 'Відкрити фото CMR') + '</button>' : '') +
@@ -8329,10 +8329,10 @@
         (other ? '<p class="ec-warn rp-err">У машини є RMPD (' + esc(R.label) + (R.when ? ', ' + esc(R.when) : '') + '), але не прив\'язаний до цього рейсу — перевірте, чи він для цього рейсу.</p>' : '') +
         (p.tips && p.tips.length && !done ? '<p class="rp-tip">' + p.tips.map(esc).join(' ') + '</p>' : '') +
         // 23.12 (власниця): кілька CMR — список угорі: з якої заповнено, інші й що піде в коментар
-        (!done && c.list && c.list.length > 1 ? '<section class="ec-b rp-cmrs" aria-labelledby="rpCl"><h3 id="rpCl">CMR у рейсі — ' + c.list.length + '</h3>' + c.list.map(m => '<div class="ef"><span class="ef-l">' + (m.num ? '№ ' + esc(m.num) : 'без номера') + (m.sender || m.photos ? '<small>' + esc([m.sender, m.photos ? m.photos + ' фото' : ''].filter(Boolean).join(' · ')) + '</small>' : '') + '</span><span class="ef-v">' + (m.kg ? esc(String(Math.round(m.kg)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')) + ' кг' : '<span class="muted">вага не прочитана</span>') + (m.main ? '<span class="ef-tg"><span class="tag ok">з неї заповнено</span></span>' : m.now ? '<span class="ef-tg"><span class="tag warn">зараз у формі</span></span>' : '') + '</span>' +
+        (!done && c.list && c.list.length > 1 ? '<section class="ec-b rp-cmrs" aria-labelledby="rpCl"><h3 id="rpCl">CMR у рейсі — ' + c.list.length + '</h3>' + c.list.map(m => '<div class="ef"><span class="ef-l">' + (m.num ? '№ ' + esc(m.num) : 'без номера') + (m.sender || m.photos ? '<small>' + esc([m.sender, m.photos ? m.photos + ' фото' : ''].filter(Boolean).join(' · ')) + '</small>' : '') + '</span><span class="ef-v">' + (m.kg ? esc(String(Math.round(m.kg)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')) + ' кг' : '<span class="muted">вага не прочитана</span>') + (m.main ? '<span class="ef-tg"><span class="tag ok">з неї заповнено</span></span>' : m.now ? '<span class="ef-tg"><span class="tag warn">з неї заповнено (поки)</span></span>' : '') + '</span>' +
           '<span class="rp-cb"><button type="button" class="btn small" data-rpph="' + esc(m.id) + '" aria-label="Фото CMR ' + esc(m.num || 'без номера') + '">Фото</button>' + (m.main || (!m.num && !m.kg) ? '' : '<button type="button" class="btn small" data-rpmain="' + esc(m.id) + '" title="Заповнити форму з цієї CMR; інші підуть у коментар">Заповнити з цієї</button>') + '</span></div>').join('') +
           (c.more && c.unread ? '<p class="rp-cmn"><button type="button" class="btn small" id="rpMore" title="Платно, кілька центів за фото: програма прочитає решту фото CMR рейсу, щоб обрати найважчу й дописати інші в коментар">Прочитати ще ' + c.unread + ' CMR · платно</button></p>' : '') +
-          (RP_NOTE[p.tripId] ? '<p class="small rp-cmn">У коментар: <span lang="pl">' + esc(RP_NOTE[p.tripId]) + '</span> <button type="button" class="btn small" data-rpcm="1">Змінити коментар</button></p>' : '') + '</section>' : '') +
+          (RP_NOTE[p.tripId] ? '<p class="small rp-cmn">У коментар: <span lang="pl" id="rpCmT">' + esc(RP_NOTE[p.tripId]) + '</span> <span class="rp-cb"><button type="button" class="btn small" data-ecopy="rpCmT" aria-label="Копіювати коментар">Копіювати</button><button type="button" class="btn small" data-rpcm="1">Змінити коментар</button></span></p>' : '') + '</section>' : '') +
         (st ? '<p class="rp-st">' + st + '</p>' : '') +
         (err ? '<p class="ec-warn rp-err" role="alert"><b>' + esc(err) + '</b></p>' : '') +
         (p.warn && p.warn.length ? (done ? ''
@@ -8349,7 +8349,7 @@
       if (x) box.prepend(x); box.scrollTop = sc;
       const fi = box.querySelector('#rpFile'); if (fi) fi.onchange = () => addPhoto(fi.files && fi.files[0]);
       const cm = box.querySelector('#rpCm'); if (cm) cm.oninput = () => { RP_NOTE[p.tripId] = cm.value; };
-      if (w.isConnected && !w.contains(document.activeElement)) { const f = box.querySelector('.ec-top .primary:not([disabled])') || box.querySelector('.ec-top .btn') || x; if (f) f.focus(); }
+      if (w.isConnected && !w.contains(document.activeElement)) { const f = box.querySelector('.ec-top .primary:not([disabled])') || box.querySelector('.ec-top .btn') || x; if (f) f.focus({ preventScroll: true }); }
       if (jump) { const j = jump; jump = ''; setTimeout(() => goTo(j), 30); }
     };
     const goTo = k => { const el = box.querySelector(k === 'todo' ? '.ef-todo' : k === 'uns' ? '.ef-uns' : '.ef-new, .ef-uns'); if (!el) return;
