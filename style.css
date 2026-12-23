@@ -3209,7 +3209,7 @@ body.nav-on #board .bhead .btn, #board .bhead .btn { min-height: var(--ctl); pad
 .cq-row.min small { flex: 1 1 100%; color: var(--muted); font-size: 12px; }
 .cstale { display: inline-block; margin: 8px 0 4px; padding: 3px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-fg); font-size: 12px; font-weight: 600; }
 .cdet { margin-top: 12px; } .cdet summary { cursor: pointer; font-weight: 600; color: var(--ink-2); padding: 6px 0; }
-/* З-117: деталі розрахунку калькулятора — рядок «що / звідки / скільки» */
+/* З-118: деталі розрахунку калькулятора — рядок «що / звідки / скільки» */
 .card.cdet { padding: 12px 20px; } details.card.cdet { padding: 0 20px; } details.cdet > summary { min-height: 48px; padding: 14px 0; box-sizing: border-box; } details.cdet[open] { padding-bottom: 12px; } .cd-t { padding: 6px 0; } .cd-t + .cd-t { border-top: 1px solid var(--line); } .cd-t h3 { margin: 8px 0 2px; font-size: 15px; } .cd-t p { margin: 0 0 6px; font-size: 14px; color: var(--ink-2); }
 .cd-r { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 7px 0; } .cd-r + .cd-r { border-top: 1px solid var(--line); }
 .cd-r span { min-width: 0; } .cd-r small { display: block; color: var(--muted); font-size: 13px; } .cd-r b { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; } .cd-r b small { font-weight: 400; }

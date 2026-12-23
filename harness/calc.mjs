@@ -1,4 +1,4 @@
-// З-117: знімки калькулятора (логіст, керівник) на штучному сервері. Запуск: CHROME=… node harness/calc.mjs [папка]; FX — інший файл відповідей, ONLY — «логіст:фрахт»
+// З-118: знімки калькулятора (логіст, керівник) на штучному сервері. Запуск: CHROME=… node harness/calc.mjs [папка]; FX — інший файл відповідей, ONLY — «логіст:фрахт»
 import { chromium } from 'playwright';
 import { readFile, mkdir } from 'node:fs/promises';
 import { createServer } from 'node:http';
