@@ -8276,6 +8276,7 @@
     const wide = () => window.innerWidth >= 1100;
     const draw = () => {
       let n = 0; const c = p.cmr || {}, R = p.rmpd || {}, done = !!(R.linked && (R.has || R.state === 'ok')), other = !done && !!R.has;
+      if (RP_MAIN[p.tripId] && !(c.list || []).some(m => m.id === RP_MAIN[p.tripId])) delete RP_MAIN[p.tripId];   // обране фото скасували — вибір не діє
       if (c.note !== undefined && c.note !== RP_AUTO[p.tripId]) { const t = p.tripId, cur = RP_NOTE[t], was = RP_AUTO[t] || '', nw = c.note || '';   // кілька CMR (23.12): інші — у коментар польською; свій текст логіста зберігаємо
         const RX = /Do przewozu dołączono również[^.]*\./;   // речення програми — замінюємо його, навіть якщо логіст правив навколо
         RP_NOTE[t] = (cur == null || cur === was ? nw : was && cur.indexOf(was) >= 0 ? cur.replace(was, nw).trim() : RX.test(cur) ? cur.replace(RX, nw).replace(/\s{2,}/g, ' ').trim() : nw && cur.indexOf(nw) < 0 ? (cur.trim() + ' ' + nw).trim() : cur).slice(0, 500); RP_AUTO[t] = nw; }
@@ -8312,13 +8313,14 @@
         (done ? '' : badPhoto ? (c.pack && c.pack.length ? '<button type="button" class="btn" data-rppack="1">Інше з фото водія</button>' : '') + '<button type="button" class="primary" data-rpadd="1">Додати інше фото CMR</button>' + (c.canRead && !c.notCmr ? '<button type="button" class="btn" id="rpRead">Прочитати ще раз</button>' : '') :
           (c.pack && c.pack.length ? '<button type="button" class="btn" data-rppack="1">' + (c.photo ? 'Інше з фото водія' : 'Обрати CMR з фото водія · ' + c.pack.length) + '</button>' : '') +
           (!c.photo ? '<button type="button" class="btn" data-rpadd="1">Додати фото CMR</button>' : '') +
-          (c.more && c.unread ? '<button type="button" class="btn" id="rpMore" title="Платно, кілька центів за фото: програма прочитає решту фото CMR рейсу, щоб обрати найважчу й дописати інші в коментар">Прочитати ще ' + c.unread + ' CMR · платно</button>' : '') +
+          (c.more && c.unread && !(c.list && c.list.length > 1) ? '<button type="button" class="btn" id="rpMore" title="Платно, кілька центів за фото: програма прочитає решту фото CMR рейсу, щоб обрати найважчу й дописати інші в коментар">Прочитати ще ' + c.unread + ' CMR · платно</button>' : '') +
           (c.canRead && !c.read ? '<button type="button" class="btn" id="rpRead" title="Платно, кілька центів: програма прочитає фото CMR і порівняє з рейсом. Потрібно, коли в рейсі бракує країни чи міста або хочете перевірити">Звірити з CMR</button>' : '') +
 
           (c.read && c.canRead && !c.strong ? '<button type="button" class="btn" id="rpStrong" title="Читає сильнішою моделлю — повільніше й дорожче (кілька центів); для рукописних і нечітких CMR">Перечитати точніше<span class="rp-why">(рукописна CMR)</span></button>' : '')) +
         (c.photo && !done && !(phId && wide()) ? '<button type="button" class="btn" id="rpPhoto">' + (wide() ? 'Фото CMR поруч' : 'Відкрити фото CMR') + '</button>' : '') +
         (c.photo && !badPhoto && !done ? '<button type="button" class="btn" data-rpadd="1">Додати своє фото CMR</button>' : '');
-      const ph = phId && wide() ? '<aside class="rp-ph" aria-label="Фото CMR">' + (phData ? '<img alt="Фото CMR водія — натисніть, щоб збільшити" title="Натисніть, щоб збільшити" data-rpzoom="1" src="data:' + esc(phData.mime) + ';base64,' + phData.data + '">' : '<p class="muted">Завантажую фото…</p>') + '</aside>' : '';
+      const phM = (c.list || []).find(m => m.id === phId), phT = phM ? 'CMR ' + (phM.num ? '№ ' + phM.num : 'без номера') + (phM.kg ? ' · ' + String(Math.round(phM.kg)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' кг' : '') + (phM.main ? ' · з неї заповнено' : '') : '';
+      const ph = phId && wide() ? '<aside class="rp-ph" aria-label="Фото CMR">' + (phT ? '<p class="small rp-pht">' + esc(phT) + '</p>' : '') + (phData ? '<img alt="Фото CMR водія — натисніть, щоб збільшити" title="Натисніть, щоб збільшити" data-rpzoom="1" src="data:' + esc(phData.mime) + ';base64,' + phData.data + '">' : '<p class="muted">Завантажую фото…</p>') + '</aside>' : '';
       const x = box.querySelector(':scope > .dlg-x'), sc = box.scrollTop, cps = RP_COPIED[tid] || {}, nval = p.fields.filter(f => f.val).length, ncp = p.fields.filter(f => f.val && cps[f.k]).length;
       box.className = 'ask tsheet echsheet rpsheet' + (ph ? ' rp-wide' : '') + (done ? ' rp-short' : '');
       box.innerHTML = '<div class="rp-main"><h2 id="rpT">Дані для RMPD · <span class="nw">' + esc(p.tripId) + '</span></h2>' +
@@ -8329,6 +8331,7 @@
         // 23.12 (власниця): кілька CMR — список угорі: з якої заповнено, інші й що піде в коментар
         (!done && c.list && c.list.length > 1 ? '<section class="ec-b rp-cmrs" aria-labelledby="rpCl"><h3 id="rpCl">CMR у рейсі — ' + c.list.length + '</h3>' + c.list.map(m => '<div class="ef"><span class="ef-l">' + (m.num ? '№ ' + esc(m.num) : 'без номера') + (m.sender || m.photos ? '<small>' + esc([m.sender, m.photos ? m.photos + ' фото' : ''].filter(Boolean).join(' · ')) + '</small>' : '') + '</span><span class="ef-v">' + (m.kg ? esc(String(Math.round(m.kg)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')) + ' кг' : '<span class="muted">вага не прочитана</span>') + (m.main ? '<span class="ef-tg"><span class="tag ok">з неї заповнено</span></span>' : '') + '</span>' +
           '<span class="rp-cb"><button type="button" class="btn small" data-rpph="' + esc(m.id) + '" aria-label="Фото CMR ' + esc(m.num || 'без номера') + '">Фото</button>' + (m.main ? '' : '<button type="button" class="btn small" data-rpmain="' + esc(m.id) + '" title="Заповнити форму з цієї CMR; інші підуть у коментар">Заповнити з цієї</button>') + '</span></div>').join('') +
+          (c.more && c.unread ? '<p class="rp-cmn"><button type="button" class="btn small" id="rpMore" title="Платно, кілька центів за фото: програма прочитає решту фото CMR рейсу, щоб обрати найважчу й дописати інші в коментар">Прочитати ще ' + c.unread + ' CMR · платно</button></p>' : '') +
           (c.note ? '<p class="small rp-cmn">У коментар: <span lang="pl">' + esc(c.note) + '</span> <button type="button" class="linkbtn" data-rpcm="1">змінити ›</button></p>' : '') + '</section>' : '') +
         (st ? '<p class="rp-st">' + st + '</p>' : '') +
         (err ? '<p class="ec-warn rp-err" role="alert"><b>' + esc(err) + '</b></p>' : '') +
