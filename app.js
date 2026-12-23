@@ -11209,7 +11209,7 @@
   function tdAuto(g) {
     const by = [], one = g.pages.length < 2; let any = false;
     g.pages.forEach(p => { if (p.auto) any = true; const a = p.auto, ks = a ? (p.cmr && a.k.indexOf('CMR') < 0 ? ['CMR'] : a.k) : [], t = !a ? (p.cmr ? 'CMR' : p.soon ? 'ще не прочитано' : 'не прочитано') : a.sure || p.cmr ? ks.join(' і ') : /^(не |інший)/.test(ks[0]) ? 'не розібрати' : 'схоже на ' + ks.map(k => TD_LIKE[k] || k).join(' і '), b = by.find(x => x.t === t); if (b) b.no.push(p.no); else by.push({ t, no: [p.no] }); });
-    if (!any && !g.pages.some(p => p.cmr)) return !one && g.pages.some(p => p.soon) ? 'фото ще не прочитано' : '';
+    if (!any && !g.pages.some(p => p.cmr)) return g.pages.some(p => p.soon) ? 'фото ще не прочитано' : '';
     const own = TD_OWN[g.x.kind] || g.x.kind;
     if (/^(Вантаж|Пошкодження)$/.test(own) && by.every(b => /^(не |ще )/.test(b.t)) || (own === 'Інше' && by.every(b => b.t === 'інший документ'))) return '';
     if (one) return by[0].t === own || by[0].t === 'схоже на ' + (TD_LIKE[own] || own) ? '' : /^схоже на /.test(by[0].t) ? by[0].t : by[0].t === 'не розібрати' ? 'не розібрати, що на фото' : 'на фото: ' + by[0].t;
