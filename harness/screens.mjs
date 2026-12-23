@@ -202,6 +202,7 @@ const main = async () => {
           if (code) {
             await login(page, srv.url, code);
             sections = await page.$$eval('#nav [data-nav], #navRail [data-nav]', as => [...new Set(as.map(a => a.dataset.nav))]);
+            if (['адмін', 'керівник', 'логіст'].includes(role) && sections.includes('park')) sections.push('docs');   // «Документи парку»: у меню пункту немає, але це окремий екран
             if (!sections.includes('home')) sections.unshift('home');
           } else {
             await page.goto(srv.url + '/?stage=' + stage, { waitUntil: 'domcontentloaded' });
