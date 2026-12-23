@@ -15,7 +15,7 @@ self.addEventListener('fetch', e => {
   // спершу мережа, але не довше 3 с: на слабкому зв'язку — збережена копія, а свіжа докачується у фоні (a11y-5)
   // 10.12: сторінку (index.html) — повз HTTP-кеш браузера (GitHub Pages тримає 10 хв), інакше після оновлення воркера могла відкритись стара сторінка зі старим app.js
   const net = fetch(e.request.mode === 'navigate' ? new Request(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }) : e.request).then(r => { if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); } return r; });
-  e.respondWith(caches.match(e.request).then(cached => {
+  e.respondWith(caches.match(e.request, { ignoreSearch: e.request.mode === 'navigate' }).then(cached => {
     if (!cached) return net.catch(() => caches.match('index.html'));
     if (Date.now() < slowUntil) return cached;   // мережа щойно зависала — решту оболонки одразу з кешу (a11y-5)
     const slow = new Promise(res => setTimeout(() => { slowUntil = Date.now() + 30000; res(cached); }, 3000));
