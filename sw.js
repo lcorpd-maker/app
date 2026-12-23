@@ -27,13 +27,13 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let m = {}; try { m = e.data ? e.data.json() : {}; } catch (er) { m = { body: e.data && e.data.text() }; }
   if (m.tag) self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => ws.forEach(w => w.postMessage({ type: 'fresh', tag: m.tag }))).catch(() => {});
-  e.waitUntil(self.registration.showNotification(m.title || 'Л-КОРП', { body: m.body || '', tag: m.tag || undefined, renotify: !!m.tag, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: m.url || './', tag: m.tag || '', trip: m.trip || '' } }));
+  e.waitUntil(self.registration.showNotification(m.title || 'Л-КОРП', { body: m.body || '', tag: m.tag || undefined, renotify: !!m.tag, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: m.url || './', tag: m.tag || '', trip: m.trip || '', title: m.title || '' } }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   // З-085: відкриваємо саме те, про що сповіщення: відкритій програмі — повідомлення, закритій — адреса з міткою й рейсом
   const d = e.notification.data || {}, u = new URL(d.url || './', self.registration.scope);
-  if (d.tag) { u.searchParams.set('push', d.tag); if (d.trip) u.searchParams.set('trip', d.trip); }
+  if (d.tag) { u.searchParams.set('push', d.tag); if (d.trip) u.searchParams.set('trip', d.trip); if (/^docs-/.test(d.tag) && d.title) u.searchParams.set('say', d.title); }
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => { const w = ws.find(x => x.url.startsWith(self.registration.scope));
-    if (!w) return self.clients.openWindow(u.href); w.postMessage({ type: 'push', tag: d.tag, trip: d.trip }); return w.focus(); }));
+    if (!w) return self.clients.openWindow(u.href); w.postMessage({ type: 'push', tag: d.tag, trip: d.trip, title: d.title }); return w.focus(); }));
 });
