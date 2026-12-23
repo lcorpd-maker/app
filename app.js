@@ -344,6 +344,7 @@
         try {
           const r = await api(it.action, it.data); sent++; if (!waiters[it.id]) bg++;   // фонові — ті, на які людина вже не чекає на екрані
           if (it.action === 'tacho.add' && r && r.log) { tc = r; saveHomeTc(); } if (it.action === 'expense.add' && r && r.list) ex = r; if (it.action === 'trip.road' && r) roadPut(r.tripId, r.road); if (it.action === 'tripdoc.add' && r && r.list && td && td.trip && r.trip && td.trip.id === r.trip.id) td = r; if (it.action === 'tripdoc.add' && r && r.list && r.trip && SCR.tdoc && SCR.tdoc.trip && SCR.tdoc.trip.id === r.trip.id && me && me.role === 'водій') scrSet('tdoc', r);
+          if (it.action === 'tripdoc.add' && it.data.op.kind === 'Причіп') tpGot(it.data.op.note);
           await obDel(it.id); settle(it.id, r);
         } catch (e) {
           const hard = e.code === 'error' && (it.tries = (it.tries || 0) + 1) >= 6;   // HTML 500 від Google (server) — завжди повторюємо (критик Д1)   // збій сервера 6 разів поспіль — у «Не прийнято», щоб не блокував чергу (критик Н5)
@@ -353,7 +354,7 @@
           else { REJ.push({ id: it.id, action: it.action, data: it.data, label: it.label, at: it.at, login: it.login, error: e.message, when: Date.now() }); await kvSet('rej', REJ); rejNow = true; }
         }
       }
-    } finally { flushing = false; obFly = ''; renderOutbox(); if (sent) { if (!$('exp').hidden) renderExp(null, true); if (!$('tdoc').hidden && !tdBusy) renderTdoc(); if (!$('tacho').hidden && !document.querySelector('.tsheet')) renderTacho(); } }
+    } finally { flushing = false; obFly = ''; renderOutbox(); if (sent) { if (!$('exp').hidden) renderExp(null, true); if (!$('tdoc').hidden && !tdBusy) renderTdoc(); if (!$('truck').hidden && !tpBusy) tpDraw(); if (!$('tacho').hidden && !document.querySelector('.tsheet')) renderTacho(); } }
     if (rejNow && me && me.role === 'водій') { stCur = stripQ(stCur); if (!$('home').hidden) renderHome(); }   // відхилений крок не лишається «виконаним» на головній (критик Н6)
     if (bg && !outbox().length) { toast('✔ Надіслано все, що чекало зв\'язку (' + bg + ').'); if (me && me.role === 'водій' && !$('home').hidden) renderHome(); }
   }
@@ -1534,7 +1535,7 @@
       (drv && drv.phone ? '<a class="l2-b l2x-call" href="tel:' + esc(drv.phone) + '">Дзвонити водію</a>' : '') + X + '</div>' + dnHtml(id) +
       '<div class="l2x-pb">' +
       l2xKv('Водій', drv && drv.name ? esc(drv.name) + (drv.phone ? ' · ' + esc(drv.phone) : '') : '<span class="muted">не вказано</span>') +
-      l2xKv('Причіп', x.trailer ? esc(x.trailer) : '<button type="button" class="l2x-miss" data-l2xtrl title="Натисніть, щоб одразу вказати причіп">не вказано — вказати</button>') + (x.trlAsk && x.trlAsk.side === 'логіст' ? trlAskHtml(x) : '') +
+      l2xKv('Причіп', x.trailer ? esc(x.trailer) + (trlPhBtn(x) ? ' ' + trlPhBtn(x) : '') : '<button type="button" class="l2x-miss" data-l2xtrl title="Натисніть, щоб одразу вказати причіп">не вказано — вказати</button>') + (x.trlAsk && x.trlAsk.side === 'логіст' ? trlAskHtml(x) : '') +
       (tr ? l2xKv('Рейс', esc(tr.id) + ' · ' + esc(tr.from || '?') + ' → ' + esc(tr.to || '?')) +
         l2xKv('Клієнт', esc(tr.client || '—')) +
         l2xKv('Дати', 'завант. ' + esc(l2xDay(tr.load)) + ' · розвант. ' + (tr.unload ? esc(l2xDay(tr.unload)) : '<span class="muted">не вказано</span>')) +
@@ -2892,7 +2893,7 @@
     const facts = ['машина ' + esc(v.trip.truck) + (v.trailer ? ' · причіп ' + esc(v.trailer) : '') + (v.trlAsk && v.trlAsk.side === 'водій' ? ' (логіст ще погоджує: ' + esc(v.trlAsk.plate || 'без причепа') + ')' : ''), p.cargo ? esc(p.cargo) : '', v.trip.crossing ? 'перехід ' + esc(v.trip.crossing) : '', p.adr ? '<b>АДР</b>' : ''].filter(Boolean).join(' · ');
     // підказка за GPS (Hints.gs): «Схоже, ви на кордоні — підтвердіть»; «Ні, ще не там» — ховаємо на 3 год для цього кроку
     const hk = v.hint ? 'hint_' + v.trip.id + '_' + v.hint.step + (v.hint.pt || '') : '', snoozed = hk && +(store.get(hk) || 0) > Date.now();
-    const dk = 'docask_' + v.trip.id, ask1 = v.docsAsk && v.docsAsk.need && +(store.get(dk) || 0) < Date.now() && !outbox().some(x => x.action === 'tripdoc.add' && x.data.tripId === v.trip.id);
+    const dk = 'docask_' + v.trip.id, ask1 = v.docsAsk && v.docsAsk.need && +(store.get(dk) || 0) < Date.now() && !outbox().some(x => x.action === 'tripdoc.add' && x.data.op.kind !== 'Причіп' && x.data.tripId === v.trip.id);
     const rmpdW = v.next && v.rmpd && v.rmpd.hint && !v.rmpd.file ? '<div class="docalert rmpdwait' + (v.next !== 'на завантаженні' ? ' rmpdtop' : '') + '" role="status">📄 ' + esc(v.rmpd.label) + '<small>' + esc(v.rmpd.hint) + '</small></div>' : '', rmpdUp = !!v.next && v.next !== 'на завантаженні', rmpdBad = v.next && v.rmpd && v.rmpd.hint && v.rmpd.state !== 'ok';   // перед кордоном — угорі, поки ще не поїхав; RMPD є, але не перевірено — теж чекати
     // RMPD один на рейс — і одна плашка (власниця 22.12): файл є — відкрити; ще не перевірено — тут же, чого чекати
     // 23.12: в'їзд у Польщу за RMPD (сервер, RmpdEntry.gs). Свій в'їзд — рядком у тій самій плашці RMPD; червона картка — лише коли GPS показує інший в'їзд
@@ -4616,7 +4617,8 @@
     } catch (e) { box.innerHTML = errBox(e); }
   }
   /* 22.12 (власниця): робочий час на Дошці не показуємо — він у картці водія, у «Де зараз» лише посилання на неї */
-  const bpDrvLink = x => x.drive && x.drive.worker ? '<div class="n2"><button type="button" class="linkbtn tdrv" data-tdrv="' + esc(x.drive.worker) + '" data-truck="' + esc(x.id) + '" data-name="' + esc((x.drivers || []).map(q => q.name).join(', ')) + '" data-phone="' + esc(((x.drivers || []).find(q => q.phone) || {}).phone || '') + '" title="Зміна, кермо й відпочинок водія">Картка водія ›</button></div>' : '';
+  const bpDrvLink = x => bpDrvLink0(x) + (trlPhBtn(x, true) ? '<div class="n2">' + trlPhBtn(x, true) + '</div>' : '');
+  const bpDrvLink0 = x => x.drive && x.drive.worker ? '<div class="n2"><button type="button" class="linkbtn tdrv" data-tdrv="' + esc(x.drive.worker) + '" data-truck="' + esc(x.id) + '" data-name="' + esc((x.drivers || []).map(q => q.name).join(', ')) + '" data-phone="' + esc(((x.drivers || []).find(q => q.phone) || {}).phone || '') + '" title="Зміна, кермо й відпочинок водія">Картка водія ›</button></div>' : '';
   /** Смуга дня (їхав / перерва / відпочинок / ще треба відпочити) — спільна для розгортки й панелі. */
   function bDayBar(R, ev, now) {
     const d0 = new Date(now); d0.setHours(0, 0, 0, 0); const a = d0.getTime(), b = a + 864e5, pct = t => ((Math.min(Math.max(t, a), b) - a) / 864e3).toFixed(2);
@@ -11549,7 +11551,7 @@
     const own = k => k === 'CMR' ? 'CMR' : TD_OWN[k] || '', odd = (g, p) => { const o = own(g.x.kind); return o && maybe.indexOf(o) >= 0 && p.auto.k.indexOf(o) < 0; };   // назвав CMR, а на фото інше
     const lk = (p, t) => '<button type="button" class="linkbtn" data-tph="' + esc(p.id) + '">' + t + '</button>';
     const like = g => g.pages.some(p => p.auto && p.auto.k.some(k => maybe.indexOf(k) >= 0)) ? 0 : 1;   // найімовірніше — першим
-    const look = maybe.length ? tdGroup(list.filter(x => x.byDriver && x.photo && x.kind !== 'Проблема')).sort((a, b) => like(a) - like(b)).map(g => { const P = g.pages.filter(p => !p.cmr && (p.auto || !/^(Вантаж|Пошкодження)$/.test(g.x.kind)) && !(p.auto && p.auto.sure && p.auto.k[0] !== 'не розібрати' && !odd(g, p))); return !P.length ? '' : g.pages.length > 1 ? 'у пакеті ' + tdWhen(g.x.at) + ' — ' + P.map(p => lk(p, 'фото ' + p.no)).join(', ') : lk(P[0], '«' + esc(g.x.kind) + '» ' + tdWhen(g.x.at)); }).concat(list.filter(x => x.toDriver && x.photo && maybe.some(k => ({ 'CMR': /cmr|цмр|смр/i, 'інвойс': /інвойс|инвойс|invoice|фактур|проформ|proforma/i, 'митна декларація': /декл|мд/i }[k] || /ттн|накладн/i).test(x.note || ''))).map(x => 'файл для водія ' + lk(x, '«' + esc(x.note) + '»'))).filter(Boolean).join('; ') : '';
+    const look = maybe.length ? tdGroup(list.filter(x => x.byDriver && x.photo && !/^(Проблема|Причіп)$/.test(x.kind))).sort((a, b) => like(a) - like(b)).map(g => { const P = g.pages.filter(p => !p.cmr && (p.auto || !/^(Вантаж|Пошкодження)$/.test(g.x.kind)) && !(p.auto && p.auto.sure && p.auto.k[0] !== 'не розібрати' && !odd(g, p))); return !P.length ? '' : g.pages.length > 1 ? 'у пакеті ' + tdWhen(g.x.at) + ' — ' + P.map(p => lk(p, 'фото ' + p.no)).join(', ') : lk(P[0], '«' + esc(g.x.kind) + '» ' + tdWhen(g.x.at)); }).concat(list.filter(x => x.toDriver && x.photo && maybe.some(k => ({ 'CMR': /cmr|цмр|смр/i, 'інвойс': /інвойс|инвойс|invoice|фактур|проформ|proforma/i, 'митна декларація': /декл|мд/i }[k] || /ттн|накладн/i).test(x.note || ''))).map(x => 'файл для водія ' + lk(x, '«' + esc(x.note) + '»'))).filter(Boolean).join('; ') : '';
     const askB = (L, soft) => { const N = L.filter(k => !asked[k]), was = L.filter(k => asked[k]), at = was.length ? Math.max(...was.map(k => asked[k])) : 0, Q = again ? L : N;   // один натиск — сповіщення водієві
       const say = failed ? 'Сповіщення водієві не дійшло, подзвоніть.' : noPush && Q.length ? 'Сповіщення в телефоні водія вимкнені, подзвоніть.' : '';
       return (at ? '<div><b>' + (called ? 'Дзвонили водієві ' : 'Попросили водія ') + tdWhen(at) + (N.length ? ' (' + esc(was.join(', ')) + ')' : '') + (again ? ', нових фото немає.' : ', чекаємо фото.' + (next ? '</b>' + (later ? ' Сповіщення піде о 7:00 ранку.' : '') + ' Якщо до ' + tdHm(next) + ' не буде, знак ⚠ повернеться.<b>' : '')) + '</b>' + (again ? '' : '<div class="tdm-l"><button type="button" class="linkbtn" data-tdstop="' + esc(was.join('|')) + '">Скасувати очікування</button>' + (called ? '' : '<button type="button" class="linkbtn" data-tdask="' + esc(was.join('|')) + '" data-call="1">Уже дзвонили</button>') + '</div>') + '</div>' : '') + (say ? '<div class="tdm-w">' + say + '</div>' : '') +
@@ -11627,12 +11629,12 @@
     const TR = td.trips || [], multi = TR.length > 1 && TR.some(x => x.id === td.trip.id);
     if (multi) h += '<section class="card tdtrips"><h2>Якого рейсу документи?</h2><div role="group" aria-label="Рейс">' + TR.map(x => '<button type="button" class="btn tdtrip" data-ttr="' + esc(x.id) + '" aria-pressed="' + (x.id === td.trip.id) + '"><b>' + esc(x.from || '—') + ' → ' + esc(x.to || '—') + '</b><small>' + (x.want && (x.id !== td.trip.id || (td.want && !tdPending().length)) ? '<b>логіст просить фото</b> · ' : '') + (x.unloaded ? 'розвантажено' : x.now ? 'зараз' : 'далі') + (x.load ? ' · завантаження ' + dd(x.load) : '') + '</small></button>').join('') + '</div></section>';
     else h += '<p class="muted">Рейс <b>' + esc(td.trip.id) + '</b>' + (td.trip.from || td.trip.to ? ' · ' + esc(td.trip.from || '—') + ' → ' + esc(td.trip.to || '—') : '') + '</p>';
-    const want = tdPending().some(x => !/^(Вантаж|Пошкодження|Проблема)$/.test(x.kind)) ? [] : td.want || [], say = tdSay && tdSay.id === td.trip.id && !tdPending().concat((td.list || []).filter(x => !x.toDriver && x.at > tdSay.at)).some(x => !/^(Вантаж|Пошкодження|Проблема)$/.test(x.kind)) ? tdSay.t : '';   // логіст просить документ, якого не знайшли на фото; уже зняв — не просимо
+    const want = tdPending().some(x => !/^(Вантаж|Пошкодження|Проблема|Причіп)$/.test(x.kind)) ? [] : td.want || [], say = tdSay && tdSay.id === td.trip.id && !tdPending().concat((td.list || []).filter(x => !x.toDriver && x.at > tdSay.at)).some(x => !/^(Вантаж|Пошкодження|Проблема|Причіп)$/.test(x.kind)) ? tdSay.t : '';   // логіст просить документ, якого не знайшли на фото; уже зняв — не просимо
     const rm = td.rmpd && !td.rmpd.file && (TR.find(x => x.id === td.trip.id) || {}).unloaded ? '' : rmpdCard(td.rmpd, td.trip.id, false); if (!want.length) h += rm;   // рейс уже розвантажено — «чекайте RMPD» зайве
-    h += roadCard(td.road, td.trip.id, (td.list || []).some(x => !x.toDriver && x.kind !== 'Проблема') || tdPending().length > 0);
+    h += roadCard(td.road, td.trip.id, (td.list || []).some(x => !x.toDriver && !/^(Проблема|Причіп)$/.test(x.kind)) || tdPending().some(x => x.kind !== 'Причіп'));
     const n0 = d.photos.length, ua = !!(td.ask || (stCur && stCur.trip && stCur.trip.id === td.trip.id && stCur.docsAsk) || {}).ua, cmrMode = !ua && !!(TR.find(x => x.id === td.trip.id) || {}).unloaded || !ua && (cmrGet() || {}).id === td.trip.id;   // після розвантаження просимо лише підписану CMR
     h += tdocCard(td.list || [], false, 'from');
-    const paper = x => !x.toDriver && !/^(Вантаж|Пошкодження|Проблема)$/.test(x.kind), sent = !want.length && !say && !n0 && !cmrMode ? tdPending().some(paper) ? 'На телефоні, надішлеться само' : (td.list || []).some(x => paper(x) && Date.now() - x.at < 2 * 36e5) ? 'Фото надіслано, логіст перевірить' : '' : '';   // щойно надіслав — не просимо все заново
+    const paper = x => !x.toDriver && !/^(Вантаж|Пошкодження|Проблема|Причіп)$/.test(x.kind), sent = !want.length && !say && !n0 && !cmrMode ? tdPending().some(paper) ? 'На телефоні, надішлеться само' : (td.list || []).some(x => paper(x) && Date.now() - x.at < 2 * 36e5) ? 'Фото надіслано, логіст перевірить' : '' : '';   // щойно надіслав — не просимо все заново
     if (sent) h += '<section class="card exform tdform"><h2>' + sent + '</h2><p class="muted">Якщо чогось бракуватиме, логіст напише або подзвонить. Є ще папери — сфотографуйте їх тут.</p>' + photoStrip('td', 0, true) + '<p class="msg" role="alert" id="tdMsg"></p></section>';
     else h += '<section class="card exform tdform"><h2>' + (say ? esc(say) : want.length ? 'Логіст просить фото: ' + esc(want.map(tdAcc).join(', ')) : cmrMode ? 'Сфотографуйте підписану CMR' : ua ? 'Сфотографуйте ТТН' : 'Сфотографуйте всі папери рейсу') + '</h2><p class="muted">' + (want.length || say ? 'Не знайшли серед ваших фото або не видно тексту. Зніміть кожну сторінку окремо, щоб текст читався. Якщо документа немає, подзвоніть логісту.' + (cmrMode && want.indexOf('CMR') < 0 && !/CMR/.test(say) ? ' <b>І підписану CMR, з печаткою отримувача.</b>' : '') : cmrMode ? 'З печаткою і підписом отримувача. Те, що вже надсилали, вдруге не треба.' : ua ? 'Кожну сторінку окремо.' : '<b>Обов\'язково: CMR, інвойс, митна декларація.</b> Решту — якщо є. Кожну сторінку окремо, сортувати не треба.') + '</p>' +
       photoStrip('td', n0, true) +
@@ -11726,15 +11728,15 @@
   }
   /** « · програма бачить: CMR» під відкритим фото (офіс). */
   function tdSaw(id) { const x = ((tripD && tripD.docs || {}).list || []).find(y => y.id === id), a = x && x.auto; return !a ? '' : ' · програма бачить: ' + esc((a.sure ? '' : 'схоже на ') + a.k.join(' і ')); }
-  async function tdShowPhoto(id, ids, seen, pick, rm) {   // rm(id) — «Прибрати це фото» (офіс, пакет); ids — сторінки пакета: «Далі ›» без закривання; seen(id) — показано; pick(id) — «Це CMR»
+  async function tdShowPhoto(id, ids, seen, pick, rm, cap) {   // rm(id) — «Прибрати це фото» (офіс, пакет); ids — сторінки пакета: «Далі ›» без закривання; seen(id) — показано; pick(id) — «Це CMR»
     busy(true);
     try {
       const r = await tdFile(id), at = ids ? ids.indexOf(id) : 0, n = ids ? ids.length : 1, nx = ids && ids[at + 1], pv = ids && ids[at - 1];
       if (!/^image\//.test(r.mime)) { openBlob(r, 'Документ.pdf'); return true; }
-      const w = document.createElement('div'); w.className = 'ask-wrap'; w.innerHTML = '<div class="ask exphotobox" role="dialog" aria-modal="true" aria-label="Фото документа"><img alt="Фото документа" title="Натисніть, щоб збільшити" src="data:' + esc(r.mime) + ';base64,' + r.data + '">' + (n > 1 || rm ? '<p class="muted small phno">Фото' + (n > 1 ? ' ' + (at + 1) + ' з ' + n : '') + (rm ? tdSaw(id) + '<br>Натисніть на фото, щоб збільшити' : '') + '</p>' : '') + '<div class="ask-btns' + (n > 1 ? '' : ' one') + '">' + (pick ? '<button class="primary phpick" data-pick>Це CMR — для RMPD</button>' : '') +
+      const w = document.createElement('div'); w.className = 'ask-wrap'; w.innerHTML = '<div class="ask exphotobox" role="dialog" aria-modal="true" aria-label="Фото документа"><img alt="Фото документа" title="Натисніть, щоб збільшити" src="data:' + esc(r.mime) + ';base64,' + r.data + '">' + (n > 1 || rm || cap ? '<p class="muted small phno">' + (cap ? esc(cap) + ' · ' : '') + 'Фото' + (n > 1 ? ' ' + (at + 1) + ' з ' + n : '') + (rm ? tdSaw(id) + '<br>Натисніть на фото, щоб збільшити' : '') + '</p>' : '') + '<div class="ask-btns' + (n > 1 ? '' : ' one') + '">' + (pick ? '<button class="primary phpick" data-pick>Це CMR — для RMPD</button>' : '') +
         (pv ? '<button class="btn" data-pv>‹ Назад</button>' : nx ? '<button class="btn">Закрити</button>' : '') + (nx ? '<button class="' + (pick ? 'btn' : 'primary') + '" data-nx>Далі ›</button>' : '<button class="' + (pick || pv ? 'btn' : 'primary') + '">Закрити</button>') + '</div>' + (rm ? '<button class="linkbtn phrm" data-rm>Прибрати це фото з рейсу</button>' : '') + '</div>';
-      document.body.appendChild(w); w.onclick = async e => { if (e.target.tagName === 'IMG') { e.target.classList.toggle('big'); return; } if (e.target.closest('[data-pick]')) { w.remove(); return pick(id); } if (e.target.closest('[data-rm]')) { if (await rm(id) !== false) w.remove(); return; }   /* «Ні, назад» — знову фото */ if (e.target.closest('[data-pv]')) { w.remove(); if (await tdShowPhoto(pv, ids, seen, pick, rm) && seen) seen(pv); return; }
-        if (e.target.closest('[data-nx]')) { w.remove(); if (await tdShowPhoto(nx, ids, seen, pick, rm) && seen) seen(nx); return; } if (e.target === w || e.target.closest('button')) w.remove(); }; return true;
+      document.body.appendChild(w); w.onclick = async e => { if (e.target.tagName === 'IMG') { e.target.classList.toggle('big'); return; } if (e.target.closest('[data-pick]')) { w.remove(); return pick(id); } if (e.target.closest('[data-rm]')) { if (await rm(id) !== false) w.remove(); return; }   /* «Ні, назад» — знову фото */ if (e.target.closest('[data-pv]')) { w.remove(); if (await tdShowPhoto(pv, ids, seen, pick, rm, cap) && seen) seen(pv); return; }
+        if (e.target.closest('[data-nx]')) { w.remove(); if (await tdShowPhoto(nx, ids, seen, pick, rm, cap) && seen) seen(nx); return; } if (e.target === w || e.target.closest('button')) w.remove(); }; return true;
     } catch (e) { toast('<b>Документ не відкрився</b>: ' + esc(errT(e)), 'err'); return false; } finally { busy(false); }
   }
 
@@ -11908,6 +11910,52 @@
     try { tk = await api('truck.state'); if (nav === navSeq) renderTruck(msg); }
     catch (e) { if (nav !== navSeq) return; if (tk) (isNet(e) && ($('offline').hidden = true), renderTruck)(isNet(e) ? '<b>Немає зв\'язку.</b> Показую збережене на телефоні. Нові записи збережуться тут і надішлються самі.' : '<b>Не оновилось:</b> ' + esc(errT(e))); else $('tkBody').innerHTML = errBox(e); }
   }
+  /* ── Фото стану причепа (власниця 24.12: «просто дати можливість зробити ці фото»): не обов'язкові, нічого не чекає на них і не нагадує ── */
+  let tpD = { plate: '', photos: [] }, tpBusy = false, tpProc = false, tpWho = '';
+  const TP_MAX = 12, tpKind = 'Причіп';
+  /** Причіп, який зараз за машиною: якщо водій щойно попросив інший — уже той. */
+  const tpPlate = (c, now) => { const a = tk && tk.trlAsk; return a && a.side === 'водій' ? (a.id && a.id !== '-' ? a.plate : '') : now; };
+  const tpMe = () => { if (me && tpWho !== me.login) { tpWho = me.login; tpD = { plate: '', photos: [] }; } };   // чужих фото на екрані не буває
+  async function tpRestore() {
+    tpMe(); if (tpD.photos.length || tpBusy || tpProc) return;
+    const d = await draftGet('trlph'); if (d && d.photos && d.photos.length && !tpD.photos.length && !tpBusy && !tpProc) { tpD = { plate: d.plate, sure: d.sure || '', photos: d.photos.slice() }; tpDraw(); }
+  }
+  const TP_LAT = { 'А': 'A', 'В': 'B', 'С': 'C', 'Е': 'E', 'Н': 'H', 'І': 'I', 'К': 'K', 'М': 'M', 'О': 'O', 'Р': 'P', 'Т': 'T', 'Х': 'X', 'У': 'Y', 'Ї': 'I' }, tpKey = t => String(t || '').toUpperCase().replace(/[\s\-–.]/g, '').replace(/[АВСЕНІКМОРТХУЇ]/g, c => TP_LAT[c]);   // як trlNorm_ на сервері
+  const tpNote = t => String(t || '').replace(/\s*\(стор\. .*$/, '');
+  /** Фото дійшло на сервер (одразу або з черги) — додаємо до «Надіслано N фото»; через дві години — нова серія, як на сервері (trlPhotos_). */
+  function tpGot(note) { if (!tk) return; const P = tpNote(note), M = tk.trlPh = Object.assign({}, tk.trlPh), k = tpKey(P), o = M[k]; M[k] = { plate: P, at: Date.now(), n: (o && Date.now() - o.at < 2 * 36e5 ? o.n : 0) + 1 }; }
+  const tpSave = () => draftSave('trlph', tpD.photos.length ? { plate: tpD.plate, sure: tpD.sure || '', photos: tpD.photos.slice() } : null);
+  function tpDraw(msg) {
+    const b = $('tkPh'); if (!b) return; tpMe(); const n = tpD.photos.length, plate = n ? tpD.plate : b.dataset.plate; if (!plate) { b.innerHTML = ''; return; }
+    const of = x => tpNote(x.note) === plate, q = outbox().filter(x => x.action === 'tripdoc.add' && x.data.op.kind === tpKind && of(x.data.op)).length, was = ((tk && tk.trlPh) || {})[tpKey(plate)], now = b.dataset.plate, dis = tpBusy || tpProc, which = n && now && tpKey(now) !== tpKey(plate) && tpD.sure !== now && !dis, fresh = tk && tk.trlAsk && tk.trlAsk.side === 'водій' && plate === now;   // which — причіп змінили, а фото ще не надіслано: чиї вони, знає лише водій
+    b.innerHTML = '<section class="tkph" aria-label="Фото причепа"><b>Фото ' + (fresh ? 'нового ' : '') + 'причепа <span class="nw">' + esc(plate) + '</span></b><small>Не обов\'язково. Побачить логіст. Спереду, ззаду і з боків.</small>' +
+      (n ? '<div class="tdthumbs">' + tpD.photos.map((p, i) => '<span><img class="exthumb" alt="Фото ' + (i + 1) + '" src="data:image/jpeg;base64,' + p + '"><button type="button" class="link" data-tpdel="' + i + '"' + (dis ? ' disabled' : '') + '>прибрати</button></span>').join('') + '</div>' : '') +
+      (which ? '<p class="tkph-q"><b>Який причіп на цих фото?</b></p><div class="tkph-b">' + [plate, now].map(x => '<button type="button" class="btn" data-tpwh="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div>' : '') +
+      (dis || which || n >= TP_MAX ? '' : '<div class="tkph-b"><label class="phbtn" tabindex="0" role="button" for="tpC">' + svgI(PH_CAM) + (n ? 'Ще фото' : 'Камера') + '</label><input id="tpC" type="file" accept="image/*" capture="environment" hidden><label class="phbtn" tabindex="0" role="button" for="tpG">' + svgI(PH_GAL) + 'Галерея</label><input id="tpG" type="file" accept="image/*" multiple hidden></div>') +
+      ((n || tpProc) && !which ? '<button type="button" class="primary" id="tpGo"' + (dis ? ' disabled' : '') + '>' + (tpBusy ? 'Надсилаю…' : tpProc ? 'Обробляю фото…' : 'Надіслати · ' + n + '\u00a0фото') + '</button>' : '') +
+      (q ? '<p class="tkph-s" role="status">' + q + '\u00a0фото ще на телефоні, надішлеться само</p>' : was && !n ? '<p class="tkph-s ok" role="status">✓ Надіслано ' + was.n + '\u00a0фото, ' + tdWhen(was.at) + '</p>' : '') + '<p class="msg" role="alert" id="tpMsg">' + (msg ? esc(msg) : '') + '</p></section>';
+    const pick = async e => { const all = [...e.target.files], fs = all.slice(0, TP_MAX - tpD.photos.length); if (!fs.length || tpBusy || tpProc) return; if (!tpD.photos.length) { tpD.plate = plate; tpD.sure = ''; } const D = tpD, who = me.login; let bad = 0; tpProc = true; tpDraw();
+      for (const f of fs) { await new Promise(r => setTimeout(r, 30)); try { D.photos.push(await shrinkPhoto(f)); } catch (er) { bad++; } }
+      tpProc = false; if (!me || me.login !== who) return; tpSave(); tpDraw([bad ? 'Не вдалося прочитати ' + bad + ' фото, спробуйте ще раз.' : '', all.length > fs.length ? 'За раз до ' + TP_MAX + ' фото.' : ''].filter(Boolean).join(' ')); const g = $('tpGo'); if (g) g.scrollIntoView({ block: 'nearest', behavior: smooth() }); };
+    if ($('tpC')) { $('tpC').onchange = pick; $('tpG').onchange = pick; }
+    b.querySelectorAll('[data-tpwh]').forEach(e => e.onclick = () => { tpD.plate = e.dataset.tpwh; tpD.sure = now; tpSave(); tpDraw(); });
+    b.querySelectorAll('[data-tpdel]').forEach(e => e.onclick = () => { tpD.photos.splice(+e.dataset.tpdel, 1); tpSave(); tpDraw(); });
+    if ($('tpGo')) $('tpGo').onclick = async () => {
+      if (tpBusy || tpProc || !tpD.photos.length) return; tpBusy = true; vib(30); tpDraw(); const D = tpD, k = D.photos.length, t = stCur && stCur.trip && !stCur.noTrip && tk && tk.current && stCur.trip.truck === tk.current.truck ? stCur.trip.id : undefined; let ok = 0, wait = 0, err = '';
+      for (let i = 0; i < k; i++) { const g = $('tpGo'); if (g) g.textContent = 'Надсилаю ' + (i + 1) + ' з ' + k + '…';
+        const op = { id: 'TD-' + newId().slice(0, 18), kind: tpKind, note: D.plate + (k > 1 ? ' (стор. ' + (i + 1) + ' з ' + k + ')' : ''), photo: D.photos[0] }; let took = false; const take = () => { if (!took) { took = true; D.photos.shift(); tpSave(); } };   // ліг у чергу телефона — з чернетки прибираємо
+        try { const r = await apiQ('tripdoc.add', { op, tripId: t, opId: op.id }, 'фото причепа', take); take(); if (r.queued) wait++; else { ok++; if (me.viewAs) tpGot(op.note); } }
+        catch (e) { if (took) { D.photos.unshift(op.photo); tpSave(); } err = errT(e); break; } }
+      tpBusy = false;
+      if (!err) toast(wait ? 'Збережено на телефоні: ' + k + ' фото — надішлеться само.' : '✔ Надіслано логісту: ' + k + ' фото причепа ' + esc(D.plate));
+      tpDraw(err ? (ok + wait ? 'Надіслано ' + (ok + wait) + ' з ' + k + '. ' : '') + 'Не записано: ' + err + '. Фото на екрані, спробуйте ще раз.' : ''); };
+  }
+  /** Офісу: останні фото причепа (того, що за машиною, або того, який просить водій) — поруч із його номером. */
+  const trlPhBtn = (x, full) => { const f = x && x.trlPh; if (!f || !me || ['адмін', 'керівник', 'логіст', 'бухгалтер'].indexOf(me.role) < 0) return ''; const d = dd(isoDay(new Date(f.at)));   // full — далеко від номера причепа: пишемо, чиє фото
+    return '<button type="button" class="linkbtn trlph" data-trlph="' + esc(f.ids.join(' ')) + '" data-cap="' + esc('Причіп ' + f.plate + ', ' + tdWhen(f.at)) + '" aria-label="Фото причепа ' + esc(f.plate) + ', ' + d + '">Фото' + (full ? ' причепа ' + esc(f.plate) + ',' : (x.trlAsk && x.trlAsk.side === 'водій') || f.plate !== x.trailer ? ' ' + esc(f.plate) : '') + ' ' + d + '</button>'; };
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-trlph]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const L = b.dataset.trlph.split(' '); tdShowPhoto(L[0], L, null, null, null, b.dataset.cap); }, true);
+  const tpLink = '<br><button type="button" class="link" data-tpgo>Фото причепа, якщо хочете ›</button>';
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-tpgo]') && $('tkPh')) $('tkPh').scrollIntoView({ block: 'center', behavior: smooth() }); });
   function renderTruck(msg) {
     const c = tk.current, T = {}; tk.trucks.forEach(t => T[t.id] = t);
     const ask = c && tk.trlAsk, h0 = (msg ? '<div class="cinfo">' + msg + '</div>' : '') + (ask ? trlDrvCard(ask, c.truck) : '') + (c ? trlNoCard(tk.trlNo) : ''); let h = goneCard(tk) + workHtml(tk.planned, false, tk);
@@ -11917,6 +11965,7 @@
         '<div class="muted">прийняли ' + tkTime(c.at) + (c.odo ? ' · спідометр ' + Number(c.odo).toLocaleString('uk-UA') : '') + '</div>' +
         '<div class="tktrl"><span>Причіп: <b>' + (trlN ? esc(trlN) : 'не вказано') + '</b></span>' + (tkMode === 'trl' ? '' : '<button type="button" class="btn" id="tkTrl">' + (trlN ? 'Змінити причіп' : 'Вказати причіп') + '</button>') + '</div>' +
         (ask && ask.side === 'водій' ? '<div class="trlwait" role="status"><span>' + (ask.local ? 'Ще не надіслано логісту' : 'Чекає згоди логіста') + ': <b>' + esc(ask.plate || 'без причепа') + '</b></span>' + (ask.local ? '' : trlBtns(c.truck, ask, '', 'Скасувати', ' small')) + '</div>' : '') +
+        (tkMode === 'trl' ? '' : '<div id="tkPh" data-plate="' + esc(tpPlate(c, trlN)) + '"></div>') +
         (tkMode === 'trl' ? '<label for="tkTrlS">Який причіп зараз за машиною</label><select id="tkTrlS"><option value="">— оберіть —</option>' + tk.trailers.filter(p => p.id !== c.trailer).map(p => '<option value="' + esc(p.id) + '">' + esc(p.id) + (p.plate && p.plate !== p.id ? ' · ' + esc(p.plate) : '') + '</option>').join('') + (trlN ? '<option value="-">Без причепа</option>' : '') + '</select>' +
         '<button type="button" class="primary" id="tkTrlOk">Надіслати логісту</button><p class="muted small">Причіп зміниться, коли логіст погодить.</p><button type="button" class="link" id="tkTrlNo" style="margin-top:14px">Скасувати</button><p class="msg" role="alert" id="tkMsg"></p></div>' :
         '<label for="tkOdo">Спідометр при здачі, км</label><input id="tkOdo" inputmode="numeric" placeholder="напр. 512 340"><p class="muted small odo-info" id="tkOdoI"></p>' +
@@ -11936,7 +11985,7 @@
     h = h0 + h;
     h += docsCard(tk.docs);
     h += '<p class="muted small">Якщо помилились — просто прийміть правильну машину: попередня здасться сама. Логіст бачить усі зміни.</p>';
-    $('tkBody').innerHTML = h;
+    $('tkBody').innerHTML = h; tpDraw(); tpRestore();
     const warn = () => { const t = T[$('tkTruck').value]; $('tkWarn').hidden = !(t && t.holder); if (t && t.holder) $('tkWarn').textContent = 'За програмою на цій машині зараз ' + t.holder + '. Якщо ви її справді прийняли — продовжуйте, логіст перевірить.'; };
     if ($('tkTrl')) $('tkTrl').onclick = () => { tkMode = 'trl'; renderTruck(); $('tkTrlS').focus(); };
     if ($('tkTrlNo')) $('tkTrlNo').onclick = () => { tkMode = ''; renderTruck(); };
@@ -11946,7 +11995,7 @@
       try { const r = await apiQ('truck.take', { truck: c.truck, trailer }, 'причіп ' + trailer); tkMode = ''; window.scrollTo(0, 0);
         const ask = r.queued ? { id: trailer, plate: trP, was: '', side: 'водій', local: true } : r.pending || null; if (!r.queued) tk = r.state; else tk.trlAsk = ask;
         if (stCur && stCur.trip && stCur.trip.truck === c.truck) { stCur.trlAsk = ask; if (r.agreed || r.already) stCur.trailer = trP; }
-        renderTruck(r.queued ? '✔ Збережено на телефоні: <b>' + esc(trP) + '</b>. Надішлеться логісту, щойно з\'явиться зв\'язок.' : r.stale ? 'Причіп уже змінили пізніше — показую, як зараз.' : ask ? '✔ Надіслано логісту: <b>' + esc(trP) + '</b>. Зміниться, коли він погодить.' : '✔ Причіп <b>' + esc(trP) + '</b> записано.'); }
+        renderTruck(r.queued ? '✔ Збережено на телефоні: <b>' + esc(trP) + '</b>. Надішлеться логісту, щойно з\'явиться зв\'язок.' : r.stale ? 'Причіп уже змінили пізніше — показую, як зараз.' : ask ? '✔ Надіслано логісту: <b>' + esc(trP) + '</b>. Зміниться, коли він погодить.' + (trailer === '-' ? '' : tpLink) : '✔ Причіп <b>' + esc(trP) + '</b> записано.' + (trailer === '-' ? '' : tpLink)); }
       catch (e) { if ($('tkMsg')) { $('tkMsg').textContent = errT(e); $('tkTrlOk').disabled = false; } }
       finally { busy(false); }
     };
@@ -13412,7 +13461,7 @@
     debts = null; inv = null; basSt = null; c2 = null; pay = null; bz = null; zaTried = false; zaErr = false; zaAll = false; zaFErr = null; zaMk = ''; zaVal = null; zaNeed = false; zaNoTrv = false; tvPendFocus = ''; trvWant = trvMiss = trvLast = null; zaBusy = ''; trv = null; trvCur = null; ex = null; bk = null; probs = null; cMktR = null; cMktKey = ''; l2 = null; calcInit = null; cTrips = [];
     if (lg) { store.del('panel_' + lg); store.del('buh_' + lg); }
     navBadge = {};
-    if (lg) { store.del('tacho_' + lg); kvDel('scr_' + lg); kvDel('draft_exp_' + lg); kvDel('draft_tdoc_' + lg); kvDel('draft_rpt_' + lg); if (me && me.role) { shcWipe(shcKey(lg, me.role)); shcWipeView(''); kvDel(tfKey(lg, me.role)); kvDel('sync_' + lg + '|' + me.role); kvDel(rdKey(lg, me.role)); } } else shcKill(x => /^(shc|shcv|tf|sync|rd)[_|]/.test(x)).catch(() => {});   // чий був вхід, уже невідомо — стираємо всі копії
+    if (lg) { store.del('tacho_' + lg); kvDel('scr_' + lg); kvDel('draft_exp_' + lg); kvDel('draft_tdoc_' + lg); kvDel('draft_trlph_' + lg); tpD = { plate: '', photos: [] }; kvDel('draft_rpt_' + lg); if (me && me.role) { shcWipe(shcKey(lg, me.role)); shcWipeView(''); kvDel(tfKey(lg, me.role)); kvDel('sync_' + lg + '|' + me.role); kvDel(rdKey(lg, me.role)); } } else shcKill(x => /^(shc|shcv|tf|sync|rd)[_|]/.test(x)).catch(() => {});   // чий був вхід, уже невідомо — стираємо всі копії
     SHC = null; shcLoadP = null; Object.keys(apiFly).forEach(k => delete apiFly[k]); crD = null; hzD = null; dcD = null; dcSeq++; dc = { id: '', back: '', per: 'q', all: false, open: false, pay: false, marks: false, truck: '' }; $('dcBody').innerHTML = ''; $('dcH').textContent = 'Картка водія'; tc = null; pk = null; pkFiles = {}; pdDr = {}; pdOpen = ''; pdEd = ''; RD = null; tfLists = null; kvDel('rmpd'); RMPD_MEM = null; store.del('rmpdFile');   // приватне — не лишаємо на телефоні (безпека-11)
     Object.keys(localStorage).filter(k => /^rmpdSeen_|^hint_/.test(k)).forEach(k => store.del(k));
     me = null; SCR = {};

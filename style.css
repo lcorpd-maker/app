@@ -7966,3 +7966,11 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 @media (min-width: 1400px) and (max-width: 1899px) { .bcompact.b2 col.w-trip { width: 21.8%; } }   /* клієнт · пункт кордону · фрахт — повністю */
 .tq-d small { font-variant-numeric: normal; font-size: 12px; letter-spacing: -.01em; }
 .tq-d .nw, .bcard .nw, .b2-crs .nw { white-space: nowrap; }
+/* 24.12: фото стану причепа за бажанням водія («Машина») і посилання на них в офісі */
+.tkph { margin: 12px 0 16px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
+.tkph > b { display: block; } .tkph > small { display: block; margin-top: 2px; color: var(--ink-2); font-size: 15px; }
+.tkph-b { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; } #tkBody .tkph label.phbtn { display: flex; align-items: center; justify-content: center; min-height: 52px; margin: 0; }
+.tkph .primary { width: 100%; margin-top: 10px; } .tkph .msg:empty { display: none; }
+.tkph-s { margin: 10px 0 0; color: var(--ink-2); font-size: 15px; } .tkph-s.ok { color: var(--ok-fg); }
+#tkBody .tkph-q { margin: 10px 0 0; } #tkBody .tkph-b .btn { width: 100%; min-height: 52px; margin: 0; }
+.trlph { white-space: nowrap; } @media (max-width: 760px) { .trlph { min-height: 44px; } }
