@@ -46,7 +46,7 @@
   // скільки чекати відповіді (ADR-019, Водій.md §9): довше — вважаємо, що зв'язку немає, і запис лишається в черзі на телефоні
   const WAIT = { 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'rmpd.prep': 90000, 'rmpd.read': 150000, 'order.measure': 330000, 'order.read': 180000, 'order.mail': 330000, 'order.file': 60000, 'order.get': 45000, 'order.list': 45000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'trip.delcheck': 45000, 'trip.del': 60000, 'trip.undel': 60000, 'trip.gone': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000, 'circles.boss': 150000, 'routes.flush': 90000 };   // 11.12: перерахунок «Кругорейсів» після зміни рейсів — до 80 с, раніше обривався на 20 с
   /* Дії читання (той самий список, що VIEW.READ сервера): однакові одночасні запити склеюються, після них пам'ять синхронізації не скидається */
-  const VIEW_RO = ['driver.card', 'ft.trip', 'trv.list', 'trv.cfg', 'np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
+  const VIEW_RO = ['cert.form', 'cert.file', 'driver.card', 'ft.trip', 'trv.list', 'trv.cfg', 'np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
     'tripdoc', 'tripdoc.photo', 'rmpd.file', 'rmpd.prep', 'ai.info', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'km.price', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra', 'notes', 'sync',
     'trip.next', 'np.pending', 'np.recent', 'clients.req', 'calc.market', 'codes.people', 'dist.exact', 'nbu', 'handover.list', 'circles.boss', 'circ.opts', 'pack.list', 'pack.file', 'trip.order', 'order.list', 'order.get', 'order.file'];   // 11.12 (цілісність): доповнено до VIEW.READ сервера — інакше «Кругорейси», «Видати код» тощо в «Подивитися як…» показували «Режим перегляду — зміни вимкнено»
   function viewErr() { const e = new Error('Це в перегляді недоступне: так робить лише сама людина на своєму пристрої.'); e.code = 'viewonly'; return e; }
@@ -7539,7 +7539,7 @@
     if (!v) return; busy(true); try { const r = await api('trv.cfg', { cfg: v }); trv.cfg = r.cfg; toast('✔ Налаштування збережено'); tvRight(); } catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); }
   }
   /* ── v59 · Кабінет бухгалтера «Зробити» (власниця 04.12): календар-нагадування + черга рахунків + картка рейсу. Без нових дій сервера: inv, pack.list, inv.mark, pack.file.add, save. ── */
-  let bz = null, bzSel = '', bzCt = '', bzFiles = {};   // bzCt — рейс, довідку якого відкрито (З-118);   // bzFiles: 15.12 — файли рейсу одразу після «Створити рахунок і акт (PDF)»
+  let bz = null, bzSel = '', bzCt = '', bzCtD = false, bzFiles = {};   // bzCt — рейс, довідку якого відкрито (З-118), bzCtD — у ній є незбережене;   // bzFiles: 15.12 — файли рейсу одразу після «Створити рахунок і акт (PDF)»
   /** Нагадування на 35 днів: ПН і звіти — на наступний робочий день (ПКУ 49.20), сплати — на попередній (раніше не штрафують), аванс 15–16 і залишок 30–31 — правило власниці (вихідні → наступні робочі дні). Чиста. */
   function bzCal(today) {
     const T = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())), END = new Date(T.getTime() + 35 * 864e5), out = [];
@@ -7592,8 +7592,10 @@
   document.addEventListener('click', e => { const b = e.target.closest('[data-bzcal]'); if (!b) return; bzCalAll = !bzCalAll; const c = b.closest('.bz-cal'); if (c) c.outerHTML = bzCalHtml(); });
   async function bzLoad() {
     const w = $('homeWork'); if (!w) return; const nav = navSeq;
+    const kept = bzCt && bzCtD && $('bcMk') ? $('bzRc') : null;   // З-118: оновлення списку не стирає вписаного в довідку
     // 3-тє коло: на широкому екрані календар строків — під лівою карткою (замість порожнечі), на вузькому — стрічкою вгорі
     w.innerHTML = '<div class="bz-top">' + bzCalHtml() + '</div><div class="bz-wk"><div class="bz-lcol"><section class="card bz-tl" id="bzTl"><p class="muted">Завантажую рейси…</p></section>' + bzCalHtml(true) + '<section class="card bz-side bz-nt" id="bzNotes" aria-labelledby="bzNtT"></section></div><section class="card bz-rc" id="bzRc"></section></div>';
+    if (kept) $('bzRc').replaceWith(kept);
     bzNotesLoad();   // 10.12: записи календаря, показані бухгалтеру
     let I, P; try { [I, P] = await Promise.all([api('inv'), api('pack.list').catch(() => ({ list: [] }))]); } catch (e) { $('bzTl').innerHTML = errBox(e); return; }
     if (nav !== navSeq || $('home').hidden) return;
@@ -7620,11 +7622,11 @@
       (bz.cert.todo.length ? '<h3>Довідки для митниці <span class="bz-c">' + bz.cert.todo.length + '</span></h3>' + bz.cert.todo.map(ct).join('') : '') +
       (bz.work.length ? '<details class="bz-g" open><summary><h3>В роботі <span class="bz-c">' + bz.work.length + '</span> <span class="muted small">рахунок є — перевірка, надсилання, чекаємо оплату</span></h3></summary>' + bz.work.map(wk).join('') + '</details>' : '') +
       (bz.closed.length ? '<details class="bz-g"><summary><h3>Закрито — оплачено <span class="bz-c">' + bz.closed.length + '</span></h3></summary>' + bz.closed.map(wk).join('') + '</details>' : '') +
-      (bz.cert.done.length ? '<details class="bz-g"' + (bz.cert.done.some(t => t.id === bzCt) ? ' open' : '') + '><summary><h3>Довідки видано <span class="bz-c">' + bz.cert.done.length + '</span></h3></summary>' + bz.cert.done.map(t => bz.cert.make ? ctM(t, (t.no ? '№ ' + t.no + ' · ' : '') + ddmm(t.done)) : '<div class="bz-it bz-w"><span><b>' + esc(t.id) + '</b> · ' + esc(t.client || '—') + '</span><span class="muted small">' + esc(ddmm(t.done)) + '</span></div>').join('') + '</details>' : '');
+      (bz.cert.done.length ? '<details class="bz-g"' + (bz.cert.done.some(t => t.id === bzCt) ? ' open' : '') + '><summary><h3>Довідки видано <span class="bz-c">' + bz.cert.done.length + '</span></h3></summary>' + bz.cert.done.map(t => bz.cert.make ? ctM(t, (t.no ? '№ ' + t.no + ' від ' + ddmm(t.date || t.done).slice(0, 5) + (t.scan ? ' · підписана' : ' · без підпису') : ddmm(t.done))) : '<div class="bz-it bz-w"><span><b>' + esc(t.id) + '</b> · ' + esc(t.client || '—') + '</span><span class="muted small">' + esc(ddmm(t.done)) + '</span></div>').join('') + '</details>' : '');
     $('bzTl').querySelectorAll('[data-bzcert]').forEach(b => b.onclick = () => bgBtn(b, 'save', { sheet: 'Рейси', row: { 'Рейс ID': b.dataset.bzcert, 'Довідка видана': new Date().toISOString().slice(0, 10) } }, { what: 'довідка', label: '✔ Видано', row: b.closest('.bz-it'), ok: '✔ Довідку позначено виданою', after: bzLoad }));   // 10.12 (швидкість)
     $('bzTl').querySelectorAll('[data-bzfix]').forEach(b => b.onclick = async () => { const t = bz.work.concat(bz.closed).find(x => x.id === b.dataset.bzfix); if (t && await ask('Рахунок № ' + t.num + ' уже виправлено?', 'Спершу виправте рахунок і акт у BAS. ' + cap(t.over) + '. Після «Так» сума оновиться і в програмі.', 'Так, виправлено')) bgBtn(b, 'inv.mark', { tripId: t.id, num: t.num, date: t.date, over: t.over }, { what: 'рахунок', label: '✔ Виправлено', ok: '✔ Рахунок № ' + esc(t.num) + ' — суму оновлено', after: bzLoad }); });
-    $('bzTl').querySelectorAll('[data-bz]').forEach(x => { x.onclick = () => { bzSel = x.dataset.bz; bzCt = ''; bzRender(); }; x.onkeydown = e => { if (e.key === 'Enter') x.click(); }; });
-    $('bzTl').querySelectorAll('[data-bzct]').forEach(x => { x.onclick = () => { bzCt = x.dataset.bzct; bzRender(); if (l2Phone()) $('bzRc').scrollIntoView({ block: 'start' }); }; x.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); x.click(); } }; });
+    $('bzTl').querySelectorAll('[data-bz]').forEach(x => { x.onclick = () => { bzSel = x.dataset.bz; bzCt = ''; bzCtD = false; bzRender(); }; x.onkeydown = e => { if (e.key === 'Enter') x.click(); }; });
+    $('bzTl').querySelectorAll('[data-bzct]').forEach(x => { x.onclick = () => { if (bzCt !== x.dataset.bzct) bzCtD = false; bzCt = x.dataset.bzct; bzRender(); if (l2Phone()) $('bzRc').scrollIntoView({ block: 'start' }); }; x.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); x.click(); } }; });
     const hm = $('home'), de = document.documentElement; hm.classList.remove('bz-tight'); bzCard(); bzFitCal(); bzFitNotes(); if (bzFitList()) { bzFitCal(); bzFitNotes(); } if (!l2Phone() && !bzAll && !bzSAll && !bzNAll && !$('bzTl').querySelector('.bz-g[open]') && de.scrollHeight > de.clientHeight + 2) hm.classList.add('bz-tight');   // 23.12: усе вже до мінімуму, а є «Закрито — оплачено» — щільніші відступи, щоб 1280 × 600 не гортався
       // 21.12: спершу строки й «Тиждень» до мінімуму, потім рейси (щонайменше 2), далі звільнене місце знову займають строки й «Тиждень»
   }
@@ -7707,59 +7709,74 @@
   async function bzCertCard() {
     const box = $('bzRc'), id = bzCt, it = bz.cert.todo.concat(bz.cert.done).find(x => x.id === id); if (!it) { bzCt = ''; return bzCard(); }
     const head = '<div class="hw-h"><h2>' + esc(id) + ' · Довідка для митниці</h2><a href="#" class="small" id="bzTrip">картка рейсу ›</a></div>', trip = () => { $('bzTrip').onclick = e => { e.preventDefault(); openTrip(id, 'home'); }; };
-    box.innerHTML = head + '<p class="muted">Заповнюю довідку…</p>'; trip();
+    bzCtD = false; box.dataset.ct = id; box.innerHTML = head + '<p class="muted">Заповнюю довідку…</p>'; trip();
     let F; try { F = await api('cert.form', { tripId: id }); } catch (e) { if (bzCt === id && $('bzRc') === box) { box.innerHTML = head + errBox(e); trip(); } return; }
     if (bzCt !== id || $('bzRc') !== box) return;
-    const dis = bz.canMark ? '' : ' disabled', cs = () => $('bcCur').value === 'EUR' ? '€' : 'грн', nv = x => typeof x === 'number' && x > 0 ? x.toLocaleString('uk-UA', { maximumFractionDigits: 2, minimumFractionDigits: x % 1 ? 2 : 0 }) : '', dmy = v => v ? v.slice(8, 10) + '.' + v.slice(5, 7) + '.' + v.slice(0, 4) : 'дата';
-    const fl = (l, k, v, o) => '<label class="bz-fl"><span>' + l + '</span><input id="' + k + '" autocomplete="off" value="' + esc(v || '') + '"' + (o || '') + dis + '></label>';
-    box.innerHTML = head + '<p class="bz-sum bc-cl">' + esc(F.client || '') + (F.truck && F.truck.plate ? ' · ' + esc([F.truck.brand, F.truck.plate].filter(Boolean).join(' ')) + (F.trailer ? ' / ' + esc(F.trailer) : '') : '') + (F.basis || dis ? '' : ' <button type="button" class="linkbtn" id="bcBs">+ договір чи заявка</button>') + '</p>' +
+    const M = F.made, dis = bz.canMark ? '' : ' disabled', nv = x => typeof x === 'number' && x > 0 ? x.toLocaleString('uk-UA', { maximumFractionDigits: 2, minimumFractionDigits: x % 1 ? 2 : 0 }) : '', dmy = v => v ? v.slice(8, 10) + '.' + v.slice(5, 7) + '.' + v.slice(0, 4) : 'дата';
+    const fl = (l, k, v, o) => '<label class="bz-fl"><span>' + l + '</span><input id="' + k + '" autocomplete="off" value="' + esc(v || '') + '"' + (o || '') + dis + '></label>', L = '<span class="bc-l"></span>';
+    box.innerHTML = head + '<p class="bz-sum bc-cl">' + esc(F.client || '') + (F.truck && F.truck.plate ? ' · ' + esc([F.truck.brand, F.truck.plate].filter(Boolean).join(' ')) + (F.trailer ? ' / ' + esc(F.trailer) : '') : ' · <b class="bad-t">у рейсі не вказано машину</b>') + (F.basis || dis ? '' : ' <button type="button" class="linkbtn" id="bcBs">+ договір чи заявка</button>') + '</p>' +
       '<div class="bz-sec"><div class="bz-f3">' + fl('Вихідний №', 'bcNo', F.no) +
       '<label class="bz-fl"><span>Дата</span><span class="bz-dtw"><button type="button" class="bz-dtb" id="bcDtB" aria-label="Дата довідки, змінити"' + dis + '>' + esc(dmy(F.date)) + '</button><input id="bcDt" type="date" value="' + esc(F.date) + '" tabindex="-1" aria-hidden="true" class="bz-dtin"></span></label>' +
       '<label class="bz-fl"><span>Валюта</span><select id="bcCur"' + dis + '><option value="EUR"' + (F.cur === 'EUR' ? ' selected' : '') + '>євро</option><option value="UAH"' + (F.cur === 'UAH' ? ' selected' : '') + '>гривня</option></select></label></div>' +
       '<div class="bz-f3 bc-r">' + fl('Звідки', 'bcFrom', F.from) + fl('Пункт пропуску', 'bcCross', F.cross) + fl('Куди', 'bcTo', F.to) + '</div>' +
       '<div class="bc-r" id="bcBsR"' + (F.basis ? '' : ' hidden') + '>' + fl('Згідно з (договором чи заявкою)', 'bcBasis', F.basis, ' placeholder="напр. договором № 5 від 01.12.2026"') + '</div></div>' +
       '<div class="bz-sec"><h3>Вартість перевезення <label class="bc-one"><input type="checkbox" id="bcOne"' + (F.one ? ' checked' : '') + dis + '> одна сума, без поділу</label></h3>' +
-      '<div class="bz-f3 two" id="bcTwo">' + fl('<span id="bcL1"></span>', 'bcP1', '', ' inputmode="decimal"') + fl('<span id="bcL2"></span>', 'bcP2', '', ' inputmode="decimal"') + '</div>' +
-      '<div class="bz-f3 two" id="bcSng">' + fl('<span id="bcL0"></span>', 'bcSum', '', ' inputmode="decimal"') + '</div>' +
-      '<p class="bz-note" id="bcN" aria-live="polite"></p></div>' +
-      '<div class="bz-docs">' + (F.made ? '<button type="button" class="btn primary" id="bcOpen">Відкрити PDF</button>' : '') + '<button type="button" class="btn' + (F.made ? '' : ' primary') + '" id="bcMk"' + dis + '>' + (F.made ? 'Створити ще раз' : 'Створити PDF') + '</button>' +
-      (F.made || F.done ? '' : '<button type="button" class="btn bc-own" id="bcOwn" title="Довідку склав сам клієнт: програма лише позначить, що її видано"' + dis + '>Довідку дав клієнт</button>') + '</div>' +
-      '<p class="bz-soon"><span id="bcSt">' + (F.made ? '<b>✓ Видано № ' + esc(F.made.no) + ' від ' + esc(ddmm(F.made.date)) + '</b>. ' : F.done ? 'Довідку вже позначено виданою, створювала не програма. ' : '') + '</span>У довідці також написано, що вантаж не страхували. PDF побачить і логіст.</p>';
+      '<div class="bz-f3 two" id="bcTwo">' + fl(L, 'bcP1', '', ' inputmode="decimal"') + fl(L, 'bcP2', '', ' inputmode="decimal"') + '</div>' +
+      '<div class="bz-f3 two" id="bcSng">' + fl(L, 'bcSum', '', ' inputmode="decimal"') + '</div>' +
+      '<p class="bz-note" id="bcN" aria-live="polite"></p>' +
+      '<label class="bc-one bc-ins"><input type="checkbox" id="bcIns"' + (F.ins === false ? '' : ' checked') + dis + '> написати, що вантаж не страхували</label></div>' +
+      '<div class="bz-docs">' + (M ? '<button type="button" class="btn primary" id="bcOpen">Відкрити ' + (M.scan ? 'підписану' : 'PDF') + '</button><label class="btn bz-up"' + (dis ? ' hidden' : '') + '>' + (M.scan ? 'Інший скан' : 'Додати підписану') + '<input type="file" accept="application/pdf,image/*" id="bcScan" hidden></label>' : '') +
+      '<button type="button" class="btn' + (M ? '' : ' primary') + '" id="bcMk">' + (M ? 'Створити ще раз' : 'Створити PDF') + '</button>' +
+      (M || F.done ? '' : '<button type="button" class="btn bc-own" id="bcOwn"' + dis + '>Довідку дав клієнт</button>') + '</div>' +
+      '<p class="bz-soon" id="bcSt"></p>';
     trip(); if ($('bcBs')) $('bcBs').onclick = () => { $('bcBs').remove(); $('bcBsR').hidden = false; $('bcBasis').focus(); };
-    let own = { bcP1: false, bcP2: false, bcSum: false }, S = F, seq = 0;   // own — що вписали руками
-    const rn = x => Math.round(x * 100) / 100, val = k => bzNum($(k).value), one = () => $('bcOne').checked;
+    let own = { bcP1: false, bcP2: false, bcSum: false }, S = F, seq = 0, wait = false;   // own — що вписали руками; wait — сервер рахує іншу валюту чи дату
+    const rn = x => Math.round(x * 100) / 100, val = k => bzNum($(k).value), one = () => $('bcOne').checked, cs = () => S.cur === 'EUR' ? '€' : 'грн', tot = () => { const a = val('bcP1'), b = val('bcP2'); return one() ? val('bcSum') : a > 0 && b > 0 ? rn(a + b) : NaN; };
+    const diff = () => S.sum > 0 && tot() > 0 && Math.abs(tot() - S.sum) >= 0.01, hand = () => own.bcP1 || own.bcP2, rough = () => !one() && !hand() && !!S.est && S.est.how === 'km';
+    const st = () => { $('bcSt').innerHTML = M && bzCtD ? '<b class="st-warn">Зміни ще не в PDF.</b> «Створити ще раз» замінить довідку № ' + esc(M.no) + (M.scan ? ', підписати треба буде знову.' : '.')
+      : M && M.scan ? '<b>✓ № ' + esc(M.no) + ' від ' + esc(ddmm(M.date)) + ', підписана.</b> Логіст може відкрити її в картці рейсу.'
+      : M ? '<b>✓ № ' + esc(M.no) + ' від ' + esc(ddmm(M.date)) + ' створено.</b> Далі: роздрукуйте, директор підписує й ставить печатку, скан додайте сюди.' : F.done ? 'Довідку вже позначено виданою, створювала не програма.' : 'PDF збережеться в рейсі, його побачить і логіст.'; };
     const show = () => {
-      const o = one(), cp = $('bcCross').value.trim() || 'кордону'; $('bcTwo').hidden = o; $('bcSng').hidden = !o;
-      $('bcL1').textContent = 'До ' + (cp === 'кордону' ? cp : 'м/п ' + cp) + ', ' + cs(); $('bcL2').textContent = 'Після ' + (cp === 'кордону' ? cp : 'м/п ' + cp) + ', ' + cs(); $('bcL0').textContent = 'Уся сума, ' + cs();
-      const a = val('bcP1'), b = val('bcP2'), tot = o ? val('bcSum') : a > 0 && b > 0 ? rn(a + b) : NaN, hand = own.bcP1 || own.bcP2 || own.bcSum, n = $('bcN'), P = [];
-      const diff = S.sum > 0 && tot > 0 && Math.abs(tot - S.sum) >= 0.01, inv = 'у рейсі ' + money(S.sum) + ' ' + cs();
-      if (!o && tot > 0) P.push('Разом <b>' + esc(money(tot) + ' ' + cs()) + '</b>');
-      if (diff) P.push('<b class="bad-t">не збігається: ' + esc(inv) + '</b>'); else if (tot > 0 && S.sum > 0) P.push('як у рейсі');
+      $('bcTwo').hidden = one(); $('bcSng').hidden = !one(); $('bcMk').disabled = !bz.canMark || wait || !(tot() > 0); st(); if (wait) return;
+      const cp = $('bcCross').value.trim(), t = tot(), P = []; box.querySelectorAll('.bc-l').forEach((e, i) => { e.textContent = [cp ? 'До кордону (' + cp + ')' : 'До кордону', cp ? 'Після кордону (' + cp + ')' : 'Після кордону', 'Уся сума'][i] + ', ' + cs(); });
+      if (!one() && t > 0) P.push('Разом <b>' + esc(money(t) + ' ' + cs()) + '</b>');
+      if (diff()) P.push('<b class="bad-t">не збігається: у рейсі ' + esc(money(S.sum) + ' ' + cs()) + '</b>'); else if (t > 0 && S.sum > 0) P.push('як у рейсі');
       if (S.fx) P.push(esc(S.fx));
-      const src = o ? '' : !(a > 0 && b > 0) ? 'Впишіть обидві суми з листа чи заявки клієнта.' : hand ? 'Суми вписано вручну.' : F.made && S === F ? 'Суми з виданої довідки.' : S.est ? cap(S.est.note) + '. Клієнт дав свій поділ? Впишіть його.' : '';
-      n.innerHTML = [P.join(' · '), esc(src)].filter(Boolean).join('<br>'); $('bcMk').disabled = !bz.canMark || !(tot > 0);
+      const src = one() ? '' : !(t > 0) ? (S.noDir ? 'Напрям рейсу не вказано, тож поділ програма не рахує. ' : '') + 'Впишіть обидві суми з листа чи заявки клієнта.' : hand() ? 'Суми вписано вручну.' : M ? 'Суми з виданої довідки.' : rough() ? '<b class="st-warn">Суми поділено приблизно, за відстанню.</b> Якщо клієнт дав свій поділ, впишіть його.' : S.est ? esc(cap(S.est.note)) + '. Якщо клієнт дав свій поділ, впишіть його.' : '';
+      $('bcN').innerHTML = [P.join(' · '), src].filter(Boolean).join('<br>');
     };
     const fill = () => { const p = S.parts || []; if (!own.bcP1 && !own.bcP2) { $('bcP1').value = nv(p[0]); $('bcP2').value = nv(p[1]); } if (!own.bcSum) $('bcSum').value = nv(S.sumDoc || S.sum); show(); };
-    fill();
-    const again = async clear => {   // інша валюта чи дата: курс, суми й № — від сервера
-      const n = ++seq, sel = $('bcCur').value, no0 = S.no; if (clear) own = { bcP1: false, bcP2: false, bcSum: false }; $('bcMk').disabled = true; $('bcN').textContent = 'Перераховую…';
-      try { const r = await api('cert.form', { tripId: id, cur: sel, date: $('bcDt').value }); if (n !== seq || bzCt !== id || !$('bcCur')) return; S = r; if ($('bcNo').value.trim() === no0) $('bcNo').value = r.no || no0; fill(); }
-      catch (e) { if (n === seq && $('bcN')) { toast(esc(errT(e)), 'err'); show(); } } };
-    $('bcCur').onchange = () => again(true); $('bcOne').onchange = show; $('bcCross').oninput = show;
-    { const di = $('bcDt'), db = $('bcDtB'); db.onclick = () => { try { di.showPicker(); } catch (er) { di.removeAttribute('tabindex'); di.focus(); } }; di.onchange = () => { db.textContent = dmy(di.value); again(false); }; }
+    fill(); box.oninput = box.onchange = e => { if (e.target.id !== 'bcScan' && $('bcMk') && box.dataset.ct === id) { bzCtD = true; st(); } };   // присвоєння, не addEventListener: картка перемальовується в тій самій рамці
+    const again = async () => {   // інша валюта чи дата: курс, суми й № — від сервера; збій — повертаємо, як було
+      const n = ++seq, no0 = S.no, cur = $('bcCur').value; wait = true; show(); $('bcN').textContent = 'Перераховую…';
+      try { const r = await api('cert.form', { tripId: id, cur, date: $('bcDt').value }); if (n !== seq || !box.isConnected || bzCt !== id) return; wait = false; if (r.cur !== S.cur) own = { bcP1: false, bcP2: false, bcSum: false }; S = r; if ($('bcNo').value.trim() === no0) $('bcNo').value = r.no || no0; fill(); }
+      catch (e) { if (n !== seq || !box.isConnected || bzCt !== id) return; wait = false; $('bcCur').value = S.cur; $('bcDt').value = S.date; $('bcDtB').textContent = dmy(S.date); toast('Не вдалося перерахувати: ' + esc(errT(e)) + ' Повернуто, як було.', 'err'); show(); } };
+    $('bcCur').onchange = again; $('bcOne').onchange = show; $('bcCross').oninput = show;
+    { const di = $('bcDt'), db = $('bcDtB'); db.onclick = () => { try { di.showPicker(); } catch (er) { di.removeAttribute('tabindex'); di.focus(); } }; di.onchange = () => { if (!di.value) di.value = S.date; db.textContent = dmy(di.value); again(); }; }
     [['bcP1', 'bcP2'], ['bcP2', 'bcP1']].forEach(([a, b]) => { $(a).oninput = () => { own[a] = true; const v = val(a); if (!own[b] && v > 0 && v < S.sum) $(b).value = nv(rn(S.sum - v)); show(); }; }); $('bcSum').oninput = () => { own.bcSum = true; show(); };
-    const open = async () => { busy(true); try { openBlob(await api('cert.file', { tripId: id }), 'Довідка.pdf'); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
-    if ($('bcOpen')) $('bcOpen').onclick = open;
-    if ($('bcOwn')) $('bcOwn').onclick = e => bgBtn(e.currentTarget, 'save', { sheet: 'Рейси', row: { 'Рейс ID': id, 'Довідка видана': isoDay(new Date()) } }, { what: 'довідка', label: '✔ Позначено', ok: '✔ Довідку позначено виданою', after: () => { if (bzCt === id) bzCt = ''; return bzLoad(); } });
+    if ($('bcOpen')) $('bcOpen').onclick = async () => { busy(true); try { openBlob(await api('cert.file', { tripId: id }), 'Довідка.pdf'); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
+    if ($('bcScan')) $('bcScan').onchange = e => certScanUp(id, e.target.files[0], () => { bzCtD = false; return bzLoad(); });
+    if ($('bcOwn')) $('bcOwn').onclick = async e => { const b = e.currentTarget; if (!await ask('Довідку дав сам клієнт?', 'Програма своєї не створить: лише позначить, що довідка є, і прибере рейс зі списку.', 'Так, довідка є')) return;
+      bgBtn(b, 'save', { sheet: 'Рейси', row: { 'Рейс ID': id, 'Довідка видана': isoDay(new Date()) } }, { what: 'довідка', label: '✔ Позначено', ok: '✔ Довідку позначено виданою', after: () => { if (bzCt === id) { bzCt = ''; bzCtD = false; } return bzLoad(); } }); };
     $('bcMk').onclick = async () => {
-      const b = $('bcMk'), h0 = b.textContent, q = { tripId: id, no: $('bcNo').value.trim(), date: $('bcDt').value, from: $('bcFrom').value.trim(), to: $('bcTo').value.trim(), cross: $('bcCross').value.trim(), basis: $('bcBasis').value.trim(), cur: $('bcCur').value };
+      const b = $('bcMk'), h0 = b.textContent, q = { tripId: id, no: $('bcNo').value.trim(), date: $('bcDt').value, from: $('bcFrom').value.trim(), to: $('bcTo').value.trim(), cross: $('bcCross').value.trim(), basis: $('bcBasis').value.trim(), cur: S.cur, ins: $('bcIns').checked, seen: M ? M.at : '' };
       if (one()) { q.one = true; q.sum = val('bcSum'); } else q.parts = [val('bcP1'), val('bcP2')];
-      b.disabled = true; b.textContent = 'Створюю PDF…';
-      try { const r = await api('cert.pdf', q); toast('✔ Довідку № ' + esc(r.no || q.no) + ' створено, рейс ' + esc(id)); await bzLoad(); }
-      catch (er) { toast(esc(er.message), 'err'); b.disabled = false; b.textContent = h0; } };
+      const sure = async t => { if (!await ask('Сума не як у рейсі', t, 'Усе одно створити', 'no')) return false; q.sumOk = true; return true; };
+      if (diff()) { if (!await sure('У довідці ' + money(tot()) + ' ' + cs() + ', у рейсі ' + money(S.sum) + ' ' + cs() + '. Митниця порівнює довідку з рахунком.')) return; }
+      else if (rough() && !await ask('Суми приблизні', 'Клієнт свого поділу не дав, програма поділила за відстанню: ' + money(q.parts[0]) + ' ' + cs() + ' до кордону і ' + money(q.parts[1]) + ' ' + cs() + ' після. Від поділу залежать митні платежі клієнта.', 'Так, створити')) return;
+      b.disabled = true; b.textContent = 'Створюю PDF…'; const ok = r => { toast('✔ Довідку № ' + esc(r.no || q.no) + ' створено, рейс ' + esc(id)); if (bzCt === id) bzCtD = false; return bzLoad(); };
+      try { try { await ok(await api('cert.pdf', q)); } catch (er) { if (er.code !== 'differs' || !await sure(er.message + '. Ціну рейсу могли щойно змінити.')) throw er; await ok(await api('cert.pdf', q)); } }
+      catch (er) { if (er.code !== 'differs') toast(esc(errT(er)), 'err'); b.textContent = h0; if (box.isConnected && box.dataset.ct === id) show(); } };
+  }
+  /** Підписана довідка (скан чи фото) — далі відкривається вона: бухгалтер у «Зробити», логіст у картці рейсу. */
+  async function certScanUp(id, file, after) {
+    if (!file) return; if (file.size > 10 * 1024 * 1024) return toast('Файл завеликий: до 10 МБ', 'err');
+    busy(true); try { const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(new Error('Не вдалося прочитати файл')); r.readAsDataURL(file); });
+      await api('cert.scan', { tripId: id, mime: file.type || 'application/pdf', data }); toast('✔ Підписану довідку додано, рейс ' + esc(id)); if (after) await after(); }
+    catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
   }
   function bzCard() {
-    if (bzCt) return bzCertCard();
+    if (bzCt) { if (bzCtD && $('bcMk') && $('bzRc').dataset.ct === bzCt) return; return bzCertCard(); }
     const box = $('bzRc'), t = bz.todo.find(x => x.id === bzSel); if (!t) { box.innerHTML = '<p class="muted">Виберіть рейс ліворуч.</p>'; return; }
     const P = bz.pk[t.id], tid = t.trip || t.id, idl = t.idle > 0 && !t.idleOnly, files = bzFiles[t.id] || (P && P.files) || t.files || [], hasPdf = files.length > 0, lastF = files[files.length - 1] || {}, block = !!t.check;   // QA 15.12: будь-яка перешкода реєстру (сервер inv.pdf однаково відмовить)
     // 15.12: № рахунку й акта — з уже створеного програмою PDF цього рейсу, інакше наступні після BAS (сервер InvPdf.gs); дата — розвантаження (рішення 14.12)
@@ -7954,8 +7971,10 @@
   }
   /** З-118: стан довідки й «змінити» / «відкрити PDF» — однаково на Дошці й у картці рейсу («Кордон»). t — { id, cert, certDone, certNo }. */
   function certSt(t, can) {
-    return '<span class="ct-s" data-can="' + (can ? 1 : '') + '">' + (t.certDone ? '<span class="tok">видано ' + (t.certNo ? '№ ' + esc(t.certNo) + ', ' : '') + esc(dd(t.certDone)) + '</span>' + (t.certNo ? ' <button type="button" class="bp-a linkbtn" data-bpcf="' + esc(t.id) + '">відкрити PDF</button>' : '')
-      : (t.cert ? 'потрібна, готує бухгалтер' : 'не потрібна') + (can ? ' <button type="button" class="bp-a linkbtn" data-bpcert="' + esc(t.id) + '" data-on="' + (t.cert ? '' : '1') + '">' + (t.cert ? 'зняти' : 'позначити, що потрібна') + '</button>' : '')) + '</span>';
+    const sc = t.certScan;
+    return '<span class="ct-s" data-can="' + (can ? 1 : '') + '">' + (t.certNo ? '<span class="tok">' + '№ ' + esc(t.certNo) + ' від ' + esc(dd(t.certDone)) + (sc ? ', <b class="st-ok">✓ підписана</b>' : ', чекає підпису') + '</span> <button type="button" class="bp-a linkbtn" data-bpcf="' + esc(t.id) + '">' + (sc ? 'відкрити' : 'відкрити PDF') + '</button>'
+      : t.certDone ? '<span class="tok">є, від ' + esc(dd(t.certDone)) + '</span>'
+      : (t.cert ? 'готує бухгалтер' : 'не потрібна') + (can ? ' <button type="button" class="bp-a linkbtn" data-bpcert="' + esc(t.id) + '" data-on="' + (t.cert ? '' : '1') + '">' + (t.cert ? 'скасувати' : 'позначити, що потрібна') + '</button>' : '')) + '</span>';
   }
   document.addEventListener('click', async e => { const b = e.target.closest && e.target.closest('[data-bpcf]'); if (!b) return; e.preventDefault(); busy(true);
     try { openBlob(await api('cert.file', { tripId: b.dataset.bpcf }), 'Довідка.pdf'); } catch (er) { toast(esc(errT(er)), 'err'); } finally { busy(false); } });
@@ -7963,7 +7982,7 @@
     const on = !!b.dataset.on, id = b.dataset.bpcert; busy(true);
     try { await api('save', { sheet: 'Рейси', row: { 'Рейс ID': id, 'Довідка для митниці': on ? new Date().toISOString().slice(0, 10) : '' } });
       (board && board.trucks || []).forEach(x => [x.trip, x.next].forEach(t => { if (t && t.id === id) t.cert = on ? new Date().toISOString().slice(0, 10) : ''; }));
-      toast(on ? '✔ Бухгалтер побачить: потрібна довідка для митниці' : 'Довідку знято'); const w = b.closest('.ct-s'); if (w) w.outerHTML = certSt({ id, cert: on }, true); }
+      toast(on ? '✔ Бухгалтер побачить: потрібна довідка для митниці' : '✔ Довідка більше не потрібна'); const w = b.closest('.ct-s'); if (w) w.outerHTML = certSt({ id, cert: on }, true); }
     catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); } });
   /** З-023: рядок «Черга» в картці рейсу. */
   function bpQKv(x, can) {
@@ -10834,11 +10853,11 @@
       [f('Км', 'Км'), f('Контейнер', 'Контейнер'), f('Термінал', 'Термінал'), f('Повернути порожній до', 'Повернути до'), f('Повернуто', 'Повернення порожнього')].join('');
     const ptT = k => PT.filter(x => x.k === k).map(x => x.city + (x.date ? ' ' + trDd(x.date) : ', дату не внесено')).join(' → ');
     const routeS = PT ? [ptT('l'), v('Перехід') && !/україн/i.test(v('Перехід')) ? v('Перехід') : '', ptT('u')].filter(Boolean).join(' → ') : [v('Звідки') + (l ? ' ' + trDd(l) : ''), v('Перехід') && !/україн/i.test(v('Перехід')) ? v('Перехід') : '', v('Куди') + (u ? ' ' + trDd(u) : ', дату не внесено')].filter(Boolean).join(' → ');
-    const brdS = [v('Перехід'), r['Перетин кордону'] ? 'перетнули ' + fmt(r['Перетин кордону']) : trDay(r['Кордон за планом']) ? 'за планом ' + trDd(trDay(r['Кордон за планом'])) : '', v('МД') && 'МД ' + v('МД')].filter(Boolean).join(' · ');
+    const certJ = (() => { try { return JSON.parse(v('Довідка — дані') || '{}') || {}; } catch (e) { return {}; } })();
+    const brdS = [v('Перехід'), r['Перетин кордону'] ? 'перетнули ' + fmt(r['Перетин кордону']) : trDay(r['Кордон за планом']) ? 'за планом ' + trDd(trDay(r['Кордон за планом'])) : '', v('МД') && 'МД ' + v('МД'), v('Довідка для митниці') && (certJ.no && !certJ.scan ? 'довідка чекає підпису' : v('Довідка видана') ? 'довідка готова' : 'довідку готує бухгалтер')].filter(Boolean).join(' · ');
     const intl = echIntl(r['Тип'], r['Перехід']);
     // З-118: логіст позначає, що митниці потрібна довідка про транспортні витрати, і бере звідси готовий PDF
-    const certNo = (() => { try { return (JSON.parse(v('Довідка — дані') || '{}') || {}).no || ''; } catch (e) { return ''; } })();
-    const certK = intl && !dv && cols.indexOf('Довідка для митниці') >= 0 ? kv('Довідка про транспортні витрати', certSt({ id, cert: v('Довідка для митниці'), certDone: v('Довідка видана').slice(0, 10), certNo }, canTrip() && !acc && !mgr)) : '';
+    const certK = intl && !dv && cols.indexOf('Довідка для митниці') >= 0 ? kv('Довідка для митниці', certSt({ id, cert: v('Довідка для митниці'), certDone: certJ.no ? certJ.date : v('Довідка видана').slice(0, 10), certNo: certJ.no, certScan: !!certJ.scan }, canTrip() && !acc && !mgr)) : '';
     const clB = [f('Клієнт', 'Клієнт (як записано)'), kv('Контакт', D.st && D.st.contact ? esc(D.st.contact) : ''), f('Контакт клієнта', 'Контакт клієнта'), f('№ заявки (референс)', 'Референс'), f('Вантаж', 'Вантаж'), tfWeight(v('Вантаж')).t ? '' : f('Вага, т', 'Тонн'), f('Час завантаження', 'Час завантаження'), f('Контакт складу', 'Контакт складу'), f('Примітка водію', 'Примітка водію')].join('') +
       (orders && orders.length ? orders.map(z => kv('Заявка ' + z['Заявка ID'], esc([z['Статус'], z['Джерело']].filter(Boolean).join(' · ')))).join('') : '') + (has('Примітки') ? '<p class="tc-note">' + esc(r['Примітки']) + '</p>' : '');
     const clS = [trCl(v('Клієнт (як записано)')), v('Референс') && 'заявка ' + v('Референс'), (D.st && D.st.contact) || v('Контакт клієнта')].filter(Boolean).join(' · ');
