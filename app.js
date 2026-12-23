@@ -123,7 +123,7 @@
     const old = isRead(action) && w0 !== wrSeq; if (!isRead(action)) { wrSeq++; dnewSoon(); }
     const mine = store.get('token') === tok0;   // 22.12: поки йшла відповідь, на пристрої змінилась людина — її пам'яті й копій не торкаємось
     if (mine && !old) { try { syncSaw(action, data, out); } catch (e) {} }
-    try { apiNorm(action, out); } catch (e) {}
+    try { apiNorm(action, out); } catch (e) {} if (action === 'debts') out._at = Date.now();   // 23.12: коли прийшло — для напису «Оновлюю… Дані вчорашні»
     if (mine && action === 'save' && data.sheet) { try { shcPatch(data.sheet, out.row); } catch (e) {} }
     if (action === 'save' && data.sheet === 'Рейси' && out.routes) { try { rsSaved(out.row, out.routes); } catch (e) {} }   // 12.12 (З-058): чи дійшла зміна до «Маршрутів»   // 11.12: копія таблиці на пристрої — з цим рядком (раніше скидалась, і наступне відкриття «Рейсів» чекало 4–20 с)
     return out;
@@ -152,13 +152,15 @@
     return L;   // вкладки-таблиці вже відкриваються з копії на пристрої (З-044); їх у sync — пізніше
   }
   const SYNC_ACTS = ['board', 'home.v2', 'home.logist', 'home.boss2', 'home.boss3', 'debts', 'inv', 'expense', 'pack.list', 'notes'];
-  const SYNC_HOME = /^home\.(v2|boss3)$/;   // 23.12: ці головні мають свою копію (l2_, k3_) з часом і написом «Оновлюю…»; стара з пам'яті синхронізації видавалась би за свіжу
+  const SYNC_OWN = /^(home\.(v2|boss3)|debts)$/;   // 23.12: ці екрани самі показують стару копію з часом і написом «Оновлюю…»; звідси вона видавалась би за свіжу
   function syncHit(k, action) {
     if (SYNC_ACTS.indexOf(action) < 0) return null;
     const s = syncMem[k]; if (!s || !me || s.login !== syncWho()) return null;
-    if (Date.now() - s.at > SYNC_FRESH) { if (!s.disk || SYNC_HOME.test(action)) return null; if (!syncBusy) syncSoon(200); }   // 11.12: копія з пристрою після перезапуску — показати одразу, свіже вже йде
-    const r = JSON.parse(JSON.stringify(s.r)); try { apiNorm(action, r); } catch (e) {} return r;   // кожному — своя копія, як із сервера
+    if (Date.now() - s.at > SYNC_FRESH) { if (!s.disk || SYNC_OWN.test(action) || !syncViews().some(v => v.k === k)) return null; if (!syncBusy) syncSoon(200); }   // 11.12: копія з пристрою після перезапуску — показати одразу, свіже вже йде
+    const r = JSON.parse(JSON.stringify(s.r)); try { apiNorm(action, r); } catch (e) {} if (action === 'debts') r._at = s.at; return r;   // кожному — своя копія, як із сервера
   }
+  /** Копія з пристрою, хоч і стара, — для екрана, що покаже її з позначкою часу. */
+  function syncOld(action) { const s = syncMem[syncKey(action, {})]; if (!s || !me || s.login !== syncWho()) return null; return Object.assign(JSON.parse(JSON.stringify(s.r)), { _at: s.at }); }
   /** Будь-яка відповідь сервера: читання — запам'ятати як свіже; запис — усе запам'ятоване вже не те. */
   function syncSaw(action, data, out) {
     if (action === 'sync' || action === 'client.err' || action === 'routes.flush') return;
@@ -213,7 +215,7 @@
     const has = a => changed.indexOf(a) >= 0, nav = navSeq, login = me.login;
     if (has('board') && !$('board').hidden) api('board').then(b => { if (!me || me.login !== login) return; board = b; boardDirty = false; boardAt = Date.now(); rmpdNorm(b);
       try { store.set('boardCache', JSON.stringify({ login, b, at: boardAt })); } catch (e) {} if (nav === navSeq && !$('board').hidden) renderBoard(); }).catch(() => {});
-    if (has('debts') && !$('debts').hidden) api('debts', {}).then(r => { if (nav !== navSeq || !me || me.login !== login) return; debts = r; renderDebts(); }).catch(() => {});
+    if (has('debts') && !$('debts').hidden) api('debts', {}).then(r => { if (nav !== navSeq || !me || me.login !== login) return; debts = r; dbErr = ''; renderDebts(); }).catch(() => {});
     if (has('inv') && !$('inv').hidden) api('inv').then(r => { if (nav !== navSeq || !me || me.login !== login) return; inv = r; renderInv(); }).catch(() => {});
     if ($('home').hidden) return;
     if (me.role === 'бухгалтер' && $('bzTl')) { if (has('inv') || has('pack.list')) bzLoad(); else if (has('notes')) bzNotesLoad(); }
@@ -690,7 +692,7 @@
     if (!me || $('home').hidden) return;
     if ($('l2Upd')) homeUpd($('l2Upd'), l2Shown, l2Err, l2 !== l2Shown); if ($('k3Upd')) homeUpd($('k3Upd'), k3, k3Err); if ($('mechUpd')) homeUpd($('mechUpd'), mechShown, mechErr);
   }
-  function homeAgain() { if ($('l2')) { if (!l2Busy) l2Load(); } else if ($('k3')) { if (!k3Busy) k3Load(); } else if ($('mechBox') && !mechBusy) mechLoad(); }
+  function homeAgain() { if (!$('debts').hidden) dbLoad(true); else if (!$('clients2').hidden) c2Load(); else if ($('l2')) { if (!l2Busy) l2Load(); } else if ($('k3')) { if (!k3Busy) k3Load(); } else if ($('mechBox') && !mechBusy) mechLoad(); }
   let l2Busy = false, k3Busy = false;
   async function l2Load(force) {
     dnewLoad(force); const nav = navSeq, login = me.login; l2Busy = true; l2Err = '';
@@ -12311,9 +12313,14 @@
     show('clients2'); if (!c2 || force) $('c2Body').innerHTML = hSk(6);
     const nav = navSeq;
     if (!c2 && !force) { const cp = await devGet('§c2'); if (cp && cp.rows && !c2 && nav === navSeq) { c2 = cp; if (!debts) debts = cp.debts; c2Draw(); } }   // 11.12: одразу з пристрою (було 5,8 с)
-    const who = syncWho();
+    return c2Load();
+  }
+  let c2Err = '', c2Busy = false;
+  async function c2Load() {
+    const who = syncWho(), nav = navSeq; c2Err = ''; c2Busy = true; homeUpd($('c2Upd'), c2 && c2.debts, '');
     try { const [cl, db, rq] = await Promise.all([api('list', { sheet: 'Клієнти' }), api('debts', {}), api('clients.req', {}).catch(() => null)]); if (syncWho() !== who) return; c2 = { rows: cl.rows || [], debts: db, req: (rq && rq.req) || null, merge: rq && rq.merge }; debts = db; devPut('§c2', c2); if (nav === navSeq) c2Draw(); }
-    catch (e) { if (syncWho() !== who) return; if (!c2) $('c2Body').innerHTML = errBox(e); else toast('Показано збережену копію — свіжі дані не завантажились: ' + esc(errT(e)), 'err'); }
+    catch (e) { if (syncWho() !== who) return; if (!c2) $('c2Body').innerHTML = errBox(e); else c2Err = errT(e); }
+    finally { c2Busy = false; if (syncWho() === who) homeUpd($('c2Upd'), c2 && c2.debts, c2Err); }
   }
   /** 01.12: у колонці «Контакт» рейсів трапляються номери причепів і довгі цифрові рядки (рахунок/картка) — це не контакт, не показуємо. */
   const c2Contact = v => { v = String(v || '').trim(); const dg = v.replace(/\D/g, ''); return !v || /причіп|причеп|напівпр/i.test(v) || (/^[\d\s+()-]+$/.test(v) && dg.length > 12) ? '' : v; };
@@ -12428,9 +12435,9 @@
   }
   const c2Odd = x => { const D = c2.debts, nm = String(x.name || '').toLowerCase(), L = (D.basOdd || []).filter(o => (x.id && o.clientId === x.id) || String(o.client).toLowerCase() === nm); if (!L.length) return '';
     return '<div class="c2-odd"><b>У програмі оплачено, а в BAS рахунок без оплати</b> <span class="muted small">— перевірте з бухгалтером</span>' + L.slice(0, 8).map(o => '<a href="#" class="c2-oddr small" data-dtrip="' + esc(o.trip) + '"><b>' + esc(o.trip) + ' ›</b> рахунок ' + esc(o.num) + ' · ' + esc(money(o.due)) + ' ' + esc(DBCUR[o.cur] || o.cur) + (o.paid ? ' · у програмі оплачено ' + esc(dd(o.paid)) : '') + '</a>').join('') + (L.length > 8 ? '<span class="muted small">ще ' + (L.length - 8) + '</span>' : '') + '</div>'; };
-  async function c2Reload() { try { const db = await api('debts', { force: true }); if (c2) { c2.debts = db; debts = db; c2Draw(); } } catch (e) {} }
+  async function c2Reload() { try { const db = await api('debts', { force: true }); if (c2) { c2.debts = db; debts = db; c2Err = ''; c2Draw(); } } catch (e) {} }
   function c2Draw() {
-    if (!c2 || $('clients2').hidden) return;
+    if (!c2 || $('clients2').hidden) return; homeUpd($('c2Upd'), c2.debts, c2Err);
     const q = $('c2Search').value.trim().toLowerCase(), D = c2.debts, R0 = D.recentDays, byId = {}, byName = {};
     D.clients.forEach((g, i) => { g._i = i; if (g.clientId) byId[g.clientId] = g; byName[String(g.client).toLowerCase()] = g; });
     const seen = new Set(), L = c2.rows.map(r => { const g = byId[r['Клієнт ID']] || byName[String(r['Назва'] || '').toLowerCase()]; if (g) seen.add(g); return { id: r['Клієнт ID'], name: r['Назва'] || '—', contact: [r['Контакт'], r['Телефон']].map(c2Contact).filter(Boolean).join(' · ') || (g && c2Contact(g.contact)) || '', dir: r['Напрямки'] || '', note: /з об.єднання написань/.test(r['Примітки'] || '') ? '' : (r['Примітки'] || ''), code: r['Код (ЄДРПОУ / РНОКПП / VAT)'] || '', delay: r['Відстрочка, днів'] || '', np: c2NpOf(r), g }; });
@@ -12479,8 +12486,22 @@
   });
   async function openDebts(force) {
     show('debts'); $('dbBank').hidden = !me || ['адмін', 'керівник', 'бухгалтер'].indexOf(me.role) < 0; if (!debts || force) $('dbList').innerHTML = '<p class="muted">Завантажую…</p>';
-    try { debts = await api('debts', {}); renderDebts(); } catch (e) { $('dbList').innerHTML = errBox(e); }
+    if (!debts && !force) { debts = syncOld('debts'); if (debts) renderDebts(); }   // після перезапуску — одразу з пристрою, з позначкою часу
+    return dbLoad(force);
   }
+  /** 23.12: свіже з сервера; доки його немає або не вдалось — напис під заголовком (homeUpd), список не стираємо. */
+  let dbErr = '', dbBusy = false;
+  async function dbLoad(force) {
+    const who = syncWho(); dbErr = ''; dbBusy = true; homeUpd($('dbUpd'), debts, '');
+    try { const r = await api('debts', force ? { force: true } : {}); if (syncWho() !== who) return; debts = r; if (!$('debts').hidden) renderDebts(); }
+    catch (e) { if (syncWho() !== who) return; if (!debts) $('dbList').innerHTML = errBox(e); else { dbErr = force || !homeFresh(debts) ? errT(e) : ''; if (force && !$('debts').hidden) renderDebts(); } }   // «↻ Оновити» стерло список на час запиту — повертаємо
+    finally { dbBusy = false; if (syncWho() === who) homeUpd($('dbUpd'), debts, dbErr); }
+  }
+  // екран лишили відкритим: старше 5 хв (синхронізація не дійшла) — беремо самі; відкрите вікно не чіпаємо
+  { const tick = () => { if (!me || document.hidden || document.querySelector('.ask-wrap')) return;
+      if (!$('debts').hidden && debts && !dbBusy && Date.now() - (debts._at || 0) >= 5 * 60000) dbLoad();
+      if (!$('clients2').hidden && c2 && !c2Busy && Date.now() - ((c2.debts || {})._at || 0) >= 5 * 60000) { if (c2Np) homeUpd($('c2Upd'), c2.debts, '', true); else c2Load(); } };
+    setInterval(tick, 30000); document.addEventListener('visibilitychange', tick); }
   const REM_NO = 'У клієнта лише давні рейси — спершу звірте їх з банком («Є борг» / «Оплачено»), тоді нагадуйте.';
   function remindText(g) {
     const tr = g.trips.filter(t => t.late > 0 && !t.chk); if (!tr.length) return '';   // давні, ще не звірені з банком, у лист не йдуть: можливо, вже оплачено
@@ -12500,9 +12521,9 @@
       undo: () => { if (snap) { debts = JSON.parse(snap); if (!$('debts').hidden) renderDebts(); } },
       done: () => { toast('Оплату відмічено · ' + (part ? 'простій рейсу ' : 'рейс ') + esc(trip), '', { label: 'Скасувати', run: () => bgDo('debt.paid', { trip, part: part || 'main', no, undo: true }, { what: 'позначка оплати', ok: 'Позначку оплати знято', done: dbReload }) }); dbReload(); } });
   }
-  async function dbReload() { try { debts = await api('debts', { force: true }); if (!$('debts').hidden) renderDebts(); } catch (er) {} }
+  async function dbReload() { try { debts = await api('debts', { force: true }); dbErr = ''; if (!$('debts').hidden) renderDebts(); } catch (er) {} }
   function renderDebts() {
-    const d = debts, q = $('dbSearch').value.trim().toLowerCase(), R = d.recentDays;
+    homeUpd($('dbUpd'), debts, dbErr); const d = debts, q = $('dbSearch').value.trim().toLowerCase(), R = d.recentDays;
     const S = d.summary;   // правило 1: ті самі підписи й числа, що в «Грошах»
     $('dbSub').textContent = S ? S.debtClients + ' ' + plural(S.debtClients, 'клієнт', 'клієнти', 'клієнтів') + ' з простроченням · ' + S.labels.overdue + ': ' + dbSums(S.overdue.cur) + (S.flag.trips ? ' (' + S.labels.flag + ': ' + dbSums(S.flag.cur) + ')' : '') + ' · ' + S.labels.notdue + ': ' + dbSums(S.notdue.cur) + ' · ' + S.labels.owed + ': ' + dbSums(S.owed.cur)
       : 'Прострочено (до ' + R + ' дн.): ' + dbSums(d.total.recent) + ' · строк за ' + d.soonDays + ' дн.: ' + dbSums(d.total.soon);
