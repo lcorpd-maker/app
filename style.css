@@ -7964,4 +7964,5 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 @media (max-width: 600px) { .tc-hd:has(.bt-lg) h1 { grid-column: 1 / -1; } .tc-hd:has(.bt-lg) .tc-stg { grid-column: 1 / -1; grid-row: auto; } #tripBadge .badge .bt { white-space: normal; overflow: visible; } }   /* довгий крок рейсу — під назвою, не стискає її */
 .st-ap { font-weight: 500; font-size: inherit; color: var(--muted); white-space: nowrap; margin-left: 4px; }
 @media (min-width: 1400px) and (max-width: 1899px) { .bcompact.b2 col.w-trip { width: 21.8%; } }   /* клієнт · пункт кордону · фрахт — повністю */
-.tq-d small { font-variant-numeric: normal; white-space: normal; overflow-wrap: anywhere; min-width: 0; } .tq-r > .tq-d { min-width: 0; }
+.tq-d small { font-variant-numeric: normal; font-size: 12px; letter-spacing: -.01em; }
+.tq-d .nw, .bcard .nw, .b2-crs .nw { white-space: nowrap; }

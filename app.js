@@ -3753,7 +3753,9 @@
   /** 14.12 (команда логістів): у логіста при «Логіст: я» замість однакової колонки «Логіст» — № рейсу (клієнт називає саме його). */
   const tbOwn = () => tbLg() && tbLog && tbLog === current.boss.me;
   /** Другий рядок дат у логіста: перехід / тип, контейнер — «повернути до». */
-  const tbD2 = r => { const ret = tbLg() && trDay(r['Повернути до']), cr = String(r['Перехід'] || '').trim(), x = ret && !r['Повернення порожнього'] ? 'контейнер до ' + dd(ret) : cr && !/переїзд|україн/i.test(cr) ? 'через ' + cr : tbLg() ? cr : ''; return x ? '<small title="' + esc(ret && !r['Повернення порожнього'] ? 'повернути порожній контейнер до ' + dd(ret) : 'перехід кордону: ' + cr) + '">' + esc(x) + '</small>' : ''; };
+  /** «через Раву-Руську»: знахідний відмінок пункту, назва не рветься на дефісі. HTML. */
+  const viaX = c => '<span class="nw">' + esc(String(c).replace(/а(?=$|[-\s])/g, 'у').replace(/я(?=$|[-\s])/g, 'ю')) + '</span>';
+  const tbD2 = r => { const ret = tbLg() && trDay(r['Повернути до']), cr = String(r['Перехід'] || '').trim(), x = ret && !r['Повернення порожнього'] ? 'контейнер до ' + dd(ret) : cr && !/переїзд|україн/i.test(cr) ? 'через ' : tbLg() ? cr : ''; return x ? '<small title="' + esc(ret && !r['Повернення порожнього'] ? 'повернути порожній контейнер до ' + dd(ret) : 'перехід кордону: ' + cr) + '">' + esc(x) + (x === 'через ' ? viaX(cr) : '') + '</small>' : ''; };
   /** 14.12 (команда логістів): у логіста однакові рейси по Україні й контейнеровоз за тиждень — одним рядком, як було в старих «Рейсах» (tripGroupKey). */
   function tbRowsG(L) {
     if (!tbLg() || !tGroupOn()) return L.map(tbRow).join('');
@@ -3923,6 +3925,7 @@
     document.body.classList.remove('tb-lock');
     if ($('viewNewTrip')) $('viewNewTrip').hidden = !(tbLg() && canTrip());   // власниця 10.12: керівник рейсів не створює — доручає; логіст створює (14.12)
     if (tbLg()) $('tbRest').insertAdjacentHTML('beforeend', '<p class="tt-foot tb-foot"><label><input type="checkbox" id="trGrp"' + (tGroupOn() ? ' checked' : '') + '> однакові рейси однієї машини по Україні за тиждень — одним рядком</label><button type="button" class="linkbtn" id="trTable">усі колонки таблицею</button><span class="muted small">Ціна за км у гривні — без ПДВ; ≈ — частину км узято з довідника відстаней. Етап з ≈ — орієнтовний: водій не відмітив.</span></p>');
+    else $('tbRest').insertAdjacentHTML('beforeend', '<p class="tt-foot tb-foot"><span class="muted small">Етап з ≈ — орієнтовний: водій не відмітив, програма визначила сама.</span></p>');
   }
   /** «Чекають дії»: дія в назві (власниця 21.12). Логіст — свої справи; керівник — те, що вимагає чиєїсь дії. */
   const TB_DUP = ['dup', ['перевірити дубль', 'перевірити дублі', 'перевірити дублі'], 'warn', 'можливий дубль (лише міжнародні): той самий № заявки чи контейнер, або дати рейсів однієї машини накладаються — відкрийте рейс і оберіть «Окремі рейси» чи «Це дубль»'];
@@ -4553,7 +4556,7 @@
       const trip1 = t ? (x.trip ? '<span class="b2-unl">\u00a0· ' + (x.trip.unload ? esc(dd(x.trip.unload)) : x.trip.order ? '' : '<button type="button" class="bunl" data-bunl="' + esc(x.id) + '" title="' + esc(cap(bEstWhy(x.trip))) + '. Натисніть, щоб поставити дату">≈ ' + esc(dd(bUnlEst(x))) + '</button>') + '</span>' : '<span class="b2-unl">\u00a0· останній</span>') : '';
       const via = t ? tripVia(t) : '';
       const crs = x.trip && t.cross && /^(tob|brd)$/.test((bStage(x) || {}).grp || '') && bStage(x).say ? t.cross : '';   // пункт кордону — доки він попереду
-      const trip2 = t ? '<span class="b2-cl">' + (via ? '<b>' + esc(via) + '</b> · ' : '') + esc(t.client ? trCl(t.client) : t.id) + '</span>' + (crs ? '<span class="b2-crs"><span class="c1">\u00a0· </span><span class="c2">через </span>' + esc(crs) + '</span>' : '') + (fr ? '<span class="b2-fr tnum">' + (t.client || t.id ? '\u00a0· ' : '') + esc(fr) + '</span>' : '') : '';   // клієнт скорочується, фрахт — повністю
+      const trip2 = t ? '<span class="b2-cl">' + (via ? '<b>' + esc(via) + '</b> · ' : '') + esc(t.client ? trCl(t.client) : t.id) + '</span>' + (crs ? '<span class="b2-crs"><span class="c1">\u00a0· </span><span class="c2">через ' + viaX(crs) + '</span><span class="c1">' + esc(crs) + '</span>' + '</span>' : '') + (fr ? '<span class="b2-fr tnum">' + (t.client || t.id ? '\u00a0· ' : '') + esc(fr) + '</span>' : '') : '';   // клієнт скорочується, фрахт — повністю
       const tripT = t ? tripTextP(t) + ' · ' + t.id + (crs ? ' · через ' + crs : '') + (x.trip ? (t.unload ? ' · розвантаження ' + dd(t.unload) : '') : ' · останній') + (t.client ? ' · ' + t.client : '') + (fr ? ' · ' + fr : '') : '';
       const st2 = R.t ? bProg(R) : x.status === 'free' ? (x.next ? '' : '<span class="b1-fs" title="' + esc('вільна з ' + dd(x.since)) + '">' + (nd > 0 ? nd + ' ' + plural(nd, 'день', 'дні', 'днів') + ' вільна' : 'з ' + esc(dd(x.since))) + '</span>') + (x.next ? '<span class="b1-fs">далі рейс' + (x.next.load ? ' ' + esc(dd(x.next.load)) : '') + '</span>' : ' <button type="button" class="bpick" data-bpick="' + esc(x.id) + '" title="Підібрати вантаж у Калькуляторі">Підібрати ›</button>') : '';
       const nts = ntTruck(x.id), pos2 = nts.length ? ntChip(nts[0]) + (nts.length > 1 ? ' <span class="muted">+' + (nts.length - 1) + '</span>' : '') : '';   // 22.12 (власниця): робочого часу водія на Дошці немає — він у картці водія; нотатка «можливо · …» — як було
@@ -4572,7 +4575,7 @@
          Решта — у розгортці (торкання картки). */
       const tel1 = ((x.drivers.find(d => d.phone) || {}).phone || '').replace(/[^\d+]/g, '');
       c.innerHTML = '<summary><div class="bc1"><span class="plate ua">' + esc(x.id) + '</span>' + (x.trailer ? '<span class="b1-trl">' + esc(x.trailer) + '</span>' : '') + '<span class="bwho">' + (sur ? esc(sur) : '<span class="muted">водія не вказано</span>') + '</span><span class="bc-tk">' + TKC.html + '</span></div>' +
-        '<div class="bc2">' + badgeOf(x) + mdTruck(x) + '<span class="bc-unl">' + (crs ? 'через ' + esc(crs) + ' · ' : '') + unlH.replace(/<button[^>]*data-bunl[^]*?<\/button>/, 'дата не вказана') + '</span></div>' +
+        '<div class="bc2">' + badgeOf(x) + mdTruck(x) + '<span class="bc-unl">' + (crs ? 'через ' + viaX(crs) + ' · ' : '') + unlH.replace(/<button[^>]*data-bunl[^]*?<\/button>/, 'дата не вказана') + '</span></div>' +
         '<div class="bc3"><span class="bc-pos">' + posS + '</span>' + (tel1 ? '<a class="btn small bc-call" href="tel:' + esc(tel1) + '">Подзвонити</a>' : '') + '</div></summary>' + detail(x);
       c.querySelectorAll('[data-bpick]').forEach(bt => bt.onclick = e => { e.preventDefault(); e.stopPropagation(); bPick(bt.dataset.bpick); });
       c.querySelectorAll('[data-cpa]').forEach(bt => bt.onclick = e => { e.preventDefault(); e.stopPropagation(); cpaAnswer(bt, boardBg); });
