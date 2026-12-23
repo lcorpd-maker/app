@@ -45,6 +45,7 @@ for (const theme of themes) for (const w of widths) {
     if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(ans) };
     if (/^(save|np\.link|park\.file\.add)$/.test(d.action)) { calls.push(d); return { ok: true }; }
     if (d.action === 'list' && d.sheet === 'Заявки') return { ok: true, rows: [{ 'Заявка ID': 'Z-1', 'Звідки': 'Познань', 'Куди': 'Львів', 'Дата завантаження': '2026-12-19', 'Клієнт': 'ТОВ «Альфа Логістик»' }] };
+    if (d.action === 'rmpd.prep') return R['rmpd.prep:' + d.tripId] || { ok: false, error: 'немає у fixtures: rmpd.prep:' + d.tripId };
     return R[d.action === 'list' ? 'list:' + d.sheet : d.action] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
   await ctx.route(/script\.google\.com/, rt => { let d = {}; try { d = JSON.parse(rt.request().postData() || '{}'); } catch (e) {} rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ans(d)) }); });
   const page = await ctx.newPage(), E = []; page.on('pageerror', e => { E.push('JS: ' + e.message); console.log('  JS: ' + e.message); });
@@ -82,6 +83,14 @@ for (const theme of themes) for (const w of widths) {
       await b.first().scrollIntoViewIfNeeded(); await b.first().click(); await page.waitForTimeout(60);
       console.log('  після натиску: ' + JSON.stringify(await page.evaluate(() => ({ f: document.querySelectorAll('#l2Urg .l2x-f').length, home: !document.getElementById('home').hidden, vis: [...document.querySelectorAll('main > section, #main > section')].filter(x => !x.hidden).map(x => x.id).join(','), np: [...document.querySelectorAll('#l2Urg [data-l2a="np"]')].map(x => x.dataset.trip + (x.offsetParent ? '' : ' схов')).join(' ') }))));
       await page.waitForTimeout(340);
+      if (lab === 'Подати RMPD') {   // З-085: відкриває вікно «Дані для RMPD» (не форму на місці)
+        await page.waitForSelector('.rpsheet .ef', { timeout: 3000 }).catch(() => {});
+        const q = await page.evaluate(() => { const x = document.querySelector('.rpsheet'); if (!x) return null; const r = x.getBoundingClientRect(); return { right: r.right - innerWidth, n: x.querySelectorAll('.ef').length, txt: x.textContent.slice(0, 80) }; });
+        const ok = q && q.n > 0 && q.right <= 1; console.log((ok ? '✓ ' : '✗ ') + n + ' ' + tag + (q ? ' — полів ' + q.n + ': ' + q.txt.replace(/\s+/g, ' ') : ' — вікно «Дані для RMPD» не відкрилось')); if (!ok) bad++;
+        await page.screenshot({ path: join(out, n + '-' + tag + '.png') }); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+        if (await page.locator('.rpsheet').count()) { console.log('✗ ' + n + ' ' + tag + ' — вікно не закрилось клавішею Esc'); bad++; }
+        continue;
+      }
       const f = await page.evaluate(() => { const x = document.querySelector('#l2Urg .l2x-f'); if (!x) return null; const r = x.getBoundingClientRect(); return { right: r.right - innerWidth, txt: x.textContent.slice(0, 120) }; });
       if (!f) { console.log('✗ ' + n + ' ' + tag + ' — форма не відкрилась (url ' + page.url() + ')'); bad++; if (!page.url().endsWith('/')) await page.goBack(); continue; }
       console.log((f.right > 1 ? '✗ ' : '✓ ') + n + ' ' + tag + ' — ' + f.txt.replace(/\s+/g, ' ')); if (f.right > 1) bad++;
