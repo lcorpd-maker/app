@@ -7968,9 +7968,14 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 .tq-d .nw, .bcard .nw, .b2-crs .nw { white-space: nowrap; }
 
 /* 24.12: водій на митниці — головна кнопка «Додати документи», поруч менша «Замитнився, фото потім» */
-.cugo { display: grid; grid-template-columns: 1fr 118px; gap: 8px; }
+.cugo { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 8px; }
 .next-action .cugo .stgo { padding-inline: 8px; font-size: 17px; gap: 8px; justify-content: center; }
 .cugo .stgo span { flex: 0 1 auto; width: auto; }
 .cugo .btn { margin: 0; min-height: 64px; height: auto; font-size: 15px; line-height: 1.2; padding: 6px 4px; border-radius: 16px; background: var(--card); white-space: normal; text-align: center; justify-content: center; }
 .cuat { font-size: 16px; }
 .tdgo #tdOnly { width: 100%; margin: 8px 0 0; min-height: 48px; height: auto; text-align: center; justify-content: center; }
+html[data-zoom] .next-action .cugo .stgo, html[data-zoom] .cugo .btn { font-size: 14px; min-height: 52px; } html[data-zoom] .cugo { grid-template-columns: minmax(0, 1fr) 100px; } html[data-zoom] .cugo .btn { padding-inline: 2px; font-size: 13px; } html[data-zoom] .cuat span { display: none; }
+@media (max-width: 480px) {
+  html[data-zoom] body[data-role="водій"] #stBox > .next-action > .cugo { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 30; margin: 0 0 12px; border-radius: 16px; background: var(--bg); box-shadow: 0 0 0 6px var(--bg); }
+  html[data-zoom] body.drvbar-on[data-role="водій"]:has(#outboxBar:not([hidden])) #stBox > .next-action > .cugo { bottom: calc(var(--barh) + var(--obh, 0px) + 14px + env(safe-area-inset-bottom, 0px)); }
+}
