@@ -7828,8 +7828,10 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 .l2-upd.old { padding: 2px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-fg); font-weight: 600; } p.l2-upd { width: fit-content; margin-bottom: 8px; }
 /* доки напис видно — шапка в один рядок: курс теж із копії, тож ховаємо; на 1200–1399 замість «Головна» (вона підсвічена в меню), інакше екран стрибав би */
 .l2-hd:has(> .l2-upd:not([hidden])) .l2-eur { display: none; }
+/* збій — зі знаком і рамкою, щоб відрізнявся від звичайного очікування */
+.l2-upd.fail { box-shadow: inset 0 0 0 1px currentColor; } .l2-upd.fail > span::before { content: '⚠\FE0E\00a0' / ''; }
 .l2-upd .linkbtn { color: inherit; font: inherit; text-decoration: underline; min-height: 24px; padding: 0 4px; margin: -4px -4px -4px 6px; vertical-align: middle; } .l2-upd .linkbtn[aria-disabled=true] { opacity: .45; cursor: default; }
 @media (max-width: 1199px) { .l2-upd .linkbtn { min-height: 44px; padding: 0 8px; margin: -12px -8px -12px 2px; } }
 @media (min-width: 1200px) and (max-width: 1700px) { .l2-hd:has(> .l2-upd:not([hidden])) .k3-par { display: none; } }
 @media (min-width: 1200px) { .l2-hd:has(> .l2-upd:not([hidden])) { flex-wrap: nowrap; } .l2-hd > .l2-upd { flex: none; white-space: nowrap; } .l2-hd:has(> .l2-upd:not([hidden])) .l2-sum { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .l2-hd > .l2-upd.old { padding-block: 0; } }
-@media (min-width: 1200px) and (max-width: 1399px) { .l2-hd:has(> .l2-upd:not([hidden])) .l2-lw { display: none; } .l2-hd { gap: 10px; } .l2-hd:has(> .l2-upd:not([hidden])) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+@media (min-width: 1200px) and (max-width: 1399px) { .l2-hd:has(> .l2-upd:not([hidden])) .l2-lw, .l2-hd:has(> .l2-upd:not([hidden])) .k3-hech { display: none; } .l2-hd { gap: 10px; } .l2-hd:has(> .l2-upd:not([hidden])) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }

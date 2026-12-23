@@ -666,7 +666,7 @@
   let tripToDocs = 0;   // з віконця машини картка рейсу відкривається одразу на документах
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-pushon]')) openPush(); });
   /** 23.12: головна відкривається з копії на пристрої, а свіже з сервера йде до хвилини. Доки на екрані дані іншого дня або старші за 10 хв — кажемо це поруч
-      із заголовком: «Оновлюю… Дані вчорашні, 18:40»; не вдалось — «Не оновилось. Дані … Ще раз». R — те, що зараз на екрані (_at — коли його віддав сервер;
+      із заголовком: «Оновлюю… Дані вчорашні, 18:40»; не вдалось — «Не оновилось. Дані … Оновити». R — те, що зараз на екрані (_at — коли його віддав сервер;
       копії без нього мають today і at), err — чому не вдалось. */
   const HOME_OLD = 10 * 60000, dayAgo = t => Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
   const dayT = t => { const n = dayAgo(t); return n === 0 ? '' : n === 1 ? 'вчора' : dd(isoDay(new Date(t))); };
@@ -680,9 +680,9 @@
     let s = el.querySelector('span'), b = el.querySelector('button');
     if (!s) { s = document.createElement('span'); el.append(s); }
     // після збою кнопка лишається й під час повтору (бліда): інакше другий клік потрапляв би на сусіднє посилання, а фокус губився
-    if (err && !b) { b = document.createElement('button'); b.type = 'button'; b.className = 'linkbtn'; b.textContent = 'Ще раз'; b.onclick = () => { if (b.getAttribute('aria-disabled') !== 'true') homeAgain(); }; el.append(b); }
+    if (err && !b) { b = document.createElement('button'); b.type = 'button'; b.className = 'linkbtn'; b.textContent = 'Оновити'; b.onclick = () => { if (b.getAttribute('aria-disabled') !== 'true') homeAgain(); }; el.append(b); }
     if (b) { if (!err && !el.hidden && !el.style.minWidth) el.style.minWidth = Math.ceil(el.getBoundingClientRect().width) + 'px'; b.setAttribute('aria-disabled', String(!err)); }
-    el.hidden = false; el.classList.toggle('old', !t || !!day || !!err); el.title = err || ''; if (s.textContent !== x) s.textContent = x;
+    el.hidden = false; el.classList.toggle('old', !t || !!day || !!err); el.classList.toggle('fail', !!err); el.title = err || ''; if (s.textContent !== x) s.textContent = x;
   }
   let l2Shown = null, mechShown = null, mechErr = '', mechBusy = false;
   /** Напис на тій головній, що на екрані. l2Shown — намальоване (поки відкрита форма, свіже чекає). */
@@ -1705,7 +1705,7 @@
     const needL = H.need ? (H.needT ? '<a href="#k3NeedT" class="k3-hn" data-k3go="need">' + (H.needStop || H.needRest ? [H.needStop ? '<span class="l2-red">' + esc(H.needStop) + '</span>' : '', esc(H.needRest || '')].filter(Boolean).join(' · ') : esc(H.needT)) + '</a>'
       : '<a href="#k3NeedT" class="l2-red" data-k3go="need">' + H.need + ' ' + plural(H.need, 'справа потребує', 'справи потребують', 'справ потребують') + ' вас</a>') : h.calLate ? '<a href="#k3Week" class="l2-red" data-k3go="week">' + h.calLate + ' ' + plural(h.calLate, 'прострочене завдання', 'прострочені завдання', 'прострочених завдань') + '</a>' : '<span class="k3-ok">✓ нагального немає</span>';
     $('k3Sum').innerHTML = ph ? lnk('all', H.trucks, plural(H.trucks, 'машина', 'машини', 'машин'), 'k3-hl0') + ' · ' + needL
-      : lnk('all', H.trucks, plural(H.trucks, 'машина', 'машини', 'машин'), 'k3-hl0') + ': ' + lnk('go', H.trip + H.dom, 'у рейсі') + '<span class="k3-par"> (' + lnk('trip', H.trip, 'міжнародних') + ', ' + lnk('dom', H.dom, 'по Україні') + ')</span>, ' + lnk('free', H.free, 'не в рейсі') + (H.base ? ', ' + lnk('base', H.base, 'на базі') : '') + (H.ech ? ', ' + lnk('ech', H.ech, 'в єЧерзі') : '') + ' · ' + needL;
+      : lnk('all', H.trucks, plural(H.trucks, 'машина', 'машини', 'машин'), 'k3-hl0') + ': ' + lnk('go', H.trip + H.dom, 'у рейсі') + '<span class="k3-par"> (' + lnk('trip', H.trip, 'міжнародних') + ', ' + lnk('dom', H.dom, 'по Україні') + ')</span>, ' + lnk('free', H.free, 'не в рейсі') + (H.base ? ', ' + lnk('base', H.base, 'на базі') : '') + (H.ech ? '<span class="k3-hech">, ' + lnk('ech', H.ech, 'в єЧерзі') + '</span>' : '') + ' · ' + needL;
     // 10.12 (власниця, «ваша ідея з поправкою команди»): нагального немає — картки «Потребує мене» немає, шапка каже «✓ нагального немає»,
     // «Ціна за км» — на всю ширину трьома блоками в ряд, звільнене місце — Конвеєру й «Тижню» (k3FitGroups)
     const nn = !ph && !(h.need || []).length; box.classList.toggle('k3-nn', nn); $('k3Need').hidden = nn;
