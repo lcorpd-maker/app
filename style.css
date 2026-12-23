@@ -7257,7 +7257,7 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 /* коротке питання «Так / Ні»: вікно вузьке, кнопки однакової висоти (раніше розтягувалось на весь екран) */
 .ask.askq { max-width: min(460px, calc(100vw - 24px)); } .ask.askq .ask-btns > button { margin: 0; height: 100%; }
 .ask.exphotobox { max-height: calc(100dvh - 24px); overflow-y: auto; }
-.dn-more { flex-basis: 100%; } .dn-more summary { cursor: pointer; font-size: 13px; padding: 4px 0; } .dn-more small { display: block; } .dn-more .dn-k { display: flex; margin-top: 6px; } .tdm-l { display: flex; flex-wrap: wrap; gap: 2px 18px; }
+.dn-more { flex-basis: 100%; } .dn-more > summary { cursor: pointer; font-size: 13px; padding: 4px 0; min-height: 0; } @media (max-width: 760px) { .dn-more > summary { padding: 13px 0; } } .exphotobox img { cursor: zoom-in; } .exphotobox img.big { max-height: none; width: 100%; cursor: zoom-out; } .dn-more small { display: block; } .dn-more .dn-k { display: flex; margin-top: 6px; } .tdm-l { display: flex; flex-wrap: wrap; gap: 2px 18px; }
 .exphotobox .phpick { grid-column: 1 / -1; margin: 0; }
 .exphotobox .phno { text-align: center; margin: 4px 0; } .exphotobox .ask-btns button { margin: 0; }
 @media (max-width: 420px) { .ask.exphotobox .ask-btns:not(.one) { grid-template-columns: 1fr 1fr; } }
