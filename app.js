@@ -724,10 +724,10 @@
     const when = r => ({ late: 'негайно', today: 'сьогодні', later: dd(r.reg.iso) }[r.reg.st] || '');
     const sw = M.sw || {}, grp = (cls, lab, inner) => '<div class="md-g ' + cls + '"><span class="md-l">' + lab + '</span>' + inner + '</div>';
     const rb = r => '<button type="button" class="md-b" data-mdech="' + esc(r.trip) + '" title="' + esc('Рейс ' + r.trip + (r.to ? ' → ' + r.to : '') + ' · ' + mdTip(Object.assign({ st: 'ready' }, r)) + (when(r) ? ' · реєструвати ' + when(r) : ' · даних черги немає') + '. Натисніть — реєстрація в єЧергу') + '"><b>' + esc(r.truck) + '</b>' + (when(r) ? ' <span' + (/^(late|today)$/.test(r.reg.st) ? ' class="md-now"' : '') + '>' + when(r) + '</span>' : '') + '</button>';
-    const nW = W.length > 8 ? 7 : W.length;
+    const cap8 = window.innerWidth < 760 ? 4 : 8, nW = W.length > cap8 ? cap8 - 1 : W.length;
     return (R.length ? grp('ok', '✓ МД готова, реєструвати:', R.map(rb).join('')) : '') +
       (Pk.length || Fr.length ? grp('pick', 'Оберіть рейс для МД:', Pk.map(p => '<button type="button" class="md-b" data-mdpick="' + esc(p) + '" title="' + esc('Митна декларація на машину ' + p + ' є, а рейс не обрано. Натисніть, щоб обрати') + '"><b>' + esc(p) + '</b></button>').join('') +
-        (Fr.length ? '<button type="button" class="md-b" data-mdpick="" title="Митниця не вказала машину. Натисніть, щоб обрати рейс">' + Fr.length + ' без номера машини</button>' : '')) : '') +
+        (Fr.length ? '<button type="button" class="md-b" data-mdpick="" title="Митниця не вказала номер машини або такої немає в «Авто». Натисніть, щоб обрати рейс">' + Fr.length + ' без машини</button>' : '')) : '') +
       (W.length ? grp('wait', 'Чекаємо МД:', W.slice(0, nW).map(w => '<button type="button" class="md-b" data-l2trip="' + esc(w.trip) + '" title="' + esc('Рейс ' + w.trip + (w.to ? ' → ' + w.to : '') + (w.load ? ' · завантаження ' + dd(w.load) : '') + '. МД ще немає') + '">' + esc(w.truck) + '</button>').join('') + (W.length > nW ? '<button type="button" class="md-b" data-mdall title="Показати всі">ще ' + (W.length - nW) + '</button>' : '')) : '') +
       (sw.err ? '<span class="md-e">Єдине вікно не відповідає' + (sw.at ? ', останні дані ' + esc(tkTime(sw.at)) : '') + '</span>' : '');
   }
@@ -736,15 +736,16 @@
     const M = (l2 && l2.md) || {}, L = truck ? (M.pick || []).filter(p => p.truck === truck) : null, X = truck && (M.loose || []).find(p => p.truck === truck) || { md: [], trips: [] };
     const F = truck ? [...new Map(X.md.concat(L.map(p => ({ mrn: p.mrn, num: p.no, at: p.at }))).map(p => [p.mrn, p])).values()] : (M.free || []);
     const C = truck ? L.concat(X.trips.filter(t => !L.some(p => p.trip === t.trip))) : [].concat(M.wait || [], M.pick || []); if (!F.length) return;
-    const from = document.activeElement, w = document.createElement('div'); w.className = 'ask-wrap'; let mrn = F[0].mrn, trip = truck ? (L.length === 1 ? L[0].trip : '') : C.length === 1 && F.length === 1 ? C[0].trip : '';   // сама обираємо лише коли сервер вважає рейс відповідним
+    const from = document.activeElement, w = document.createElement('div'); w.className = 'ask-wrap'; const fit = m => { const P = (L || []).filter(p => p.mrn === m); return P.length === 1 ? P[0].trip : ''; };   // рейс, який сервер вважає відповідним саме для цієї МД
+    let mrn = L && L.length ? L[0].mrn : F[0].mrn, trip = truck ? fit(mrn) : '';
     const rad = (n, v, on, t) => '<label class="md-o"><input type="radio" name="' + n + '" value="' + esc(v) + '"' + (on ? ' checked' : '') + '><span>' + t + '</span></label>';
-    w.innerHTML = '<div class="ask md-dlg" role="dialog" aria-modal="true" aria-labelledby="mdPT"><h2 id="mdPT">' + (truck ? 'МД на машину ' + esc(truck) + ': який рейс?' : 'МД без номера машини: який рейс?') + '</h2>' +
-      '<fieldset><legend>МД</legend>' + F.map(m => rad('mdm', m.mrn, m.mrn === mrn, '<b>' + esc(m.num || m.mrn) + '</b> від ' + esc(dd(String(m.at).slice(0, 10))))).join('') + '</fieldset>' +
+    w.innerHTML = '<div class="ask md-dlg" role="dialog" aria-modal="true" aria-labelledby="mdPT"><h2 id="mdPT">' + (truck ? 'МД на машину ' + esc(truck) + ': який рейс?' : 'МД без машини: який рейс?') + '</h2>' +
+      '<fieldset><legend>МД</legend>' + F.map(m => rad('mdm', m.mrn, m.mrn === mrn, '<b>' + esc(m.num || m.mrn) + '</b> від ' + esc(dd(String(m.at).slice(0, 10))) + (m.pl ? ' · ' + esc(m.pl) + ' немає в «Авто»' : ''))).join('') + '</fieldset>' +
       '<fieldset><legend>Рейс</legend>' + (C.length ? C.map(c => rad('mdt', c.trip, c.trip === trip, '<b>' + esc(c.trip) + '</b>' + (c.to ? ' → ' + esc(c.to) : '') + (c.load ? ' · завантаження ' + esc(dd(c.load)) : ''))).join('') : '<p class="muted">' + (truck ? 'Рейсу на ці дати в програмі ще немає.' : 'Немає експортних рейсів, що чекають МД.') + '</p>') + '</fieldset>' +
       '<p class="muted small">' + (truck ? canTrip() ? '<button type="button" class="linkbtn" data-mdnew>Внести новий рейс</button>' : '' : 'Не ваша машина — залиште. Рейсу немає у списку? Відкрийте його, блок «Кордон».') + '</p><p class="msg" role="alert"></p>' +
       '<div class="ask-btns"><button type="button" class="btn" data-a="0">Скасувати</button><button type="button" class="primary" data-a="1"' + (trip ? '' : ' disabled') + '>Прив\'язати</button></div></div>';
     const close = () => { w.remove(); if (from && from.isConnected) from.focus(); }, go = w.querySelector('[data-a="1"]');
-    w.onchange = e => { if (e.target.name === 'mdm') mrn = e.target.value; else trip = e.target.value; go.disabled = !trip; };
+    w.onchange = e => { if (e.target.name === 'mdm') { mrn = e.target.value; trip = truck ? fit(mrn) : ''; w.querySelectorAll('input[name="mdt"]').forEach(x => { x.checked = x.value === trip; }); } else trip = e.target.value; go.disabled = !trip; };
     w.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
     w.onclick = async e => { if (e.target === w || e.target.closest('[data-a="0"]')) return close(); if (e.target.closest('[data-mdnew]')) { close(); return tripForm(null, { truck }); } if (!e.target.closest('[data-a="1"]') || go.disabled) return;
       go.disabled = true; go.textContent = 'Зберігаю…';
@@ -9999,7 +10000,7 @@
     const freeL = (b.mdFree || []).map(m => '<div class="tbrd-free"><span>На цю машину є МД без рейсу: <b class="tbrd-n">' + bdcNum(m.num || m.mrn) + '</b> ' + nw('від ' + esc(trDd(String(m.at).slice(0, 10)))) + (m.why ? ' · ' + esc(m.why) : '') + '</span>' +
       (office ? '<button type="button" class="btn small" data-swlink="' + esc(m.mrn) + '" data-swnum="' + esc(m.num || m.mrn) + '" data-swat="' + esc(trDd(String(m.at).slice(0, 10))) + '" data-swtrip="' + esc(tripId) + '">Це МД цього рейсу</button>' : '') + '</div>').join('');
     const mdNone = b.passed ? 'немає в журналі Єдиного вікна' : exp ? 'ще немає' : 'ще немає — імпорт оформлює брокер';
-    const S = !b.passed && b.dir !== 'імпорт' && b.mdSt ? b.mdSt : null, ntL = (b.mdNoTruck || []).map(m => '<div class="tbrd-free"><span>МД без номера машини: <b class="tbrd-n">' + bdcNum(m.num || m.mrn) + '</b> ' + nw('від ' + esc(trDd(String(m.at).slice(0, 10)))) + '</span>' +
+    const S = !b.passed && b.dir !== 'імпорт' && b.mdSt ? b.mdSt : null, ntL = (b.mdNoTruck || []).map(m => '<div class="tbrd-free"><span>' + (m.pl ? 'МД на ' + esc(m.pl) + ', якої немає в «Авто»' : 'МД без номера машини') + ': <b class="tbrd-n">' + bdcNum(m.num || m.mrn) + '</b> ' + nw('від ' + esc(trDd(String(m.at).slice(0, 10)))) + '</span>' +
       (office ? '<button type="button" class="btn small" data-swlink="' + esc(m.mrn) + '" data-swnum="' + esc(m.num || m.mrn) + '" data-swat="' + esc(trDd(String(m.at).slice(0, 10))) + '" data-swtrip="' + esc(tripId) + '">Це МД цього рейсу</button>' : '') + '</div>').join('');
     const mdHead = S && S.st === 'ready' ? '<div class="tbrd-mdok"><span class="mdt ready">✓ ' + esc(mdDoc(S)) + '</span>' + (b.reg ? ' можна реєструвати в єЧергу' : '') + '</div>' : '';
     const mdAdd = S && !S.man && !b.ech && office ? '<div class="tbrd-act"><button type="button" class="btn small" data-mdadd="' + esc(tripId) + '" title="Якщо МД оформив брокер чи клієнт і в Єдиному вікні її не видно">' + (S.st === 'ready' ? 'Вписати Т1 або ТІР' : 'Вписати номер МД, Т1 або ТІР') + '</button></div>' : '';
