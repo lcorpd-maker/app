@@ -7456,3 +7456,14 @@ html[data-zoom] body[data-role="водій"] .next-action .stgo { font-size: 16p
 .l2 .l2-fr.l2-ring, .sv .sv-f.l2-ring { box-shadow: inset 0 0 0 2px var(--bad-fg); border-radius: 6px; } .l2 .l2-fr.l2-ring { padding-inline: 5px; }
 .sv .sv-c.mt.l2-ring { border-width: 2px; box-shadow: none; margin: -1px; width: calc(100% + 2px); }   /* порожня й термінова — пунктир лишається, але червоний */
 .l2-urk { display: inline-block; width: 15px; height: 10px; border: 2px solid var(--bad-fg); border-radius: 3px; vertical-align: -1px; }
+/* 23.12 (власниця: «плашки одна на одну лізуть»): «Україна» у великому Конвеєрі — плашки одного етапу однакові й діляться його шириною, найбільше як міжнародна; не влазять — другий рядок */
+.l2-cvbig { --uaw: 104px; --uam: 104px; --uae: 104px; }
+.l2-cvbig .l2-ua { align-items: start; } .l2-cvbig .l2-uas { align-items: stretch; }
+.l2-cvbig .l2-uas > small { display: flex; justify-content: center; align-items: baseline; gap: 3px; } .l2-cvbig .l2-uas > small > * { flex: none; } .l2-cvbig .l2-uas > small > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* тісно — скорочується назва (повна в підказці), число видно завжди */
+.l2-cvbig .l2-uac { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--uaw)), 1fr)); align-items: start; justify-content: stretch; width: 100%; max-width: calc(var(--n, 1) * (var(--k3cw, 150px) + 4px)); margin-inline: auto; }
+.l2-cvbig .l2-uac .l2-cv.big { width: 100%; max-width: 100%; min-width: 0; overflow: hidden; }
+/* мало висоти: коротша плашка — номер (причіп і маршрут у підказці), щоб машини стали в один рядок */
+.k3.k3-tight2 .l2-cvbig { --uaw: 52px; --uam: 62px; --uae: 84px; } .k3.k3-tight2 .l2-cvbig .l2-uas > small i { display: none; }
+.k3.k3-tight2 .l2-cvbig .l2-uac .l2-cv.big { container-type: inline-size; } @container (max-width: 84px) { .k3-tight2 .l2-uac .l2-trl, .k3-tight2 .l2-uac .l2-ico { display: none; } }
+@media (max-height: 700px) and (min-width: 1200px) { .l2-cvbig, .k3.k3-tight2 .l2-cvbig { --uaw: 41px; --uam: 60px; --uae: 72px; } .l2-cvbig .l2-uac { gap: 3px; } .l2-cvbig .l2-uac .l2-cv.big { align-items: center; padding-inline: 2px; } .l2-cvbig .l2-uac { max-width: calc(var(--n, 1) * 84px); } .l2-cvbig .l2-uac .l2-trl, .l2-cvbig .l2-uac .l2-ico { display: none; } }
+.l2-uac.l2-uaw { flex-wrap: wrap; } .l2-uac.l2-uaw .l2-cv { flex: 0 0 auto; }   /* логіст, низький екран, «+N» розгорнуто: машини переносяться, номери цілі */
