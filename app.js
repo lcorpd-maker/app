@@ -576,7 +576,7 @@
     let mem = null; if (!quiet) { mem = scrLoad(); setTimeout(flushOutbox, 500); }
     if (quiet && (was === JSON.stringify({ r: me.role, s: sheets.map(x => x.name) }) || $('home').hidden)) { if (isOffice()) { userRender(); navRender(); } return; }
     if (!isOffice()) navOff();
-    renderHome(); if (pushWait) { const m = pushWait; pushWait = null; Promise.race([mem, new Promise(ok => setTimeout(ok, 1500))]).catch(() => {}).then(() => setTimeout(() => pushGo(m), 0)); }   // спершу збережене на телефоні, інакше «Ще нічого» замість надісланих фото
+    renderHome(); if (pushWait) { const m = pushWait; Promise.race([mem, new Promise(ok => setTimeout(ok, 1500))]).catch(() => {}).then(() => setTimeout(() => { if (pushWait !== m) return; pushWait = null; pushGo(m); }, 0)); }   // спершу збережене на телефоні, інакше «Ще нічого» замість надісланих фото
     if (isOffice() && navHashPending) { const id = navHashPending; navHashPending = ''; clearHash(); navGo(id); window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 30); }
   }
 
@@ -10363,7 +10363,7 @@
     if ($('tripTdoc')) { $('tripTdoc').innerHTML = tdocCard(v.list || [], true, '', v); bindTdocList($('tripTdoc')); }
     if (Date.now() - tripToHv < 6000) { tcShow('drv'); [80, 500, 1200].forEach(ms => setTimeout(() => { const x = $('tripHov'); if (x && Date.now() - tripToHv < 7000) x.scrollIntoView({ block: 'start' }); }, ms)); }   // зі сповіщення про зміну водія
     if (Date.now() - tripToDocs < 6000) { tcShow('docs'); [80, 500].forEach(ms => setTimeout(() => { const x = $('tripTdoc'); if (x && Date.now() - tripToDocs < 7000) x.scrollIntoView({ block: 'start' }); }, ms)); }   // з віконця машини
-    const n = (v.list || []).length, sd = $('tcSum_docs'); if (sd) sd.innerHTML = n ? n + ' ' + plural(n, 'файл', 'файли', 'файлів') + (v.miss && v.miss.length ? (!v.again && !v.failed && v.miss.every(k => (v.asked || {})[k]) ? ' · ' : ' · <i class="dn-bad">' + DN_BAD + '</i> ') + 'не знайдено: ' + esc(v.miss.join(', ')) + (v.maybe && v.maybe.length ? ' · перевірте: ' + esc(v.maybe.join(', ')) : '') : v.maybe && v.maybe.length ? ' · перевірте: ' + esc(v.maybe.join(', ')) : v.list.some(x => x.soon) ? (v.stall ? ' · програма не перевіряє фото, перегляньте самі' : ' · програма перевіряє фото, до 10 хв') : v.part ? ' · дійшли не всі сторінки пакета' : v.full ? ' · усі потрібні є' : ' від водія й логіста') : 'файлів ще немає'; if (!n && !need.length) tcShut('docs');
+    const n = (v.list || []).length, sd = $('tcSum_docs'); if (sd) sd.innerHTML = n ? n + ' ' + plural(n, 'файл', 'файли', 'файлів') + (v.miss && v.miss.length ? (!v.again && !v.failed && v.miss.every(k => (v.asked || {})[k]) ? ' · ' : ' · <i class="dn-bad">' + DN_BAD + '</i> ') + 'не знайдено: ' + esc(v.miss.join(', ')) + (v.maybe && v.maybe.length ? ' · перевірте: ' + esc(v.maybe.join(', ')) : '') : v.maybe && v.maybe.length ? (v.maybe.some(k => (v.again && (v.asked || {})[k]) || (v.lost || []).indexOf(k) >= 0) ? ' · <i class="dn-bad">' + DN_BAD + '</i> ' : ' · ') + 'перевірте: ' + esc(v.maybe.join(', ')) : v.list.some(x => x.soon) ? (v.stall ? ' · програма не перевіряє фото, перегляньте самі' : ' · програма перевіряє фото, до 10 хв') : v.part ? ' · дійшли не всі сторінки пакета' : v.full ? ' · усі потрібні є' : ' від водія й логіста') : 'файлів ще немає'; if (!n && !need.length) tcShut('docs');
   }
   /** Порожній розділ — згорнуто, з підписом у рядку (без пустот); розгорнуте вручну не чіпаємо. */
   function tcShut(k) { const d = document.querySelector('#tcCols [data-sec="' + k + '"]'); if (d && tcOpen[k] == null && d.open) d.open = false; }
@@ -11277,7 +11277,7 @@
           '<button type="button" class="btn small" data-tdask="' + esc(Q.join('|')) + '" data-call="1">Дзвонили, чекаємо 4 год</button></div>'); };
     const box = (L, t, soft) => L.length ? '<div class="tdmiss' + (soft || (!again && !failed && L.every(k => asked[k])) ? ' soft' : '') + '"><div>' + t + '</div>' + (can ? askB(L, soft) + '<div class="tdm-b">' + L.map(k => '<div><span>' + esc(cap(k)) + ':</span> ' + b(k, false, soft ? 'Є на фото' : 'Уже маю', 'є') + b(k, false, 'Не треба', 'не потрібен') + '</div>').join('') + '<small>' + (noPush || failed || L.every(k => asked[k]) && !again ? '' : '«Попросити» надсилає водієві сповіщення. ') + (soft ? '«Є на фото» — ви самі перевірили,' : '«Уже маю» — є в пошті чи на папері,') + ' «Не треба» — рейсу не потрібен. Більше не нагадуємо, скасувати можна тут.</small></div>' : '') + '</div>' : '';
     const lone = can ? Object.keys(asked).concat(lost).filter(k => miss.indexOf(k) < 0 && maybe.indexOf(k) < 0) : [];   // фото прибрали, а водій ще бачить прохання
-    return box(lone, (again || failed ? '<i class="dn-bad">' + DN_BAD + '</i> ' : '') + 'Просили фото: <b>' + esc(lone.join(', ')) + '</b>.') + box(miss, (again || failed || miss.some(k => !asked[k]) ? '<i class="dn-bad">' + DN_BAD + '</i> ' : '') + 'На фото водія не знайдено: <b>' + esc(miss.join(', ')) + '</b>.' + (can && tel && !((noPush || failed) && (again || miss.some(k => !asked[k]))) ? '<br><a class="linkbtn" href="tel:' + esc(tel.replace(/[^\d+]/g, '')) + '">Дзвонити водію, <span class="nw">' + esc(tel) + '</span></a>' : '')) + box(maybe, 'Програма не впевнена, чи є: <b>' + esc(maybe.join(', ')) + '</b>.' + (look ? ' Відкрийте: ' + look + '.' : ''), true) +
+    return box(lone, (again || failed ? '<i class="dn-bad">' + DN_BAD + '</i> ' : '') + 'Просили фото: <b>' + esc(lone.join(', ')) + '</b>.') + box(miss, (again || failed || miss.some(k => !asked[k]) ? '<i class="dn-bad">' + DN_BAD + '</i> ' : '') + 'На фото водія не знайдено: <b>' + esc(miss.join(', ')) + '</b>.' + (can && tel && !((noPush || failed) && (again || miss.some(k => !asked[k]))) ? '<br><a class="linkbtn" href="tel:' + esc(tel.replace(/[^\d+]/g, '')) + '">Дзвонити водію, <span class="nw">' + esc(tel) + '</span></a>' : '')) + box(maybe, (maybe.some(k => (again && asked[k]) || lost.indexOf(k) >= 0) ? '<i class="dn-bad">' + DN_BAD + '</i> ' : '') + 'Програма не впевнена, чи є: <b>' + esc(maybe.join(', ')) + '</b>.' + (look ? ' Відкрийте: ' + look + '.' : ''), true) +
       (full.length ? '<div class="tdfull">✓ Усі потрібні документи є: ' + esc(full.join(', ')) + '</div>' : '') + (closed.length ? '<div class="tdclosed">' + closed.map(k => '<div>' + esc(cap(k)) + ': ' + ({ 'є': 'позначено, що документ є', 'не потрібен': 'позначено «Не треба»' }[closedWhy[k]] || 'позначено, що вже є або не треба') + (can ? '. ' + b(k, true, 'Скасувати позначку') : '') + '</div>').join('') + '</div>' : '');
   }
   /** part: 'from' — лише «Від логіста», 'own' — лише надіслане водієм; офісу — усе разом. */
@@ -11396,6 +11396,7 @@
         catch (e) { if (took) { d.photos.unshift(op.photo); tdDrSave(tripId, d); } err = e.message; break; }
       }
       tdBusy = false;
+      if (!err && !/^(Вантаж|Пошкодження)$/.test(d.kind)) tdSay = null;
       if (err) { tdNext = null; renderTdoc(); $('tdMsg').textContent = (ok ? 'Збережено ' + ok + ' з ' + n + '. ' : '') + 'Не записано: ' + err + '. Фото, що лишились, на екрані — спробуйте ще раз.'; return; }
       if (!other && (cmrGet() || {}).id === tripId) store.del('cmrAsk');
       toast(queued ? 'Збережено на телефоні: ' + n + ' фото — надішлеться само.' : '✔ Надіслано логісту: ' + n + ' фото');
@@ -13266,7 +13267,7 @@
      але лише коли це безпечно (немає відкритої форми чи діалогу, курсор не в полі введення); інакше — чекаємо й пробуємо знову. */
   if ('serviceWorker' in navigator) {
     const hadCtl = !!navigator.serviceWorker.controller; let swNew = false, swToast = false;
-    const swSafe = () => !Object.keys(pdDr).length && !document.querySelector('dialog[open], [role="dialog"]:not([hidden])') && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) && !($('busy') && !$('busy').hidden);
+    const swSafe = () => !pushWait && $('tdoc').hidden && !Object.keys(pdDr).length && !document.querySelector('dialog[open], [role="dialog"]:not([hidden])') && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) && !($('busy') && !$('busy').hidden);
     const swTry = () => { if (!swNew) return; if (swSafe()) { swNew = false; location.reload(); }
       else if (!swToast) { swToast = true; toast('Вийшла нова версія програми — оновиться, щойно закриєте форму', '', { label: 'Оновити зараз', run: () => location.reload() }); } };
     navigator.serviceWorker.register('sw.js').then(reg => {
