@@ -10336,7 +10336,7 @@
     const er = i.err && i.err.text ? i.err : null, code = er ? String(er.code || '') : '', when = er && er.at ? ' (' + tkTime(er.at) + ')' : '';
     const row = (lv, b, sm) => '<div class="hl-row lv-' + lv + '"><span class="hl-dot">' + (lv === 'ok' ? '●' : lv === 'bad' ? '✕' : '▲') + '</span><div><b>' + b + '</b>' + (sm ? '<small>' + sm + '</small>' : '') + '</div></div>';
     // 18.12 (керівник): усі платні запити, і невдалі теж; хто читав
-    const use = i.req30 ? 'за 30 днів прочитано CMR: ' + i.read30 + (i.fail30 ? ', не вдалося: ' + i.fail30 : '') + ' · запитів до Claude: ' + i.req30 + ' · ' + (i.cost30 >= 0.01 ? '≈ $' + String(i.cost30).replace('.', ',') : 'менше 1 цента США') + ' (орієнтовно)' + (i.last ? ' · востаннє ' + esc(tkTime(i.last)) : '')
+    const use = i.req30 ? 'за 30 днів прочитано CMR: ' + i.read30 + (i.fail30 ? ', не вдалося: ' + i.fail30 : '') + (i.docKind30 ? ' · фото документів водіїв: ' + i.docKind30 : '') + ' · запитів до Claude: ' + i.req30 + ' · ' + (i.cost30 >= 0.01 ? '≈ $' + String(i.cost30).replace('.', ',') : 'менше 1 цента США') + ' (орієнтовно)' + (i.last ? ' · востаннє ' + esc(tkTime(i.last)) : '')
       + (i.other30 ? ' · на фото не CMR: ' + i.other30 : '') + (i.priceAt ? ' · ціни ' + esc(i.priceAt) : '') + (i.who30 && i.who30.length ? '<span class="hl-who">хто читав: ' + i.who30.map(w => esc(w.who) + ' — ' + w.n).join(', ') + '</span>' : '') : 'за 30 днів CMR не читали';
     const since = er && er.at ? ' з ' + esc(tkTime(er.at)) : '', lim = 'ліміт витрат ставлять на console.anthropic.com → Limits';
     const key = !i.set ? row('warn', 'Ключ Claude не задано', 'CMR не читаються — логісти вписують відправника й одержувача з фото вручну. Ключ створюють на console.anthropic.com → API Keys (рахунок фірми), там само ' + lim.replace('ліміт витрат ставлять на console.anthropic.com → Limits', 'ставлять місячний ліміт витрат') + '.')
@@ -10761,9 +10761,9 @@
   /** Що програма впізнала на сторінках (сервер: DocKind.js) — офісу: «1 CMR · 2, 3 інвойс»; одне фото — лише коли це не те, що обрав водій. */
   function tdAuto(g) {
     const by = [], one = g.pages.length < 2; let any = false;
-    g.pages.forEach(p => { if (p.auto) any = true; const a = p.auto, t = p.cmr ? 'CMR' : !a ? 'ще не прочитано' : (a.sure || a.k[0] === 'не розібрати' ? '' : 'схоже на: ') + a.k.join(' і '), b = by.find(x => x.t === t); if (b) b.no.push(p.no); else by.push({ t, no: [p.no] }); });
+    g.pages.forEach(p => { if (p.auto) any = true; const a = p.auto, ks = a ? (p.cmr && a.k.indexOf('CMR') < 0 ? ['CMR'] : a.k) : [], t = !a ? (p.cmr ? 'CMR' : 'ще не прочитано') : (a.sure || p.cmr || a.k[0] === 'не розібрати' ? '' : 'схоже на ') + ks.join(' і '), b = by.find(x => x.t === t); if (b) b.no.push(p.no); else by.push({ t, no: [p.no] }); });
     if (!any && !g.pages.some(p => p.cmr)) return '';
-    if (one) return by[0].t === (TD_OWN[g.x.kind] || g.x.kind) ? '' : by[0].t === 'не розібрати' ? 'не розібрати, що на фото' : 'на фото: ' + by[0].t;
+    if (one) return by[0].t.replace(/^схоже на /, '') === (TD_OWN[g.x.kind] || g.x.kind) || (/^(Вантаж|Пошкодження)$/.test(g.x.kind) && /не документ|не розібрати/.test(by[0].t)) ? '' : /^схоже на /.test(by[0].t) ? by[0].t : by[0].t === 'не розібрати' ? 'не розібрати, що на фото' : 'на фото: ' + by[0].t;
     if (!any) return 'CMR — фото ' + g.pages.filter(p => p.cmr).map(p => p.no).join(', ');
     return 'Фото ' + by.map(b => b.no.join(', ') + ' — ' + b.t).join(' · ');
   }
