@@ -8276,7 +8276,7 @@
     const wide = () => window.innerWidth >= 1100;
     const draw = () => {
       let n = 0; const c = p.cmr || {}, R = p.rmpd || {}, done = !!(R.linked && (R.has || R.state === 'ok')), other = !done && !!R.has;
-      if (RP_MAIN[p.tripId] && !(c.list || []).some(m => m.id === RP_MAIN[p.tripId])) delete RP_MAIN[p.tripId];   // обране фото скасували — вибір не діє
+      if (RP_MAIN[p.tripId]) { const mm = (c.list || []).find(m => m.id === RP_MAIN[p.tripId] || (m.ids || []).indexOf(RP_MAIN[p.tripId]) >= 0); if (!mm) delete RP_MAIN[p.tripId]; else RP_MAIN[p.tripId] = mm.id; }   // обране фото скасували — вибір не діє; інше фото тієї ж CMR — вибір лишається   // обране фото скасували — вибір не діє
       if (c.note !== undefined && c.note !== RP_AUTO[p.tripId]) { const t = p.tripId, cur = RP_NOTE[t], was = RP_AUTO[t] || '', nw = c.note || '';   // кілька CMR (23.12): інші — у коментар польською; свій текст логіста зберігаємо
         const RX = /Do przewozu dołączono również[\s\S]*?\.(?=\s|$)/;   // речення програми — замінюємо його, навіть якщо логіст правив навколо
         const own = cur != null && cur !== was && !(was && cur.indexOf(was) >= 0) && RX.test(cur);   // логіст правив речення програми — не чіпаємо, пропонуємо оновити
@@ -8330,17 +8330,17 @@
         (done ? '<p class="rp-done" role="status"><b>RMPD на цей рейс уже є</b> — ' + esc(R.label) + (R.who ? ' (' + esc(R.who) + (R.when ? ', ' + esc(R.when) : '') + ')' : '') + '. Нову заявку подавати не треба.</p>' : '') +
         (other ? '<p class="ec-warn rp-err">У машини є RMPD (' + esc(R.label) + (R.when ? ', ' + esc(R.when) : '') + '), але не прив\'язаний до цього рейсу — перевірте, чи він для цього рейсу.</p>' : '') +
         (p.tips && p.tips.length && !done ? '<p class="rp-tip">' + p.tips.map(esc).join(' ') + '</p>' : '') +
-        // 23.12 (власниця): кілька CMR — список угорі: з якої заповнено, інші й що піде в коментар
-        (!done && c.list && c.list.length > 1 ? '<section class="ec-b rp-cmrs" aria-labelledby="rpCl"><h3 id="rpCl">CMR у рейсі — ' + c.list.length + (c.unread ? ' прочитано, ще ' + c.unread + ' фото чекає' : '') + '</h3>' +
-          (c.more && c.unread ? '<p class="rp-cmn"><button type="button" class="btn small" id="rpMore" title="Програма прочитає решту фото CMR рейсу, щоб обрати найважчу й дописати інші в коментар">Прочитати ще ' + c.unread + ' CMR · до 1 ¢ за фото</button></p>' : '') +
-          (RP_NOTE[p.tripId] ? '<div class="rp-cmn"><p class="small">' + (c.unread ? 'У коментар (поки — після читання перелік зміниться): ' : 'У коментар (піде у форму Freetrack сам, через розширення): ') + '<span id="rpCmT">' + esc(RP_NOTE[p.tripId]) + '</span></p><span class="rp-cb"><button type="button" class="btn small" data-ecopy="rpCmT" aria-label="Копіювати коментар">Копіювати</button><button type="button" class="btn small" data-rpcm="1">Змінити коментар</button></span></div>' : '') +
-          (RP_FRESH[p.tripId] ? '<p class="small rp-cmn">Перелік CMR змінився, а речення в коментарі ви правили самі: <button type="button" class="linkbtn" data-rpfresh="1">підставити новий перелік ›</button></p>' : '') +
-          c.list.map(m => '<div class="ef"><span class="ef-l">' + (m.num ? '№ ' + esc(m.num) : 'без номера') + (m.sender || m.photos ? '<small>' + esc([m.sender, m.photos ? m.photos + ' фото' : ''].filter(Boolean).join(' · ')) + '</small>' : '') + '</span><span class="ef-v">' + (m.kg ? esc(String(Math.round(m.kg)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')) + ' кг' : '<span class="muted">вага не прочитана</span>') + (m.main ? '<span class="ef-tg"><span class="tag ok">з неї заповнено</span></span>' : m.now ? '<span class="ef-tg"><span class="tag warn">з неї заповнено (поки)</span></span>' : '') + (m.unsure ? '<span class="ef-tg"><span class="tag warn" title="Номер чи вага прочитані з сумнівом — звірте з фото перед поданням">звірте</span></span>' : '') + '</span>' +
-            '<span class="rp-cb">' + (m.main || m.now || (!m.num && !m.kg) ? '' : '<button type="button" class="btn small" data-rpmain="' + esc(m.id) + '" title="Заповнити форму з цієї CMR; інші підуть у коментар">Заповнити з цієї</button>') + '<button type="button" class="btn small" data-rpph="' + esc(m.id) + '" aria-label="Фото CMR ' + esc(m.num || 'без номера') + '">Фото</button></span></div>').join('') +
-          '</section>' : '') +
         (err ? '<p class="ec-warn rp-err" role="alert"><b>' + esc(err) + '</b></p>' : '') +
         (p.warn && p.warn.length ? (done ? ''
           : '<ul class="ec-warn">' + p.warn.slice(0, 2).map(x => '<li>' + esc(x) + '</li>').join('') + (p.warn.length > 2 ? '<li class="rp-more"><details><summary>ще ' + (p.warn.length - 2) + ' ' + plural(p.warn.length - 2, 'попередження', 'попередження', 'попереджень') + ' · <u>розгорнути ▾</u></summary><ul>' + p.warn.slice(2).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details></li>' : '') + '</ul>') : '') +
+        // 23.12 (власниця): кілька CMR — список угорі: з якої заповнено, інші й що піде в коментар
+        (!done && c.list && c.list.length > 1 ? '<section class="ec-b rp-cmrs" aria-labelledby="rpCl"><h3 id="rpCl">CMR у рейсі — ' + c.list.length + (c.unread ? ' прочитано, ще ' + c.unread + ' фото чекає' : '') + '</h3>' +
+          (c.more && c.unread ? '<p class="rp-cmn"><button type="button" class="btn small" id="rpMore" title="Програма прочитає решту фото CMR рейсу, щоб обрати найважчу й дописати інші в коментар">Прочитати ще ' + c.unread + ' CMR (до 1 ¢)</button></p>' : '') +
+          (RP_NOTE[p.tripId] ? '<div class="rp-cmn"><p class="small">' + (c.unread ? 'У коментар (поки — після читання перелік зміниться): ' : 'У коментар (піде у форму Freetrack сам, через розширення): ') + '<span id="rpCmT">' + esc(RP_NOTE[p.tripId]) + '</span></p><span class="rp-cb"><button type="button" class="btn small" data-ecopy="rpCmT" aria-label="Копіювати коментар">Копіювати</button><button type="button" class="btn small" data-rpcm="1">Змінити коментар</button></span></div>' : '') +
+          (RP_FRESH[p.tripId] ? '<p class="small rp-cmn">Перелік CMR змінився, а речення в коментарі ви правили самі: <button type="button" class="linkbtn" data-rpfresh="1">підставити новий перелік ›</button></p>' : '') +
+          c.list.map(m => '<div class="ef"><span class="ef-l">' + (m.num ? '№ ' + esc(m.num) : 'без номера') + (m.sender || m.photos ? '<small>' + esc([m.sender, m.photos ? m.photos + ' фото' : ''].filter(Boolean).join(' · ')) + '</small>' : '') + '</span><span class="ef-v">' + (m.kg ? esc(String(Math.round(m.kg)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')) + ' кг' : '<span class="muted">вага не прочитана</span>') + (m.main ? '<span class="ef-tg"><span class="tag ok">з неї заповнено</span></span>' : m.now ? '<span class="ef-tg"><span class="tag warn">з неї заповнено (поки)</span></span>' : '') + (m.unsure ? '<span class="ef-tg"><span class="tag warn" title="Прочитано з сумнівом — звірте з фото перед поданням">звірте ' + esc(m.unsure === true ? 'номер і вагу' : m.unsure) + '</span></span>' : '') + '</span>' +
+            '<span class="rp-cb">' + (m.main || m.now || (!m.num && !m.kg) ? '' : '<button type="button" class="btn small" data-rpmain="' + esc(m.id) + '" title="Заповнити форму з цієї CMR; інші підуть у коментар">Заповнити з цієї</button>') + '<button type="button" class="btn small" data-rpph="' + esc(m.id) + '" aria-label="Фото CMR ' + esc(m.num || 'без номера') + '">Фото</button></span></div>').join('') +
+          '</section>' : '') +
         (st ? '<p class="rp-st">' + st + '</p>' : '') +
         (btns ? '<div class="ec-top">' + btns + '</div>' : '') +
         // 21.12 (сторонній, дизайнер): що буде після кнопки і де коментар
@@ -8365,7 +8365,7 @@
       return ok ? was : null;
     };
     const read = async strong => {
-      work = strong ? 'Перечитую точніше… до 1 хв' : 'Читаю CMR з фото… 10–30 с'; err = ''; errCode = ''; note = ''; draw();
+      work = strong ? 'Перечитую точніше… до 1 хв' : (p.cmr && p.cmr.list) || (p.cmr && p.cmr.unread) ? 'Читаю фото CMR… до 2 хв' : 'Читаю CMR з фото… 10–30 с'; err = ''; errCode = ''; note = ''; draw();
       const was = {}; p.fields.forEach(f => was[f.k] = f.val);
       let q = null, e1 = null;
       const rk = tid + (strong ? '|S' : '');
@@ -8374,7 +8374,7 @@
       if (!w.isConnected) return;   // вікно закрили — нічого не показуємо; відкрите знову вікно покаже прочитане
       work = '';
       if (q) { p = q; prev = was; const nw = p.fields.filter(f => f.val && was[f.k] !== f.val && rpFromCmr(f)).length;
-        jump = 'new'; note = '✔ CMR прочитано: ' + (nw ? '<button type="button" class="linkbtn" data-rpjump="new">прочитано з CMR: ' + nw + ' ›</button>' : 'нових полів немає')
+        jump = 'new'; const pc = p.cmr || {}; note = (pc.failed ? '⚠ ' + esc(pc.failed) + ' · ' : '') + (pc.list ? '✔ У рейсі ' + pc.list.length + ' CMR' + (pc.unread ? ', ще ' + pc.unread + ' фото не прочитано' : '') + ': ' : '✔ CMR прочитано: ') + (nw ? '<button type="button" class="linkbtn" data-rpjump="new">прочитано з CMR: ' + nw + ' ›</button>' : 'нових полів немає')
           + (p.unsure ? ' · <button type="button" class="linkbtn" data-rpjump="uns">звірити з фото: ' + p.unsure + ' ›</button>' : '') + (p.todo ? ' · <button type="button" class="linkbtn" data-rpjump="todo">вписати самому: ' + p.todo + ' ›</button>' : ''); }
       else if (e1 && (e1.code === 'busy' || e1.timeout)) {   // фото читає хтось інший або відповідь довга — сервер дочитає сам; чекаємо й перечитуємо дані   // це фото вже читає хтось інший — чекаємо самі, а не просимо перевідкрити
         work = 'Фото вже читається — чекаю…'; draw();
