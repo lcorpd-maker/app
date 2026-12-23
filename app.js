@@ -8787,7 +8787,7 @@
       if (e.target.closest('#rpPhoto')) return showPhoto();
       if (e.target.closest('[data-rppack]')) { const ids = p.cmr.pack; return tdShowPhoto(ids[0], ids, null, async id => {   // фото водія прийшли пакетом — логіст показує, яке з них CMR
         work = 'Позначаю CMR…'; err = ''; draw(); let ok = true; try { await api('tripdoc.cmr', { tripId: tid, id }); } catch (er) { ok = false; err = 'Не позначено: ' + errT(er); }
-        if (ok) { phId = ''; phData = null; errCode = ''; await reload(); note = '✔ Це фото — CMR рейсу'; } work = ''; if (!w.isConnected) return; draw(); if (ok && wide() && p.cmr && p.cmr.photo) showPhoto(); }); }
+        if (ok) { phId = ''; phData = null; errCode = ''; await reload(); note = '✔ Це фото — CMR рейсу'; if (tripD && tripD.id === tid && tripD.docs) api('tripdoc', { tripId: tid }).then(r => { if (tripD && tripD.id === tid && tripD.docs) { Object.assign(tripD.docs, { list: r.list, miss: r.miss, closed: r.closed, maybe: r.maybe }); tripDocsPaint(); } }, () => {}); } work = ''; if (!w.isConnected) return; draw(); if (ok && wide() && p.cmr && p.cmr.photo) showPhoto(); }); }
       if (e.target.closest('[data-rpadd]')) { const fi = box.querySelector('#rpFile'); if (fi) fi.click(); return; }
     };
     draw(); dlgOpener = document.activeElement; document.body.appendChild(w);
@@ -11221,7 +11221,7 @@
     const can = me && ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0, about = k => esc(TD_LIKE[k] || k), b = (k, off, t) => '<button type="button" class="linkbtn" data-tdm="' + esc(k) + '"' + (off ? ' data-off="1"' : '') + '>' + t + '</button>';
     const box = (L, t, soft) => L.length ? '<div class="tdmiss' + (soft ? ' soft' : '') + '"><div>' + t + '</div>' + (can ? '<div class="tdm-b">Уже є або не потрібно? ' + L.map(k => b(k, false, 'Не питати про ' + about(k))).join(' ') + '</div>' : '') + '</div>' : '';
     return box(miss, 'Не видно: <b>' + esc(miss.join(', ')) + '</b>.' + (can ? ' Перевірте фото або попросіть водія.' : '')) + box(maybe, 'Програма розібрала не всі фото. Перевірте, чи є серед них: <b>' + esc(maybe.join(', ')) + '</b>.', true) +
-      (closed.length ? '<div class="tdclosed">Не питаємо про ' + closed.map(k => about(k) + (can ? ' ' + b(k, true, 'Повернути') : '')).join(', ') + '</div>' : '');
+      (closed.length ? '<div class="tdclosed">Не питаємо про ' + closed.map(k => about(k) + (can ? ' ' + '· ' + b(k, true, 'Повернути') : '')).join(', ') + '</div>' : '');
   }
   /** part: 'from' — лише «Від логіста», 'own' — лише надіслане водієм; офісу — усе разом. */
   function tdocCard(list, office, part, miss, closed, maybe) {   // miss — чого програма не побачила серед паперів (лише офісу); closed — про що просили не питати
