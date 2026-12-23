@@ -7778,4 +7778,5 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 .l2 .l2-fr.l2-ring, .sv .sv-f.l2-ring { box-shadow: inset 0 0 0 2px var(--bad-fg); border-radius: 6px; } .l2 .l2-fr.l2-ring { padding-inline: 5px; }
 .sv .sv-c.mt.l2-ring { border-width: 2px; box-shadow: none; margin: -1px; width: calc(100% + 2px); }   /* порожня й термінова — пунктир лишається, але червоний */
 .l2-urk { display: inline-block; width: 15px; height: 10px; border: 2px solid var(--bad-fg); border-radius: 3px; vertical-align: -1px; }
-#hlDs > .btn { margin-top: 12px; } .hl-ds-a { display: flex; align-items: center; width: fit-content; min-height: 44px; margin-top: 4px; color: var(--accent-text); } .hl-fold > div.hl-one { display: block; padding-left: 0; }
+#hlDs > .btn { margin-top: 12px; } .hl-p { display: block; font-style: normal; } .hl-p + .hl-p { margin-top: 6px; }
+.hl-ds-a { display: flex; align-items: center; width: fit-content; min-height: 44px; margin-top: 4px; color: var(--accent-text); } .hl-fold > div.hl-one { display: block; padding-left: 0; }
