@@ -7114,6 +7114,8 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 .tdform .phstrip, .probdlg .phstrip { border: 0; padding: 0; } .tdform .phstrip > span, .probdlg .phstrip > span { flex: 0 0 100%; } .tdform .phstrip > .ph0, .probdlg .phstrip > .ph0 { display: none; }
 .tdform .phbtn, .probdlg .phbtn { flex: 1; justify-content: center; min-height: 52px; }
 .tdlist .exst { margin-left: 0; }
+.exmain small.tdauto { color: var(--ink); margin-top: 2px; }
+.tdmiss { margin: 0 0 8px; padding: 8px 12px; border-radius: var(--r); background: var(--warn-bg); color: var(--warn-fg); font-size: 15px; }
 body[data-role="водій"] #stBox > .drvinstr { margin-bottom: 12px; }
 .probdlg .ask { scroll-padding-bottom: 150px; }
 .probdlg textarea { font-family: inherit; font-size: 17px; width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); }
