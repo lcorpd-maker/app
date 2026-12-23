@@ -10311,8 +10311,9 @@
       if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlLog"><h2>Кнопка «Логіст» у водіїв</h2><p class="muted small">Перевіряю…</p></section>' +   // 11.12 (пілот)
         '<section class="card hl-group" id="hlPay"><h2>Зарплата в кабінеті водія</h2><p class="muted small">Перевіряю…</p></section>';
       if (me.role === 'адмін' && !me.viewAs) h += '<section class="card hl-group" id="hlBk"><h2>Копія бази в інший акаунт</h2><p class="muted small">Перевіряю…</p></section>';
+      if (r.docsBot && me.role === 'адмін' && !me.viewAs) h += '<section class="card hl-group" id="hlDs"></section>';
       h += '</div><button class="btn" id="hlAgain">Перевірити ще раз</button>';
-      $('hlBody').classList.remove('narrow'); $('hlBody').classList.add('hl-wide'); $('hlBody').innerHTML = h; $('hlAgain').onclick = openHealth; hlNpDraw(); hlAiDraw(); hlSwDraw(); hlLogDraw(); hlPayDraw(); hlBkDraw();
+      $('hlBody').classList.remove('narrow'); $('hlBody').classList.add('hl-wide'); $('hlBody').innerHTML = h; $('hlAgain').onclick = openHealth; hlNpDraw(); hlAiDraw(); hlSwDraw(); hlLogDraw(); hlPayDraw(); hlBkDraw(); hlDsDraw(r.docsBot);
     } catch (e) { if (nav === navSeq) $('hlBody').innerHTML = errBox(e); }
   }
 
@@ -10370,6 +10371,16 @@
     if ($('hlOrdGo')) $('hlOrdGo').onclick = () => hlOrdDraw(true);
   }
   /* ── 11.12 (З-054): щоденна копія бази листом на пошту ІНШОГО акаунта Google — лише адмін; адресу сервер назад віддає скорочено ── */
+  /** Чи дописує програма вночі строки документів у «зелену карту», звідки їх бере бот нагадувань. Вмикає лише адмін. */
+  function hlDsDraw(s) {
+    const box = $('hlDs'); if (!box || !s) return; const on = s.mode === 'усі';
+    box.innerHTML = '<h2>Бот нагадувань про документи</h2><div class="hl-row lv-' + (on ? 'ok' : 'warn') + '"><span class="hl-dot">' + (on ? '●' : '▲') + '</span><div><b>' + (on ? 'Дати з програми потрапляють у таблицю бота' : 'Бот бачить лише дати з таблиці') + '</b><small>' +
+      (on ? 'щоночі програма дописує поновлені дати в «Маршрути», аркуш «зелена карта»' : 'поновлену в програмі дату бот не знає і нагадує за старою; що саме зміниться, видно вище в «Інтеграціях»') + '</small></div></div><button type="button" class="btn" id="hlDsBtn">' + (on ? 'Вимкнути запис у таблицю' : 'Дозволити запис у таблицю') + '</button>';
+    $('hlDsBtn').onclick = async () => {
+      if (!on && !await ask('Дозволити запис у «зелену карту»?', 'Щоночі програма дописуватиме туди поновлені дати документів. Пізніша дата перемагає, на кожній зміненій клітинці буде примітка, хто змінив і що було.', 'Дозволити')) return;
+      busy(true); try { const q = await api('docs.mode', { mode: on ? 'тихо' : 'усі' }); toast(on ? '✔ Запис вимкнено' : '✔ Дозволено, перший запис буде вночі'); hlDsDraw({ mode: q.mode }); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
+    };
+  }
   async function hlBkDraw() {
     const box = $('hlBk'); if (!box) return;
     let i = null; try { i = await api('backup.info', {}); } catch (e) { box.innerHTML = '<h2>Копія бази в інший акаунт</h2><p class="msg">' + esc(errT(e)) + '</p>'; return; }
@@ -11045,17 +11056,17 @@
   const tkTime = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
   /* ── Документи машини й водія за терміном дії (ADR-069): статус рахується сам від дати «Діє до» ── */
   const dmy = iso => String(iso || '').slice(0, 10).split('-').reverse().join('.');
-  const docLeft = d => d.left < 0 ? 'прострочено з ' + dmy(d.until) : d.left === 0 ? 'сьогодні останній день' : d.left <= 30 ? 'ще ' + d.left + ' дн. · до ' + dmy(d.until) : 'до ' + dmy(d.until);
+  const docLeft = d => d.state === 'odd' ? 'перевірте дату: ' + dmy(d.until) : d.left < 0 ? 'прострочено з ' + dmy(d.until) : d.left === 0 ? 'сьогодні останній день' : d.left <= 30 ? 'ще ' + d.left + ' дн. · до ' + dmy(d.until) : 'до ' + dmy(d.until);
   function docsCard(list) {
     if (!list || !list.length) return '';
-    const row = d => '<div class="dcrow st-' + d.state + '"><span class="dcmark" aria-hidden="true">' + (d.state === 'over' ? '✗' : d.state === 'soon' ? '⚠' : '✓') + '</span><span><b>' + esc(d.type) + '</b><small>' + esc(docLeft(d)) + '</small></span></div>';
+    const row = d => '<div class="dcrow st-' + d.state + '"><span class="dcmark" aria-hidden="true">' + (d.state === 'over' ? '✗' : d.state === 'soon' || d.state === 'odd' ? '⚠' : '✓') + '</span><span><b>' + esc(d.type) + '</b><small>' + esc(docLeft(d)) + '</small></span></div>';
     const tr = list.filter(d => d.kind === 'truck'), pr = list.filter(d => d.kind === 'trailer'), me_ = list.filter(d => d.kind === 'driver');   // 15.12: і причіп, причеплений зараз
-    return '<section class="card dcard"><h2>Документи</h2>' + (tr.length ? '<h3>Машина</h3>' + tr.map(row).join('') : '') + (pr.length ? '<h3>Причіп ' + esc(pr[0].trailer || '') + ' <small class="muted">за даними офісу</small></h3>' + pr.map(row).join('') : '') + (me_.length ? '<h3>Мої</h3>' + me_.map(row).join('') : '') +
+    return '<section class="card dcard"><h2>Документи</h2>' + (tr.length ? '<h3>Машина</h3>' + tr.map(row).join('') : '') + (pr.length ? '<h3>Причіп ' + esc(pr[0].trailer || '') + ' <small class="muted">якщо у вас інший, скажіть логісту</small></h3>' + pr.map(row).join('') : '') + (me_.length ? '<h3>Мої</h3>' + me_.map(row).join('') : '') +
       (list.some(d => d.state !== 'ok') ? '<p class="muted small">' + (list.some(d => d.state !== 'ok' && d.kind !== 'driver') ? 'Про машину й причіп повідомте логіста. ' : '') + (me_.some(d => d.state !== 'ok') ? 'Свій документ поновіть і надішліть фото логісту. ' : '') + 'Дати оновлює офіс.</p>' : '') + '</section>';
   }
   /** На головній — один рядок, лише якщо щось прострочено або спливає за 14 днів. */
   function docsAlert(list) {
-    const bad = (list || []).filter(d => d.left <= 14).sort((a, b) => a.left - b.left); if (!bad.length) return '';
+    const bad = (list || []).filter(d => d.left <= 14 && d.state !== 'odd').sort((a, b) => a.left - b.left); if (!bad.length) return '';
     const d = bad[0];
     return '<button class="docalert st-' + d.state + '" data-q="truck">' + (d.state === 'over' ? '✗ ' : '⚠ ') + (d.kind === 'trailer' ? 'Причіп: ' : '') + esc(d.type) + ' ' + esc(d.left < 0 ? 'прострочено' : d.left === 0 ? '— сьогодні останній день' : '— ще ' + d.left + ' дн') + (bad.length > 1 ? ' · і ще ' + (bad.length - 1) : '') + ' ›</button>';
   }
