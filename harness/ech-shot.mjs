@@ -25,7 +25,7 @@ const ans = d => { if (process.env.DBG) console.log('act', d.action, d.tripId ||
   if (d.action === 'ech.phone.save') return { ok: true, saved: true, workerId: d.workerId, phone: '+380501112233', phoneCode: '+380', phoneLocal: '501112233' };
   if (d.action === 'ech.fill.put') { PUT.push(d); return process.env.SEND === 'fail' ? { ok: false, error: 'немає такої дії' } : process.env.SEND === 'nolink' ? { ok: true, linked: false } : { ok: true, linked: true, form: 'ech', trip: d.data && d.data.trip, min: 10 }; }   // 21.12: дані розширенню без копіювання
   if (d.action === 'ech.ext.link') return { ok: true, token: 'lkxTEST' };
-  if (d.action === 'ech.prep') { const r = R['ech.prep:' + d.tripId]; return r ? Object.assign({}, r, process.env.EXT ? { extLinked: process.env.EXT !== 'off' } : {}) : { ok: false, error: 'немає в fixtures' }; }   // EXT=off — розширення не підключене (видно до кнопки)
+  if (d.action === 'ech.prep') { let r = R['ech.prep:' + d.tripId]; if (r && process.env.PAIR) { r = JSON.parse(JSON.stringify(r)); const a = r.drivers[0]; a.src = 'водій рейсу'; r.others = [Object.assign({}, a, { id: 'X2', last: 'Другий', first: 'Денис', src: 'з таблиці «Водій на авто», на машині з 05.12' })]; } return r ? Object.assign({}, r, process.env.EXT ? { extLinked: process.env.EXT !== 'off' } : {}) : { ok: false, error: 'немає в fixtures' }; }   // EXT=off — розширення не підключене (видно до кнопки)
   return R[d.action === 'list' ? 'list:' + d.sheet : d.action] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
 for (const theme of themes) for (const w of widths) {
   const ctx = await browser.newContext({ viewport: { width: w, height: SIZES[w] || 800 }, serviceWorkers: 'block', ...(process.env.PHONE ? { userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' } : {}) });
@@ -93,6 +93,14 @@ for (const theme of themes) for (const w of widths) {
     await page.click('.ec-go'); await page.waitForTimeout(300); if (!/Наступне натискання відкриє/.test(await s0())) E.push('відмова: не той текст: ' + await s0());
     await page.click('[data-eed="truck.brand"]'); await page.fill('[data-eform] [name=v]', 'Щемарка'); await page.click('[data-eform] [type=submit]'); if (!/Натисніть кнопку ще раз/.test(await s0())) E.push('відмова й правка: не той текст: ' + await s0());
     await page.click('.ec-go', { modifiers: ['Control'] }); await page.waitForTimeout(300); if (!/відкрито без даних/.test(await s0())) E.push('Ctrl і відмова: не той текст: ' + await s0()); }
+  if (process.env.PAIR) {   // PAIR=1: другого водія лише пропонуємо; додати й прибрати можна; прибраний не йде в розширення
+    const send = async () => { PUT.length = 0; await page.evaluate(() => { window.open = () => ({ location: {}, document: { body: {} }, close() {} }); }); await page.click('.ec-go'); await page.waitForTimeout(250); return PUT[0].data.drivers.map(x => x.last).join(); };
+    const pic = async n => { await page.locator('#ecb2').scrollIntoViewIfNeeded(); await page.locator('[data-doff]').first().scrollIntoViewIfNeeded(); await page.locator('.echsheet').screenshot({ path: join(out, ['ech', w, theme, n].join('_') + '.png') }); };
+    await pic('pair'); if (/Другий/.test(await send())) E.push('другого водія передано без згоди логіста');
+    if (!/Другий водій\?/.test(await page.locator('.echsheet').innerText())) E.push('другого водія не запропоновано');
+    await page.click('[data-doff="1"]'); if (!/,Другий$/.test(await send())) E.push('доданого водія не передано'); await pic('pair-on'); if (!/Водій 1: ім'я/.test(await page.locator('.echsheet').innerText())) E.push('«Бракує» не розрізняє двох водіїв');
+    await page.click('[data-doff="1"]'); if (/Другий/.test(await send())) E.push('прибраний водій лишився в даних');
+    await page.click('[data-doff="1"]'); await page.click('[data-doff="0"]'); if ((await send()) !== 'Другий' || await page.locator('[data-doff]').count() !== 1) E.push('прибрано водія рейсу: має лишитись другий, останнього прибрати не можна'); await page.click('[data-doff="0"]'); }
   if (process.env.PHONE) { const t = await page.locator('.echsheet').innerText(); if (!/лише в Chrome на комп/.test(t) || /Передати розширенню|Скопіювати все|Підключити/.test(t)) E.push('на телефоні не має бути кнопок розширення'); }
   if (process.env.LINK) {   // LINK=1: «Підключити розширення» не закриває вікно й не губить правок
     await page.click('[data-eed="truck.brand"]'); await page.fill('[data-eform] [name=v]', 'Тестмарка'); await page.click('[data-eform] [type=submit]');
