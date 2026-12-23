@@ -18,7 +18,7 @@ const raw = await readFile(process.env.FIX || join(root, 'harness', 'fixtures.js
 function busy(role, n) {   // відповіді ролі, де рядок «Україна» — із заданою кількістю машин
   const R = JSON.parse(raw).roles[role];
   const walk = o => { if (!o || typeof o !== 'object') return; const dom = Array.isArray(o.rows) && Array.isArray(o.free) && o.rows.find(r => r && r.lane === 'dom' && r.cells);
-    if (dom) { let i = 0; dom.cells = {}; dom.stages = {}; const ids = {};
+    if (dom) { let i = 0; const was = Object.values(dom.cells).flat().map(c => c.truck); if (o.onBase) o.onBase = o.onBase.filter(t => !was.includes(t)); dom.cells = {}; dom.stages = {}; const ids = {};
       ST.forEach(([s, k], j) => { dom.stages[s] = n[j]; ids[s] = []; for (let q = 0; q < n[j]; q++) { i++; const t = String(3000 + i * 11), [from, to] = RT[i % 4]; ids[s].push(t); (dom.cells[k] = dom.cells[k] || []).push({ truck: t, sub: s, from, to, trl: i % 2 ? 'BC' + t + 'XT' : '', body: 'тент', mv: ['go', 'stop', 'off'][i % 3] }); } });
 o.free.forEach((f, q) => { if (q % 2) f.base = { stay: '5 днів' }; });   // етап «База» — за FIX (FAKE_BASE у штучному сервері)
       dom.n = i; if (o.n) o.n.dom = i;
