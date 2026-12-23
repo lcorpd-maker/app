@@ -20,7 +20,7 @@ await Promise.all(Object.entries(CASES).map(async ([name, cu]) => { for (const [
   const st = JSON.parse(JSON.stringify(R['trip.status'])); Object.assign(st, { points: undefined, hint: null, next: 'замитнення', cust: cu || undefined, rmpdIn: undefined, rmpd: null, last: null, docsAsk: { after: 'замитнення', have: 0, need: false, must: ['CMR', 'інвойс', 'митна декларація'] } });
   st.trip = Object.assign(st.trip || {}, { from: 'Жвирка', to: 'Лілль', crossing: 'Краківець' }); st.steps = STEPS.map((s, i) => ({ step: s, at: i < 2 ? ago(6 - i * 2) : '', id: i < 2 ? 's' + i : '' })); st.last = { event: 'завантажено', at: ago(4), id: 's1', canUndo: false };
   st.addr = { load: 'с. Жвирка, вул. Складська 1', cOut: 'с. Муроване, митний термінал', unload: 'Lille, Rue du Test 5', cIn: '' };
-  const sent = [], ans = d => (/^(tripdoc|trip\.status)\.add$/.test(d.action) && sent.push([d.action, d.event]), ans0(d));
+  let noStep = false; const sent = [], ans = d => noStep && d.action === 'trip.status.add' ? { ok: false, error: 'Немає права' } : (/^(tripdoc|trip\.status)\.add$/.test(d.action) && sent.push([d.action, d.event]), ans0(d));
   const ans0 = d => d.action === 'login.code' || d.action === 'me' ? Object.assign({ token: 'mock' }, R.me) : d.action === 'batch' ? { ok: true, results: (d.calls || []).map(ans) } : d.action === 'trip.status' ? st : /^tripdoc/.test(d.action) ? { ok: true, trip: { id: st.trip.id, truck: st.trip.truck, from: 'Жвирка', to: 'Лілль' }, list: [], kinds: ['CMR', 'Інвойс', 'Накладна / ТТН', 'Митні (T1 / EX / TIR)', 'Вантаж', 'Пошкодження', 'Інше'], undoMin: 15, rmpd: null } : R[d.action === 'list' ? 'list:' + d.sheet : d.action] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true });
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', locale: 'uk-UA', timezoneId: 'Europe/Kyiv', deviceScaleFactor: 2 });
   await ctx.addInitScript(([t, z]) => { if (z) localStorage.setItem('fontScale', z); localStorage.setItem('theme', t); localStorage.setItem('navhint_v47', '1'); const o = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^news|^tour|intro|onb/i.test(k) ? '1' : o.call(this, k); }; }, [th, z]);
@@ -39,6 +39,11 @@ await Promise.all(Object.entries(CASES).map(async ([name, cu]) => { for (const [
     await p.click(w === 360 && !z ? '#tdOnly' : '#tdSave'); await p.waitForTimeout(1500); if (await p.$('.ask.way')) ok(false, id + ': дорогу в експорті не питаємо');
     const n = sent.filter(x => x[0] === 'tripdoc.add').length, s = sent.filter(x => x[0] === 'trip.status.add'); ok(n === 3 && (w === 360 && !z ? s.length === 0 : s.length === 1 && s[0][1] === 'замитнення' && sent[0][0] === 'trip.status.add'), id + ': 3 фото й ' + (w === 360 && !z ? 'без кроку' : 'крок «замитнення»'), sent);
     if (w === 360 && !z) { await p.evaluate(() => history.back()); await p.waitForTimeout(900); const g = await p.evaluate(() => { const e = document.querySelector('#stBox .stgo'); return e && e.textContent.trim(); }); ok(g === 'Замитнився', id + ': документи вже надіслано — головна кнопка «Замитнився»', g); }
+  }
+  if (name === 'left' && w === 390 && th === 'dark') {   // підказка про кордон лишається; сервер відмовив у кроці — не кажемо «замитнений»
+    st.hint = { step: 'на кордоні', text: 'Схоже, ви на кордоні', place: 'Краківець' }; await p.reload(); await p.waitForSelector('#cuDocs'); await p.waitForTimeout(1200); ok(await p.$('.hintcard'), id + ': підказку про кордон видно');
+    noStep = true; await p.click('#cuDocs'); await p.waitForSelector('#tdG', { state: 'attached' }); await p.waitForTimeout(400); await p.setInputFiles('#tdG', [PIC]); await p.waitForSelector('#tdSave:not([disabled])'); await p.waitForTimeout(700); await p.click('#tdSave'); await p.waitForTimeout(1200);
+    const tt = await p.evaluate(() => document.querySelector('#toast') ? document.querySelector('#toast').textContent : document.body.innerText); ok(/не записано/.test(tt) && !/Рейс: замитнений/.test(tt), id + ': крок не записано — так і кажемо', tt);
   }
   await ctx.close();
 } }));
