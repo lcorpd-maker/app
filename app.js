@@ -9733,7 +9733,7 @@
     const L = o => { const k = Object.keys(o || {}); return k.length ? k.map(c => '<b class="tnum">' + crM(o[c], c) + '</b>').join('') : '<b class="tnum">0</b>'; };
     const cell = (t, v, n, tip) => '<div class="mg-c"' + (tip ? ' title="' + esc(tip) + '"' : '') + '><span>' + t + '</span>' + v + (n ? '<small>' + n + '</small>' : '') + '</div>';
     const C = S.cash, O = S.owe, neg = C && Object.keys(C.left).some(c => C.left[c] < 0), has = o => o && Object.keys(o).length, un = '<b class="muted">—</b>', nw = t => '<span class="nowrap">' + t + '</span>';
-    const cash = !C ? '<p class="muted small">Гроші під звіт не порахувались — відкрийте вікно ще раз.</p>' : '<h3>Гроші під звіт' + (S.from ? ' <span class="muted small">з ' + crD8(S.from) + (S.rep ? ', після останнього звіту' : '') + '</span>' : '') + '</h3><div class="mg-g">' +
+    const cash = S.cashHid ? '' : !C ? '<p class="muted small">Гроші під звіт не порахувались — відкрийте вікно ще раз.</p>' : '<h3>Гроші під звіт' + (S.from ? ' <span class="muted small">з ' + crD8(S.from) + (S.rep ? ', після останнього звіту' : '') + '</span>' : '') + '</h3><div class="mg-g">' +
       cell(has(C.open) ? 'Було й видано' : 'Видано', L(C.got), has(C.open) ? 'з них залишок на початок ' + crMoney(C.open) : '', 'залишок на початок і все видане після нього; аванс у рахунок зарплати сюди не входить') +
       cell('Відзвітував', L(C.spent), has(C.adv) ? 'витрати й аванс собі ' + crMoney(C.adv) : has(C.spent) ? 'записані витрати' : '', 'витрати готівкою, які водій записав у програмі, і аванс, який узяв собі з підзвітних') +
       cell('Лишилось у нього', L(C.left), [neg ? 'мінус — витратив свої гроші' : '', has(C.xch) ? 'з обміном валюти' : ''].filter(Boolean).join(', '), 'стільки має бути на руках — те саме число, що у «Звіті кругорейсу» водія') + '</div>';
@@ -9746,7 +9746,7 @@
     let L = null, S = null, err = '', wait = true; const w = document.createElement('div'); w.className = 'ask-wrap';
     const again = t => '<p class="msg">' + esc(t) + ' <button type="button" class="linkbtn" data-mgre>Повторити</button></p>';
     const paint = () => { const h = '<h2>Гроші водію · ' + esc(name) + '</h2>' +
-      (!L ? (err ? again(err) : '<p class="muted mg-wait" aria-busy="true">Рахую видані гроші, звіт і зарплату…</p>') :
+      (!L ? (err ? again(err) : '<p class="muted mg-wait" aria-busy="true">Рахую…</p>') :
         (err ? again('Підсумок не оновився: ' + err) : S ? '<div class="mg-sum' + (wait ? ' mg-upd" aria-busy="true' : '') + '">' + moneySumHtml(S) + '</div><h3>Останні видачі</h3>' : '') +
       (L.length ? '<ul class="mg-l">' + L.slice(0, 8).map(m => moneyRow(m, moneyCan())).join('') + '</ul>' + (L.length > 8 ? '<p class="muted small">ще ' + (L.length - 8) + ' — у «Рухах коштів»</p>' : '') : '<p class="muted">Видач ще не записано.</p>')) +
       '<div class="ask-btns"><button class="btn" data-a="0">Закрити</button>' + (moneyCan() ? '<button class="primary" data-a="1">Записати видані гроші…</button>' : '') + '</div>';

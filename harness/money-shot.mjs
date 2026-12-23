@@ -56,5 +56,6 @@ const driver = async (page, shot) => {
 };
 if (!process.env.WID) for (const [w, h, t] of [[1280, 600, 'light'], [1440, 790, 'dark'], [1536, 730, 'light'], [390, 844, 'light']]) await run('керівник', w, h, t, circ);
 for (const [w, h, t] of [[1536, 730, 'light'], [390, 844, process.env.WID ? 'dark' : 'light']]) await run('логіст', w, h, t, drivers);
+if (process.env.WID) for (const [w, h, t] of [[1280, 600, 'light'], [390, 844, 'dark']]) await run('керівник', w, h, t, drivers);   // керівник бачить і гроші під звіт
 if (!process.env.WID) for (const [w, h, t] of [[390, 844, 'light'], [390, 844, 'dark']]) await run('водій', w, h, t, driver);
 await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
