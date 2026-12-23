@@ -11218,7 +11218,7 @@
     const D = tdDraft, dr = await tdDrGet(id); if (!dr || nav !== navSeq || tdDraft !== D || D.photos.length || D.proc || !td.trip || td.trip.id !== id) return;
     Object.assign(D, { kind: dr.kind, note: dr.note, photos: dr.photos, trip: id }); renderTdoc(); if ($('tdMsg')) { $('tdMsg').classList.add('info'); $('tdMsg').textContent = 'Ці фото ви зняли раніше, але не надіслали.'; }
   }
-  let tdNext = null, tdSay = null;   // прохання зі сповіщення: показуємо одразу, доки сервер не відповів
+  let tdSends = 0, tdNext = null, tdSay = null;   // прохання зі сповіщення: показуємо одразу, доки сервер не відповів
   async function openTdoc(tripId, push) {
     if (tdBusy) { if (push && tripId && tripId !== tdBusy) tdNext = [tripId, push]; tripId = tdBusy; push = ''; }   // пакет саме надсилається — показуємо його рейс, прохання про інший — одразу після
     show('tdoc'); const nav = navSeq; if (!tdBusy) tdDraft = tdNew();   // пакет ще надсилається — показуємо його ж, а не нову порожню чернетку
@@ -11226,7 +11226,7 @@
     const want = curTrip || (stCur && stCur.trip) || null, fit = x => x && (!want || (x.trip && x.trip.id === want.id)); if (!curTrip || !fit(td)) td = fit(SCR.tdoc) ? SCR.tdoc : null;
     tdSay = push && tripId ? { id: tripId, t: push, at: Date.now() } : null; if (tdSay && !td) td = { trip: { id: tripId, truck: curTrip.truck, from: curTrip.from, to: curTrip.to }, list: [], kinds: TD_KINDS, undoMin: 15, rmpd: null, stub: true };
     if (!td) $('tdBody').innerHTML = '<p class="muted">Завантажую…</p>'; else { renderTdoc(); tdRestore(nav); }
-    try { const x = await api('tripdoc', tripId ? { tripId } : {}); if (nav !== navSeq || tdBusy) return; if ((tdDraft.photos.length || tdDraft.proc) && tdDraft.trip && x.trip && x.trip.id !== tdDraft.trip) return; td = x; tdSay = null; scrSet('tdoc', td); renderTdoc(); tdRestore(nav); (async () => { for (const y of (td.list || []).filter(y => y.toDriver && y.photo).slice(0, 4)) await tdFile(y.id); })().catch(() => {}); }   // поки водій знімав, рейс на екрані не міняємо
+    try { const s0 = tdSends, x = await api('tripdoc', tripId ? { tripId } : {}); if (nav !== navSeq || tdBusy || s0 !== tdSends) return; if ((tdDraft.photos.length || tdDraft.proc) && tdDraft.trip && x.trip && x.trip.id !== tdDraft.trip) return; td = x; tdSay = null; scrSet('tdoc', td); renderTdoc(); tdRestore(nav); (async () => { for (const y of (td.list || []).filter(y => y.toDriver && y.photo).slice(0, 4)) await tdFile(y.id); })().catch(() => {}); }   // поки водій знімав, рейс на екрані не міняємо
     catch (e) {
       if (nav !== navSeq) return; if (/не ваш/.test(e.message || '')) tdSay = null; const c = curTrip || (stCur && stCur.trip);
       if (!td && c) td = { trip: { id: c.id, truck: c.truck, from: c.from, to: c.to }, list: [], kinds: TD_KINDS, undoMin: 15, stub: true, rmpd: stCur && stCur.trip && stCur.trip.id === c.id && stCur.rmpd || null };
@@ -11386,7 +11386,7 @@
       if (d.proc) return; if (!d.photos.length) { $('tdMsg').textContent = 'Сфотографуйте документ'; return; }
       if (!td.trip || !td.trip.id) { $('tdMsg').textContent = 'Немає поточного рейсу — фото не до чого прив\'язати'; return; }
       vib(30); const n = d.photos.length, kind = d.kind || (n > 1 ? TD_PACK : (cmrGet() || {}).id === td.trip.id && (say ? /фото: CMR$/.test(say) : !want.length || want.join() === 'CMR') ? 'CMR' : TD_PACK), tripId = td.trip.id, btn = $('tdSave');
-      if (tdBusy) return; tdBusy = tripId; const other = /^(Вантаж|Пошкодження)$/.test(d.kind) || (d.kind !== 'CMR' && (say ? !/CMR/.test(say) : want.length && want.indexOf('CMR') < 0)), cmrT = cmrMode && !other;   // фото на прохання про інвойс — це ще не підписана CMR
+      if (tdBusy) return; tdBusy = tripId; tdSends++; const other = /^(Вантаж|Пошкодження|Інвойс|Митні документи)$/.test(d.kind) || (d.kind !== 'CMR' && (say ? !/CMR/.test(say) : want.length && want.indexOf('CMR') < 0)), cmrT = cmrMode && !other;   // фото на прохання про інвойс — це ще не підписана CMR
       btn.disabled = true; b.querySelectorAll('[data-ttr], [data-tdel], #tdC, #tdG').forEach(x => x.disabled = true); let ok = 0, queued = 0, err = '';
       for (let i = 0; i < n; i++) {   // по черзі: кожне фото спершу зберігається на телефоні (QA-1)
         { const g = $('tdSave') || btn; g.disabled = true; g.textContent = 'Надсилаю ' + (i + 1) + ' з ' + n + '…'; }
