@@ -7126,7 +7126,7 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 .exmain small.tdauto { color: var(--ink); margin-top: 2px; }
 .tdmiss { margin: 0 0 8px; padding: 8px 12px; border-radius: var(--r); background: var(--warn-bg); color: var(--warn-fg); font-size: 15px; }
 .tdmiss > div:first-child .linkbtn { display: inline; font-size: inherit; min-height: 0; padding: 4px 0; } .tdfull { margin: 0 0 8px; color: var(--ok-fg); font-size: 15px; } .tdmiss.soft { background: transparent; border: 1px solid var(--line); color: var(--ink); } .tdm-b { display: grid; gap: 6px; margin-top: 8px; font-size: 14px; } .tdm-b > div, .tdm-a { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .tdm-b span { min-width: 140px; } .tdm-a { margin-top: 6px; } section.tdlist .tdmiss button.btn.small, section.tdlist .tdoff button.btn.small { font-size: 14px !important; } .exact .tdrm { margin-left: auto; font-size: 14px; color: var(--muted); } .tdmiss .linkbtn, .tdclosed .linkbtn { font-size: 14px; min-height: 32px; padding: 0; } .tdmiss .linkbtn { color: inherit; text-decoration: underline; } .tdclosed { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
-.tdm-w { font-weight: 600; }
+.tdm-w { font-weight: 600; } .tdm-b > small { font-size: 13px; }
 @media (max-width: 760px) { .tdmiss .btn.small { min-height: 44px; } .tdm-b span { min-width: 100%; } .tdmiss .linkbtn, .tdclosed .linkbtn { min-height: 44px; } }
 body[data-role="водій"] #stBox > .drvinstr { margin-bottom: 12px; }
 .probdlg .ask { scroll-padding-bottom: 150px; }
@@ -7270,7 +7270,7 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 .l2x-dn .l2x-tt { font-size: 13px; } .l2x-dn .l2x-tt small { font-size: 12px; } .l2x-dn .dn-s { overflow-wrap: anywhere; } .l2x-dn .l2x-ta { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-width: 760px) { .l2x-dn .l2-b { min-height: 44px; } .l2x-dn .l2x-tt { font-size: 15px; } .l2x-dn .l2x-tt small { font-size: 13px; } }
 #pkPush { margin: 0 0 10px; } #pkPush .l2-nwp { margin: 0; }
-.l2x-ti.dn-w .l2x-tt { flex: 1 1 100%; }
+.l2x-ti.dn-w .l2x-tt { flex: 1 1 100%; } .l2x-ti.dn-w .l2x-ta { flex-wrap: wrap; flex: 1 1 100%; justify-content: flex-start; }
 .dn-t { white-space: nowrap; } .dn-rest .l2-prob { margin: 0; } .dn-rest { margin-right: 14px; }
 
 /* 22.12: календар на головній логіста — одразу під рядком «Календар · сьогодні N подій», і на телефоні; довге слово не вилазить за клітинку дня */
