@@ -44,10 +44,10 @@
   /* ── Сервер ── */
   const perfQ = [];
   // скільки чекати відповіді (ADR-019, Водій.md §9): довше — вважаємо, що зв'язку немає, і запис лишається в черзі на телефоні
-  const WAIT = { 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'rmpd.prep': 90000, 'rmpd.read': 150000, 'order.measure': 330000, 'order.read': 180000, 'order.mail': 330000, 'order.file': 60000, 'order.get': 45000, 'order.list': 45000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'trip.delcheck': 45000, 'trip.del': 60000, 'trip.undel': 60000, 'trip.gone': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000, 'circles.boss': 150000, 'routes.flush': 90000 };   // 11.12: перерахунок «Кругорейсів» після зміни рейсів — до 80 с, раніше обривався на 20 с
+  const WAIT = { 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'rmpd.prep': 90000, 'sent.prep': 90000, 'rmpd.read': 150000, 'order.measure': 330000, 'order.read': 180000, 'order.mail': 330000, 'order.file': 60000, 'order.get': 45000, 'order.list': 45000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'trip.delcheck': 45000, 'trip.del': 60000, 'trip.undel': 60000, 'trip.gone': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000, 'circles.boss': 150000, 'routes.flush': 90000 };   // 11.12: перерахунок «Кругорейсів» після зміни рейсів — до 80 с, раніше обривався на 20 с
   /* Дії читання (той самий список, що VIEW.READ сервера): однакові одночасні запити склеюються, після них пам'ять синхронізації не скидається */
   const VIEW_RO = ['driver.card', 'ft.trip', 'trv.list', 'trv.cfg', 'np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
-    'tripdoc', 'tripdoc.photo', 'rmpd.file', 'rmpd.prep', 'ai.info', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'km.price', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra', 'notes', 'sync',
+    'tripdoc', 'tripdoc.photo', 'rmpd.file', 'rmpd.prep', 'sent.prep', 'ai.info', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'km.price', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra', 'notes', 'sync',
     'trip.next', 'np.pending', 'np.recent', 'clients.req', 'calc.market', 'codes.people', 'dist.exact', 'nbu', 'handover.list', 'circles.boss', 'circ.opts', 'pack.list', 'pack.file', 'trip.order', 'order.list', 'order.get', 'order.file'];   // 11.12 (цілісність): доповнено до VIEW.READ сервера — інакше «Кругорейси», «Видати код» тощо в «Подивитися як…» показували «Режим перегляду — зміни вимкнено»
   function viewErr() { const e = new Error('Це в перегляді недоступне: так робить лише сама людина на своєму пристрої.'); e.code = 'viewonly'; return e; }
   /* 15.12 (власниця): у «Подивитися як…» можна змінювати — сервер записує зміну від імені адміна з позначкою «як бухгалтер» тощо. Заблоковано лише те, що робить сама людина зі свого пристрою (сервер: VIEW.BLOCK). */
@@ -8816,10 +8816,18 @@
     // RP_NOTE[рейс] — коментар логіста для форми Freetrack (21.12, власниця)   // RP_COPIED[рейс] — що вже скопійовано (поки вкладка відкрита)
   const rpFromCmr = f => f.from === 'cmr' || f.from === 'ref';   // походження — ознакою з сервера, не з підпису
   const RP_CODE = /^(gps|gpsBackup|tractor|trailer|carrierId|carrierZip|senderZip|recipientZip|dateFrom|dateTo|cmr)$/;
-  async function rmpdPrepOpen(tid) {
+  /* 24.12: «Дані для SENT» — те саме вікно (спільні поля й CMR — одні), плюс список товарів для форми SENT 300 Freetrack; товари можна виправити тут.
+     SG_LIST[рейс] — правки товарів логіста, поки вкладка відкрита (перечитування CMR їх не губить). */
+  const SG_LIST = {}, sgKg = v => { const n = Number(String(v || '').replace(/\s/g, '').replace(',', '.')); return isFinite(n) && n > 0 ? n : 0; };
+  const sgTodo = g => [!g.cn && 'код', !String(g.name || '').trim() && 'назва', !sgKg(g.qty) && 'кількість'].filter(Boolean);
+  const sgNum = n => { const a = String(Math.round(n * 1000) / 1000).split('.'); return a[0].replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + (a[1] ? ',' + a[1] : ''); };
+  const sgSum = L => { const o = {}; L.forEach(g => { if (sgKg(g.qty)) o[g.unit] = (o[g.unit] || 0) + sgKg(g.qty); }); const U = { kg: 'кг', l: 'л', 'szt.': 'шт' }; return Object.keys(o).map(u => sgNum(o[u]) + ' ' + (U[u] || u)).join(' + '); };
+  async function rmpdPrepOpen(tid, kind) {
+    const SN = kind === 'sent', NM = SN ? 'SENT' : 'RMPD', PREP = SN ? 'sent.prep' : 'rmpd.prep', RK = SN ? tid + '|sent' : tid;
+    const goods = () => SG_LIST[tid] || (p.goods && p.goods.list) || [];
     if (!echOffice()) return;
     busy(true); let p = null;
-    try { p = await api('rmpd.prep', rpQ(tid)); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
+    try { p = await api(PREP, rpQ(tid)); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
     if (!p) return;
     const w = document.createElement('div'); w.className = 'ask-wrap';
     w.innerHTML = '<div class="ask tsheet echsheet rpsheet" role="dialog" aria-modal="true" aria-labelledby="rpT"></div>';
@@ -8836,12 +8844,13 @@
         RP_AUTO[t] = nw; }
       const badPhoto = c.notCmr || errCode === 'photo';   // фото не CMR або нечитабельне — головна дія «Додати інше фото»
       const chk = c.src === 'бот' ? 'звірте з CMR' : 'звірте з фото';
+      const G0 = p.goods || {};
       const F = f => { const id = 'rpv' + (++n), sub = [f.src && !RP_HIDE_SRC.test(f.src) ? f.src : '', f.hint].filter(Boolean).join(' · ');
         const fresh = prev && f.val && prev[f.k] !== f.val && rpFromCmr(f), cp = !!(RP_COPIED[tid] || {})[f.k];
         const tags = (fresh ? '<span class="tag ok">нове з CMR</span>' : '') + (f.unsure ? '<span class="tag warn">' + chk + '</span>' : '');
         return '<div class="ef' + (f.todo ? ' ef-todo' : '') + (f.unsure ? ' ef-uns' : '') + (fresh ? ' ef-new' : '') + (cp ? ' ef-cp' : '') + '"><span class="ef-l">' + esc(f.label) + (f.pl ? '<small class="ef-pl" lang="pl">' + esc(f.pl) + '</small>' : '') + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
           (f.val ? '<span class="ef-v"><span id="' + id + '"' + (RP_CODE.test(f.k) ? ' class="ef-code"' : '') + '>' + esc(f.val) + '</span>' + (tags ? '<span class="ef-tg">' + tags + '</span>' : '') + '</span><button type="button" class="btn small ef-c' + (cp ? ' ef-cd' : '') + '" data-ecopy="' + id + '" data-rpk="' + esc(f.k) + '" aria-label="Копіювати: ' + esc(f.label) + '">' + (cp ? '✓ Скопійовано' : 'Копіювати') + '</button>'
-            : '<span class="ef-v ef-w">—' + (f.todo ? '<span class="ef-tg"><span class="tag warn">впишіть у формі RMPD</span></span>' : '') + '</span>' + (f.todo ? '<span></span>' : '<span class="muted small">не обов\'язково</span>')) + '</div>'; };
+            : '<span class="ef-v ef-w">—' + (f.todo ? '<span class="ef-tg"><span class="tag warn">впишіть у формі ' + NM + '</span></span>' : '') + '</span>' + (f.todo ? '<span></span>' : '<span class="muted small">не обов\'язково</span>')) + '</div>'; };
       const secs = []; p.fields.forEach(f => { let s = secs.find(x => x.t === f.sec); if (!s) secs.push(s = { t: f.sec, f: [] }); s.f.push(f); });
       // незмінні поля («Перевізник», дозвіл, підстава, обґрунтування) — згорнуто, щоб у першому екрані були поля, які треба вписати чи звірити
       const SAME = /^(permit|basis|why)$/;
@@ -8859,11 +8868,12 @@
       const st = done || note ? '' : [c.src === 'програма' ? '<b>CMR прочитано з фото водія:</b>' : c.src === 'бот' ? '<b>CMR прочитав RMPD-бот:</b>' : '',
         c.read ? cnt('new', p.fields.filter(f => f.val && rpFromCmr(f)).length) : '', cnt('uns', p.unsure),
         pre ? '' : noPh ? (p.todo ? '<span>без фото CMR — ' + cnt('todo', p.todo) + '</span>' : '') : badPhoto && p.todo ? '<span>поки CMR не прочитано — ' + cnt('todo', p.todo) + '</span>' : cnt('todo', p.todo),
-        !p.todo && !p.unsure ? 'усі поля заповнено' : ''].filter(Boolean).map((x, i) => '<span class="rp-sti">' + (i ? '<span class="rp-dot" aria-hidden="true">·</span>' : '') + x + '</span>').join('');
+        !p.todo && !p.unsure ? 'усі поля заповнено' : '', SN && goods().some(g => sgTodo(g).length) ? '<button type="button" class="linkbtn rp-jump" data-rpjump="goods">дописати товари: ' + goods().filter(g => sgTodo(g).length).length + ' ›</button>' : ''].filter(Boolean).map((x, i) => '<span class="rp-sti">' + (i ? '<span class="rp-dot" aria-hidden="true">·</span>' : '') + x + '</span>').join('');
       const P = done ? 'btn' : 'primary';
+      const extB = done || work || !wide() ? '' : '<button type="button" class="' + (badPhoto && !SN ? 'btn' : 'primary') + '" id="rpExt" title="Дані з цього вікна (з коментарем) чекатимуть на розширення 10 хв; у Freetrack відкрийте форму ' + (SN ? 'SENT 300' : 'RMPD') + ' — плашка покаже їх перед заповненням">Передати в розширення й відкрити Freetrack ↗</button>';   // SENT: у липкому низу — після перегляду товарів
       const btns = work ? '<button type="button" class="primary" disabled aria-busy="true">' + esc(work) + '</button>' :
         // 21.12 (власниця): розширення саме забирає ці дані у формі RMPD Freetrack — після того, як логіст їх тут побачив
-        (done || !wide() ? '' : '<button type="button" class="' + (badPhoto ? 'btn' : 'primary') + '" id="rpExt" title="Дані з цього вікна (з коментарем) чекатимуть на розширення 10 хв; у Freetrack відкрийте форму RMPD — плашка покаже їх перед заповненням">Передати в розширення й відкрити Freetrack ↗</button><button type="button" class="btn" data-rpcm="1">' + (RP_NOTE[p.tripId] ? 'Коментар ✓' : 'Додати коментар') + '</button>') +
+        (done || !wide() ? '' : (SN ? '' : extB) + '<button type="button" class="btn" data-rpcm="1">' + (RP_NOTE[p.tripId] ? 'Коментар ✓' : 'Додати коментар') + '</button>') +
         (done ? '' : badPhoto ? (c.pack && c.pack.length ? '<button type="button" class="btn" data-rppack="1">Інше з фото водія</button>' : '') + '<button type="button" class="primary" data-rpadd="1">Додати інше фото CMR</button>' + (c.canRead && !c.notCmr ? '<button type="button" class="btn" id="rpRead">Прочитати ще раз</button>' : '') :
           (c.pack && c.pack.length ? '<button type="button" class="btn" data-rppack="1">' + (c.photo ? 'Інше з фото водія' : 'Обрати CMR з фото водія · ' + c.pack.length) + '</button>' : '') +
           (!c.photo ? '<button type="button" class="btn" data-rpadd="1" title="Можна вибрати кілька фото одразу">Додати фото CMR</button>' : '') +
@@ -8871,15 +8881,15 @@
           (c.canRead && !c.read ? '<button type="button" class="btn" id="rpRead" title="Платно, кілька центів за кожне фото CMR: програма прочитає фото CMR і порівняє з рейсом (якщо CMR кілька — основну, а решту скільки встигне; інші — «Прочитати ще»). Потрібно, коли в рейсі бракує країни чи міста або хочете перевірити">Звірити з CMR</button>' : '') +
 
           (c.read && c.canRead && !c.strong ? '<button type="button" class="btn" id="rpStrong" title="Читає сильнішою моделлю — повільніше й дорожче (кілька центів); для рукописних і нечітких CMR">Перечитати точніше<span class="rp-why">(рукописна CMR)</span></button>' : '')) +
-        (c.photo && !done && !(phId && wide()) ? '<button type="button" class="btn" id="rpPhoto">' + (wide() ? 'Фото CMR поруч' : 'Відкрити фото CMR') + '</button>' : '') +
+        (c.photo && !done && !(phId === c.photo && wide()) && !(!SN && phId && wide()) ? '<button type="button" class="btn" id="rpPhoto">' + (wide() ? 'Фото CMR поруч' : 'Відкрити фото CMR') + '</button>' : '') +
         (c.photo && !badPhoto && !done ? '<button type="button" class="btn" data-rpadd="1" title="Ще одна CMR цього рейсу або чіткіше фото; можна вибрати кілька фото одразу">Додати ще CMR</button>' : '');
       const phM = (c.list || []).find(m => m.id === phId), phT = phM ? 'CMR ' + (phM.num ? '№ ' + phM.num : 'без номера') + (phM.kg ? ' · ' + String(Math.round(phM.kg)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' кг' : '') + (phM.main ? ' · з неї заповнено' : phM.now ? ' · з неї заповнено (поки)' : '') : '';
-      const ph = phId && wide() ? '<aside class="rp-ph" aria-label="Фото CMR">' + (phT ? '<p class="small rp-pht">' + esc(phT) + '</p>' : '') + (phData && !/^image\//.test(phData.mime || 'image/') ? '<p><button type="button" class="btn" data-rppdf="1">Відкрити PDF CMR</button></p>' : phData ? '<img alt="Фото CMR водія — натисніть, щоб збільшити" title="Натисніть, щоб збільшити" data-rpzoom="1" src="data:' + esc(phData.mime) + ';base64,' + phData.data + '">' : '<p class="muted">Завантажую фото…</p>') + '</aside>' : '';
+      const ph = phId && wide() ? '<aside class="rp-ph" aria-label="Фото CMR">' + (SN && G0.photo && phId === G0.photo ? '<p class="small rp-pht">EX (митна декларація) — звідси товари</p>' : phT ? '<p class="small rp-pht">' + esc(phT) + '</p>' : '') + (phData && !/^image\//.test(phData.mime || 'image/') ? '<p><button type="button" class="btn" data-rppdf="1">Відкрити PDF CMR</button></p>' : phData ? '<img alt="Фото ' + (SN && phId === G0.photo ? 'EX' : 'CMR') + ' водія — натисніть, щоб збільшити" title="Натисніть, щоб збільшити" data-rpzoom="1" src="data:' + esc(phData.mime) + ';base64,' + phData.data + '">' : '<p class="muted">Завантажую фото…</p>') + '</aside>' : '';
       const x = box.querySelector(':scope > .dlg-x'), sc = box.scrollTop, cps = RP_COPIED[tid] || {}, nval = p.fields.filter(f => f.val).length, ncp = p.fields.filter(f => f.val && cps[f.k]).length;
       box.className = 'ask tsheet echsheet rpsheet' + (ph ? ' rp-wide' : '') + (done ? ' rp-short' : '');
-      box.innerHTML = '<div class="rp-main"><h2 id="rpT">Дані для RMPD · <span class="nw">' + esc(p.tripId) + '</span></h2>' +
-        '<p class="muted small">' + esc((p.route && [p.route.from, p.route.to].filter(Boolean).join(' → ')) || '') + (p.cross ? ' · перехід ' + esc(p.cross) : '') + (c.goods ? ' · вантаж: ' + esc(c.goods) : '') + '. <span title="RMPD — польська електронна заявка на проїзд вантажівки через Польщу; CMR — міжнародна накладна на вантаж">RMPD — польська заявка на проїзд, CMR — накладна.</span> Програма готує поля, заявку подаєте ви.</p>' +
-        (done ? '<p class="rp-done" role="status"><b>RMPD на цей рейс уже є</b> — ' + esc(R.label) + (R.who ? ' (' + esc(R.who) + (R.when ? ', ' + esc(R.when) : '') + ')' : '') + '. Нову заявку подавати не треба.</p>' : '') +
+      box.innerHTML = '<div class="rp-main"><h2 id="rpT">Дані для ' + NM + ' · <span class="nw">' + esc(p.tripId) + '</span></h2>' +
+        '<p class="muted small">' + esc((p.route && [p.route.from, p.route.to].filter(Boolean).join(' → ')) || '') + (p.cross ? ' · перехід ' + esc(p.cross) : '') + (c.goods ? ' · вантаж: ' + esc(c.goods) : '') + '. ' + (SN ? '<span title="SENT 300 — польська декларація перевізника на перевезення товарів під контролем (олива, пальне, одяг, зерно…)">SENT — польська декларація на товари під контролем, EX — експортна митна декларація.</span> Програма готує поля й товари, декларацію подаєте ви.' : '<span title="RMPD — польська електронна заявка на проїзд вантажівки через Польщу; CMR — міжнародна накладна на вантаж">RMPD — польська заявка на проїзд, CMR — накладна.</span> Програма готує поля, заявку подаєте ви.') + '</p>' +
+        (done ? '<p class="rp-done" role="status"><b>' + NM + ' на цей рейс уже є</b> — ' + esc(R.label) + (R.who ? ' (' + esc(R.who) + (R.when ? ', ' + esc(R.when) : '') + ')' : '') + (SN ? '. Нову декларацію подавати не треба.</p>' : '. Нову заявку подавати не треба.</p>') : '') +
         (other ? '<p class="ec-warn rp-err">У машини є RMPD (' + esc(R.label) + (R.when ? ', ' + esc(R.when) : '') + '), але не прив\'язаний до цього рейсу — перевірте, чи він для цього рейсу.</p>' : '') +
         (p.tips && p.tips.length && !done ? '<p class="rp-tip">' + p.tips.map(esc).join(' ') + '</p>' : '') +
         (err ? '<p class="ec-warn rp-err" role="alert"><b>' + esc(err) + '</b></p>' : '') +
@@ -8894,34 +8904,50 @@
             '<span class="rp-cb">' + (m.main || m.now || (!m.num && !m.kg) ? '' : '<button type="button" class="btn small" data-rpmain="' + esc(m.id) + '" title="Заповнити форму з цієї CMR; інші підуть у коментар">Заповнити з цієї</button>') + '<button type="button" class="btn small" data-rpph="' + esc(m.id) + '" aria-label="Фото CMR ' + esc(m.num || 'без номера') + '">Фото</button></span></div>').join('') +
           '</section>' : '') +
         (st ? '<p class="rp-st">' + st + '</p>' : '') +
+        (SN && !done ? goodsSec() : '') +
         (btns ? '<div class="ec-top">' + btns + '</div>' : '') +
         // 21.12 (сторонній, дизайнер): що буде після кнопки і де коментар
-        (!done && !work && wide() ? '<p class="muted small rp-exth">Відкриється Freetrack: на формі RMPD розширення покаже ці дані плашкою, «Заповнити форму» впише їх, «Надіслати» натискаєте ви.</p>' : '') +
-        (done ? '<details class="rp-same rp-all"><summary class="muted small">Дані заявки — ' + p.fields.length + ' ' + plural(p.fields.length, 'поле', 'поля', 'полів') + ' · <u>показати ▾</u></summary>' + secs.map(sec).join('') + '</details>' : secs.map(sec).join('')) +
+        (!done && !work && wide() ? '<p class="muted small rp-exth">Відкриється Freetrack: на формі ' + (SN ? 'SENT (кнопка «SENT 300»)' : 'RMPD') + ' розширення покаже ці дані плашкою, «Заповнити форму» впише їх, «Надіслати» натискаєте ви.</p>' : '') +
+        (done ? '<details class="rp-same rp-all"><summary class="muted small">Дані ' + (SN ? 'декларації' : 'заявки') + ' — ' + p.fields.length + ' ' + plural(p.fields.length, 'поле', 'поля', 'полів') + ' · <u>показати ▾</u></summary>' + secs.map(sec).join('') + '</details>' : secs.map(sec).join('')) +
         // 21.12 (власниця): коментар для поля «Коментар» у формі RMPD Freetrack — логіст вписує за потреби
         (done ? '' : '<section class="ec-b rp-cm"><h3>Додаткова інформація</h3><label for="rpCm">Коментар <span class="muted small">— за потреби, піде в поле «Коментар» форми</span></label><textarea id="rpCm" rows="2" maxlength="500">' + esc(RP_NOTE[p.tripId] || '') + '</textarea></section>') +
         '<input type="file" accept="image/*,application/pdf" multiple id="rpFile" hidden><p class="sr" aria-live="polite" id="ecLive">' + esc(work) + '</p>' +
         // 18.12 (раунд 4): підсумок читання й «скопійовано N з M» — у липкому низу, видно після переходу до нових полів
-        '<div class="ask-btns one rp-foot">' + (note || ncp ? '<p class="rp-fn" role="status">' + (note ? '<span class="rp-note">' + note + '</span>' : '') + (ncp ? '<span class="muted small" id="rpCp">скопійовано ' + ncp + ' з ' + nval + '</span>' : '') + '</p>' : '') + '<button class="btn" data-a="0">Закрити</button></div></div>' + ph;
+        '<div class="ask-btns one rp-foot">' + (note || ncp ? '<p class="rp-fn" role="status">' + (note ? '<span class="rp-note">' + note + '</span>' : '') + (ncp ? '<span class="muted small" id="rpCp">скопійовано ' + ncp + ' з ' + nval + '</span>' : '') + '</p>' : '') + (SN ? extB : '') + '<button class="btn" data-a="0">Закрити</button></div></div>' + ph;
       if (x) box.prepend(x); box.scrollTop = sc;
       const fi = box.querySelector('#rpFile'); if (fi) fi.onchange = () => { const L = [...(fi.files || [])]; fi.value = ''; addPhotos(L); };
       const cm = box.querySelector('#rpCm'); if (cm) cm.oninput = () => { RP_NOTE[p.tripId] = cm.value; };
       if (w.isConnected && !w.contains(document.activeElement)) { const f = box.querySelector('.ec-top .primary:not([disabled])') || box.querySelector('.ec-top .btn') || x; if (f) f.focus({ preventScroll: true }); }
       if (jump) { const j = jump; jump = ''; setTimeout(() => goTo(j), 30); }
     };
-    const goTo = k => { const el = box.querySelector(k === 'todo' ? '.ef-todo' : k === 'uns' ? '.ef-uns' : '.ef-new, .ef-uns'); if (!el) return;
+    // 24.12: товари для SENT — рядок на позицію, як у формі Freetrack; код зі списку форми, кількість числом
+    const goodsSec = () => { const L = goods(), G = p.goods || {}, U = G.units || ['kg'], bad = L.filter(g => sgTodo(g).length).length, sk = G.skip || [], ed = !!SG_LIST[tid];
+      const src = !L.length ? '' : ed ? 'Виправлено вами' : G.from ? 'Джерело: ' + G.from + (G.ph ? ' — звірте коди й вагу з фото EX' : G.from === 'CMR' || G.from === 'заявка' ? ' — звірте' : '') : '';
+      return '<section class="ec-b sgoods" aria-labelledby="sgT"><h3 id="sgT">Список товарів' + (L.length ? ' — ' + L.length : '') + '</h3>' +
+        (src || ed ? '<p class="small muted sgd-src">' + esc(src) + (G.photo && !(phId === G.photo && wide()) ? ' · <button type="button" class="linkbtn" data-sgph="1">фото EX ›</button>' : '') + (ed && G.list && G.list.length ? ' · <button type="button" class="linkbtn" data-sgreset="1">повернути з документа</button>' : '') + '</p>' : '') +
+        (L.length ? '<div class="sgd-h" aria-hidden="true"><span>Код</span><span>Назва</span><span>Кількість</span><span></span><span></span></div>' + L.map((g, i) => { const t = sgTodo(g), n = i + 1, iv = (k, x) => t.indexOf(x) >= 0 ? ' aria-invalid="true"' : '';
+          return '<div class="sgd-r' + (t.length ? ' sgd-bad' : '') + '" data-sgi="' + i + '"><select data-sg="cn" aria-label="Код товару ' + n + '"' + iv('cn', 'код') + '><option value="">код…</option>' + (G.cn || []).map(c => '<option' + (c === g.cn ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' +
+            '<input data-sg="name" maxlength="120" value="' + esc(g.name || '') + '" title="' + esc(g.name || '') + '" placeholder="назва латиницею" aria-label="Назва товару ' + n + '"' + iv('name', 'назва') + '>' +
+            '<input data-sg="qty" inputmode="decimal" value="' + esc(String(g.qty || '').replace('.', ',')) + '" placeholder="скільки" aria-label="Кількість товару ' + n + '"' + iv('qty', 'кількість') + '>' +
+            '<select data-sg="unit" aria-label="Одиниця товару ' + n + '">' + U.map(u => '<option value="' + esc(u) + '"' + (u === g.unit ? ' selected' : '') + '>' + esc({ kg: 'кг', l: 'л', 'szt.': 'шт' }[u] || u) + '</option>').join('') + '</select>' +
+            '<button type="button" class="btn small sgd-x" data-sgdel="' + i + '" aria-label="Прибрати товар ' + n + '" title="Прибрати товар">✕</button>' +
+            (t.length ? '<small class="sgd-m">впишіть: ' + t.join(', ') + '</small>' : g.uns && !ed ? '<small class="sgd-m">звірте з документом</small>' : '') + '</div>'; }).join('') : '<p class="muted small">' + (G.wait ? 'МД ще читається — відкрийте вікно за кілька хвилин.' : 'Товарів з переліку SENT у документах рейсу не знайдено.') + '</p>') +
+        '<div class="sgd-f"><button type="button" class="btn small" data-sgadd="1">+ Додати товар</button><span class="small" id="sgSum">' + (L.length ? 'Разом: <b>' + esc(sgSum(L) || '—') + '</b>' : '') + '</span></div>' +
+        (sk.length ? '<details class="rp-same"><summary class="muted small">не внесено — ' + sk.length + ' ' + plural(sk.length, 'товар', 'товари', 'товарів') + ' поза переліком SENT · <u>показати ▾</u></summary><ul class="sgd-sk">' + sk.map(x => '<li>' + esc([x.code, x.name, x.kg ? sgNum(x.kg) + ' кг' : ''].filter(Boolean).join(' · ')) + '</li>').join('') + '</ul></details>' : '') + '</section>'; };
+    const sgEdit = () => SG_LIST[tid] || (SG_LIST[tid] = goods().map(g => Object.assign({}, g)));
+    const goTo = k => { const el = box.querySelector(k === 'goods' ? '.sgd-r.sgd-bad' : k === 'todo' ? '.ef-todo' : k === 'uns' ? '.ef-uns' : '.ef-new, .ef-uns'); if (!el) return;
       const d = el.closest('details'); if (d) d.open = true; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('ef-flash'); void el.offsetWidth; el.classList.add('ef-flash'); };
     const reload = async how => {
       const was = {}; p.fields.forEach(f => was[f.k] = f.val); let ok = false;
-      try { const q = await api('rmpd.prep', rpQ(tid)); p = q; ok = true; } catch (e) { if (!how) err = errT(e); }
+      try { const q = await api(PREP, rpQ(tid)); p = q; ok = true; } catch (e) { if (!how) err = errT(e); }
       return ok ? was : null;
     };
     const read = async strong => {
       work = strong ? 'Перечитую точніше… до 1 хв' : (p.cmr && p.cmr.list) || (p.cmr && p.cmr.unread) ? 'Читаю фото CMR… до 2 хв' : 'Читаю CMR з фото… 10–30 с'; err = ''; errCode = ''; note = ''; draw();
       const was = {}; p.fields.forEach(f => was[f.k] = f.val);
       let q = null, e1 = null;
-      const rk = tid + (strong ? '|S' : '');
-      if (!RP_READING[rk]) RP_READING[rk] = api('rmpd.read', Object.assign(rpQ(tid), { strong: !!strong, photo: strong ? (p.cmr || {}).photo : undefined })).finally(() => { delete RP_READING[rk]; });
+      const rk = RK + (strong ? '|S' : '');
+      if (!RP_READING[rk]) RP_READING[rk] = api('rmpd.read', Object.assign(rpQ(tid), SN ? { form: 'sent' } : {}, { strong: !!strong, photo: strong ? (p.cmr || {}).photo : undefined })).finally(() => { delete RP_READING[rk]; });
       try { q = await RP_READING[rk]; } catch (e) { e1 = e; }
       if (!w.isConnected) return;   // вікно закрили — нічого не показуємо; відкрите знову вікно покаже прочитане
       work = '';
@@ -8939,14 +8965,14 @@
       draw(); if (phId && wide() && p.cmr && p.cmr.photo && phId !== p.cmr.photo) showPhoto();   // основною стала інша CMR — фото поруч теж її
     };
     // 21.12: «Передати в розширення» — спільний механізм з єЧергою (ech.fill.put, form 'rmpd'): сервер тримає 10 хв і віддає розширенню один раз
-    const FT_URL = 'https://gps.freetrack.ua/external-services/rmpd';
+    const FT_URL = 'https://gps.freetrack.ua/external-services/' + (SN ? 'sent' : 'rmpd');
     const sendExt = async () => {
       if (work) return;
       let tab = null; try { tab = window.open('', '_blank'); if (tab) { tab.document.title = 'Freetrack'; tab.document.body.textContent = 'Передаю дані рейсу розширенню…'; } } catch (er) {}   // вікно — до запиту, інакше браузер заблокує
       work = 'Передаю дані розширенню…'; err = ''; note = ''; draw();
-      let r = null; try { r = await api('ech.fill.put', { form: 'rmpd', data: Object.assign({}, p.fill, { note: RP_NOTE[p.tripId] || '' }) }); } catch (er) { err = 'Не вдалося передати: ' + errT(er) + '. Натисніть ще раз.'; }
+      let r = null; try { r = await api('ech.fill.put', { form: SN ? 'sent' : 'rmpd', data: Object.assign({}, p.fill, { note: RP_NOTE[p.tripId] || '' }, SN ? { goods: goods().map(g => ({ cn: g.cn, name: g.name, qty: String(g.qty || '').replace(/\s/g, '').replace(',', '.'), unit: g.unit })) } : {}) }); } catch (er) { err = 'Не вдалося передати: ' + errT(er) + '. Натисніть ще раз.'; }
       work = '';
-      if (r && r.linked) { note = '✔ Дані рейсу ' + esc(p.tripId) + ' передано розширенню (чекають ' + ((r && r.min) || 10) + ' хв). У Freetrack відкрийте форму RMPD — плашка праворуч унизу покаже їх перед заповненням.';
+      if (r && r.linked) { note = '✔ Дані рейсу ' + esc(p.tripId) + ' передано розширенню (чекають ' + ((r && r.min) || 10) + ' хв). У Freetrack ' + (SN ? 'натисніть «SENT 300»' : 'відкрийте форму RMPD') + ' — плашка праворуч унизу покаже їх перед заповненням.' + (SN ? ' Після подання впишіть номер SENT у рейс.' : '');
         if (tab) { try { tab.opener = null; tab.location.href = FT_URL; } catch (er) {} } else window.open(FT_URL, '_blank', 'noopener'); }
       else { try { if (tab) tab.close(); } catch (er) {} if (r && r.linked === false) err = 'Розширення ще не підключене: вікно «Реєстрація в єЧергу» → «Підключити розширення» (один раз), тоді натисніть кнопку ще раз.'; }
       if (w.isConnected) draw();
@@ -8980,6 +9006,13 @@
       phId = id; phData = null; draw();
       try { const r = await api('tripdoc.photo', { id }); if (phId === id && w.isConnected) { phData = r; draw(); } } catch (e) { phId = ''; err = 'Фото не відкрилось: ' + errT(e); if (w.isConnected) draw(); }
     };
+    if (SN) box.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.sg, row = k && e.target.closest('[data-sgi]'); if (!row) return;
+      const g = sgEdit()[+row.dataset.sgi]; g[k] = k === 'qty' ? e.target.value.trim().replace(/\s/g, '').replace(',', '.') : e.target.value.trim();
+      // під час введення й лише цей рядок: зсув рядків чи перемальовування при виході з поля губили б клік по кнопці
+      const t = sgTodo(g); [['cn', 'код'], ['name', 'назва'], ['qty', 'кількість']].forEach(([a, x]) => { const el = row.querySelector('[data-sg="' + a + '"]'); if (t.indexOf(x) >= 0) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid'); });
+      row.classList.toggle('sgd-bad', t.length > 0); let m = row.querySelector('.sgd-m'); if (!t.length) { if (m) m.remove(); } else { if (!m) { m = document.createElement('small'); m.className = 'sgd-m'; row.append(m); } m.textContent = 'впишіть: ' + t.join(', '); }
+      box.querySelector('#sgSum').innerHTML = 'Разом: <b>' + esc(sgSum(goods()) || '—') + '</b>';
+      const bn = goods().filter(x => sgTodo(x).length).length, jb = box.querySelector('[data-rpjump="goods"]'); if (jb) { jb.textContent = bn ? 'дописати товари: ' + bn + ' ›' : 'товари заповнено ✓'; jb.disabled = !bn; } });
     w.onclick = async e => {
       if (e.target.closest('[data-a="0"]')) { w.remove(); return; }   // клік повз вікно не закриває (18.12: робота з двома вкладками — легко клацнути мимо)
       const j = e.target.closest('[data-rpjump]'); if (j) return goTo(j.dataset.rpjump);
@@ -8991,6 +9024,10 @@
         return; }
       if (work) return;
       if (e.target.closest('#rpExt')) return sendExt();
+      if (e.target.closest('[data-sgadd]')) { sgEdit().push({ cn: '', name: '', qty: '', unit: 'kg' }); draw(); const r = box.querySelectorAll('.sgd-r'), el = r.length && r[r.length - 1].querySelector('select'); if (el) el.focus(); return; }
+      const sd = e.target.closest('[data-sgdel]'); if (sd) { sgEdit().splice(+sd.dataset.sgdel, 1); draw(); const b = box.querySelector('[data-sgadd]'); if (b) b.focus({ preventScroll: true }); return; }
+      if (e.target.closest('[data-sgph]')) return showPhoto(p.goods.photo);
+      if (e.target.closest('[data-sgreset]')) { delete SG_LIST[tid]; draw(); return; }
       if (e.target.closest('[data-rpcm]')) { const cm = box.querySelector('#rpCm'); if (cm) { cm.scrollIntoView({ block: 'center', behavior: 'smooth' }); cm.focus({ preventScroll: true }); } return; }
       if (e.target.closest('#rpRead') || e.target.closest('#rpMore')) return read(false);
       if (e.target.closest('[data-rpfresh]')) { const t = p.tripId, RX = /Do przewozu dołączono również[\s\S]*?\.(?=\s|$)/; RP_NOTE[t] = String(RP_NOTE[t] || '').replace(RX, RP_FRESH[t] || '').replace(/\s{2,}/g, ' ').trim().slice(0, 500); delete RP_FRESH[t]; draw(); return; }
@@ -9005,8 +9042,8 @@
       if (e.target.closest('[data-rpadd]')) { if (work) { toast('Зачекайте — ще додаю попередні фото', 'err'); return; } const fi = box.querySelector('#rpFile'); if (fi) fi.click(); return; }
     };
     draw(); dlgOpener = document.activeElement; document.body.appendChild(w);
-    if (p.cmr && p.cmr.photo && wide() && !(p.rmpd && p.rmpd.linked && (p.rmpd.has || p.rmpd.state === 'ok'))) showPhoto();
-    if (RP_READING[tid]) read(false); else if (RP_READING[tid + '|S']) read(true);   // вікно закривали під час читання — чекаємо те саме читання (read не починає нового), з тим самим підсумком
+    if (SN && p.goods && p.goods.photo && wide() && !p.rmpd) showPhoto(p.goods.photo); else if (p.cmr && p.cmr.photo && wide() && !(p.rmpd && p.rmpd.linked && (p.rmpd.has || p.rmpd.state === 'ok'))) showPhoto();
+    if (RP_READING[RK]) read(false); else if (RP_READING[RK + '|S']) read(true);   // вікно закривали під час читання — чекаємо те саме читання (read не починає нового), з тим самим підсумком
   }
   /** «Підключити розширення»: окремий ключ (лише для надсилання часу черг), код-рядок для вставки в налаштування розширення. */
   async function echExtOpen() {
@@ -10085,7 +10122,7 @@
     const T = esc(tripId), btn = (l, a, cls, v) => office ? '<button type="button" class="' + (cls || 'linkbtn') + '" data-sent="' + a + '" data-senttrip="' + T + '"' + (v ? ' data-sentv="' + esc(v) + '"' : '') + '>' + l + '</button>' : '';
     const sub = t => t ? '<small class="muted">' + esc(t) + '</small>' : '';
     const acts = (...b) => { const h = b.filter(Boolean).join(''); return h ? '<div class="tbrd-act sent-act">' + h + '</div>' : ''; };
-    const add = btn('Вписати номер SENT', 'num', 'btn small'), no = btn('Не потрібен…', 'no');
+    const prep = office ? '<button type="button" class="btn small" data-sprep="' + T + '" title="Поля й товари для форми SENT у Freetrack">Дані для SENT</button>' : '', add = prep + btn('Вписати номер SENT', 'num', 'btn small'), no = btn('Не потрібен…', 'no');
     let v = '', cls = '';
     if (x.lv === 'need') { cls = 'bad'; v = '<b class="tb">' + esc(x.t) + '</b>' + sub(x.s) + '<small>' + esc(x.hint) + '</small>' + acts(add, no); }
     else if (x.lv === 'check' && x.photo) { cls = 'warn'; v = '<b class="tw">' + esc(x.t) + '</b>' + sub(x.s) + acts(btn('Підтвердити номер', 'ok', 'btn small', x.photo), btn('Інший номер', 'num')); }
@@ -10105,6 +10142,7 @@
         if (D && tripD === D && D.docs) { D.docs.sent = r.sent || null; tripDocsPaint(); } }
       catch (e) { toast('Не збережено: ' + esc(errT(e)) + ' — спробуйте ще раз', 'err'); if (b.isConnected) b.disabled = false; }
     };
+    box.querySelectorAll('[data-sprep]').forEach(b => b.onclick = () => rmpdPrepOpen(b.dataset.sprep, 'sent'));
     box.querySelectorAll('[data-sentcopy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.sentcopy); toast('✔ Номер скопійовано — можна надіслати водію', 'ok'); } catch (e) { toast('Не вдалося скопіювати', 'err'); } });
     box.querySelectorAll('[data-sent]').forEach(b => b.onclick = async () => {
       const a = b.dataset.sent;
