@@ -7456,3 +7456,8 @@ html[data-zoom] body[data-role="водій"] .next-action .stgo { font-size: 16p
 .l2 .l2-fr.l2-ring, .sv .sv-f.l2-ring { box-shadow: inset 0 0 0 2px var(--bad-fg); border-radius: 6px; } .l2 .l2-fr.l2-ring { padding-inline: 5px; }
 .sv .sv-c.mt.l2-ring { border-width: 2px; box-shadow: none; margin: -1px; width: calc(100% + 2px); }   /* порожня й термінова — пунктир лишається, але червоний */
 .l2-urk { display: inline-block; width: 15px; height: 10px; border: 2px solid var(--bad-fg); border-radius: 3px; vertical-align: -1px; }
+/* 23.12: кілька CMR у «Дані для RMPD» — кнопки рядка й текст коментаря */
+.rpsheet .rp-cmrs .rp-cb { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.rpsheet .rp-cmrs .rp-cmn { margin: 8px 0 0; color: var(--ink-2); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.rpsheet .rp-cmrs .ef-v { white-space: nowrap; }
+@media (max-width: 600px) { .rpsheet .rp-cmrs .rp-cb { grid-column: 1 / -1; justify-content: flex-start; } }

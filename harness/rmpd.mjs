@@ -22,10 +22,10 @@ const prepOf = (st, id) => { const q = J(FX.roles[role]['rmpd.prep:' + id] || { 
   if (st === 'done') q.rmpd = { state: 'ok', label: 'перевірено вручну', who: 'Тест', when: '17.12 10:00', has: true, linked: true };
   if (st === 'nokey') { q.cmr.keySet = false; q.cmr.canRead = false; q.cmr.off = 'nokey'; q.tips = ['Читання фото CMR вимкнено — скажіть керівнику або адміну. Поки що відправника, одержувача й номер CMR впишіть з фото.']; }
   if (st === 'notcmr') { q.cmr.notCmr = true; q.cmr.canRead = false; q.tips = []; q.warn.unshift('На останньому фото не CMR — натисніть «Додати інше фото CMR».'); }
-  if (st === 'multi') { const pk = q.cmr.photo || 'TD-M1';   // кілька CMR (23.12), вигадані номери й ваги
+  if (st === 'multi') { const pk = q.cmr.photo || 'TD-M1', no = (q.fields.find(f => f.k === 'cmr') || {}).val || '0000001';   // кілька CMR (23.12), вигадані номери й ваги
     Object.assign(q.cmr, { note: 'Do przewozu dołączono również inne listy przewozowe CMR: nr 0000002; CMR bez numeru – 2 000 kg.', unread: 1, more: true,
-      list: [{ id: pk, num: '0000001', kg: 18000, sender: 'TOV TESTOVYI VYHAD', main: true }, { id: 'TD-M2', num: '0000002', kg: 5400, sender: 'TOV TESTOVYI VYHAD' }, { id: 'TD-M3', num: '', kg: 2000, sender: 'ALFA TEST SP. Z O.O.' }] });
-    q.tips = ['У рейсі 3 CMR — форму заповнено з найважчої (№ 0000001, 18 000 кг), інші — у коментарі польською. Іншу основну можна обрати в списку CMR. Ще 1 фото CMR не прочитано — натисніть «Прочитати ще 1 CMR».']; }
+      list: [{ id: pk, num: no, kg: 18000, sender: 'TOV TESTOVYI VYHAD', main: true }, { id: 'TD-M2', num: '0000002', kg: 5400, sender: 'TOV TESTOVYI VYHAD' }, { id: 'TD-M3', num: '', kg: 2000, sender: 'ALFA TEST SP. Z O.O.', photos: 2 }] });
+    q.tips = ['Заповнено з CMR № ' + no + ' (18 000 кг), інші 2 — у коментарі польською. Фото без номера з однаковою вагою програма вважає однією CMR — якщо це різні CMR, допишіть у коментар.']; q.cmr.unread = 0; q.cmr.more = false; }
   return q; };
 // «Звірити з CMR» (імітація): поля, які дає CMR, — з прочитаного рейсу 1101-101, решта — свої
 const readOf = id => { const q = prepOf('read', id), r = FX.roles[role]['rmpd.prep:1101-101'];
