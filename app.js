@@ -751,7 +751,7 @@
       go.disabled = true; go.textContent = 'Зберігаю…';
       try { await api('sw.link', { trip, mrn, opId: 'SW-' + newId().slice(0, 16) }); close(); toast('✔ МД прив\'язано до рейсу ' + esc(trip), 'ok'); boardStale(); l2Load(true); }
       catch (er) { w.querySelector('.msg').textContent = errT(er); go.disabled = false; go.textContent = 'Прив\'язати'; } };
-    document.body.appendChild(w); (w.querySelector('input[name="mdt"]') || w.querySelector('[data-a="0"]')).focus();
+    document.body.appendChild(w); (w.querySelector('input[name="mdt"]:checked') || w.querySelector('input[name="mdm"]') || w.querySelector('[data-a="0"]')).focus();
   }
   /* 14.12 (власниця: «купа даних, нічого не згруповано» → обрала «за справою, як у керівника»): Термінове — рядки-групи справ
      (сервер lh2Groups_: Кордон, Документи водіїв, Проблеми водіїв, Закрити рейси, Документи машин, Немає GPS). Клік — група розгортається
