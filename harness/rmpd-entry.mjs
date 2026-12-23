@@ -18,13 +18,14 @@ let bad = 0; const ok = (c, m, x) => { if (!c) bad++; console.log((c ? '✓ ' : 
 const NM = 'Jędrzychowice, A4', CASES = {
   ahead: { k: 'ahead', lvl: 'ok', title: 'В\'їзд у Польщу: ' + NM, text: 'Так записано в RMPD, до кордону ≈ 31 км. RMPD перевірено.' },
   check: { k: 'ahead', lvl: 'warn', title: 'В\'їзд у Польщу: ' + NM, text: 'Так записано в RMPD, до кордону ≈ 31 км. RMPD ще перевіряють: без «перевірено» в Польщу не в\'їжджайте.' },
+  plan: { k: 'plan', lvl: 'ok', title: 'В\'їзд у Польщу: ' + NM, text: 'Так записано в RMPD. RMPD перевірено.' },
   other: { k: 'other', lvl: 'bad', title: 'Це не той в\'їзд у Польщу', text: 'У RMPD: ' + NM + '. Ви біля: Olszyna, A18. Не в\'їжджайте, подзвоніть логісту.' },
-  wrong: { k: 'wrong', lvl: 'bad', title: 'В\'їзд у Польщу не такий, як у RMPD', text: 'У RMPD: ' + NM + '. GPS показує: Olszyna, A18. Подзвоніть логісту.' }, none: null };
+  wrong: { k: 'wrong', lvl: 'bad', title: 'Ви в\'їхали не там, де записано в RMPD', text: 'У RMPD: ' + NM + '. За GPS: Olszyna, A18. Зупиніться в безпечному місці й подзвоніть логісту.' }, none: null };
 const STEPS = ['на завантаженні', 'завантажено', 'замитнення', 'на кордоні', 'кордон пройдено', 'розмитнення', 'на розвантаженні', 'розвантажено'];
 for (const [name, x] of Object.entries(CASES)) for (const [w, h, th] of [[390, 844, 'light'], [390, 844, 'dark'], [360, 640, 'light']]) {
   if (w === 360 && name !== 'other') continue;
-  const st = JSON.parse(JSON.stringify(R['trip.status'])); st.trip = Object.assign(st.trip || {}, { from: 'Берлін', to: 'Львів' }); st.points = undefined; st.hint = null; st.next = 'замитнення'; st.rmpdIn = x || undefined;
-  st.steps = STEPS.map((s, i) => ({ step: s, at: i < 2 ? new Date(Date.now() - (9 - i) * 36e5).toISOString() : '', id: i < 2 ? 's' + i : '' })); st.docsAsk = undefined; st.last = null; st.problems = [];
+  const st = JSON.parse(JSON.stringify(R['trip.status'])); st.trip = Object.assign(st.trip || {}, { from: 'Берлін', to: 'Львів' }); st.points = undefined; st.hint = null; st.next = 'на кордоні'; st.rmpdIn = x || undefined;
+  st.steps = STEPS.map((s, i) => ({ step: s, at: i < 3 ? new Date(Date.now() - (9 - i) * 36e5).toISOString() : '', id: i < 3 ? 's' + i : '' })); st.docsAsk = undefined; st.addr = { load: 'Берлін, Industriestraße 45', cOut: 'Берлін, Zollamt', unload: 'м. Львів, вул. Складська 12', cIn: 'м. Львів, митний пост «Західний»' }; st.last = null; st.problems = [];
   st.rmpd = { id: 'x', state: name === 'ahead' || x && x.lvl === 'bad' ? 'ok' : 'wait', label: 'RMPD є, його ще перевіряють', hint: 'Чекайте перед в\'їздом у Польщу. Якщо ви вже в Польщі — не їдьте.', file: true, ver: 'x' + name }; if (st.rmpd.state === 'ok') { st.rmpd.label = 'RMPD готовий, перевірено'; delete st.rmpd.hint; }
   const state = JSON.parse(JSON.stringify(R['truck.state'] || { ok: true })); state.logistTel = '+380000000000';
   const ans = d => d.action === 'login.code' || d.action === 'me' ? Object.assign({ token: 'mock' }, R.me) : d.action === 'batch' ? { ok: true, results: (d.calls || []).map(ans) } : d.action === 'trip.status' ? st : d.action === 'truck.state' ? state : R[d.action === 'list' ? 'list:' + d.sheet : d.action] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true });

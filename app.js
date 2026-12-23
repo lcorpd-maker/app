@@ -2453,7 +2453,7 @@
   }
   const hovAlert = st => { const n = st && st.hov ? st.hov.filter(x => x.needMe).length : 0; return n ? '<button type="button" class="cnote hvalert" data-hvgo>Перевірте свою частку зарплати за рейс' + (n > 1 ? ' (' + n + ')' : '') + ' ›</button>' : ''; };
   function drawDriverHome(st, sv) {
-    setTimeout(() => { const w = $('homeWork'); if (!w || !st || w.querySelector('.hvalert')) return; const a = hovAlert(st); if (a) { w.insertAdjacentHTML('afterbegin', a); w.querySelector('.hvalert').onclick = () => { window._hvGo = 1; openTruck(); }; } }, 0);
+    setTimeout(() => { const w = $('homeWork'); if (!w || !st || w.querySelector('.hvalert')) return; const a = hovAlert(st), bad = w.querySelector('.rmpdin.st-over'); if (a) { if (bad) bad.insertAdjacentHTML('afterend', a); else w.insertAdjacentHTML('afterbegin', a); w.querySelector('.hvalert').onclick = () => { window._hvGo = 1; openTruck(); }; } }, 0);
     sv = applyOutbox(sv); tk = st; stCur = sv;
     const has = st && st.planned && st.planned.length;
     const prof = '<div class="profile"><span>' + esc(me.name) + '</span><button class="btn" id="pushBtn">🔔 Сповіщення</button><button class="link" id="drvOut">Вийти з програми</button></div>';
@@ -4180,6 +4180,7 @@
      яким до строку понад 15 днів, без «вільна з …» — це й так видно в рядку) і без «забутих» (сервер: Forget.js, дія task.forget).
      «Забута» справа повертається, коли стан погіршився. Ключ і рівень — ті самі правила, що на сервері (forgetWhat_, forgetRank_). */
   const fgWhat = t => { let x = String(t || '').trim();
+    if (/в'їзду, ніж у rmpd/i.test(x)) return 'rmpd: інший в\'їзд'; if (/^в'їхав у польщу/i.test(x)) return 'rmpd: в\'їхав не там';
     if (/rmpd/i.test(x)) return 'rmpd'; if (/черга росте/i.test(x)) return 'черга росте'; if (/черга підходить/i.test(x)) return 'черга підходить'; if (/єчерг|черг[аиу]|черз/i.test(x)) return 'єчерга'; if (/проблема водія/i.test(x)) return 'проблема водія';
     if (/адрес/i.test(x)) return 'адреси'; if (/дат[аиу] розвантаження/i.test(x)) return 'дата розвантаження'; if (/наступного рейсу/i.test(x)) return 'наступний рейс';
     if (/пакет|бухгалтер|(^|\s)акт(\s|$)|підтвердіть|на перевірці/i.test(x)) return 'пакет';
@@ -4187,7 +4188,7 @@
     x = x.split(/\s+—\s+|\s+·\s+|\s+прострочен|\s+спливає|\s+до\s+\d|\s+з\s+\d/i)[0].replace(/\s+/g, ' ').trim().toLowerCase().replace(/зелена карта/, 'зелена картка');
     if (/причіп|причеп/.test(x)) x = 'причіп: ' + x.replace(/причіп:?|причепа?/g, '').replace(/\s+/g, ' ').trim();
     return x; };
-  const FG_TRIP = ['rmpd', 'черга росте', 'черга підходить', 'єчерга', 'проблема водія', 'адреси', 'дата розвантаження', 'наступний рейс', 'пакет'];   // справи рейсу забуваються лише для цього рейсу
+  const FG_TRIP = ['rmpd', 'rmpd: інший в\'їзд', 'rmpd: в\'їхав не там', 'черга росте', 'черга підходить', 'єчерга', 'проблема водія', 'адреси', 'дата розвантаження', 'наступний рейс', 'пакет'];   // справи рейсу забуваються лише для цього рейсу
   const fgTrip = x => (x.trip && !x.trip.order ? x.trip.id : (x.last && x.last.id) || '') || '';
   const fgKey = (x, t) => { const w = fgWhat(t); return x.id + '|' + w + (FG_TRIP.indexOf(w) >= 0 ? '|' + fgTrip(x) : ''); };
   const fgRank = q => /простроч|виклик|негайно/i.test(q.tx) ? 3 : q.lv === 'bad' ? 2 : 1;   // те саме правило, що forgetRank_ на сервері
