@@ -7828,3 +7828,5 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 .rpsheet .rp-cmrs .rp-cadd + h3 { overflow-wrap: anywhere; }
 .rpsheet .rp-cmrs::after { content: ""; display: block; clear: both; }
 @media (max-width: 600px) { .rpsheet .rp-cmrs .rp-cadd { float: none; margin: 0 0 6px; } }
+/* 23.12: віконце машини — «не в єЧерзі» біля кордону, «на базі» в місці */
+.l2x-v b { font-weight: 700; }   .l2x-row > .l2x-by { align-self: center; } .l2x-by { color: var(--muted); font-weight: 400; white-space: nowrap; } .l2x-v .l2-wtw { color: var(--warn-fg); }

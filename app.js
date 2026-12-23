@@ -1399,12 +1399,22 @@
   const l2xHm = d => pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   const l2xKv = (k, v, cls) => '<div class="l2x-kv' + (cls ? ' ' + cls : '') + '"><span class="l2x-k">' + k + '</span><span class="l2x-v">' + v + '</span></div>';
   const l2xLab = b => b.textContent.replace(/\s*›$/, '').trim();
+  // «Етап» — на якому кроці рейс (слова з сервера, tripSay_), «Де зараз» — лише місце (власниця 23.12); у підказці — звідки знаємо
+  const L2X_BY = { 'МД': '· є МД', 'GPS': 'за GPS', 'дати': 'за датами' };
+  const L2X_SRC = { 'план': 'за датою завантаження в рейсі', 'водій': 'відмітив водій', 'логіст': 'підтвердив логіст', 'МД': 'у рейсі є митна декларація', 'єЧерга': 'за єЧергою', 'GPS': '≈ за GPS: водій не відмітив', 'дати': '≈ за датами рейсу: водій не відмітив' };
   /** Етап машини — з тих самих фішок Конвеєра (сервер home.v2), нічого не перераховуємо. */
   function l2xStage(id) {
     const C = l2 && l2.conv; if (!C) return null; const L = {}; (C.cols || []).forEach(c => { L[c.k] = c.l; });
     for (const r of C.rows || []) for (const k of Object.keys(r.cells || {})) { const c = (r.cells[k] || []).find(x => x.truck === id);
-      if (c) return { lab: (r.lane === 'dom' ? 'Україна · ' : '') + (c.base ? 'база · стоїть ' + c.base.stay + (c.base.wait ? ' · ' + c.base.wait : '') : L[k] || k), est: !c.base && !!(c.est || c.guess), q: c.q || null, why: c.base ? 'за GPS: стоїть на базі' : c.done ? 'розвантажено' : c.est ? 'оцінка: GPS мовчить, водій не відмічав' : c.guess ? 'за GPS: водій не відмітив' : 'відмітив водій' }; }
+      if (c) { const w = c.base && c.base.wait || '', src = c.stepSrc;
+        return { lab: c.step || (r.lane === 'dom' ? 'Україна · ' : '') + (c.base ? 'база' : L[k] || k), q: c.q || null, qw: /^не в/.test(w) ? w : '', qe: (/^черга (≈ .*)$/.exec(w) || [])[1] || '', stay: c.base ? 'стоїть ' + c.base.stay : c.mv === 'stop' ? (c.mvN ? 'стоїть ' + c.mvN : c.mvT || '') : '', past: !!c.past, by: L2X_BY[src] || '',
+          est: c.step ? src === 'GPS' || src === 'дати' : !!(c.est || c.guess), why: c.step ? L2X_SRC[src] || '' : c.done ? 'розвантажено' : c.est ? 'оцінка: GPS мовчить, водій не відмічав' : c.guess ? 'за GPS: водій не відмітив' : 'відмітив водій' }; } }
     const f = (C.free || []).find(x => x.truck === id); return f ? { lab: 'не в рейсі', sub: f.why, why: '' } : null;
+  }
+  /** єЧерга у віконці: «у черзі вже 30 год, виклик ≈ 26.12»; пункт — лише коли інший, ніж у рейсі. */
+  function l2xQ(st, cross) {
+    const q = st.q, cp = q.cp && q.cp !== cross ? ' · ' + q.cp : '', nb = t => esc(t.replace(/ /g, '\u00a0'));
+    return q.st === 'wait' && q.h != null ? 'у\u00a0черзі ' + nb('вже ' + q.h + ' год') + (st.qe ? ', ' + nb('виклик ' + st.qe) : '') + esc(cp) : esc(l2QTxt(Object.assign({}, q, { cp: cp ? q.cp : '' })));
   }
   /** Документи машини, причепа й водіїв, що спливають за 30 днів (числа «left» — з сервера, як у «Документах»). */
   function l2xDocs(x) {
@@ -1423,7 +1433,8 @@
     const U = l2 && (l2.urgent || []).find(u => u.truck === id), todo = U ? U.items.filter(i => (i.act || []).some(a => a.a !== 'tel') && !(i.k === 'drv' && dnOf(id).some(q => q.k === 'problem'))).slice(0, 3) : [];
     const S = l2 && (l2.search || []).find(s => s.truck === id);
     const dirV = tr && tr.dir && tr.dir.v, dir = dirV === 'імпорт' ? '◀ імпорт' : dirV === 'експорт' ? 'експорт ▶' : tr ? 'по Україні' : '';
-    const where = P ? (x.base ? '<b>на базі</b> · ' : '') + esc(P.place || 'на карті') + ' · ' + (P.moving ? 'їде' + (P.speed ? ' ' + esc(P.speed) + ' км/год' : '') : 'стоїть') + (at ? ' · ' + esc(l2xDay(isoDay(at))) + ' ' + l2xHm(at) : '') + (pos.stale ? ' · <span class="muted">дані давні</span>' : '') : '<span class="muted">GPS немає</span>';
+    const where = P ? (x.base ? '<b>на базі</b> · ' : '') + esc((x.base ? String(P.place || '').replace(/, UA$/, '') : P.place) || 'на карті') + ' · ' + (P.moving ? 'їде' + (P.speed ? ' ' + esc(P.speed) + ' км/год' : '') : esc((st && st.stay || 'стоїть').replace(/ /g, '\u00a0'))) + (pos.stale ? ' · <span class="muted">дані давні</span>' : '') : '<span class="muted">GPS немає</span>';
+    const gps = P && at ? '<span class="l2x-by">GPS\u00a0' + (isoDay(at) === isoDay(new Date()) ? '' : esc(l2xDay(isoDay(at)).replace(' ', '\u00a0')) + '\u00a0') + l2xHm(at) + '</span>' : '';   // час останньої позиції — біля карти
     const free = tr ? (tr.unload ? '≈ ' + esc(l2xDay(tr.unload)) + ' · ' + esc(tr.to || '') : esc(tr.to || '') + ' · <span class="muted">дату розвантаження не вказано</span>') : S ? esc(S.when || '') + (S.where ? ' · ' + esc(S.where) : '') : st && st.sub ? esc(st.sub) : 'вільна';
     const docs = l2xDocs(x), canMoney = B.money !== false;
     const act = a => l2Btn(a, x && x.trlAsk && a && /RMPD/i.test(a.l || '') ? 1 : 0);   // причіп ще погоджують — RMPD не головний заклик
@@ -1436,12 +1447,12 @@
       (tr ? l2xKv('Рейс', esc(tr.id) + ' · ' + esc(tr.from || '?') + ' → ' + esc(tr.to || '?')) +
         l2xKv('Клієнт', esc(tr.client || '—')) +
         l2xKv('Дати', 'завант. ' + esc(l2xDay(tr.load)) + ' · розвант. ' + (tr.unload ? esc(l2xDay(tr.unload)) : '<span class="muted">не вказано</span>')) +
-        (st ? l2xKv('Етап', '<span' + (st.why ? ' title="' + esc(st.why) + '"' : '') + '>' + esc(st.lab) + (st.est ? ' ≈' : '') + '</span>') : '') +
-        (tr.cross ? l2xKv('Кордон', esc(tr.cross) + (st && st.q ? ' · ' + esc(l2QTxt(st.q)) : '')) : '') +
-        (canMoney && tr.freight ? l2xKv('Ставка', esc(l2Sum({ [tr.cur || 'EUR']: tr.freight }))) : '')
+        (canMoney && tr.freight ? l2xKv('Ставка', esc(l2Sum({ [tr.cur || 'EUR']: tr.freight }))) : '') +
+        (st ? l2xKv('Етап', '<span' + (st.why ? ' title="' + esc(st.why) + '"' : '') + '>' + (st.est ? '≈\u00a0' : '') + esc(st.lab) + (st.by ? ' <span class="l2x-by">' + esc(st.by.replace(' ', '\u00a0')) + '</span>' : '') + '</span>') : '') +
+        (tr.cross ? l2xKv('Кордон', esc(tr.cross) + (!st ? '' : st.past ? '<span class="l2x-by"> · пройдено</span>' : st.q ? ' · ' + l2xQ(st, tr.cross) : st.qw ? ' · <b class="l2-wtw">' + esc(st.qw) + '</b>' : /кордоні/.test(st.lab) || !st.by && !st.why ? '' : '<span class="l2x-by"> · попереду</span>')) : '')
         : l2xKv('Стан', 'не в рейсі')) +
-      l2xKv('Де зараз', where) +
-      (P && P.lat != null ? '<div class="l2x-row"><button type="button" class="l2-b" data-l2xmap aria-expanded="false">Карта ▾</button>' + (tr ? '<button type="button" class="l2-b" data-l2xcli>Де машина — клієнту</button>' : '') + '</div><div class="l2x-map" hidden></div>' : '') +
+      l2xKv('Де зараз', where + (P && P.lat == null && gps ? ' ' + gps : '')) +
+      (P && P.lat != null ? '<div class="l2x-row"><button type="button" class="l2-b" data-l2xmap aria-expanded="false">Карта ▾</button>' + (tr ? '<button type="button" class="l2-b" data-l2xcli>Де машина — клієнту</button>' : '') + gps + '</div><div class="l2x-map" hidden></div>' : '') +
       l2xKv('Звільниться', free) +
       (docs && docs.length ? l2xKv('Документи', docs.map(d => '<span class="l2x-doc' + (d.left <= 7 ? ' bad' : '') + '">' + esc(d.t) + ' — ' + esc(l2xLeft(d.left)) + '</span>').join(''), 'l2x-docs') : '') +
       '</div>' +
