@@ -6874,7 +6874,7 @@ span.hz-b { cursor: default; }
 .bcompact.b2 .c-pos .nt-chip { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 @media (min-width: 1400px) { .bcompact.b2 col.w-st { width: 21%; } .bcompact.b2 col.w-trip { width: 20%; } }
 /* 1280: статус не обрізаємо — смужка ховається, назва етапу переноситься на 2-й рядок */
-@media (max-width: 1399px) { .bcompact.b2 .c-st .b2-prog:has(.bprog) { display: none; } .bcompact.b2 .c-st .b2-1 { white-space: normal; overflow: visible; } .bcompact.b2 .c-st .badge { white-space: normal; text-align: left; max-width: 100%; } }
+@media (max-width: 1399px) { .bcompact.b2 .c-st .b2-prog:has(.bprog):not(:has(.mdt)), .bcompact.b2 .c-st .b2-prog .bprog { display: none; } .bcompact.b2 .c-st .b2-1 { white-space: normal; overflow: visible; } .bcompact.b2 .c-st .badge { white-space: normal; text-align: left; max-width: 100%; } }
 /* 21.12: головна бухгалтера на 1280 × 600 — картка рейсу щільніша по висоті, щоб «Зробити» вміщалась без гортання */
 @media (min-width: 761px) and (max-height: 640px) { .bz-rc .bz-sec { margin-top: 6px; padding-top: 6px; } .bz-rc .bz-sec h3 { margin-bottom: 4px; } .bz-rc .bz-soon { margin-top: 4px; } .bz-lcol { gap: 8px; } .bz-tl .bz-it { padding-top: 4px; padding-bottom: 4px; } .bz-side { padding-top: 10px; padding-bottom: 10px; } .bz-cal.side .bz-ev { padding-top: 4px; padding-bottom: 4px; } .bz-lmore { min-height: 26px; padding-top: 2px; padding-bottom: 2px; } }
 /* 15.12 (З-070): свіжість копії вкладки й підсвітка рядків, що змінились після тихого оновлення */
@@ -7907,3 +7907,25 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 /* телефон, режим «рейс»: прибуток і простої — окремим рядком, інакше стискають номер і фрахт */
 @media (max-width: 699px) { .cr-r:has(.cr-p > small) { grid-template-areas: "c st" "t t" "f f" "p p" "s s"; } .cr-r:has(.cr-p > small) .cr-p { justify-content: flex-start; } }
 @media (max-width: 699px) { #crBar .cr-bal { flex: 1 1 100%; justify-content: center; text-align: center; } }
+
+/* ── 23.12 «МД готова»: рядок на головній, мітка на Дошці й у «Рейсах», вибір рейсу ── */
+.mdt { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; font: 700 11.5px/1.6 var(--font); white-space: nowrap; vertical-align: 1px; }
+.mdt.ready { background: color-mix(in srgb, var(--ok-fg) 14%, transparent); color: var(--ok-fg); }
+.mdt.pick { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-text); }
+.mdt.wait { padding: 0; font-weight: 400; color: var(--ink-2); }
+.tq-s .mdt { display: table; margin: 2px 0 0; } .b2-prog .mdt { flex: none; margin-left: 6px; } .b2-1 .mdt, .b2-prog > .mdt:first-child { margin-left: 0; }
+.tbrd-mdok { margin-bottom: 4px; } .tbrd-mdok .mdt { margin-left: 0; font-size: 13px; }
+.l2-md { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; flex: none; min-height: 28px; font-size: 13px; }
+.l2-md[hidden] { display: none; }
+.md-g { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.md-l { color: var(--ink-2); } .md-g.ok .md-l { color: var(--ok-fg); font-weight: 700; } .md-g.pick .md-l { color: var(--ink); font-weight: 700; }
+.md-b { min-height: 26px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); color: var(--ink); font: 400 13px/1.4 var(--font); cursor: pointer; font-variant-numeric: tabular-nums; }
+.md-b:hover { border-color: var(--ink-2); } .md-g.ok .md-b { border-color: var(--ok-fg); } .md-now { color: var(--bad-fg); font-weight: 700; }
+.md-g.wait .md-b { border-color: transparent; background: none; padding: 0 4px; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.md-e { color: var(--bad-fg); }
+.ask.md-dlg { max-width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow-y: auto; } .ask.md-dlg .ask-btns > button { margin: 0; }
+.ask.md-dlg h2 { margin-bottom: 14px; } .ask.md-dlg p { margin: 0 0 12px; } .ask.md-dlg p:empty { display: none; }
+.md-dlg fieldset { border: 0; margin: 0 0 10px; padding: 0; } .md-dlg legend { padding: 0; font-weight: 700; margin-bottom: 4px; }
+.md-o { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; } .md-o input { flex: none; width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; accent-color: var(--ink); }
+@media (max-width: 760px) { .l2-md { order: 0; gap: 8px 14px; } .md-b, .md-g.wait .md-b { min-height: 44px; min-width: 44px; } .md-o, .md-dlg [data-mdnew] { min-height: 44px; } #tripBrd .btn.small { min-height: 44px; } }
+#tripBrd [data-mdoff] { font-size: 13px; font-weight: 500; margin-left: 4px; } @media (max-width: 760px) { #tripBrd [data-mdoff] { margin-left: 0; padding-left: 0; } }
