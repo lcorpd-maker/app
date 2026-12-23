@@ -24,7 +24,7 @@ const prepOf = (st, id) => { const q = J(FX.roles[role]['rmpd.prep:' + id] || { 
   if (st === 'notcmr') { q.cmr.notCmr = true; q.cmr.canRead = false; q.tips = []; q.warn.unshift('На останньому фото не CMR — натисніть «Додати інше фото CMR».'); }
   if (st === 'multi' || st === 'multiread') { const pk = q.cmr.photo || 'TD-M1', no = (q.fields.find(f => f.k === 'cmr') || {}).val || '0000001';   // кілька CMR (23.12), вигадані номери й ваги
     Object.assign(q.cmr, { note: 'Do przewozu dołączono również inne listy przewozowe CMR: nr 0000002; CMR bez numeru – 2 000 kg.', unread: 1, more: true,
-      list: [{ id: pk, num: no, kg: 18000, sender: 'TOV TESTOVYI VYHAD', main: true }, { id: 'TD-M2', num: '0000002', kg: 5400, sender: 'TOV TESTOVYI VYHAD' }, { id: 'TD-M3', num: '', kg: 2000, sender: 'ALFA TEST SP. Z O.O.', photos: 2 }] });
+      list: [{ id: pk, num: no, kg: 18000, sender: 'TOV TESTOVYI VYHAD', main: true }, { id: 'TD-M2', num: '0000002', kg: 5400, sender: 'TOV TESTOVYI VYHAD', unsure: true }, { id: 'TD-M3', num: '', kg: 2000, sender: 'ALFA TEST SP. Z O.O.', photos: 2 }] });
     q.tips = ['Заповнено з CMR № ' + no + ' (18 000 кг), інші 2 — у коментарі польською. Фото без номера з однаковою вагою вважаємо однією CMR — якщо це різні, допишіть у коментар.']; q.cmr.unread = 0; q.cmr.more = false;
     if (st === 'multiread') { q.cmr.unread = 1; q.cmr.more = true; q.cmr.note = 'Do przewozu dołączono również inne listy przewozowe CMR: nr 0000002; CMR bez numeru – 2 000 kg.'; q.cmr.list.forEach(m => { m.main = false; }); q.cmr.list[0].now = true; q.tips = ['Ще 1 фото CMR не прочитано — поки форму заповнено з CMR № ' + no + ', після читання програма обере найважчу.']; } }
   return q; };
