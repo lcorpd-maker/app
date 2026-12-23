@@ -10787,8 +10787,9 @@
       if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlLog"><h2>Кнопка «Логіст» у водіїв</h2><p class="muted small">Перевіряю…</p></section>' +   // 11.12 (пілот)
         '<section class="card hl-group" id="hlPay"><h2>Зарплата в кабінеті водія</h2><p class="muted small">Перевіряю…</p></section>';
       if (me.role === 'адмін' && !me.viewAs) h += '<section class="card hl-group" id="hlBk"><h2>Копія бази в інший акаунт</h2><p class="muted small">Перевіряю…</p></section>';
+      if (r.docsBot && me.role === 'адмін' && !me.viewAs) h += '<section class="card hl-group" id="hlDs"></section>';
       h += '</div><button class="btn" id="hlAgain">Перевірити ще раз</button>';
-      $('hlBody').classList.remove('narrow'); $('hlBody').classList.add('hl-wide'); $('hlBody').innerHTML = h; $('hlAgain').onclick = openHealth; hlNpDraw(); hlAiDraw(); hlSwDraw(); hlLogDraw(); hlPayDraw(); hlBkDraw();
+      $('hlBody').classList.remove('narrow'); $('hlBody').classList.add('hl-wide'); $('hlBody').innerHTML = h; $('hlAgain').onclick = openHealth; hlNpDraw(); hlAiDraw(); hlSwDraw(); hlLogDraw(); hlPayDraw(); hlBkDraw(); hlDsDraw(r.docsBot);
     } catch (e) { if (nav === navSeq) $('hlBody').innerHTML = errBox(e); }
   }
 
@@ -10846,6 +10847,27 @@
     if ($('hlOrdGo')) $('hlOrdGo').onclick = () => hlOrdDraw(true);
   }
   /* ── 11.12 (З-054): щоденна копія бази листом на пошту ІНШОГО акаунта Google — лише адмін; адресу сервер назад віддає скорочено ── */
+  /** Чи дописує програма вночі строки документів у «зелену карту», звідки їх бере бот нагадувань. Вмикає лише адмін. */
+  function hlDsDraw(s) {
+    const box = $('hlDs'); if (!box || !s) return; const on = s.mode === 'усі', H = s.health || {}, ill = on && !s.first && H.level && H.level !== 'ok', dat = n => n + ' ' + plural(n, 'дату', 'дати', 'дат');
+    const at = s.when ? ' (перевірено ' + esc(s.when) + ')' : '', dif = '', more = !ill && s.diff ? '<i class="hl-p">Є що перевірити в таблиці:</i>' + (H.parts || []).slice(1).map(x => '<i class="hl-p">' + esc(x) + '</i>').join('') : '', cap = s.max && s.plan > s.max ? ' (до ' + s.max + ' за ніч)' : '', Z = s.done, P = s.plan || 0;   // P — що зміниться цієї ночі; Z — останні зміни в таблиці
+    const T = ill ? ['Запис дозволено, але є що перевірити', (s.when ? '<i class="hl-p">Перевірено ' + esc(s.when) + '. Виправлене перевіримо наступної ночі</i>' : '') + (H.parts || [H.text]).map(x => '<i class="hl-p">' + esc(x) + '</i>').join('')]
+      : on && s.first ? ['Дозволено: перший запис цієї ночі', (P ? 'програма змінить у таблиці бота ' + dat(P) + cap : 'змінювати поки нічого') + at + dif]
+      : on ? ['Програма оновлює таблицю бота щоночі', (s.when ? esc(s.when) + ': ' : '') + (s.written ? 'змінено ' + dat(s.written) + (s.left ? ', ще ' + dat(s.left) + ' наступної ночі' : '') : 'усі дати однакові, змінювати нічого')]
+      : [Z ? 'Запис у таблицю вимкнено' : 'Бот бачить лише дати з таблиці', (Z ? 'уже змінені дати лишились у таблиці, а нових дат із програми бот не бачитиме' : 'поновлену в програмі дату бот не знає і нагадує за старою') + (!s.checked ? '. ' + (s.problem ? 'Перевірка не вдалась: ' + esc(s.problem) : 'Дозволити можна після першої нічної перевірки')
+        : s.old ? '. Перевірка давно не запускалась' : P ? '. Після дозволу ' + (plural(P, 1, 2, 5) === 2 ? 'зміняться ' : 'зміниться ') + P + ' ' + plural(P, 'дата', 'дати', 'дат') + cap + at + dif : s.same && !s.diff ? '. Розбіжностей зараз немає' + at + (s.unknown ? ', ' + s.unknown + ' ' + plural(s.unknown, 'номера', 'номерів', 'номерів') + ' з таблиці немає в «Парку»' : '') : dif)];
+    const fold = (t, L, n) => L && L.length ? '<details class="hl-fold"><summary><b>' + t + '</b></summary>' + L.map(x => '<div class="hl-row hl-one"><div>' + esc(x) + '</div></div>').join('') + (n > L.length ? '<p class="muted small">і ще ' + (n - L.length) + '</p>' : '') + '</details>' : '';
+    box.innerHTML = '<h2>Бот нагадувань про документи</h2><div class="hl-row lv-' + (ill ? H.level : on && !(s.first && s.diff) ? 'ok' : 'warn') + '"><span class="hl-dot">' + (ill && H.level === 'bad' ? '■' : on && !ill && !(s.first && s.diff) ? '●' : '▲') + '</span><div><b>' + T[0] + '</b><small>' + T[1] + more + '</small></div></div>' +
+      (P ? fold('Що зміниться', s.list, P) : '') + (Z ? fold('Останні зміни, ' + esc(Z.when), Z.list, Z.n) : '') +
+      (/^https:/.test(s.url || '') ? '<a class="hl-ds-a" href="' + esc(s.url) + '" target="_blank" rel="noopener">Відкрити таблицю бота</a>' : '') +
+      (on || s.checked ? '<button type="button" class="btn" id="hlDsBtn">' + (on ? 'Вимкнути запис у таблицю' : 'Дозволити запис у таблицю') + '</button>' : '');
+    if ($('hlDsBtn')) $('hlDsBtn').onclick = async () => {
+      const back = 'Уже змінені дати самі не повернуться: попередня дата є в примітці на клітинці й у «Журналі змін».';
+      if (!await ask(on ? 'Вимкнути запис у таблицю бота?' : 'Дозволити запис у таблицю бота?', on ? 'Програма більше не змінюватиме дат у таблиці «зелена карта», і бот нагадуватиме за тим, що там записано. ' + back
+        : (s.plan ? 'Цієї ночі програма змінить ' + (cap ? 'перші ' + s.max + ' дат (усього ' + s.plan + ')' : dat(s.plan)) + ' у таблиці «зелена карта»' + (s.when ? ' (за перевіркою ' + s.when + ')' : '') + ', далі перевірятиме щоночі. ' : 'Щоночі програма оновлюватиме дати в таблиці «зелена карта». ') + 'Дату, новішу в програмі або виправлену в ній, запише в таблицю; новішу з таблиці візьме собі. Вимкнути можна будь-коли. ' + back, on ? 'Вимкнути' : 'Дозволити')) return;
+      busy(true); try { await api('docs.mode', { mode: on ? 'тихо' : 'усі' }); toast(on ? '✔ Запис вимкнено' : '✔ Дозволено, перший запис буде вночі'); openHealth(); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
+    };
+  }
   async function hlBkDraw() {
     const box = $('hlBk'); if (!box) return;
     let i = null; try { i = await api('backup.info', {}); } catch (e) { box.innerHTML = '<h2>Копія бази в інший акаунт</h2><p class="msg">' + esc(errT(e)) + '</p>'; return; }
@@ -11521,19 +11543,19 @@
   const tkTime = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
   /* ── Документи машини й водія за терміном дії (ADR-069): статус рахується сам від дати «Діє до» ── */
   const dmy = iso => String(iso || '').slice(0, 10).split('-').reverse().join('.');
-  const docLeft = d => d.left < 0 ? 'прострочено з ' + dmy(d.until) : d.left === 0 ? 'сьогодні останній день' : d.left <= 30 ? 'ще ' + d.left + ' дн. · до ' + dmy(d.until) : 'до ' + dmy(d.until);
+  const docLeft = d => d.state === 'odd' ? 'перевірте дату: ' + dmy(d.until) : d.left < 0 ? 'прострочено з ' + dmy(d.until) : d.left === 0 ? 'сьогодні останній день' : d.left <= 30 ? 'ще ' + d.left + ' дн. · до ' + dmy(d.until) : 'до ' + dmy(d.until);
   function docsCard(list) {
     if (!list || !list.length) return '';
-    const row = d => '<div class="dcrow st-' + d.state + '"><span class="dcmark" aria-hidden="true">' + (d.state === 'over' ? '✗' : d.state === 'soon' ? '⚠' : '✓') + '</span><span><b>' + esc(d.type) + '</b><small>' + esc(docLeft(d)) + '</small></span></div>';
-    const tr = list.filter(d => d.kind === 'truck'), me_ = list.filter(d => d.kind === 'driver');
-    return '<section class="card dcard"><h2>Документи</h2>' + (tr.length ? '<h3>Машина</h3>' + tr.map(row).join('') : '') + (me_.length ? '<h3>Мої</h3>' + me_.map(row).join('') : '') +
-      (list.some(d => d.state !== 'ok') ? '<p class="muted small">Строк спливає — повідомте логіста. Дати оновлює офіс.</p>' : '') + '</section>';
+    const row = d => '<div class="dcrow st-' + d.state + '"><span class="dcmark" aria-hidden="true">' + (d.state === 'over' ? '✗' : d.state === 'soon' || d.state === 'odd' ? '⚠' : '✓') + '</span><span><b>' + esc(d.type) + '</b><small>' + esc(docLeft(d)) + '</small></span></div>';
+    const tr = list.filter(d => d.kind === 'truck'), pr = list.filter(d => d.kind === 'trailer'), me_ = list.filter(d => d.kind === 'driver');   // 15.12: і причіп, причеплений зараз
+    return '<section class="card dcard"><h2>Документи</h2>' + (tr.length ? '<h3>Машина</h3>' + tr.map(row).join('') : '') + (pr.length ? '<h3>Причіп ' + esc(pr[0].trailer || '') + ' <small class="muted">якщо у вас інший, скажіть логісту</small></h3>' + pr.map(row).join('') : '') + (me_.length ? '<h3>Мої</h3>' + me_.map(row).join('') : '') +
+      (list.some(d => d.state !== 'ok') ? '<p class="muted small">' + (list.some(d => d.state !== 'ok' && d.kind !== 'driver') ? 'Про машину й причіп повідомте логіста. ' : '') + (me_.some(d => d.state !== 'ok') ? 'Свій документ поновіть і надішліть фото логісту. ' : '') + 'Дати оновлює офіс.</p>' : '') + '</section>';
   }
   /** На головній — один рядок, лише якщо щось прострочено або спливає за 14 днів. */
   function docsAlert(list) {
-    const bad = (list || []).filter(d => d.left <= 14).sort((a, b) => a.left - b.left); if (!bad.length) return '';
+    const bad = (list || []).filter(d => d.left <= 14 && d.state !== 'odd').sort((a, b) => a.left - b.left); if (!bad.length) return '';
     const d = bad[0];
-    return '<button class="docalert st-' + d.state + '" data-q="truck">' + (d.state === 'over' ? '✗ ' : '⚠ ') + esc(d.type) + ' ' + esc(d.left < 0 ? 'прострочено' : d.left === 0 ? '— сьогодні останній день' : '— ще ' + d.left + ' дн') + (bad.length > 1 ? ' · і ще ' + (bad.length - 1) : '') + ' ›</button>';
+    return '<button class="docalert st-' + d.state + '" data-q="truck">' + (d.state === 'over' ? '✗ ' : '⚠ ') + (d.kind === 'trailer' ? 'Причіп: ' : '') + esc(d.type) + ' ' + esc(d.left < 0 ? 'прострочено' : d.left === 0 ? '— сьогодні останній день' : '— ще ' + d.left + ' дн') + (bad.length > 1 ? ' · і ще ' + (bad.length - 1) : '') + ' ›</button>';
   }
   async function openTruck(msg) {
     show('truck'); tkMode = '';
