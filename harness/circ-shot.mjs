@@ -23,6 +23,7 @@ for (const s of shots) {
   await ctx.addInitScript(t => { localStorage.setItem('theme', t); localStorage.setItem('navhint_v47', '1'); localStorage.setItem('tour1_керівник', '1'); localStorage.setItem('tour2_керівник', '1'); localStorage.setItem('tour1_логіст', '1'); localStorage.setItem('tour2_логіст', '1'); localStorage.setItem('crLg_logist@test', JSON.stringify(''));
     const o = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^news/i.test(k) ? '1' : o.call(this, k); }; }, theme);
   await ctx.route(/script\.google\.com/, r => { let d = {}; try { d = JSON.parse(r.request().postData() || '{}'); } catch (e) {} r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer(d)) }); });
+  if (process.env.PROFM) await ctx.addInitScript(v => localStorage.setItem('profMode', v), process.env.PROFM);   // PROFM=t — перемикач прибутку «рейс»
   const page = await ctx.newPage(), errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.goto(srv.url + '/', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#code', { state: 'visible' }); await page.fill('#code', '1234567890'); await page.press('#code', 'Enter');
@@ -35,8 +36,8 @@ for (const s of shots) {
       document.querySelectorAll('#circ .tb-l, #circ .card').forEach(c => { const cr = c.getBoundingClientRect();
         c.querySelectorAll('*').forEach(el => { const r = el.getBoundingClientRect(); if (r.width > 1 && (r.right - cr.right > 2 || cr.left - r.left > 2)) o.push((el.className || el.tagName) + ''); }); });
       return { h: Math.max(0, de.scrollWidth - de.clientWidth), over: [...new Set(o)].slice(0, 5) }; });
-    const f = join(out, 'кругорейси-' + ROLE + '-' + w + '-' + theme + '-' + name + '.png');
-    await page.screenshot({ path: f, fullPage: name !== 'список' || w < 760 });
+    const f = join(out, 'кругорейси-' + ROLE + (process.env.PROFM ? '-рейс' : '') + '-' + w + '-' + theme + '-' + name + '.png');
+    await page.screenshot({ path: f, fullPage: name === 'без-номера' || w < 760 });
     const fail = a.h > 0 || a.over.length || errs.length; if (fail) bad++;
     console.log((fail ? '✗ ' : '✓ ') + f.split('/').pop(), JSON.stringify({ hScroll: a.h, over: a.over, errs })); };
   await check('список');
