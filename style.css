@@ -7462,3 +7462,5 @@ html[data-zoom] body[data-role="водій"] .next-action .stgo { font-size: 16p
 .rpsheet .rp-cmrs .ef-v { white-space: nowrap; }
 @media (max-width: 600px) { .rpsheet .rp-cmrs .rp-cb { grid-column: 1 / -1; justify-content: flex-start; } }
 .rpsheet .rp-ph .rp-pht { margin: 0 0 6px; font-weight: 600; color: var(--ink-2); }
+.rpsheet .rp-cmrs div.rp-cmn { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 10px; margin: 0 0 6px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.rpsheet .rp-cmrs div.rp-cmn p { margin: 0; flex: 1 1 260px; font-size: 13px; line-height: 1.4; color: var(--ink-2); overflow-wrap: anywhere; }
