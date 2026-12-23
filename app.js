@@ -3753,7 +3753,7 @@
   /** 14.12 (команда логістів): у логіста при «Логіст: я» замість однакової колонки «Логіст» — № рейсу (клієнт називає саме його). */
   const tbOwn = () => tbLg() && tbLog && tbLog === current.boss.me;
   /** Другий рядок дат у логіста: перехід / тип, контейнер — «повернути до». */
-  const tbD2 = r => { if (!tbLg()) return ''; const ret = trDay(r['Повернути до']), cr = String(r['Перехід'] || '').trim(), x = ret && !r['Повернення порожнього'] ? 'контейнер до ' + dd(ret) : cr && !/переїзд|україн/i.test(cr) ? 'через ' + cr : cr; return x ? '<small title="' + esc(ret && !r['Повернення порожнього'] ? 'повернути порожній контейнер до ' + dd(ret) : 'перехід кордону: ' + cr) + '">' + esc(x) + '</small>' : ''; };
+  const tbD2 = r => { const ret = tbLg() && trDay(r['Повернути до']), cr = String(r['Перехід'] || '').trim(), x = ret && !r['Повернення порожнього'] ? 'контейнер до ' + dd(ret) : cr && !/переїзд|україн/i.test(cr) ? 'через ' + cr : tbLg() ? cr : ''; return x ? '<small title="' + esc(ret && !r['Повернення порожнього'] ? 'повернути порожній контейнер до ' + dd(ret) : 'перехід кордону: ' + cr) + '">' + esc(x) + '</small>' : ''; };
   /** 14.12 (команда логістів): у логіста однакові рейси по Україні й контейнеровоз за тиждень — одним рядком, як було в старих «Рейсах» (tripGroupKey). */
   function tbRowsG(L) {
     if (!tbLg() || !tGroupOn()) return L.map(tbRow).join('');
@@ -4261,8 +4261,8 @@
      збирає свіжу (раніше після кожного «Зберегти» дошка 6–10 с була порожня). Якщо дошку не відкрили одразу — свіжа збирається у фоні. */
   let boardDirty = false;
   let boardVer = 0;   // дані змінили, поки Дошка вантажилась, — її відповідь уже стара
-  /** Дошка з сервера — єдиний спосіб її взяти: відповідь, старшу за останню зміну (boardStale), відкидаємо й питаємо знову (до 3 разів). */
-  const boardGet = (o, n) => { const v = boardVer; return (o ? api('board', o) : api('board')).then(b => v === boardVer || (n || 0) >= 2 ? b : boardGet(o, (n || 0) + 1)); };
+  /** Дошка з сервера — єдиний спосіб її взяти: відповідь, старшу за останню зміну (boardStale), відкидаємо й питаємо знову, доки та сама людина в програмі. */
+  const boardGet = o => { const v = boardVer, who = me && me.login; return (o ? api('board', o) : api('board')).then(b => v === boardVer || !me || me.login !== who ? b : boardGet(o)); };
   function boardStale() {
     boardVer++;
     board = null; boardDirty = true; tbBAt = 0;
@@ -4553,7 +4553,7 @@
       const trip1 = t ? (x.trip ? '<span class="b2-unl">\u00a0· ' + (x.trip.unload ? esc(dd(x.trip.unload)) : x.trip.order ? '' : '<button type="button" class="bunl" data-bunl="' + esc(x.id) + '" title="' + esc(cap(bEstWhy(x.trip))) + '. Натисніть, щоб поставити дату">≈ ' + esc(dd(bUnlEst(x))) + '</button>') + '</span>' : '<span class="b2-unl">\u00a0· останній</span>') : '';
       const via = t ? tripVia(t) : '';
       const crs = x.trip && t.cross && /^(tob|brd)$/.test((bStage(x) || {}).grp || '') && bStage(x).say ? t.cross : '';   // пункт кордону — доки він попереду
-      const trip2 = t ? '<span class="b2-cl">' + (via ? '<b>' + esc(via) + '</b> · ' : '') + esc(t.client ? trCl(t.client) : t.id) + '</span>' + (crs ? '<span class="b2-crs">\u00a0· ' + esc(crs) + '</span>' : '') + (fr ? '<span class="b2-fr tnum">' + (t.client || t.id ? '\u00a0· ' : '') + esc(fr) + '</span>' : '') : '';   // клієнт скорочується, фрахт — повністю
+      const trip2 = t ? '<span class="b2-cl">' + (via ? '<b>' + esc(via) + '</b> · ' : '') + esc(t.client ? trCl(t.client) : t.id) + '</span>' + (crs ? '<span class="b2-crs"><span class="c1">\u00a0· </span><span class="c2">через </span>' + esc(crs) + '</span>' : '') + (fr ? '<span class="b2-fr tnum">' + (t.client || t.id ? '\u00a0· ' : '') + esc(fr) + '</span>' : '') : '';   // клієнт скорочується, фрахт — повністю
       const tripT = t ? tripTextP(t) + ' · ' + t.id + (crs ? ' · через ' + crs : '') + (x.trip ? (t.unload ? ' · розвантаження ' + dd(t.unload) : '') : ' · останній') + (t.client ? ' · ' + t.client : '') + (fr ? ' · ' + fr : '') : '';
       const st2 = R.t ? bProg(R) : x.status === 'free' ? (x.next ? '' : '<span class="b1-fs" title="' + esc('вільна з ' + dd(x.since)) + '">' + (nd > 0 ? nd + ' ' + plural(nd, 'день', 'дні', 'днів') + ' вільна' : 'з ' + esc(dd(x.since))) + '</span>') + (x.next ? '<span class="b1-fs">далі рейс' + (x.next.load ? ' ' + esc(dd(x.next.load)) : '') + '</span>' : ' <button type="button" class="bpick" data-bpick="' + esc(x.id) + '" title="Підібрати вантаж у Калькуляторі">Підібрати ›</button>') : '';
       const nts = ntTruck(x.id), pos2 = nts.length ? ntChip(nts[0]) + (nts.length > 1 ? ' <span class="muted">+' + (nts.length - 1) + '</span>' : '') : '';   // 22.12 (власниця): робочого часу водія на Дошці немає — він у картці водія; нотатка «можливо · …» — як було
