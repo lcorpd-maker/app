@@ -16,6 +16,7 @@ let bad = 0;
 async function run(role, w, h, theme, steps) {
   const R = FX.roles[role];
   const answer = d => { if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me); if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(answer) };
+    if (d.action === 'money.list' && d.sum) { const k = 'money.list:' + (process.env.WID || d.worker); if (R[k]) return R[k]; }   // WID=D01|D02|D05|D06 — чий підсумок показати
     if (d.action === 'money.list') return { ok: true, list: (((FX.roles['керівник']['circles.boss'] || {}).circles || []).find(c => c.given) || {}).given || [] };
     const k = d.action === 'list' ? 'list:' + d.sheet : d.action; return R[k] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' });
@@ -36,9 +37,9 @@ async function run(role, w, h, theme, steps) {
 }
 const circ = async (page, shot) => {
   await page.evaluate(() => document.querySelector('[data-nav="circ"]').click()); await page.waitForSelector('.cr-r');
-  const m = await page.evaluate(() => { const r = document.querySelector('.cr-r[data-crid="C1101-2"]'); return !!r; });
+  const m = await page.evaluate(() => { const r = document.querySelector('.cr-r[data-crid="1101-42"]'); return !!r; });
   if (!m) await page.evaluate(() => { const b = document.querySelector('[data-crm="now"]'); if (b) b.click(); });
-  await page.click('.cr-r[data-crid="C1101-2"]'); await page.waitForSelector('[data-crmg]');
+  await page.click('.cr-r[data-crid="1101-42"]'); await page.waitForSelector('[data-crmg]');
   await page.evaluate(() => document.querySelector('[data-crmg]').scrollIntoView({ block: 'center' })); await shot('кругорейс');
   await page.click('[data-crmg]'); await page.waitForSelector('.ask-wrap'); await shot('вікно');
 };
@@ -53,7 +54,8 @@ const driver = async (page, shot) => {
   await page.waitForSelector('[data-em="got"]', { timeout: 10000 }); await page.click('[data-em="got"]'); await shot('водій-під-звіт');
   await page.click('[data-exgk="av"]'); await shot('водій-аванс');
 };
-for (const [w, h, t] of [[1280, 600, 'light'], [1440, 790, 'dark'], [1536, 730, 'light'], [390, 844, 'light']]) await run('керівник', w, h, t, circ);
-for (const [w, h, t] of [[1536, 730, 'light'], [390, 844, 'light']]) await run('логіст', w, h, t, drivers);
-for (const [w, h, t] of [[390, 844, 'light'], [390, 844, 'dark']]) await run('водій', w, h, t, driver);
+if (!process.env.WID) for (const [w, h, t] of [[1280, 600, 'light'], [1440, 790, 'dark'], [1536, 730, 'light'], [390, 844, 'light']]) await run('керівник', w, h, t, circ);
+for (const [w, h, t] of [[1536, 730, 'light'], [390, 844, process.env.WID ? 'dark' : 'light']]) await run('логіст', w, h, t, drivers);
+if (process.env.WID) for (const [w, h, t] of [[1280, 600, 'light'], [390, 844, 'dark']]) await run('керівник', w, h, t, drivers);   // керівник бачить і гроші під звіт
+if (!process.env.WID) for (const [w, h, t] of [[390, 844, 'light'], [390, 844, 'dark']]) await run('водій', w, h, t, driver);
 await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
