@@ -27,6 +27,7 @@ const CFG = {
   nightMoveKm: 0.3,      // уночі зрушив далі — відпочинок перервано (менше — той самий майданчик)
   sameStopTolMin: 3,     // «Стоїть …» дає хвилини → похибка початку ±1–2 хв
   staleMin: 40,          // останнє опитування старше 40 хв → «немає даних»
+  yardMin: 15, yardSumMin: 60,   // перестановка на майданчику: одна — до 15 хв, разом за паузу — до години
   edgeMin: 5,            // запас біля порогів (9/10 год, 4:30)
   tolMin: 3,             // допуск до порогів стоянки, якщо її кінець оцінений між опитуваннями (позначається «на межі»)
 };
@@ -259,6 +260,8 @@ function evaluate(segs, now, opts = {}) {
   const blocks = toBlocks(list, cfg), cur = blocks[blocks.length - 1], curRest = cur.kind === 'rest';
   const st = counters();
   blocks.forEach((b, i) => { if (i === blocks.length - 1 && curRest) return; b.kind === 'rest' ? applyRest(st, b, cfg) : stepDrive(st, b); });
+  { const L = longBlocks(blocks, cfg).filter(r => !r.open).pop();       // З-099: довга пауза з короткою перестановкою — та сама, що й у «три тижні» картки водія
+    if (L && (st.lastWeeklyEnd == null || L.end > st.lastWeeklyEnd)) { st.lastWeeklyEnd = L.end; st.lastWeeklyDur = L.min; } }
   const before = JSON.parse(JSON.stringify(st));
   if (curRest) applyRest(st, cur, cfg);
 
@@ -548,7 +551,7 @@ function fixNights(rows, cfg = CFG) {
 
 /** Рядки «Рух машин» (+ поточний стан FT_POS) → відрізки для evaluate. rows: [{type:'рух'|'стоянка', from, to}] (мс). */
 function gpsSegs(rows, cur, now) {
-  const segs = fixNights(rows).map(r => fin({ type: r.type === 'стоянка' ? 'stop' : r.blind ? 'gap' : 'drive', start: r.from, end: r.to, startErr: r.trace ? 0 : 1, endErr: r.trace ? 0 : 5, km: r.blind ? Math.max(CFG.crawlKm, r.nightKm || 0) : 0, night: !!r.est }));
+  const segs = fixNights(rows).map(r => fin({ type: r.type === 'стоянка' ? 'stop' : r.blind ? 'gap' : 'drive', start: r.from, end: r.to, startErr: r.trace ? 0 : 1, endErr: r.trace ? 0 : 5, km: r.blind ? Math.max(CFG.crawlKm, r.nightKm || 0) : 0, night: !!r.est, place: r.type === 'стоянка' ? r.place : undefined }));
   const out = [];
   segs.forEach(s => {                                                   // дірки між відрізками — «немає даних» (km 0 → ймовірно стоянка)
     const p = out[out.length - 1];
@@ -608,6 +611,100 @@ function driverTime(o) {
   return { ev, list, man, gps: gps.filter(s => s.end > now - 2 * 1440 * MIN), segs: segs.filter(s => s.end > now - 15 * 1440 * MIN) };
 }
 
+// ---------------- 6а. три тижні: довгі паузи, скорочені й компенсація (картка водія, З-099) ----------------
+/**
+ * Норми — за суворішою з угод (ЄУТР, ст. 8(6)–(9)): рейс Україна — ЄС іде за нею на всьому шляху.
+ *  · довга пауза — від 45 год; скорочена — від 24 год; за два тижні поспіль дві довгі або довга й скорочена, дві скорочені поспіль не можна;
+ *  · починається не пізніше ніж через 6 діб (144 год) від кінця попередньої;
+ *  · недобране до 45 год — одним шматком, разом з іншим відпочинком від 9 год, до кінця третього тижня після того тижня;
+ *  · пауза на межі тижнів іде в залік одного тижня. Дуже довга (решта після 45 год — ще від 24) закриває й сусідній, якщо він своєї не має.
+ * GPS не бачить роботи на стоянці й заміни водія, тож усе тут — орієнтовно. Понад 12 год без даних усередині паузи — unsure: повною вона вважається
+ * лише за тим, що справді бачили, полегшення (24 год) не дає і боргу не створює.
+ */
+const gapOf = b => (b.segs || []).reduce((x, q) => x + (q.type === 'gap' ? (q.end - q.start) / MIN : 0), 0);   // хв без даних усередині стоянки
+/** Довга пауза — стоянки від 24 год. Опитування раз на 15 хв бачить кожну перестановку на майданчику як «рух»: стоянки в тому самому місці з рухом ≤ 15 хв
+ *  між ними (разом до години) (місце невідоме — ≤ 15 хв між стоянками від 3 год) — одна пауза з позначкою moved. Де є точна стоянка (трек) — лише коли між ними ≤ 5 хв: трек дрібних перестановок не показує, тож решта — справді їзда.
+ *  blocks — toBlocks. Межі з опитувань — з допуском 20 хв. */
+function longBlocks(blocks, cfg = CFG) {
+  const out = [], exactS = b => !b.startErr, exactE = b => !b.endErr, place = b => { const x = (b.segs || []).filter(s => s.place).pop(); return x ? String(x.place) : ''; };
+  blocks.forEach((b, i) => {
+    if (b.kind !== 'rest') return;
+    const p = out[out.length - 1], gap = p ? (b.start - p.end) / MIN : 0, pl = place(b);
+    const near = p && blocks.slice(p.i + 1, i).every(x => x.kind === 'drive') &&
+      (exactE(p) || exactS(b) ? gap <= 5 && p.lastDur >= cfg.splitRestMin && b.dur >= cfg.splitRestMin : p.moves + gap <= cfg.yardSumMin && (p.place && pl ? p.place === pl && gap <= cfg.yardMin : gap <= 15 && p.lastDur >= cfg.splitRestMin && b.dur >= cfg.splitRestMin));
+    if (near) Object.assign(p, { end: b.end, i, lastDur: b.dur, endErr: b.endErr, moved: true, moves: p.moves + gap, gap: p.gap + gapOf(b), place: pl || p.place });
+    else out.push({ start: b.start, end: b.end, i, lastDur: b.dur, startErr: b.startErr, endErr: b.endErr, moves: 0, gap: gapOf(b), place: pl });
+  });
+  return out.map(r => ({ start: r.start, end: r.end, min: (r.end - r.start) / MIN, moved: r.moved, gap: r.gap > 720 ? r.gap : 0, tol: exactS(r) && exactE(r) ? cfg.tolMin : 20, open: r.i === blocks.length - 1 }))
+    .filter(r => r.min + r.tol >= cfg.weeklyRedMin);
+}
+/** Ручні відмітки в тритижневому вікні: забуту відмітку (понад 15 год роботи чи їзди, або відпочинок, під час якого машина їхала) перекриває GPS. */
+function trustManual(gps, man) {
+  const drove = (a, b) => gps.reduce((x, g) => x + (g.type === 'drive' ? Math.max(0, Math.min(g.end, b) - Math.max(g.start, a)) : 0), 0) / MIN;
+  const good = man.filter(s => s.mode === 'rest' ? drove(s.start, s.end) < 30 : s.end - s.start <= 900 * MIN), out = [];
+  gps.forEach(s => {
+    let parts = [[s.start, s.end]];
+    good.forEach(m => { parts = [].concat(...parts.map(q => q[1] <= m.start || q[0] >= m.end ? [q] : [[q[0], m.start], [m.end, q[1]]].filter(z => z[1] > z[0]))); });
+    parts.forEach(q => out.push(fin(Object.assign({}, s, { start: q[0], end: q[1] }))));
+  });
+  return out.concat(good.map(m => Object.assign({}, m))).sort((a, b) => a.start - b.start);
+}
+/**
+ * o: { now, segs (відрізки за ≥ 4 тижні), nextLoad (мс, початок дня наступного завантаження | null), weeks: 3 }
+ * → { weeks: [поточний, минулий, позаминулий: {start, end, days: [{at, min, known}], min, rest: {start, end, min, kind: full|red, open?, moved?} | null, known}],
+ *     rests: [{start, end}], last, due, late, prevKind, need (1440 | 2700), debts: [{week, min, by}], debtMin, best (хв | null), start, outFull, outBest, fits }
+ */
+function threeWeeks(o) {
+  const cfg = CFG, now = o.now, N = (o.weeks || 3) + 2, segs = (o.segs || []).filter(s => s.start < now);
+  const W = []; let w = kWeekStart(now);
+  for (let i = 0; i < N; i++) { const nx = kWeekStart(w + 8 * 1440 * MIN); W.unshift({ start: w, end: nx, rest: null }); w = kWeekStart(w - 1440 * MIN); }
+  const blocks = toBlocks(segs, cfg), to = segs.length ? segs[segs.length - 1].end : now, rests = longBlocks(blocks, cfg).map(r => Object.assign(r, { open: r.open && now - to <= 180 * MIN })), from = segs.length ? segs[0].start : now;
+  const ov = (r, x) => Math.max(0, Math.min(r.end, x.end) - Math.max(r.start, x.start)) / MIN;
+  // залік: пауза — тижню, де її найбільше; якщо таких дві — тижню довша, а менша — сусідньому минулому тижню, коли він своєї не має
+  const isFull = m => m >= cfg.weeklyMin, put = (x, r, got, part) => { x.rest = { start: r.start, end: r.end, min: r.min, got, open: r.open, moved: r.moved, part: part || undefined, unsure: r.gap && !isFull(got - r.gap) ? true : undefined, kind: isFull(got - (r.gap || 0) + r.tol) ? 'full' : 'red' }; r.left -= Math.min(r.left, cfg.weeklyMin); };
+  rests.forEach(r => { r.left = r.min; r.at = W.filter(x => ov(r, x) > 0).sort((a, b) => ov(r, b) - ov(r, a)); });
+  W.forEach(x => { const r = rests.filter(q => q.at[0] === x).sort((a, b) => b.min - a.min)[0]; if (r) put(x, r, r.min); });
+  rests.forEach(r => r.at.forEach(x => { if (!x.rest && x.end <= now && r.left + r.tol >= cfg.weeklyRedMin) put(x, r, r.left, r.left < r.min); }));
+  // борг скорочених і чим його погашено
+  const debts = [];
+  W.forEach(x => { if (x.rest && !x.rest.open && !x.rest.unsure && x.rest.kind === 'red' && x.rest.start > from) { let by = x.end; for (let i = 0; i < 3; i++) by = kWeekStart(by + 8 * 1440 * MIN); debts.push({ week: x.start, min: Math.round(cfg.weeklyMin - x.rest.got), by, after: x.rest.end }); } });
+  // чим погашено: вільний залишок довгої паузи (понад 45 год; незарахована — понад 9 год) або щоденний відпочинок, довший за 9 год на весь борг
+  const spare = rests.map(r => ({ start: r.start, end: r.end, left: (r.left < r.min ? r.left : r.min - cfg.dailyRedMin) - r.gap })).concat(blocks.filter(b => b.kind === 'rest' && b.dur < cfg.weeklyRedMin && !rests.some(r => b.start >= r.start && b.end <= r.end)).map(b => ({ start: b.start, end: b.end, left: b.dur - cfg.dailyRedMin - (gapOf(b) > 720 ? gapOf(b) : 0) }))).sort((a, b) => a.start - b.start);
+  debts.forEach(d => { const s = spare.find(q => q.start >= d.after && q.end <= d.by && q.left + cfg.tolMin >= d.min); if (s) { s.left -= d.min; d.paid = s.end; } });
+  const open = debts.filter(d => !d.paid), live = open.filter(d => d.by > now), lost = open.filter(d => d.by <= now);
+  // наступна довга пауза
+  const lastR = rests[rests.length - 1] || null, resting = lastR && lastR.open ? lastR : null, done = rests.filter(r => !r.open), last = done[done.length - 1] || null;
+  const cur = blocks[blocks.length - 1], stands = cur && now - to <= 180 * MIN && cur.kind === 'rest' && cur.dur >= cfg.dailyRedMin && !resting ? cur : null;
+  const due = last ? last.end + 6 * 1440 * MIN : null;
+  const start = resting ? resting.start : stands && due && due <= now ? stands.start : due && due > now ? due : due ? now : null;
+  let need = cfg.weeklyMin, prevKind = null;
+  if (start != null) {
+    const wi = W.findIndex(x => start >= x.start && start < x.end), own = wi >= 0 ? W[wi] : null;
+    const taken = own && own.rest && !own.rest.open, prev = taken ? own : wi > 0 ? W[wi - 1] : wi < 0 && start >= W[N - 1].end ? W[N - 1] : null;
+    prevKind = prev && prev.rest ? prev.rest.kind : null;
+    if (prevKind === 'full') need = cfg.weeklyRedMin;
+  }
+  const debtMin = live.reduce((x, d) => x + d.min, 0), first = live.slice().sort((a, b) => a.by - b.by)[0];
+  let best = null, fits = null, bestDebt = null;
+  if (start != null && live.length) {
+    const ok = m => o.nextLoad == null || start + (cfg.weeklyMin + m) * MIN <= o.nextLoad;
+    if (ok(debtMin)) { best = cfg.weeklyMin + debtMin; bestDebt = debtMin; } else if (ok(first.min)) { best = cfg.weeklyMin + first.min; bestDebt = first.min; }
+    fits = o.nextLoad == null ? null : best != null;
+  }
+  const lim = kDayStart(from) === from ? from : kNextDay(from);           // перша неповна доба — «немає даних»
+  const weeks = W.slice(-(o.weeks || 3)).reverse().map(x => {
+    const days = []; let d = x.start;
+    for (let i = 0; i < 7; i++) { const e = kNextDay(d); days.push({ at: d, min: d < now ? Math.round(driveIn(blocks, d, Math.min(e, now))) : null, known: d >= lim, now: d <= now && now < e || undefined }); d = e; }
+    return { start: x.start, end: x.end, days, min: Math.round(driveIn(blocks, x.start, Math.min(x.end, now))), known: x.start >= lim || undefined, rest: x.rest };
+  });
+  return { weeks, rests: rests.map(r => ({ start: r.start, end: r.end, open: r.open || undefined, moved: r.moved })), last: last && { start: last.start, end: last.end, min: Math.round(last.min) },
+    resting: resting ? { start: resting.start, min: Math.round(resting.min) } : null, due, late: !!(due && due < now && !resting), prevKind, need, start,
+    outMin: start != null ? start + need * MIN : null, outFull: start != null ? start + cfg.weeklyMin * MIN : null, best, bestDebt, outBest: best ? start + best * MIN : null, fits,
+    debts: live.map(d => ({ week: d.week, min: d.min, by: d.by })), lost: lost.map(d => ({ week: d.week, min: d.min, by: d.by })), debtMin, from, to };
+}
+/** Відрізки за чотири тижні: GPS (rows, cur) + ручні відмітки, яким можна вірити. */
+function longSegs(o) { return trustManual(gpsSegs(o.rows || [], o.cur, o.now), manualSegs(foldTacho(o.recs || []), o.now)); }
+
 // ---------------- 7. короткий текст: головна водія і дошка логіста ----------------
 /** who: 'driver' | 'logist'. Повертає {icon, main, sub, tone: ok|soon|red|rest|grey|start}. Інформаційно, з «≈». */
 function shortText(ev, now, who) {
@@ -661,6 +758,6 @@ function shiftLine(ev, now) {
 }
 
 return { CFG, shiftLine, shortText, MODES, K, kDate, kHM, kWhen, kDayStart, kNextDay, kWeekStart, fmtDur, parseState, buildSegments, calibrate, evaluate, boardText,
-  foldTacho, recMode, manualSegs, mergeSegs, fixNights, gpsSegs, diffs, daySums, driverTime };
+  foldTacho, recMode, manualSegs, mergeSegs, fixNights, gpsSegs, diffs, daySums, driverTime, longBlocks, longSegs, threeWeeks };
 })();
 if (typeof module !== 'undefined') module.exports = DRV;
