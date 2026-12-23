@@ -9976,7 +9976,7 @@
   function roadCard(rd, tripId, sent) {
     rd = roadOf(rd, tripId); if (!rd || (!rd.v && !(rd.ask && sent))) return '';
     const v = rd.v, T = roadT(rd.side), can = !rd.lock;
-    return '<section class="card wayc' + (v ? '' : ' way-no') + '"><div><small>' + T.k + '</small><b>' + esc(v ? v.name : 'Дорогу не обрано') + '</b>' + (rd.other ? '<span class="waybad">У RMPD інша: ' + esc(rd.other) + '. Їдьте, як у RMPD.</span>' : v && v.wait ? '<span>ще на телефоні, надішлеться само</span>' : v && v.by === 'логіст' ? '<span>вказав логіст</span>' : !v ? '<span>Без неї логіст не зробить RMPD</span>' : '') + '</div>' + (can ? '<button type="button" class="btn" id="wayEd">' + (v ? 'Змінити' : 'Обрати') + '</button>' : '') + '</section>';
+    return '<section class="card wayc' + (v ? '' : ' way-no') + '"><div><small>' + T.k + '</small><b>' + esc(v ? v.name : 'Дорогу не обрано') + '</b>' + (rd.other ? '<span class="waybad">У RMPD інша: ' + esc(rd.other) + '. Їдьте, як у RMPD.</span>' : v && v.wait ? '<span>ще на телефоні, надішлеться само</span>' : v && v.by === 'логіст' ? '<span>вказав логіст</span>' : !v ? '<span>Логісту вона потрібна для RMPD</span>' : '') + '</div>' + (can ? '<button type="button" class="btn" id="wayEd">' + (v ? 'Змінити' : 'Обрати') + '</button>' : '') + '</section>';
   }
   /** Картка рейсу, розділ «Кордон»: рядок про дорогу. Не обрано — лише доки це ще має значення. */
   function roadRow(rd, office, past) {
@@ -9984,13 +9984,13 @@
     const v = rd.v, T = roadT(rd.side), free = v && !v.id;
     return '<div class="tbrd-r' + (rd.other || free ? ' warn' : '') + '"><span class="tbrd-k">' + T.k + '</span><div class="tbrd-v">' + (v ? '<b>' + esc(free ? '«' + v.name + '»' : v.name) + '</b> <span class="muted">· ' + (v.by === 'водій' ? (free ? 'написав водій' : v.was ? 'змінив водій' : 'обрав водій') : 'вказав логіст') + ', ' + esc(tkTime(new Date(v.at).toISOString())) + (v.was ? ', було: ' + esc(v.was) : '') + '</span>' : '<span class="muted">водій ще не обрав — спитаємо, коли надсилатиме фото документів</span>') +
       (rd.other ? '<div class="tbrd-stale waybad">⚠ У RMPD інша дорога: <b>' + esc(rd.other) + '</b>. Виправте RMPD або змініть дорогу тут.</div>' : free && !rd.lock ? '<small class="tw">Цього пункту немає в списку — оберіть, щоб став у форму RMPD</small>' : '') +
-      (office && (!past || rd.other) ? '<div class="tbrd-act"><button type="button" class="btn small" data-road="1">' + (free ? 'Обрати пункт' : v ? 'Змінити' : 'Обрати за водія') + '</button></div>' : '') + '</div></div>';
+      (office && (!past || rd.other) ? '<div class="tbrd-act"><button type="button" class="btn small" data-road="1">' + (free ? 'Обрати пункт' : v ? 'Змінити дорогу' : 'Обрати за водія') + '</button></div>' : '') + '</div></div>';
   }
   function bindRoad(box, tripId) {
     const b = box.querySelector('[data-road]'); if (!b) return;
     b.onclick = async () => { const D = tripD, rd = D && D.docs && D.docs.road; if (!rd) return; const x = await roadAsk(rd, { office: true }); if (!x || (rd.v && rd.v.id === x.id && rd.v.by !== 'водій')) return;
       b.disabled = true; b.textContent = 'Зберігаю…';
-      try { const r = await api('trip.road', { tripId, id: x.id, seen: rd.v ? rd.v.at : undefined, opId: 'RD-' + newId().slice(0, 16) }); toast('✔ Дорогу записано: ' + esc(x.nm), 'ok'); if (tripD === D && D.docs) { D.docs.road = r.road; tripDocsPaint(); tripSave(); } }
+      try { const r = await api('trip.road', { tripId, id: x.id, seen: rd.v ? rd.v.at : 0, opId: 'RD-' + newId().slice(0, 16) }); toast('✔ Дорогу записано: ' + esc(x.nm), 'ok'); if (tripD === D && D.docs) { D.docs.road = r.road; tripDocsPaint(); tripSave(); } }
       catch (e) { toast('<b>Не збережено</b>: ' + esc(errT(e)), 'err'); if (tripD !== D) return; if (e.code === 'conflict') try { const y = await api('tripdoc', { tripId }); if (tripD === D) { D.docs = y; tripSave(); } } catch (er) {} if (tripD === D) tripDocsPaint(); } };
   }
   function brdCard(b, tripId, office, sent, road) {
@@ -11390,7 +11390,7 @@
       }
       const noRoad = road ? await roadSend(tripId, road) : '';   // після фото: збій дороги їх не тримає; застосунок закрили посередині — решта фото в чернетці, тоді й спитаємо
       tdBusy = false;
-      if (err) { renderTdoc(); $('tdMsg').textContent = (ok ? 'Збережено ' + ok + ' з ' + n + '. ' : '') + 'Не записано: ' + err + '. Фото, що лишились, на екрані — спробуйте ще раз.'; return; }
+      if (err) { renderTdoc(); $('tdMsg').textContent = (ok ? 'Збережено ' + ok + ' з ' + n + '. ' : '') + 'Не записано: ' + err + '. Фото, що лишились, на екрані — спробуйте ще раз.' + (noRoad ? ' Дорогу теж не записано: ' + noRoad : ''); return; }
       if ((cmrGet() || {}).id === tripId) store.del('cmrAsk');
       toast(queued ? 'Збережено на телефоні: ' + n + ' фото — надішлеться само.' : '✔ Надіслано логісту: ' + n + ' фото' + (road && !noRoad ? ' і дорогу' : '')); if (noRoad) toast('Фото надіслано. <b>Дорогу не записано</b>: ' + esc(noRoad), 'err');
       d.had = ''; if (tdDraft === d) tdDraft = tdNew();
