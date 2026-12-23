@@ -12,10 +12,10 @@ const srv = await new Promise(res => { const s = createServer(async (q, r) => { 
 await mkdir(out, { recursive: true });
 const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), G = n => '00000000-0000-4000-8000-00000000000' + n;
 const PEND = [
-  { ttn: '20450000000011', date: day(-1), client: 'К-1', clientName: 'Альфа Логістик ТОВ', city: 'Київ', trips: [{ id: '1808-100', route: 'Гданськ → Київ', unload: day(-6), wait: true, st: 'акт і рахунок готові' }, { id: '1909-100', route: 'Лодзь → Вінниця', unload: day(-3), st: 'у бухгалтерії' }] },
-  { ttn: '20450000000022', date: day(-1), client: '', clientName: 'Транспортна компанія «Довга назва отримувача» ТОВ', city: 'Львів', trips: [{ id: '1606-080', route: 'Познань → Львів', unload: day(-9), wait: true, st: 'акт і рахунок готові' }] },
+  { ttn: '20450000000011', date: day(-1), client: 'К-1', clientName: 'Дельта Агро', city: 'Київ', trips: [{ id: '1808-100', route: 'Львів → Франкфурт', unload: day(-16), wait: true, st: 'акт і рахунок готові' }, { id: '1909-100', route: 'Лодзь → Вінниця', unload: day(-3), st: 'у бухгалтерії' }] },
+  { ttn: '20450000000022', date: day(-1), client: '', clientName: 'Транспортна компанія «Довга назва отримувача» ТОВ', city: 'Львів', trips: [{ id: '1606-080', client: 'Бета Трейд', route: 'Познань → Львів', unload: day(-9), wait: true, st: 'акт і рахунок готові' }] },
   { ttn: '20450000000033', date: day(-2), client: 'К-3', clientName: 'Гамма Трейд', city: 'Одеса', note: 'У рейсі 1707-090 уже інша накладна', trips: [] }];
-const FORM = { ok: true, trip: { id: '1808-100', route: 'Гданськ → Київ', unload: day(-6) }, more: [{ id: '1909-100', route: 'Лодзь → Вінниця', unload: day(-3) }], client: { id: 'К-1', name: 'Альфа Логістик ТОВ', code: '12345678' },
+const FORM = { ok: true, trip: { id: '1808-100', route: 'Львів → Франкфурт', unload: day(-16) }, more: [{ id: '1909-100', route: 'Лодзь → Вінниця', unload: day(-3) }], client: { id: 'К-1', name: 'Дельта Агро', code: '12345678' },
   to: { city: 'Київ', wh: 'Відділення №12: вул. Прикладна, 5', contact: 'Зразкова Марія', phone: '380500000001', cref: G(1), wref: G(2) }, miss: [], today: day(0), payer: 'Sender', cost: 500, from: { name: 'Л-КОРП ТОВ', contact: 'Приклад Олена', phone: '380500000009', place: 'Мостиська, Відділення №1', pay: 'Безготівка' }, twice: null };
 const shots = (process.env.SHOTS || '1536x730:light,1280x600:light,1536x730:dark,390x844:light').split(',');
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined }); let bad = 0;
@@ -29,7 +29,7 @@ async function open(s, role, S) {
     if (a === 'np.recent') return { ok: true, items: [], make: true }; if (a === 'np.new.form') return Object.assign({}, FORM, S.form || {});
     if (a === 'np.new.create') return S.fail ? { ok: false, error: 'Нова пошта: телефон отримувача вказано неправильно' } : { ok: true, ttn: '20450000000099', n: d.trips.length, sum: 95, can: true }; if (a === 'np.new.del') return { ok: true, n: 1 }; if (a === 'np.new.cfg') { S.make = Object.assign({}, S.make, d.on === undefined ? {} : { on: d.on }, d.payer ? { payer: d.payer } : {}); return { ok: true }; }
     if (a === 'np.city') return { ok: true, items: [{ ref: G(3), name: 'Львів', area: 'Львівська' }] }; if (a === 'np.wh') return { ok: true, items: [{ ref: G(4), name: 'Відділення №3: вул. Вигадана, 7', num: '3' }, { ref: G(5), name: 'Поштомат №900', postomat: true }] };
-    if (a === 'np.info') return { ok: true, set: true, make: S.make, st: {} };
+    if (a === 'np.info') return { ok: true, set: true, make: Object.assign({}, S.make, S.make && S.make.on ? { n: 12, sum: 1080, last: { who: 'Тест Логіст', at: new Date().toISOString() } } : {}), st: {} };
     if (a === 'tripdoc') return R['tripdoc:' + d.tripId] || { ok: true, list: [], kinds: [], need: [], addr: {} };
     if (a === 'list' && d.filter && R['list1:' + d.sheet + ':' + d.filter['Рейс ID']]) { const x = R['list1:' + d.sheet + ':' + d.filter['Рейс ID']]; return S.row ? Object.assign({}, x, { rows: x.rows.map(r => Object.assign({}, r, S.row)) }) : x; }
     const x = R[a === 'list' ? 'list:' + d.sheet : a] || (a === 'list' ? { ok: true, rows: [] } : { ok: true }); if (a === 'list' && d.filter && x.rows) { const [c, v] = Object.entries(d.filter)[0] || []; return Object.assign({}, x, { rows: x.rows.filter(r => String(r[c]) === String(v)) }); } return x; };
@@ -45,11 +45,11 @@ for (const s of shots) {
   { const S = { calls: [], pend: PEND.slice() }, { page, ctx, shot, w, h } = await open(s, 'логіст', S);
     ok(await page.locator('.np-g').isVisible(), 'на головній є рядок накладних'); await shot('1-головна');
     if (w >= 1200) ok(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight) <= 1, 'головна на один екран');
-    if (w >= 760) { await page.click('[data-npp="0"]'); await page.waitForSelector('.np-dlg'); await shot('2-до-якого-рейсу');
+    if (w >= 760) { const pick = async i => { await page.click('#l2Md [data-npl]'); await page.click('.np-pick >> nth=' + i); }, left = () => page.innerText('#l2Md .np-g'); await page.click('#l2Md [data-npl]'); await shot('2-список'); await page.click('.np-pick >> nth=0'); await page.waitForSelector('.np-dlg'); await shot('3-до-якого-рейсу');
       ok(await page.locator('.np-dlg input:checked').count() === 1, 'позначено лише рейс, що чекає'); S.fail = true; await page.click('.np-dlg [data-a="ok"]'); await page.waitForTimeout(300); ok(/немає/.test(await page.innerText('.np-dlg .msg')), 'помилка видна у вікні'); S.fail = false;
-      await page.click('.np-dlg [data-a="ok"]'); await page.waitForTimeout(400); ok(await page.locator('.np-dlg').count() === 0 && last(S, 'np.link').trips.join() === '1808-100' && await page.locator('[data-npp]').count() === 2, 'прив\'язано, з рядка зникла');
-      await page.click('[data-npp="0"]'); await page.waitForSelector('.np-dlg'); await shot('3-немає-в-клієнтах'); ok(await page.locator('.np-dlg input:checked').count() === 0, 'чужому отримувачу наперед нічого не позначено'); await page.click('.np-dlg [data-a="who"]'); await page.waitForTimeout(400); ok(last(S, 'np.skip').who === true && await page.locator('[data-npp]').count() === 1, 'більше не питати про отримувача'); }
-    else { await page.click('[data-npl]'); await page.waitForTimeout(200); await shot('2-список'); await page.click('.np-pick[data-npp="1"]'); await page.waitForSelector('.np-dlg'); await shot('3-немає-в-клієнтах'); await page.click('.np-dlg [data-a="x"]'); }
+      await page.click('.np-dlg [data-a="ok"]'); await page.waitForTimeout(400); ok(await page.locator('.np-dlg').count() === 0 && last(S, 'np.link').trips.join() === '1808-100' && /без рейсу:\s*2/.test(await left()), 'прив\'язано, з рядка зникла');
+      await pick(0); await page.waitForSelector('.np-dlg'); await shot('3-немає-в-клієнтах'); ok(await page.locator('.np-dlg input:checked').count() === 0, 'чужому отримувачу наперед нічого не позначено'); await page.click('.np-dlg [data-a="who"]'); ok(!last(S, 'np.skip'), 'перед «ніколи» перепитує'); await page.click('.np-dlg [data-a="who"]'); await page.waitForTimeout(400); ok(last(S, 'np.skip').who === true && /вибрати/.test(await left()), 'більше не питати про отримувача'); }
+    else { await page.click('[data-npl]'); await page.waitForTimeout(200); await shot('2-список'); await page.click('.np-pick >> nth=1'); await page.waitForSelector('.np-dlg'); await shot('3-немає-в-клієнтах'); await page.click('.np-dlg [data-a="x"]'); }
     await ctx.close(); }
   { const S = { calls: [], pend: [], row: { 'Передано в бухгалтерію': day(-3), 'Акт і рахунок готові': day(-1), 'Пакет надіслано': '', 'Спосіб надсилання': '', 'ТТН НП': '', 'На перевірці в клієнта': '', 'Отримано клієнтом': '' } }, { page, ctx, shot, w } = await open(s, 'логіст', S);
     ok(await page.locator('#l2Md .np-g').count() === 0, 'немає накладних — немає рядка'); await shot('0-головна-без-накладних');
@@ -65,6 +65,6 @@ for (const s of shots) {
     await ctx.close(); }
   if (/^1536.*light/.test(s)) { const S = { calls: [], pend: [], make: { on: false, payer: 'Sender' } }, { page, ctx, shot } = await open(s, 'керівник', S);
     await page.evaluate(() => { const a = document.querySelector('[data-nav="health"]'); if (a) a.click(); }); await page.waitForSelector('#hlNpOn', { timeout: 15000 }).catch(() => ok(false, 'немає вмикача в «Здоров\'ї програми»'));
-    if (await page.$('#hlNpOn')) { await page.locator('#hlNpOn').scrollIntoViewIfNeeded(); await shot('9-здоровя'); await page.click('#hlNpOn'); await page.waitForTimeout(500); ok(/Вимкнути/.test(await page.innerText('#hlNpOn')), 'вмикається'); } await ctx.close(); }
+    if (await page.$('#hlNpOn')) { await page.locator('#hlNpOn').scrollIntoViewIfNeeded(); await shot('9-здоровя'); await page.click('#hlNpOn'); await page.waitForTimeout(500); ok(/Вимкнути/.test(await page.innerText('#hlNpOn')), 'вмикається'); await page.locator('#hlNpOn').scrollIntoViewIfNeeded(); await shot('9-здоровя-увімкнено'); } await ctx.close(); }
 }
 await browser.close(); srv.close(); console.log(bad ? '✗ ' + bad : '✓ усе'); process.exit(bad ? 1 : 0);
