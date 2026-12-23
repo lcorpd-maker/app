@@ -7108,6 +7108,7 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 .probdlg .msg:empty, .tdform .msg:empty { display: none; }
 .rmpdwait { cursor: default; }
 .rmpdwait small { display: block; margin-top: 4px; font-size: 15px; font-weight: 500; }
+.rmpdin .btn { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 10px; font-size: 17px; text-decoration: none; }
 .tdtrips > div { display: grid; gap: 8px; }
 .tdtrip { display: grid; gap: 2px; justify-items: start; text-align: left; height: auto; min-height: 60px; padding: 10px 14px; white-space: normal; }
 .tdtrip small { font-size: 15px; font-weight: 400; color: var(--muted); }
