@@ -11267,7 +11267,7 @@
     pay: ['Готівка', 'Картка фірми'], cur: ['UAH', 'EUR', 'PLN'], curMore: ['USD', 'HUF', 'CZK', 'RON'], last: {}, list: [], undoMin: 15 };
   async function openExp(type, report, back) {   // report — забута витрата до вже надісланого звіту; back — після запису повернутись у звіт (З-085)
     show('exp'); const nav = navSeq; if (exQNext) { exQ = exQNext; exQNext = ''; exQAuto = true; } else if (exQAuto) { exQ = ''; exQAuto = false; }
-    exDraft = { report: report || '', back: !!back, mode: 'exp', type: type || '', sum: '', cur: '', pay: '', liters: '', odo: '', note: '', photo: '', uah: '', more: false };
+    exDraft = { report: report || '', back: !!back, mode: 'exp', type: type || '', sum: '', cur: '', pay: '', liters: '', odo: '', note: '', photo: '', uah: '', gc: '', more: false };
     if (!exOffice() && !type) draftGet('exp').then(dr => { if (dr && (dr.sum || dr.photo || dr.note) && nav === navSeq && !exDraft.type && !exDraft.sum && !exDraft.busy) { if (dr.id && (outbox().some(x => x.action === 'expense.add' && x.data.op.id === dr.id) || ex && (ex.list || []).some(x => x.id === dr.id))) return draftSave('exp', null);   // цей запис уже надіслано
       exDraft = Object.assign(exClean(dr), { report: report || '', back: !!back, proc: !!exProc && dr.k === exProc }); if (ex) renderExp('Відновлено незбережений запис — перевірте й натисніть «Записати».'); } });
     $('expTitle').textContent = exOffice() ? 'Витрати водіїв за 31 день' : 'Гроші'; $('expTitle').hidden = !exOffice();   // у водія заголовок і «Здати звіт» — одним рядком у самому екрані
@@ -11303,11 +11303,18 @@
   const curBtns = (cur, all, open, attr) => '<div class="mncur" role="group" aria-label="Валюта">' + (open || all.slice(3).indexOf(cur) >= 0 ? all : all.slice(0, 3)).map(c => '<button type="button" ' + attr + '="' + c + '" aria-pressed="' + (c === cur) + '">' + esc(CUR_S[c] || c) + '</button>').join('') + (open || all.length <= 3 || all.slice(3).indexOf(cur) >= 0 ? '' : '<button type="button" ' + attr + '="+" aria-label="Інші валюти">ще…</button>') + '</div>';
   const payBtns = (pay, attr) => ['Готівка', 'Картка фірми'].map(p => '<button type="button" ' + attr + '="' + p + '" aria-pressed="' + (p === pay) + '">' + p + '</button>').join('');
   const exNum = v => String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.'), exOkSum = v => /^\d+(\.\d{1,2})?$/.test(v) && +v > 0;
-  const exGoTxt = d => 'Записати' + (exOkSum(exNum(d.sum)) && d.cur ? ' ' + fmtSum(+exNum(d.sum), d.cur) : '');
+  const exGoTxt = d => d.mode === 'xch' ? 'Записати обмін' : 'Записати' + (exOkSum(exNum(d.sum)) && d.cur ? ' ' + fmtSum(+exNum(d.sum), d.cur) : '');
   /** «Гроші» водія (макет погоджено 22.12): на що → сума, валюта, чим платили, чек → «Записати 25 €» внизу екрана. Валюту щоразу обирає водій. */
+  /** Обмін (п. 23): що віддав — {s, c}. Старі записи й стара черга на телефоні мають лише гривні в uah. */
+  const exGave = x => x.gave ? { s: x.gave, c: x.gaveCur } : x.uah ? { s: x.uah, c: 'UAH' } : null, exGaveT = x => { const g = exGave(x); return g ? fmtSum(g.s, g.c) : ''; };
+  const exSumT = x => (exGave(x) ? exGaveT(x) + ' → ' : '') + fmtSum(x.sum, x.cur), exTypeT = x => x.type === 'Обмін валюти' ? 'обмін' : EX_LBL[x.type] || x.type;
+  // Приблизна ціна в гривнях — лише щоб помітити переплутані суми чи валюти (удвічі й більше від звичного курсу); у розрахунки не йде
+  const EX_APPR = { UAH: 1, EUR: 50, USD: 43, PLN: 11.7, HUF: 0.13, CZK: 2, RON: 9.8 };
+  const exRate = (a, ac, b, bc) => { if (!(a > 0 && b > 0) || !ac || !bc || ac === bc) return null; const up = a <= b, k = up ? b / a : a / b, q = a * EX_APPR[ac] / (b * EX_APPR[bc]);
+    return { t: '1\u00a0' + (CUR_S[up ? ac : bc] || (up ? ac : bc)) + ' = ' + fmtSum(k, up ? bc : ac), odd: q > 2 || q < 0.5 }; };
   function expForm(d) {   // d.busy — саме записуємо
     const types = (ex.types || []).concat(ex.typesMore || []).filter((t, i, A) => A.indexOf(t) === i), ord = t => { const i = EX_ORD.indexOf(t); return t === 'Інше' ? 999 : i < 0 ? 99 : i; }, kinds = types.concat(types.indexOf('Інше') < 0 ? ['Інше'] : []).sort((a, b) => ord(a) - ord(b));
-    const curs = (ex.cur || ['UAH', 'EUR', 'PLN']).concat(ex.curMore || []).filter(c => !(d.mode === 'xch' && c === 'UAH'));
+    const curs = (ex.cur || ['UAH', 'EUR', 'PLN']).concat(ex.curMore || []);
     const T3 = [['exp', 'Витрата'], ['got', 'Дали гроші'], ['xch', 'Обмін'], ['cli', 'Від клієнта']], sum = l => '<label for="exSum" class="mnq">' + l + '</label><input id="exSum" class="exsum" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(d.sum) + '">';
     let h = '<div class="mnh"><h1>' + (d.report ? 'Забута витрата' : 'Гроші') + '</h1><button class="btn" id="exRpt">' + svgI('M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h4') + (d.back ? 'Назад у звіт' : 'Здати звіт') + '</button></div>' + (d.report ? '<p class="muted">Додасться до вже надісланого звіту.</p>' : '');
     h += '<div class="mnseg" role="tablist" aria-label="Що записати">' + T3.map(m => '<button role="tab" data-em="' + m[0] + '" aria-selected="' + (d.mode === m[0]) + '">' + m[1] + '</button>').join('') + '</div>';
@@ -11317,10 +11324,10 @@
     if (d.mode === 'exp') h += '<div class="mnone">' + svgI(EX_ICO[d.type] || EX_ICO['Інше']) + '<b>' + esc(d.type) + '</b><button class="link" data-etx>Змінити</button></div>' + sum('Скільки?');
     else if (d.mode === 'got') h += '<div class="mnseg mn2" role="tablist" aria-label="Що дали">' + [['', 'Дали на дорогу'], ['av', 'Взяв собі аванс']].map(m => '<button type="button" role="tab" data-exgk="' + m[0] + '" aria-selected="' + ((d.gk || '') === m[0]) + '">' + m[1] + '</button>').join('') + '</div>' +
       '<p class="muted small">' + (d.gk === 'av' ? 'Скільки взяли собі з грошей на дорогу. У звіті ця сума буде мінусом і відніметься від зарплати. Аванс, який дав офіс, записує офіс.' : 'Гроші на дорогу, за які ви звітуєте.') + '</p>' + sum(d.gk === 'av' ? 'Скільки взяли собі?' : 'Скільки дали?');
-    else if (d.mode === 'xch') h += sum('Скільки валюти купили?');
+    else if (d.mode === 'xch') h += '<label for="exUah" class="mnq">Скільки віддали?</label><input id="exUah" class="exsum" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(d.uah) + '">' + curBtns(d.gc || '', curs, d.gcAll, 'data-eg') + sum('Скільки отримали?');
     else h += '<p class="muted small">Готівка, яку ви взяли в клієнта. Офіс побачить і внесе в розрахунок.</p>' + sum('Скільки взяли?');
     h += curBtns(d.cur, curs, d.curAll, 'data-ec');
-    if (d.mode === 'xch') h += '<label for="exUah" class="mnq">Скільки гривень віддали?</label><input id="exUah" class="exsum" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(d.uah) + '"><p class="muted small" id="exRate"></p>';
+    if (d.mode === 'xch') h += '<p class="muted" id="exRate" aria-live="polite"></p>';
     h += '<p class="msg" role="alert" id="exMsg"></p>';
     if (d.type === 'Пальне' || d.type === 'AdBlue') h += '<label for="exLit">Літри (можна не писати)</label><input id="exLit" inputmode="decimal" value="' + esc(d.liters) + '">';
     if (d.mode === 'exp') h += '<div class="mnpay" role="group" aria-label="Чим платили"><span>Чим платили?</span>' + payBtns(d.pay || 'Готівка', 'data-ep') + '</div>';   // ADR-067: картка фірми є у звіті, але готівку не зменшує
@@ -11333,7 +11340,7 @@
   /** Рядок «Моїх записів» водія: сума, вид, час; «Виправити» — доки зарплату не затверджено. */
   function expMine(x) {
     const st = x.pending ? '<span class="exst pend">ще на телефоні</span>' : x.status === 'питання' ? '<span class="exst q">? ' + (x.statusNote ? esc(x.statusNote) : 'питання від офісу') + '</span>' : x.status === 'перевірено' ? '<span class="exst ok">✓ перевірено</span>' : '';
-    return '<div class="mnr">' + svgI(EX_ICO[x.type] || EX_ICO['Інше']) + '<div><b>' + esc(fmtSum(x.sum, x.cur)) + '</b> · ' + esc(x.type === 'Обмін валюти' ? 'купив валюту' + (x.uah ? ' за ' + fmtSum(x.uah, 'UAH') : '') : EX_LBL[x.type] || x.type) + (x.liters ? ' · ' + x.liters + ' л' : '') +
+    return '<div class="mnr">' + svgI(EX_ICO[x.type] || EX_ICO['Інше']) + '<div><b>' + esc(exSumT(x)) + '</b> · ' + esc(exTypeT(x)) + (x.liters ? ' · ' + x.liters + ' л' : '') +
       '<small>' + esc(tdWhen(x.at)) + (x.pay && x.pay !== 'Готівка' ? ' · ' + esc(x.pay.toLowerCase()) : NOCASH.indexOf(x.type) < 0 ? ' · готівка' : '') + (x.note ? ' · ' + esc(x.note) : '') + (x.paid ? ' · зарплату затверджено' : '') + (x.photo ? x.pending ? ' · чек є' : ' · <button class="linkbtn" data-eph="' + esc(x.id) + '" aria-label="Показати чек">чек є</button>' : '') + '</small>' + st + '</div>' +
       (x.pending ? '<button class="btn" data-eun="' + esc(x.id) + '">Скасувати</button>' : x.paid ? '' : '<button class="btn" data-exfix="' + esc(x.id) + '">Виправити</button>') + (x.hist && x.hist.length ? '<div class="mnhist">' + exHist(x) + '</div>' : '') + '</div>';
   }
@@ -11362,7 +11369,7 @@
         const gotT = x.type === 'Отримав під звіт' || x.type === 'Отримав аванс';
         const st = x.pending ? '<span class="exst pend">ще на телефоні</span>' : x.status === 'перевірено' ? '<span class="exst ok">✓ ' + (gotT ? 'затверджено' : 'перевірено') + '</span>' : gotT && x.status === 'нова' ? '<span class="exst new">записано</span>' : x.status === 'питання' ? '<span class="exst q">? питання' + (x.statusNote ? ': ' + esc(x.statusNote) : '') + '</span>' : (office && flt === 'нова' ? '' : '<span class="exst new">нова</span>');
         const noChk = office && !x.photo && !x.pending && NOTEXP.indexOf(x.type) < 0 ? '<span class="exst nochk">без чека</span>' : '', canUndo = !office && (x.pending || (x.status === 'нова' && Date.now() - (x.saved || x.at) < (ex.undoMin || 15) * 60000));   // у черзі — теж можна скасувати (UX Д3)
-        return '<div class="exitem"><div class="exmain">' + svgI(EX_ICO[x.type] || EX_ICO['Інше']) + '<div><b>' + esc(fmtSum(x.sum, x.cur)) + '</b> · ' + esc(x.type === 'Обмін валюти' ? 'купив валюту' + (x.uah ? ' за ' + fmtSum(x.uah, 'UAH') : '') : EX_LBL[x.type] || x.type) + (x.liters ? ' · ' + x.liters + ' л' : '') + ' ' + st + noChk +
+        return '<div class="exitem"><div class="exmain">' + svgI(EX_ICO[x.type] || EX_ICO['Інше']) + '<div><b>' + esc(exSumT(x)) + '</b> · ' + esc(exTypeT(x)) + (x.liters ? ' · ' + x.liters + ' л' : '') + ' ' + st + noChk +
           '<small>' + (office ? esc(x.name || x.worker) + ' · ' : '') + new Date(x.at).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + (x.truck ? ' · ' + (office ? mPlate(x.truck, 'pl-s') : esc(x.truck)) : '') + (x.pay && x.pay !== 'Готівка' ? ' · ' + esc(x.pay) : '') + (x.note ? ' · ' + esc(x.note) : '') + '</small>' + exHist(x) + '</div></div>' +
           '<div class="exact">' + (x.photo && !x.pending ? (office ? '<button class="linkbtn" data-eph="' + esc(x.id) + '" aria-label="Показати чек">📷 Чек</button>' : '<button class="btn" data-eph="' + esc(x.id) + '">Показати чек</button>') : '') + (canUndo ? '<button class="btn" data-eun="' + esc(x.id) + '">Скасувати</button>' : '') +
           (office && x.status !== 'перевірено' ? '<button class="primary small" data-eok="' + esc(x.id) + '">' + (gotT ? 'Затвердити' : 'Підтвердити') + '</button>' : '') + (office && x.status !== 'питання' ? '<button class="linkbtn" data-eq="' + esc(x.id) + '">Запитати водія</button>' : '') + (office && !x.pending && ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0 ? (x.paid ? '<span class="muted small">зарплату затверджено</span>' : '<button class="linkbtn" data-exfix="' + esc(x.id) + '">Виправити</button><button class="linkbtn" data-exrm="' + esc(x.id) + '">Прибрати</button>') : '') + '</div></div>';
@@ -11379,7 +11386,7 @@
     if (b.querySelector('[data-etx]')) b.querySelector('[data-etx]').onclick = () => { if (d.busy) return; keep(); d.type = ''; renderExp(); };
     if (b.querySelector('[data-exav]')) b.querySelector('[data-exav]').onclick = () => { d.mode = 'got'; d.gk = 'av'; d.cur = d.sum = ''; toastOff(); renderExp(); };
     if (b.querySelector('[data-exnote]')) b.querySelector('[data-exnote]').onclick = () => { keep(); d.noteOn = true; renderExp(); $('exNote').focus(); };
-    b.querySelectorAll('[data-em]').forEach(e => e.onclick = () => { if (d.busy) return; keep(); d.mode = e.dataset.em; d.cur = d.type = d.sum = d.uah = d.gk = ''; toastOff(); renderExp(); });
+    b.querySelectorAll('[data-em]').forEach(e => e.onclick = () => { if (d.busy) return; keep(); d.mode = e.dataset.em; d.cur = d.type = d.sum = d.uah = d.gc = d.gk = ''; d.curAll = d.gcAll = false; toastOff(); renderExp(); });
     b.querySelectorAll('[data-exgk]').forEach(e => e.onclick = () => { keep(); d.gk = e.dataset.exgk; renderExp(); });   // 12.12: під звіт / аванс
     b.querySelectorAll('[data-ep]').forEach(e => e.onclick = () => { d.pay = e.dataset.ep; keep(); b.querySelectorAll('[data-ep]').forEach(x => x.setAttribute('aria-pressed', String(x === e))); });
     b.querySelectorAll('[data-et]').forEach(e => e.onclick = () => { keep(); if (d.type !== e.dataset.et) d.liters = ''; d.type = e.dataset.et; toastOff(); renderExp(); window.scrollTo(0, 0); $('exSum').focus({ preventScroll: true }); });
@@ -11393,8 +11400,9 @@
       finally { busy(false); renderExp(); } };
     if ($('exQ')) $('exQ').oninput = e => { exQ = e.target.value; const pos = e.target.selectionStart; renderExp(); const q2 = $('exQ'); if (q2) { q2.focus(); try { q2.setSelectionRange(pos, pos); } catch (er) {} } };
     if (b.querySelector('[data-exdel]')) b.querySelector('[data-exdel]').onclick = () => { keep(); d.photo = ''; renderExp(); };
-    const rateUpd = () => { if (!$('exRate')) return; const a = +String($('exSum').value).replace(/\s/g, '').replace(',', '.'), u = +String($('exUah').value).replace(/\s/g, '').replace(',', '.'); $('exRate').textContent = a > 0 && u > 0 ? 'Курс: ' + (u / a).toFixed(2).replace('.', ',') + ' грн за 1 ' + (CUR_S[d.cur] || d.cur || 'одиницю') : 'Курс порахується сам.'; };
-    if ($('exUah')) { $('exUah').oninput = rateUpd; $('exSum').oninput = rateUpd; rateUpd(); }
+    const rateUpd = () => { if (!$('exRate')) return; const R = exRate(+exNum($('exUah').value), d.gc, +exNum($('exSum').value), d.cur); $('exRate').textContent = R ? 'Курс: ' + R.t + (R.odd ? '. Незвичний курс — перевірте суми й валюти' : '') : ''; $('exRate').classList.toggle('odd', !!(R && R.odd)); };
+    b.querySelectorAll('[data-eg]').forEach(e => e.onclick = () => { if (d.busy) return; if (e.dataset.eg === '+') { keep(); d.gcAll = true; return renderExp(); } d.gc = e.dataset.eg; keep(); b.querySelectorAll('[data-eg]').forEach(x => x.setAttribute('aria-pressed', String(x === e))); goTxt(); rateUpd(); });
+    if ($('exUah')) { ['exUah', 'exSum'].forEach(k => $(k).addEventListener('input', rateUpd)); rateUpd(); }
     const exPick = async e => { const f = e.target.files[0]; if (!f || d.busy || d.proc) return; d.k = exProc = newId(); keep(); d.proc = true; goTxt(); let bad = false; try { d.photo = await shrinkPhoto(f); } catch (er) { bad = true; } d.proc = false; if (exProc === d.k) exProc = ''; if (bad) toast('Не вдалося прочитати фото — спробуйте ще раз', 'err');   // поки фото готується, «Записати» чекає — інакше витрата пішла б без чека
       if (exDraft !== d) {   // вийшов, поки фото готувалось: чернетка та сама — фото кладемо в неї
         if (exDraft.k === d.k) { exDraft.proc = false; exDraft.photo = exDraft.photo || d.photo; draftSave('exp', exClean(exDraft)); if (!$('exp').hidden && !exDraft.busy) renderExp(); }
@@ -11406,19 +11414,23 @@
       if (d.busy || d.proc) return; keep(); const num = v => String(v).replace(/\s/g, '').replace(',', '.'), sum = num(d.sum), uah = num(d.uah);
       const type = d.mode === 'xch' ? 'Обмін валюти' : d.mode === 'cli' ? 'Від клієнта' : d.mode === 'got' ? (d.gk === 'av' ? 'Отримав аванс' : 'Отримав під звіт') : d.type;
       if (!type) { $('exMsg').textContent = 'Оберіть, на що витрата'; return; }
-      if (!/^\d+(\.\d{1,2})?$/.test(sum) || +sum <= 0) { $('exMsg').textContent = d.mode === 'xch' ? 'Скільки валюти купили — цифрами' : 'Вкажіть суму цифрами'; $('exSum').focus(); return; }
-      if (!d.cur) { $('exMsg').textContent = 'Оберіть валюту'; $('exMsg').scrollIntoView({ block: 'center', behavior: smooth() }); return; }
-      if (d.mode === 'xch' && (!/^\d+(\.\d{1,2})?$/.test(uah) || +uah <= 0)) { $('exMsg').textContent = 'Скільки гривень віддали — цифрами'; $('exUah').focus(); return; }
-      if (+sum >= 1e7) { $('exMsg').textContent = 'Завелика сума — перевірте'; $('exSum').focus(); return; }
+      if (d.mode === 'xch') { if (!exOkSum(uah)) { $('exMsg').textContent = 'Напишіть цифрами, скільки віддали'; $('exUah').focus(); return; } if (!d.gc) { $('exMsg').textContent = 'Оберіть валюту, яку віддали'; $('exUah').scrollIntoView({ block: 'center', behavior: smooth() }); return; } }
+      if (!exOkSum(sum)) { $('exMsg').textContent = d.mode === 'xch' ? 'Напишіть цифрами, скільки отримали' : 'Вкажіть суму цифрами'; $('exSum').focus(); return; }
+      if (!d.cur) { $('exMsg').textContent = d.mode === 'xch' ? 'Оберіть валюту, яку отримали' : 'Оберіть валюту'; $('exMsg').scrollIntoView({ block: 'center', behavior: smooth() }); return; }
+      if (d.mode === 'xch' && d.gc === d.cur) { $('exMsg').textContent = 'Віддали й отримали ту саму валюту — оберіть різні'; $('exMsg').scrollIntoView({ block: 'center', behavior: smooth() }); return; }
+      if (+sum >= 1e7 || (d.mode === 'xch' && +uah >= 1e7)) { $('exMsg').textContent = 'Завелика сума — перевірте'; $('exSum').focus(); return; }
       const lit = String(d.liters).replace(',', '.'); if (!$('exLit')) d.liters = '';   // поле літрів лише для пального (QA r2-Н2)
       else if (lit && !(+lit > 0 && +lit < 2000)) { $('exMsg').textContent = 'Літри — лише число до 2000'; return; }
       const BIG = { UAH: 20000, EUR: 500, PLN: 2000, USD: 500, HUF: 200000, CZK: 12000, RON: 2500 };   // незвично велика сума — перепитати (QA-16, критик В6)
-      if (+sum >= (BIG[d.cur] || 1e6) && !await ask('Сума ' + fmtSum(+sum, d.cur) + ' — усе правильно?', 'Перевірте валюту й кількість нулів.', 'Так, ' + fmtSum(+sum, d.cur))) return;
+      const XR = d.mode === 'xch' ? exRate(+uah, d.gc, +sum, d.cur) : null, xq = XR && (XR.odd || +sum >= (BIG[d.cur] || 1e6) || +uah >= (BIG[d.gc] || 1e6));
+      if (xq && !await ask('Віддали ' + fmtSum(+uah, d.gc) + ', отримали ' + fmtSum(+sum, d.cur) + ' — усе правильно?', 'Курс: ' + XR.t + (XR.odd ? '. Він незвичний: перевірте, чи не переплутали суми або валюти.' : '. Перевірте кількість нулів.'), 'Так, правильно')) return;
+      if (!XR && +sum >= (BIG[d.cur] || 1e6) && !await ask('Сума ' + fmtSum(+sum, d.cur) + ' — усе правильно?', 'Перевірте валюту й кількість нулів.', 'Так, ' + fmtSum(+sum, d.cur))) return;
       if (d.busy) return; d.id = d.id || 'EX-' + newId().slice(0, 18);   // номер — у чернетці: той самий запис удруге сервер не прийме
-      const op = { id: d.id, type, sum: +sum, cur: d.cur, pay: d.mode === 'exp' ? (d.pay || 'Готівка') : 'Готівка', liters: String(d.liters).replace(',', '.'), odo: '', note: d.note.trim(), photo: d.photo, uah: d.mode === 'xch' ? +uah : '',
+      const op = { id: d.id, type, sum: +sum, cur: d.cur, pay: d.mode === 'exp' ? (d.pay || 'Готівка') : 'Готівка', liters: String(d.liters).replace(',', '.'), odo: '', note: d.note.trim(), photo: d.photo, uah: d.mode === 'xch' && d.gc === 'UAH' ? +uah : '',
         country: (tc && tc.hint && tc.hint.country) || '' };
+      if (d.mode === 'xch') { op.gave = +uah; op.gaveCur = d.gc; }
       if (d.report) op.report = d.report;
-      vib(30); const label = (d.mode === 'xch' ? 'обмін ' : d.mode === 'cli' ? 'від клієнта ' : d.mode === 'got' ? (d.gk === 'av' ? 'взяв собі аванс ' : 'отримав під звіт ') : '') + fmtSum(op.sum, op.cur);
+      vib(30); const label = d.mode === 'xch' ? 'обмін ' + fmtSum(op.gave, op.gaveCur) + ' на ' + fmtSum(op.sum, op.cur) : (d.mode === 'cli' ? 'від клієнта ' : d.mode === 'got' ? (d.gk === 'av' ? 'взяв собі аванс ' : 'отримав під звіт ') : '') + fmtSum(op.sum, op.cur);
       const btn = $('exSave'); d.busy = true; clearTimeout(keepT); btn.disabled = true; btn.textContent = 'Записую…';
       let r;
       try { r = await apiQ('expense.add', { op, trip: (stCur && stCur.trip && stCur.trip.id) || '', opId: op.id }, label, () => draftSave('exp', null)); }
@@ -11426,7 +11438,7 @@
       if (!r.queued) { ex = r; if (!exOffice()) scrSet('exp', ex); }
       if (exDraft !== d) { if (!$('exp').hidden) renderExp(null, true); toast((r.queued ? 'Збережено на телефоні: ' : '✔ Записано: ') + esc(label)); return; }   // поки записувалось, вийшов і почав нове
       if (d.back) { draftSave('exp', null); toast((r.queued ? 'Збережено на телефоні: ' : '✔ Додано: ') + esc(label)); openRpt(d.report); return; }
-      exDraft = { mode: 'exp', gk: '', type: '', sum: '', cur: '', pay: '', liters: '', odo: '', note: '', photo: '', uah: '', more: false }; draftSave('exp', null);
+      exDraft = { mode: 'exp', gk: '', type: '', sum: '', cur: '', pay: '', liters: '', odo: '', note: '', photo: '', uah: '', gc: '', more: false }; draftSave('exp', null);
       if (!$('exp').hidden) renderExp();
       toast((r.queued ? 'Збережено на телефоні: <b>' + esc(label) + '</b> — надішлеться само.' : '✔ Записано: ' + esc(label) + (d.mode === 'exp' ? ' · ' + esc(op.type) : '')), '', { label: 'Скасувати', run: () => expUndo(op.id) });
       const nl = document.querySelector('.exlist'); if (nl) nl.scrollIntoView({ block: 'start', behavior: smooth() });
@@ -11458,28 +11470,28 @@
   }
   /** З-085: виправити суму — водій, логіст або керівник, доки зарплату не затверджено; стара сума лишається в історії. */
   function expFixAsk(x) {
-    const xch = x.type === 'Обмін валюти', CUR = (ex.cur || ['UAH', 'EUR', 'PLN']).concat(ex.curMore || []).filter(c => !(xch && c === 'UAH')), drv = !exOffice(), WHY = [drv ? 'Помилка в цифрах' : 'За чеком інша сума', 'Не та валюта'].concat(NOCASH.indexOf(x.type) < 0 ? ['Не та оплата'] : [], 'Інше');
-    const canDel = drv && x.status === 'нова' && !x.hist && Date.now() - (x.saved || x.at) < (ex.undoMin || 15) * 60000; const spend = NOCASH.indexOf(x.type) < 0; let cur = x.cur, why = '', open = false, pay = x.pay || 'Готівка';
+    const xch = x.type === 'Обмін валюти', CUR = (ex.cur || ['UAH', 'EUR', 'PLN']).concat(ex.curMore || []), drv = !exOffice(), WHY = [drv ? 'Помилка в цифрах' : 'За чеком інша сума', 'Не та валюта'].concat(NOCASH.indexOf(x.type) < 0 ? ['Не та оплата'] : [], 'Інше');
+    const canDel = drv && x.status === 'нова' && !x.hist && Date.now() - (x.saved || x.at) < (ex.undoMin || 15) * 60000; const spend = NOCASH.indexOf(x.type) < 0; let cur = x.cur, why = '', open = false, gc = (exGave(x) || {}).c || 'UAH', gOpen = false, pay = x.pay || 'Готівка';
     const w = document.createElement('div'); w.className = 'ask-wrap';
-    w.innerHTML = '<div class="ask ask-f exfix" role="dialog" aria-modal="true" aria-labelledby="xfT"><h2 id="xfT">Виправити запис</h2><p>' + esc(EX_LBL[x.type] || x.type) + ', ' + esc(tdWhen(x.at)) + '. Зараз записано ' + esc(fmtSum(x.sum, x.cur)) + '.</p><input id="xfS" class="exsum" inputmode="decimal" autocomplete="off" aria-label="' + (xch ? 'Купив валюти' : 'Правильна сума') + '" value="' + esc(String(x.sum).replace('.', ',')) + '">' +
-      '<div id="xfC"></div>' + (xch ? '<label for="xfU">Віддав гривень</label><input id="xfU" class="exsum" inputmode="decimal" value="' + esc(String(x.uah || '').replace('.', ',')) + '">' : '') +
+    w.innerHTML = '<div class="ask ask-f exfix" role="dialog" aria-modal="true" aria-labelledby="xfT"><h2 id="xfT">Виправити запис</h2><p>' + esc(EX_LBL[x.type] || x.type) + ', ' + esc(tdWhen(x.at)) + '. Зараз записано' + (xch ? ': ' : ' ') + esc(xch ? 'віддав ' + exGaveT(x) + ', отримав ' + fmtSum(x.sum, x.cur) : fmtSum(x.sum, x.cur)) + '.</p>' + (xch ? '<label for="xfU">Віддав</label><input id="xfU" class="exsum" inputmode="decimal" autocomplete="off" value="' + esc(String((exGave(x) || {}).s || '').replace('.', ',')) + '"><div id="xfG"></div><label for="xfS">Отримав</label>' : '') + '<input id="xfS" class="exsum" inputmode="decimal" autocomplete="off" aria-label="' + (xch ? 'Отримав' : 'Правильна сума') + '" value="' + esc(String(x.sum).replace('.', ',')) + '">' +
+      '<div id="xfC"></div>' + (xch ? '<p class="muted" id="xfR"></p>' : '') +
       (spend ? '<div class="mnpay" role="group" aria-label="Чим платили"><span>Чим платили?</span>' + payBtns(pay, 'data-xp') + '</div>' : '') +
       '<p class="xfl" id="xfW">Чому виправляєте?</p><div class="mnwhy" role="group" aria-labelledby="xfW">' + WHY.map(t => '<button type="button" data-xw="' + t + '" aria-pressed="false">' + t + '</button>').join('') + '</div><input id="xfN" maxlength="200" aria-label="Чому виправляєте" placeholder="напишіть коротко" hidden>' +
       '<p class="muted small">Стару суму видно в історії. ' + (drv ? 'Логіст і керівник побачать зміну.' : 'Водієві прийде сповіщення, якщо вони в нього увімкнені.') + '</p><p class="msg" role="alert" id="xfM"></p><div class="ask-btns"><button class="btn" data-a="0">Скасувати</button><button class="primary" id="xfGo">Записати</button></div>' + (canDel ? '<button type="button" class="linkbtn xfdel" id="xfDel">Запис зайвий — прибрати його</button>' : drv ? '<p class="muted small">Запис зайвий або не той вид — попросіть логіста прибрати його.</p>' : '') + '</div>';
-    const draw = () => { $('xfC').innerHTML = curBtns(cur, CUR, open, 'data-xc'); txt(); }, txt = () => { const v = exNum($('xfS').value); $('xfGo').textContent = 'Записати' + (exOkSum(v) ? ' ' + fmtSum(+v, cur) : ''); $('xfM').textContent = ''; };
-    w.onclick = e => { const c = e.target.closest('[data-xc]'), q = e.target.closest('[data-xw]'); if (c) { if (c.dataset.xc === '+') open = true; else cur = c.dataset.xc; return draw(); }
+    const draw = () => { $('xfC').innerHTML = curBtns(cur, CUR, open, 'data-xc'); if (xch) $('xfG').innerHTML = curBtns(gc, CUR, gOpen, 'data-xg'); txt(); }, txt = () => { const v = exNum($('xfS').value), R = xch && exRate(+exNum($('xfU').value), gc, +v, cur); if (xch) { $('xfR').textContent = R ? 'Курс: ' + R.t + (R.odd ? '. Незвичний курс — перевірте суми й валюти' : '') : ''; $('xfR').classList.toggle('odd', !!(R && R.odd)); } $('xfGo').textContent = xch ? 'Записати обмін' : 'Записати' + (exOkSum(v) ? ' ' + fmtSum(+v, cur) : ''); $('xfM').textContent = ''; };
+    w.onclick = e => { const xg = e.target.closest('[data-xg]'); if (xg) { if (xg.dataset.xg === '+') gOpen = true; else gc = xg.dataset.xg; return draw(); } const c = e.target.closest('[data-xc]'), q = e.target.closest('[data-xw]'); if (c) { if (c.dataset.xc === '+') open = true; else cur = c.dataset.xc; return draw(); }
       const pp = e.target.closest('[data-xp]'); if (pp) { pay = pp.dataset.xp; w.querySelectorAll('[data-xp]').forEach(b => b.setAttribute('aria-pressed', String(b === pp))); return; }
       if (q) { why = q.dataset.xw; w.querySelectorAll('[data-xw]').forEach(b => b.setAttribute('aria-pressed', String(b === q))); $('xfN').hidden = why !== 'Інше'; $('xfM').textContent = ''; if (why === 'Інше') $('xfN').focus(); return; }
       if (e.target === w || e.target.closest('[data-a="0"]')) w.remove(); };
-    toastOff(); document.body.appendChild(w); draw(); $('xfS').oninput = txt; $('xfS').focus(); $('xfS').select();
+    toastOff(); document.body.appendChild(w); draw(); $('xfS').oninput = txt; if (xch) $('xfU').oninput = txt; $(xch ? 'xfU' : 'xfS').focus(); $(xch ? 'xfU' : 'xfS').select();
     if (canDel) $('xfDel').onclick = () => { w.remove(); expUndo(x.id); };
     $('xfGo').onclick = async () => { const M = t => { $('xfM').textContent = t; }, sum = exNum($('xfS').value), uah = xch ? exNum($('xfU').value) : '', note = why === 'Інше' ? $('xfN').value.trim() : why.toLowerCase();
-      if (!exOkSum(sum)) return M('Вкажіть суму цифрами'); if (xch && !(+uah > 0)) return M('Скільки гривень віддали — цифрами'); if (!why) return M('Оберіть, чому виправляєте'); if (!note) { $('xfN').focus(); return M('Напишіть коротко, чому'); }
+      if (!exOkSum(sum)) return M('Вкажіть суму цифрами'); if (xch && !exOkSum(uah)) return M('Напишіть цифрами, скільки віддали'); if (xch && gc === cur) return M('Віддали й отримали ту саму валюту — оберіть різні'); if (!why) return M('Оберіть, чому виправляєте'); if (!note) { $('xfN').focus(); return M('Напишіть коротко, чому'); }
       const g = $('xfGo'); g.disabled = true; g.textContent = 'Записую…';
-      try { const r = await api('expense.fix', { id: x.id, sum: +sum, cur, uah: xch ? +uah : undefined, pay: spend ? pay : undefined, note, opId: 'XF-' + newId().slice(0, 16) }); w.remove(); ex = r; renderExp(null, true); toast(r.already ? 'Усе так само — нічого не змінено.' : '✔ Виправлено: ' + esc(fmtSum(+sum, cur)) + (r.report ? '. Звіт кругорейсу вже здано — у ньому є позначка про зміну.' : '')); }
+      try { const r = await api('expense.fix', { id: x.id, sum: +sum, cur, uah: xch && gc === 'UAH' ? +uah : undefined, gave: xch ? +uah : undefined, gaveCur: xch ? gc : undefined, pay: spend ? pay : undefined, note, opId: 'XF-' + newId().slice(0, 16) }); w.remove(); ex = r; renderExp(null, true); toast(r.already ? 'Усе так само — нічого не змінено.' : '✔ Виправлено: ' + esc(xch ? 'обмін ' + fmtSum(+uah, gc) + ' на ' + fmtSum(+sum, cur) : fmtSum(+sum, cur)) + (r.report ? '. Звіт кругорейсу вже здано — у ньому є позначка про зміну.' : '')); }
       catch (e) { g.disabled = false; txt(); M(errT(e)); } };
   }
-  const exHist = x => (x.hist || []).map(h => '<small class="exhist">✎ Було ' + esc(fmtSum(h.sum, h.cur)) + (h.uah ? ' за ' + esc(fmtSum(h.uah, 'UAH')) : '') + (h.pay ? ', ' + esc(h.pay.toLowerCase()) : '') + (me.role === 'водій' ? '. Виправ' + (h.drv ? 'или ви' : 'лено офісом') : ' · виправ' + (h.drv ? 'лено водієм' : 'лено офісом')) + ' ' + esc(tdWhen(h.at)) + (h.why ? ': ' + esc(h.why) : '') + '</small>').join('');
+  const exHist = x => (x.hist || []).map(h => '<small class="exhist">✎ Було ' + esc(exSumT(h)) + (h.pay ? ', ' + esc(h.pay.toLowerCase()) : '') + (me.role === 'водій' ? '. Виправ' + (h.drv ? 'или ви' : 'лено офісом') : ' · виправ' + (h.drv ? 'лено водієм' : 'лено офісом')) + ' ' + esc(tdWhen(h.at)) + (h.why ? ': ' + esc(h.why) : '') + '</small>').join('');
   async function expShowPhoto(id) {
     busy(true);
     try {
@@ -11759,13 +11771,13 @@
     const d = JSON.parse(JSON.stringify(d0)), add = (m, c, v) => { m[c] = Math.round(((m[c] || 0) + v) * 100) / 100; };
     d.client = d.client || {}; d.card = d.card || {};
     q.forEach(x => { const o = x.data.op, sum = +o.sum || 0, cur = o.cur || 'UAH';
-      if (o.type === 'Обмін валюти') { add(d.xch, cur, sum); add(d.xch, 'UAH', -(+o.uah || 0)); add(d.calc, cur, sum); add(d.calc, 'UAH', -(+o.uah || 0)); }
+      if (o.type === 'Обмін валюти') { const g = exGave(o) || { s: 0, c: 'UAH' }; add(d.xch, cur, sum); add(d.xch, g.c, -g.s); add(d.calc, cur, sum); add(d.calc, g.c, -g.s); }
       else if (o.type === 'Від клієнта') add(d.client, cur, sum);
       else if (o.type === 'Отримав аванс') { d.adv = d.adv || {}; add(d.adv, cur, sum); add(d.calc, cur, -sum); }
       else if (o.type === 'Отримав під звіт') { add(d.got, cur, sum); add(d.calc, cur, sum); }
       else if (o.pay === 'Картка фірми' || o.pay === 'Паливна картка') add(d.card, cur, sum);
       else { add(d.spent, cur, sum); add(d.calc, cur, -sum); }
-      d.items.unshift({ at: x.at || Date.now(), kind: 'ще на телефоні', text: (o.type === 'Отримав аванс' ? 'аванс собі з підзвітних' : o.type) + (o.note ? ' · ' + o.note : ''), sum, cur, uah: o.uah || null }); });
+      d.items.unshift({ at: x.at || Date.now(), kind: 'ще на телефоні', text: (o.type === 'Отримав аванс' ? 'аванс собі з підзвітних' : o.type) + (o.note ? ' · ' + o.note : ''), sum, cur, uah: o.uah || null, gave: o.gave, gaveCur: o.gaveCur }); });
     return d;
   }
   /** Різниця людськими словами: мінус — «не вистачає», плюс — «більше, ніж за розрахунком». */
@@ -11797,7 +11809,7 @@
       '<label for="rpOdo">' + (d.fixes ? 'На кінець звіту' : 'Зараз') + ', км (обов\'язково)</label><input id="rpOdo" inputmode="numeric" value="' + (old && old.odoB || d.odoB || '') + '">' +
       '<label for="rpNote">Коментар (можна не писати)</label><input id="rpNote" placeholder="напр. допомагав вантажити">' +
       '<p class="msg" role="alert" id="rpMsg"></p><button class="primary" id="rpSend">' + (d.fixes ? 'Надіслати доповнений звіт' : 'Підтвердити й надіслати звіт') + '</button></section>';
-    if (!L0) h += '<details class="card" open><summary>Що увійшло у звіт (' + d.items.length + ')</summary>' + (d.items.length ? d.items.map(x => '<div class="kv"><span>' + dt(x.at) + ' · ' + esc(x.kind) + ' · ' + esc(x.text) + '</span><b>' + fmtSum(x.kind === 'аванс' ? -x.sum : x.sum, x.cur) + (x.uah ? ' за ' + fmtSum(x.uah, 'UAH') : '') + '</b></div>').join('') : '<p class="muted">Записів ще немає.</p>') +
+    if (!L0) h += '<details class="card" open><summary>Що увійшло у звіт (' + d.items.length + ')</summary>' + (d.items.length ? d.items.map(x => '<div class="kv"><span>' + dt(x.at) + ' · ' + esc(x.kind === 'обмін' ? String(x.text).replace(/^Обмін валюти/, 'обмін') : x.kind + ' · ' + x.text) + '</span><b>' + (exGave(x) ? exSumT(x) : fmtSum(x.kind === 'аванс' ? -x.sum : x.sum, x.cur)) + '</b></div>').join('') : '<p class="muted">Записів ще немає.</p>') +
       (d.trips.length ? '<p class="muted small">Рейси: ' + d.trips.map(t => esc(t.id) + ' ' + esc(t.from) + '→' + esc(t.to)).join('; ') + '</p>' : '') + '</details>';
     if (rp.list && rp.list.length) h += '<section class="card"><h2>Попередні звіти</h2>' + rp.list.map(r => '<div class="kv"><span>' + dt(r.from) + '–' + dt(r.to) + (r.status === 'питання' ? ' · <b>питання: ' + esc(r.statusNote || '') + '</b>' : '') + '</span><b>' + esc(r.status) + '</b></div>').join('') + '</section>';
     $('rpBody').innerHTML = h;
