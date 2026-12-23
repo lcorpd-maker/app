@@ -718,7 +718,7 @@ html[data-theme="dark"] .tc-gps { background: #12304F; color: #D4EAFC; border-co
 .exst.new { background: var(--surface-2); color: var(--ink-2); } .exst.ok { background: var(--ok-bg, #E3F4EA); color: var(--ok-fg); }
 .exst.q { background: var(--warn-bg); color: var(--warn-fg); } .exst.pend { background: #EAF4FD; color: #0C2D52; }
 .exqbox { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-.exphotobox img { display: block; max-width: 100%; max-height: 75vh; margin: 0 auto 10px; border-radius: 10px; }
+.exphotobox img { display: block; max-width: 100%; max-height: calc(100dvh - 240px); margin: 0 auto 10px; border-radius: 10px; }
 
 /* ── Здоров'я програми (ADR-061): колір + значок + слово ── */
 .hl-sum { font-size: 20px; font-weight: 800; padding: 14px 16px; border-radius: 16px; margin-bottom: 14px; border-left: 6px solid; }
@@ -7127,6 +7127,11 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 .tdform .phstrip, .probdlg .phstrip { border: 0; padding: 0; } .tdform .phstrip > span, .probdlg .phstrip > span { flex: 0 0 100%; } .tdform .phstrip > .ph0, .probdlg .phstrip > .ph0 { display: none; }
 .tdform .phbtn, .probdlg .phbtn { flex: 1; justify-content: center; min-height: 52px; }
 .tdlist .exst { margin-left: 0; }
+.exmain small.tdauto { color: var(--ink); margin-top: 2px; }
+.tdmiss { margin: 0 0 8px; padding: 8px 12px; border-radius: var(--r); background: var(--warn-bg); color: var(--warn-fg); font-size: 15px; }
+.tdmiss > div:first-child .linkbtn { display: inline; font-size: inherit; min-height: 0; padding: 4px 0; } .tdfull { margin: 0 0 8px; color: var(--ok-fg); font-size: 15px; } .tdmiss.soft { background: transparent; border: 1px solid var(--line); color: var(--ink); } .tdm-b { display: grid; gap: 6px; margin-top: 8px; font-size: 14px; } .tdm-b > div, .tdm-a { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .tdm-b span { min-width: 140px; } .tdm-a { margin-top: 6px; } section.tdlist .tdmiss button.btn.small, section.tdlist .tdoff button.btn.small { font-size: 14px !important; } .exact .tdrm { margin-left: auto; font-size: 14px; color: var(--muted); } .tdmiss .linkbtn, .tdclosed .linkbtn { font-size: 14px; min-height: 32px; padding: 0; } .tdmiss .linkbtn { color: inherit; text-decoration: underline; } .tdclosed { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.tdm-w { font-weight: 600; } .tdm-a small { flex-basis: 100%; } .tdm-a a.primary { display: inline-flex; align-items: center; text-decoration: none; } .tdmiss .linkbtn[data-tdstop] { min-height: 0; padding: 2px 0; } .dn-k { display: inline-flex; align-items: center; gap: 6px; } .dn-k > span { font-size: 13px; min-width: 126px; } .phrm { display: block; margin: 6px auto 0; color: var(--muted); font-size: 14px; min-height: 44px; } .tdm-b > small { font-size: 13px; } .tdmiss .primary.small { width: auto; margin: 0; font-size: 14px !important; min-height: 32px; }
+@media (max-width: 760px) { .tdmiss .btn.small, .tdmiss .primary.small { min-height: 44px; } .tdm-b > div { flex-wrap: nowrap; } .tdm-a > .btn, .tdm-a > .primary { flex: 1 1 100%; justify-content: center; } .tdmiss .linkbtn[data-tdstop] { min-height: 44px; } .tdlist .tdm-b .btn.small { padding: 0 8px; white-space: nowrap; width: auto; } .tdm-b span { min-width: 0; flex: 1 1 auto; } .tdmiss .linkbtn, .tdclosed .linkbtn { min-height: 44px; } }
 body[data-role="водій"] #stBox > .drvinstr { margin-bottom: 12px; }
 .probdlg .ask { scroll-padding-bottom: 150px; }
 .probdlg textarea { font-family: inherit; font-size: 17px; width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); }
@@ -7255,6 +7260,8 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 /* 22.12 (З-094): «Новий рейс» — вікно одразу, номер з поясненням, вага, рейс із заявки */
 /* коротке питання «Так / Ні»: вікно вузьке, кнопки однакової висоти (раніше розтягувалось на весь екран) */
 .ask.askq { max-width: min(460px, calc(100vw - 24px)); } .ask.askq .ask-btns > button { margin: 0; height: 100%; }
+.ask.exphotobox { max-height: calc(100dvh - 24px); overflow-y: auto; }
+.dn-more { flex-basis: 100%; } .dn-more > summary { cursor: pointer; font-size: 13px; padding: 4px 0; min-height: 0; } @media (max-width: 760px) { .dn-more > summary { padding: 13px 0; } } .exphotobox img { cursor: zoom-in; } .exphotobox img.big { max-height: none; max-width: none; width: 100%; cursor: zoom-out; } @media (max-width: 760px) { .ask.exphotobox { overflow: auto; } .exphotobox img.big { width: 250%; } } .dn-more small { display: block; } .dn-more .dn-k { display: flex; margin-top: 6px; } .tdm-l { display: flex; flex-wrap: wrap; gap: 2px 18px; }
 .exphotobox .phpick { grid-column: 1 / -1; margin: 0; }
 .exphotobox .phno { text-align: center; margin: 4px 0; } .exphotobox .ask-btns button { margin: 0; }
 @media (max-width: 420px) { .ask.exphotobox .ask-btns:not(.one) { grid-template-columns: 1fr 1fr; } }
@@ -7269,7 +7276,7 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 .l2x-dn .l2x-tt { font-size: 13px; } .l2x-dn .l2x-tt small { font-size: 12px; } .l2x-dn .dn-s { overflow-wrap: anywhere; } .l2x-dn .l2x-ta { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-width: 760px) { .l2x-dn .l2-b { min-height: 44px; } .l2x-dn .l2x-tt { font-size: 15px; } .l2x-dn .l2x-tt small { font-size: 13px; } }
 #pkPush { margin: 0 0 10px; } #pkPush .l2-nwp { margin: 0; }
-.l2x-ti.dn-w .l2x-tt { flex: 1 1 100%; }
+.l2x-ti.dn-w .l2x-tt { flex: 1 1 100%; } .l2x-ti.dn-w .l2x-ta { flex-wrap: wrap; flex: 1 1 100%; justify-content: flex-start; }
 .dn-t { white-space: nowrap; } .dn-rest .l2-prob { margin: 0; } .dn-rest { margin-right: 14px; }
 
 /* 22.12: календар на головній логіста — одразу під рядком «Календар · сьогодні N подій», і на телефоні; довге слово не вилазить за клітинку дня */
