@@ -2179,7 +2179,7 @@
    *  Механіку важливий 30-денний коридор: частина продовжень потребує, щоб машина була на місці (рішення власниці 30.11). */
   // свіже — кожні 5 хв і одразу, коли повернулись на сторінку (як у логіста й керівника); не вдалось — пробуємо ще
   let mechAt = 0; { const tick = () => { if (me && $('mechBox') && !$('home').hidden && !document.hidden && !mechBusy && (mechErr || Date.now() - mechAt >= 5 * 60000)) mechLoad(); }; setInterval(tick, 30000); document.addEventListener('visibilitychange', tick); }
-  const mechKey = p => JSON.stringify([isoDay(new Date()), p.trucks, p.trailers, p.drivers, p.brk, p.svcSoonKm]);
+  const mechKey = p => JSON.stringify([isoDay(new Date()), p.trucks, p.trailers, p.drivers, p.brk, p.svcSoonKm], (k, v) => k === 'odoAt' ? undefined : v);   // час знімка спідометра на екрані не показано
   async function mechLoad() {
     const nav = navSeq, box = () => $('mechBox');
     let pk = null; try { pk = JSON.parse(store.get('mech_' + me.login) || 'null'); } catch (e) {}
