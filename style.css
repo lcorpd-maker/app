@@ -7840,3 +7840,4 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 #debts .bhead h1, #clients2 .bhead h1 { display: inline-block; margin-right: 12px; } #dbUpd, #c2Upd { display: inline-block; margin: 0; vertical-align: middle; position: relative; top: -4px; } #dbUpd[hidden], #c2Upd[hidden] { display: none; }
 @media (max-width: 760px) { .bhead > div:has(> .l2-upd:not([hidden]):not(.fail)) > .muted { display: none; } }   /* телефон: поки чекаємо — на місці підсумку, список не стрибає */
 @media (max-width: 760px) { #dbUpd, #c2Upd { top: 0; } }
+#debts:has(#dbUpd.fail:not([hidden])) #dbRefresh { display: none; }   /* збій: одна кнопка «Оновити» — у написі */
