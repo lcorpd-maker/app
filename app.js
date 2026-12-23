@@ -10782,7 +10782,7 @@
     if (/^(Вантаж|Пошкодження)$/.test(own) && by.every(b => /^(не |ще )/.test(b.t)) || (own === 'Інше' && by.every(b => b.t === 'інший документ'))) return '';
     if (one) return by[0].t === own || by[0].t === 'схоже на ' + (TD_LIKE[own] || own) ? '' : /^схоже на /.test(by[0].t) ? by[0].t : by[0].t === 'не розібрати' ? 'не розібрати, що на фото' : 'на фото: ' + by[0].t;
     if (!any) return 'CMR — фото ' + g.pages.filter(p => p.cmr).map(p => p.no).join(', ');
-    return 'Фото ' + by.map(b => b.no.join(', ') + ' — ' + b.t).join(' · ');
+    return 'Фото ' + by.map(b => b.no.join(', ') + '\u00a0— ' + b.t).join(' · ');
   }
   /** part: 'from' — лише «Від логіста», 'own' — лише надіслане водієм; офісу — усе разом. */
   function tdocCard(list, office, part, miss) {   // miss — чого програма не побачила серед паперів (лише офісу)
