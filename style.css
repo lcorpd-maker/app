@@ -718,7 +718,7 @@ html[data-theme="dark"] .tc-gps { background: #12304F; color: #D4EAFC; border-co
 .exst.new { background: var(--surface-2); color: var(--ink-2); } .exst.ok { background: var(--ok-bg, #E3F4EA); color: var(--ok-fg); }
 .exst.q { background: var(--warn-bg); color: var(--warn-fg); } .exst.pend { background: #EAF4FD; color: #0C2D52; }
 .exqbox { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-.exphotobox img { display: block; max-width: 100%; max-height: 75vh; margin: 0 auto 10px; border-radius: 10px; }
+.exphotobox img { display: block; max-width: 100%; max-height: calc(100dvh - 240px); margin: 0 auto 10px; border-radius: 10px; }
 
 /* ── Здоров'я програми (ADR-061): колір + значок + слово ── */
 .hl-sum { font-size: 20px; font-weight: 800; padding: 14px 16px; border-radius: 16px; margin-bottom: 14px; border-left: 6px solid; }
@@ -6311,7 +6311,7 @@ span.hz-b { cursor: default; }
 .tbrd.tbrd-ok { border-left-color: var(--ok-fg); } .tbrd.tbrd-warn { border-left-color: var(--warn-fg); } .tbrd.tbrd-bad { border-left-color: var(--bad-fg); }
 .tbrd-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 17px; margin-bottom: 4px; }
 .tbrd-h b { font-size: 18px; } .tbrd-h span { color: var(--muted); } .tbrd-h small { flex-basis: 100%; font-size: 13px; }
-.tbrd-r { display: grid; grid-template-columns: minmax(80px, max-content) minmax(0, 1fr); gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.4; }
+.tbrd-r { display: grid; grid-template-columns: minmax(112px, max-content) minmax(0, 1fr); gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.4; }
 .tbrd-h + .tbrd-r { border-top: 0; }
 .tbrd-k { color: var(--muted); max-width: 110px; }
 .tbrd-v { min-width: 0; overflow-wrap: anywhere; }
@@ -7127,6 +7127,11 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 .tdform .phstrip, .probdlg .phstrip { border: 0; padding: 0; } .tdform .phstrip > span, .probdlg .phstrip > span { flex: 0 0 100%; } .tdform .phstrip > .ph0, .probdlg .phstrip > .ph0 { display: none; }
 .tdform .phbtn, .probdlg .phbtn { flex: 1; justify-content: center; min-height: 52px; }
 .tdlist .exst { margin-left: 0; }
+.exmain small.tdauto { color: var(--ink); margin-top: 2px; }
+.tdmiss { margin: 0 0 8px; padding: 8px 12px; border-radius: var(--r); background: var(--warn-bg); color: var(--warn-fg); font-size: 15px; }
+.tdmiss > div:first-child .linkbtn { display: inline; font-size: inherit; min-height: 0; padding: 4px 0; } .tdfull { margin: 0 0 8px; color: var(--ok-fg); font-size: 15px; } .tdmiss.soft { background: transparent; border: 1px solid var(--line); color: var(--ink); } .tdm-b { display: grid; gap: 6px; margin-top: 8px; font-size: 14px; } .tdm-b > div, .tdm-a { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .tdm-b span { min-width: 140px; } .tdm-a { margin-top: 6px; } section.tdlist .tdmiss button.btn.small, section.tdlist .tdoff button.btn.small { font-size: 14px !important; } .exact .tdrm { margin-left: auto; font-size: 14px; color: var(--muted); } .tdmiss .linkbtn, .tdclosed .linkbtn { font-size: 14px; min-height: 32px; padding: 0; } .tdmiss .linkbtn { color: inherit; text-decoration: underline; } .tdclosed { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.tdm-w { font-weight: 600; } .tdm-a small { flex-basis: 100%; } .tdm-a a.primary { display: inline-flex; align-items: center; text-decoration: none; } .tdmiss .linkbtn[data-tdstop] { min-height: 0; padding: 2px 0; } .dn-k { display: inline-flex; align-items: center; gap: 6px; } .dn-k > span { font-size: 13px; min-width: 126px; } .phrm { display: block; margin: 6px auto 0; color: var(--muted); font-size: 14px; min-height: 44px; } .tdm-b > small { font-size: 13px; } .tdmiss .primary.small { width: auto; margin: 0; font-size: 14px !important; min-height: 32px; }
+@media (max-width: 760px) { .tdmiss .btn.small, .tdmiss .primary.small { min-height: 44px; } .tdm-b > div { flex-wrap: nowrap; } .tdm-a > .btn, .tdm-a > .primary { flex: 1 1 100%; justify-content: center; } .tdmiss .linkbtn[data-tdstop] { min-height: 44px; } .tdlist .tdm-b .btn.small { padding: 0 8px; white-space: nowrap; width: auto; } .tdm-b span { min-width: 0; flex: 1 1 auto; } .tdmiss .linkbtn, .tdclosed .linkbtn { min-height: 44px; } }
 body[data-role="водій"] #stBox > .drvinstr { margin-bottom: 12px; }
 .probdlg .ask { scroll-padding-bottom: 150px; }
 .probdlg textarea { font-family: inherit; font-size: 17px; width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); }
@@ -7255,6 +7260,8 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 /* 22.12 (З-094): «Новий рейс» — вікно одразу, номер з поясненням, вага, рейс із заявки */
 /* коротке питання «Так / Ні»: вікно вузьке, кнопки однакової висоти (раніше розтягувалось на весь екран) */
 .ask.askq { max-width: min(460px, calc(100vw - 24px)); } .ask.askq .ask-btns > button { margin: 0; height: 100%; }
+.ask.exphotobox { max-height: calc(100dvh - 24px); overflow-y: auto; }
+.dn-more { flex-basis: 100%; } .dn-more > summary { cursor: pointer; font-size: 13px; padding: 4px 0; min-height: 0; } @media (max-width: 760px) { .dn-more > summary { padding: 13px 0; } } .exphotobox img { cursor: zoom-in; } .exphotobox img.big { max-height: none; max-width: none; width: 100%; cursor: zoom-out; } @media (max-width: 760px) { .ask.exphotobox { overflow: auto; } .exphotobox img.big { width: 250%; } } .dn-more small { display: block; } .dn-more .dn-k { display: flex; margin-top: 6px; } .tdm-l { display: flex; flex-wrap: wrap; gap: 2px 18px; }
 .exphotobox .phpick { grid-column: 1 / -1; margin: 0; }
 .exphotobox .phno { text-align: center; margin: 4px 0; } .exphotobox .ask-btns button { margin: 0; }
 @media (max-width: 420px) { .ask.exphotobox .ask-btns:not(.one) { grid-template-columns: 1fr 1fr; } }
@@ -7269,7 +7276,7 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 .l2x-dn .l2x-tt { font-size: 13px; } .l2x-dn .l2x-tt small { font-size: 12px; } .l2x-dn .dn-s { overflow-wrap: anywhere; } .l2x-dn .l2x-ta { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-width: 760px) { .l2x-dn .l2-b { min-height: 44px; } .l2x-dn .l2x-tt { font-size: 15px; } .l2x-dn .l2x-tt small { font-size: 13px; } }
 #pkPush { margin: 0 0 10px; } #pkPush .l2-nwp { margin: 0; }
-.l2x-ti.dn-w .l2x-tt { flex: 1 1 100%; }
+.l2x-ti.dn-w .l2x-tt { flex: 1 1 100%; } .l2x-ti.dn-w .l2x-ta { flex-wrap: wrap; flex: 1 1 100%; justify-content: flex-start; }
 .dn-t { white-space: nowrap; } .dn-rest .l2-prob { margin: 0; } .dn-rest { margin-right: 14px; }
 
 /* 22.12: календар на головній логіста — одразу під рядком «Календар · сьогодні N подій», і на телефоні; довге слово не вилазить за клітинку дня */
@@ -7852,6 +7859,21 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 .rpsheet .rp-cmrs .rp-cadd + h3 { overflow-wrap: anywhere; }
 .rpsheet .rp-cmrs::after { content: ""; display: block; clear: both; }
 @media (max-width: 600px) { .rpsheet .rp-cmrs .rp-cadd { float: none; margin: 0 0 6px; } }
+
+/* З-028 (23.12): дорога через Польщу — вікно вибору водія (знизу екрана) і логіста, рядок у «Документах» */
+.way-w:not(.way-off) { place-items: end center; padding: 0; } .way-w:not(.way-off) .way { max-width: 560px; border-radius: 20px 20px 0 0; }
+.ask.way { gap: 6px; } .ask.way h2 { padding-right: 44px; margin: 0; } .ask p.wayh { margin: 0 0 6px; font-size: 16px; }
+.wayg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } html[data-zoom] .wayg { grid-template-columns: 1fr; }
+.tsheet label.wayo { display: flex; align-items: center; gap: 10px; min-height: 58px; min-width: 0; margin: 0; padding: 6px 10px; border: 1.5px solid var(--line-strong); border-radius: 14px; background: var(--card); font-weight: 400; cursor: pointer; }
+.tsheet label.wayo.on { border-color: var(--accent-text); background: var(--sky); box-shadow: inset 0 0 0 1px var(--accent-text); } .tsheet label.wayo:has(:focus-visible) { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+.wayo span { min-width: 0; } .wayo b { display: block; font-size: 17px; } .wayo small { display: block; font-size: 15px; line-height: 1.25; color: var(--ink-2); }
+.tsheet .wayo input[type=radio] { appearance: none; box-sizing: border-box; flex: none; width: 22px !important; height: 22px !important; min-width: 22px; min-height: 22px !important; margin: 0; padding: 0; border: 2px solid var(--line-strong); border-radius: 50%; background: var(--card); outline: 0; } .tsheet .wayo input[type=radio]:checked { border: 7px solid var(--accent-text); }
+#wayOwn { display: grid; gap: 4px; } #wayOwn[hidden] { display: none; } #wayOwn input, #wayOwn select { width: 100%; min-height: 50px; font-size: 17px; } .way .msg:empty { display: none; }
+.wayc { display: flex; align-items: center; gap: 12px; } .wayc > div { flex: 1; min-width: 0; } .wayc small { display: block; font-size: 15px; color: var(--ink-2); } .wayc b { display: block; font-size: 18px; overflow-wrap: anywhere; } .wayc span { display: block; font-size: 15px; color: var(--ink-2); } .wayc .btn { flex: none; width: auto; min-height: 48px; }
+.wayc .waybad, .tbrd-stale.waybad { color: var(--bad-fg); font-weight: 600; } .wayc.way-no { border: 1.5px solid var(--warn-bd); background: var(--warn-bg); color: var(--warn-fg); } .wayc.way-no small, .wayc.way-no span { color: inherit; }
+.way-off .way { max-width: 520px; }
+@media (max-width: 375px) { .tsheet label.wayo { gap: 7px; padding: 6px 8px; } .wayo small { font-size: 13.5px; } .way .ask-btns button { font-size: 16px; } }
+
 /* 23.12: віконце машини — «не в єЧерзі» біля кордону, «на базі» в місці */
 .l2x-v b { font-weight: 700; }   .l2x-row > .l2x-by { align-self: center; } .l2x-by { color: var(--muted); font-weight: 400; white-space: nowrap; } .l2x-v .l2-wtw { color: var(--warn-fg); }
 /* 15.12 (власниця): перемикач прибутку «по кругорейсу / по рейсу» — головна, «Результат», «Кругорейси» */
