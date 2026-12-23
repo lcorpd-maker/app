@@ -6909,8 +6909,8 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 .tq-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 13.5px; }
 .tq-chip { border: 0; border-radius: 6px; padding: 3px 9px; background: var(--sky); color: var(--sky-ink); font: 600 13px var(--font); cursor: pointer; }
 .tq-l { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
-.tq-h, .tq-r { display: grid; grid-template-columns: 104px minmax(90px, .8fr) minmax(170px, 1.8fr) 112px minmax(90px, .8fr) 96px 78px minmax(110px, 1fr) minmax(120px, 1.1fr); gap: 10px; align-items: center; padding: 7px 12px; }
-.tq-lgv .tq-h, .tq-lgv .tq-r { grid-template-columns: 104px minmax(90px, .8fr) minmax(180px, 1.9fr) 112px 96px 78px minmax(120px, 1fr) minmax(130px, 1.2fr); }
+.tq-h, .tq-r { display: grid; grid-template-columns: 104px minmax(80px, .7fr) minmax(170px, 1.7fr) 112px minmax(80px, .7fr) 96px 78px minmax(150px, 1.5fr) minmax(110px, .9fr); gap: 10px; align-items: center; padding: 7px 12px; }
+.tq-lgv .tq-h, .tq-lgv .tq-r { grid-template-columns: 104px minmax(90px, .7fr) minmax(180px, 1.8fr) 112px 96px 78px minmax(170px, 1.6fr) minmax(120px, 1fr); }
 .tq-h { font: 700 12px var(--font); color: var(--muted); border-bottom: 1px solid var(--line); }
 .tq-h .r, .tq-f, .tq-k { text-align: right; }
 .tq-r { border-top: 1px solid var(--line); cursor: pointer; font-size: 14px; color: var(--ink); }
@@ -6935,8 +6935,8 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 .tq-hand { width: auto; min-height: 30px; padding: 0 10px; margin: 0; }
 .tq-r.tq-sub { background: var(--surface-2); } .tq-r.tq-sub .tq-m { padding-left: 14px; }
 .tq-go .tb-mh { cursor: default; }
-@media (max-width: 1280px) { .tq-m .tq-wm { display: block !important; } .tq-h, .tq-r { grid-template-columns: 96px minmax(170px, 1.8fr) 104px minmax(80px, .7fr) 90px 72px minmax(110px, 1fr) minmax(110px, 1fr); } .tq-h > :nth-child(2), .tq-r > .tq-w { display: none; }
-  .tq-lgv .tq-h, .tq-lgv .tq-r { grid-template-columns: 96px minmax(180px, 1.9fr) 104px 90px 72px minmax(110px, 1fr) minmax(120px, 1.1fr); } }
+@media (max-width: 1280px) { .tq-m .tq-wm { display: block !important; } .tq-h, .tq-r { grid-template-columns: 96px minmax(160px, 1.6fr) 104px minmax(70px, .6fr) 90px 72px minmax(150px, 1.7fr) minmax(90px, .6fr); } .tq-h > :nth-child(2), .tq-r > .tq-w { display: none; }
+  .tq-lgv .tq-h, .tq-lgv .tq-r { grid-template-columns: 96px minmax(180px, 1.7fr) 104px 90px 72px minmax(170px, 1.6fr) minmax(110px, .8fr); } }
 @media (max-width: 700px) {
   #view.trv:has(#trips2:not([hidden]) .tq-l) .toolbar { float: none; margin: 0 0 10px; }
   .tq-h { display: none; }
@@ -7287,7 +7287,7 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 /* 22.12: список «Рейсів» у вузькому вікні (≈ 710–1180 px): ціна за км — під фрахтом, оплата — під етапом, логіст — під датами. Рахуємо за шириною самого списку: меню буває розгорнуте й згорнуте */
 .tq-l { container: tql / inline-size; }
 @media (min-width: 701px) { @container tql (max-width: 930px) {
-  .tq-h, .tq-r, .tq-lgv .tq-h, .tq-lgv .tq-r { grid-template-columns: 96px minmax(150px, 1.8fr) minmax(112px, .7fr) 96px minmax(130px, 1.1fr); row-gap: 2px; }
+  .tq-h, .tq-r, .tq-lgv .tq-h, .tq-lgv .tq-r { grid-template-columns: 96px minmax(150px, 1.6fr) minmax(112px, .7fr) 96px minmax(150px, 1.4fr); row-gap: 2px; }
   .tq-h > :nth-child(2), .tq-r > .tq-w { display: none; } .tq-m .tq-wm { display: block !important; }
   .tq-r > .tq-m, .tq-r > .tq-rt { grid-row: 1 / 3; } .tq-r > .tq-d, .tq-r > .tq-f, .tq-r > .tq-s { grid-row: 1; } .tq-r > .tq-lg, .tq-r > .tq-k, .tq-r > .tq-p { grid-row: 2; }
   .tq-r > .tq-m { grid-column: 1; } .tq-r > .tq-rt { grid-column: 2; } .tq-r > .tq-d, .tq-r > .tq-lg { grid-column: 3; } .tq-r > .tq-f, .tq-r > .tq-k { grid-column: 4; } .tq-r > .tq-s, .tq-r > .tq-p { grid-column: 5; }
@@ -7929,3 +7929,12 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 .md-o { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; } .md-o input { flex: none; width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; accent-color: var(--ink); }
 @media (max-width: 760px) { .l2-md { order: 0; gap: 8px 14px; } .md-b, .md-g.wait .md-b { min-height: 44px; min-width: 44px; } .md-o, .md-dlg [data-mdnew] { min-height: 44px; } #tripBrd .btn.small { min-height: 44px; } }
 #tripBrd [data-mdoff] { font-size: 13px; font-weight: 500; margin-left: 4px; } @media (max-width: 760px) { #tripBrd [data-mdoff] { margin-left: 0; padding-left: 0; } }
+/* 23.12: крок рейсу словами на Дошці — довгий іде у два рядки; смужку тоді ховаємо, щоб рядок машини не ріс (власниця: не більше двох рядків) */
+@media (min-width: 1400px) { .bcompact.b2 .c-st .b2-lg { white-space: normal; overflow: visible; } .bcompact.b2 .c-st .b2-xl + .b2-prog:has(.bprog):not(:has(.mdt)), .bcompact.b2 .c-st .b2-xl + .b2-prog .bprog { display: none; } }
+.b2-cl:has(+ .b2-crs) { flex-shrink: 0; max-width: 62%; }
+.b2-crs { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 1400px) and (max-width: 1899px) { .bcompact.b2 .c-st .b2-lg + .b2-prog:has(.bprog):not(:has(.mdt)), .bcompact.b2 .c-st .b2-lg + .b2-prog .bprog { display: none; } }
+@media (min-width: 761px) and (max-width: 1399px) { .b2-crs, .bcompact.b2 .c-st .b2-clr + .b2-prog:not(:has(.mdt.pick, .mdt.wait)) { display: none; } .bcompact.b2 .c-trip .b2-cl:has(+ .b2-crs) { flex-shrink: 1; max-width: none; } .bcompact.b2 col.w-st { width: 20%; } .bcompact.b2 col.w-prob { width: 20.5%; } #board .bcompact.b2 .c-st .badge { padding-left: 10px; } #board .bcompact.b2 .c-st .badge .ico { display: none; } }
+@media (max-width: 700px) { .tq-r:has(> .tq-say), .tq-lgv .tq-r:has(> .tq-say) { grid-template-areas: "rt f" "d d" "m m" "s s" "p p"; } .tq-r > .tq-say { text-align: left; } .tq-say .mdt { display: inline-block; margin: 0 0 0 6px; } }
+@media (max-width: 760px) { .bcard .bc1, .bcard .bc2, .bcard .bc3 { max-width: 100%; } .bcard summary > div { min-width: 0; } .bcard .badge { min-width: 0; text-align: left; } .bcard .badge .bt { white-space: normal; overflow: visible; } }
+@media (max-width: 600px) { .tc-hd:has(.bt-lg) h1 { grid-column: 1 / -1; } .tc-hd:has(.bt-lg) .tc-stg { grid-column: 1 / -1; grid-row: auto; } #tripBadge .badge .bt { white-space: normal; overflow: visible; } }   /* довгий крок рейсу — під назвою, не стискає її */
