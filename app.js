@@ -8491,7 +8491,10 @@
         '<div class="pf-btns">' + (d.passSaved && ['адмін', 'керівник'].indexOf(me.role) >= 0 ? '<button type="button" class="btn danger pf-del" data-pdel="' + i + '">Видалити паспорт</button>' : '') + '<button type="button" class="btn" data-pcancel="1">Скасувати</button><button type="submit" class="primary">Зберегти</button></div>' +
         '<p class="muted small pf-note">Бачать лише логіст, керівник і адмін. У журналі змін — лише перші й останні 2 знаки.</p></form>'; };
     /* 23.12 (власниця: «логіст має мати можливість забрати другого водія»): прибраний (d.off) не йде в розширення; база не міняється, «Повернути» — тут же */
-    const onDs = () => ds.filter(d => !d.off), miss = () => (p.missing || []).filter(m => { const x = String(m).match(/^Водій (\d+): /); return !(x && ds[+x[1] - 1] && ds[+x[1] - 1].off); }).map(m => ds.some(d => d.off) && onDs().length === 1 ? String(m).replace(/^Водій \d+: /, 'Водій: ') : m);
+    const onDs = () => ds.filter(d => !d.off), miss = () => {   // «Бракує» по водіях рахуємо з того, що на екрані: додали, прибрали чи зберегли — перелік одразу правильний
+      const on = onDs(), out = on.flatMap((d, k) => { const who = on.length > 1 ? 'Водій ' + (k + 1) + ': ' : 'Водій: ';
+        return [d.noWorker && 'немає в «Працівниках» — прізвище й ім\'я впишіть', !d.first && 'ім\'я', !d.passport && 'паспорт', d.passport && d.passState === 'expired' && 'паспорт прострочений', !d.phone && 'телефон', d.phone && !d.phoneCode && 'код країни телефону', !d.citizenship && 'громадянство'].filter(Boolean).map(m => who + m); });
+      return out.concat((p.missing || []).filter(m => !/^Водій( \d+)?: /.test(String(m)))); };
     const drvN = d => [d.last, d.first].filter(Boolean).join(' ') || 'без імені';
     const drvH = () => ds.map((d, i) => d.off ? '<div class="ec-off"><span>' + (d.extra ? 'Другий водій? ' : '') + esc(drvN(d)) + (d.extra ? '<small>' + esc(d.src || '') + '. Додайте, лише якщо їдуть удвох.</small>' : '<small>прибрано з цієї реєстрації</small>') + '</span><button type="button" class="btn small" data-doff="' + i + '" aria-label="' + (d.extra ? 'Додати' : 'Повернути') + ' водія: ' + esc(drvN(d)) + '">' + (d.extra ? 'Додати' : 'Повернути') + '</button></div>' :
       (ds.length > 1 ? '<div class="ec-dh"><h4 class="ef-h4">' + (onDs().length > 1 ? 'Водій ' + (onDs().indexOf(d) + 1) : 'Водій') + (d.src ? ' <small>' + esc(d.src) + '</small>' : '') + '</h4>' + (onDs().length > 1 ? '<button type="button" class="btn small" data-doff="' + i + '" aria-label="Прибрати водія: ' + esc(drvN(d)) + '">Прибрати</button>' : '') + '</div>' : '') +
@@ -8591,10 +8594,8 @@
           busy(false); }
         else E.set(v);
         touched[k] = note; ed = ''; edMsg = '';
-        if (Array.isArray(p.missing) && String(E.get() == null ? '' : E.get())) {   // вписане зникає з «Бракує» — лише точні рядки сервера
-          const dm = k.match(/^d(\d+)\.(\w+)$/), who = dm ? (ds.length > 1 ? 'Водій ' + (+dm[1] + 1) + ': ' : 'Водій: ') : '';
-          const gone = dm ? { first: [who + 'ім\'я'], phone: [who + 'телефон'].concat(ds[+dm[1]].phoneCode ? [who + 'код країни телефону'] : []) }[dm[2]] || []
-            : { 'truck.brand': ['Марка тягача'], 'truck.plate': ['Номер тягача'], 'trailer.has': ['Чи з напівпричепом'], 'trailer.plate': ['Номер напівпричепа', 'Повний номер напівпричепа'], 'cargo.has': ['З вантажем чи порожня'], 'cargo.docNo': ['Номер митної декларації'] }[k] || [];
+        if (Array.isArray(p.missing) && String(E.get() == null ? '' : E.get())) {   // вписане зникає з «Бракує» — лише точні рядки сервера (водіїв рахує miss())
+          const gone = { 'truck.brand': ['Марка тягача'], 'truck.plate': ['Номер тягача'], 'trailer.has': ['Чи з напівпричепом'], 'trailer.plate': ['Номер напівпричепа', 'Повний номер напівпричепа'], 'cargo.has': ['З вантажем чи порожня'], 'cargo.docNo': ['Номер митної декларації'] }[k] || [];
           p.missing = p.missing.filter(m => gone.indexOf(m) < 0);
           if (k === 'cargo.has' && p.cargo.has === false) p.missing = p.missing.filter(m => m !== 'Номер митної декларації'); }
         draw(); const b = w.querySelector('[data-eed="' + k + '"]'); if (b) b.focus(); $('ecLive').textContent = 'Збережено: ' + note + '.'; return; }
@@ -8611,7 +8612,6 @@
       finally { busy(false); sb.disabled = false; }
       if (!r) return;
       ['citizenship', 'passport', 'passValidTo', 'passState', 'email', 'passSaved', 'passUpdated', 'passWho'].forEach(k => { if (r[k] !== undefined) d[k] = r[k]; });
-      if (d.passport && Array.isArray(p.missing)) { const who = ds.length > 1 ? 'Водій ' + (i + 1) + ': ' : 'Водій: '; p.missing = p.missing.filter(m => m !== who + 'паспорт' && !(d.citizenship && m === who + 'громадянство')); }   // 18.12: збережене зникає з «Бракує»
       editing = -1; formMsg = { i, kind: d.passState ? 'warn' : 'ok', text: (r.saved ? 'Збережено для ' + (d.last || 'водія') + '.' : 'Без змін.') + (d.passState ? ' ' + passWarnTxt(d) : '') };
       draw(); const c = w.querySelector('[data-pmsg="' + i + '"]'); if (c) c.focus();
     });

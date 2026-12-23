@@ -98,7 +98,7 @@ for (const theme of themes) for (const w of widths) {
     const pic = async n => { await page.locator('#ecb2').scrollIntoViewIfNeeded(); await page.locator('[data-doff]').first().scrollIntoViewIfNeeded(); await page.locator('.echsheet').screenshot({ path: join(out, ['ech', w, theme, n].join('_') + '.png') }); };
     await pic('pair'); if (/Другий/.test(await send())) E.push('другого водія передано без згоди логіста');
     if (!/Другий водій\?/.test(await page.locator('.echsheet').innerText())) E.push('другого водія не запропоновано');
-    await page.click('[data-doff="1"]'); if (!/,Другий$/.test(await send())) E.push('доданого водія не передано'); await pic('pair-on');
+    await page.click('[data-doff="1"]'); if (!/,Другий$/.test(await send())) E.push('доданого водія не передано'); await pic('pair-on'); if (!/Водій 1: ім'я/.test(await page.locator('.echsheet').innerText())) E.push('«Бракує» не розрізняє двох водіїв');
     await page.click('[data-doff="1"]'); if (/Другий/.test(await send())) E.push('прибраний водій лишився в даних');
     await page.click('[data-doff="1"]'); await page.click('[data-doff="0"]'); if ((await send()) !== 'Другий' || await page.locator('[data-doff]').count() !== 1) E.push('прибрано водія рейсу: має лишитись другий, останнього прибрати не можна'); await page.click('[data-doff="0"]'); }
   if (process.env.PHONE) { const t = await page.locator('.echsheet').innerText(); if (!/лише в Chrome на комп/.test(t) || /Передати розширенню|Скопіювати все|Підключити/.test(t)) E.push('на телефоні не має бути кнопок розширення'); }
