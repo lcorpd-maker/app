@@ -26,7 +26,7 @@ const prepOf = (st, id) => { const q = J(FX.roles[role]['rmpd.prep:' + id] || { 
     Object.assign(q.cmr, { note: 'Do przewozu dołączono również inne listy przewozowe CMR: nr 0000002; CMR bez numeru – 2 000 kg.', unread: 1, more: true,
       list: [{ id: pk, num: no, kg: 18000, sender: 'TOV TESTOVYI VYHAD', main: true }, { id: 'TD-M2', num: '0000002', kg: 5400, sender: 'TOV TESTOVYI VYHAD' }, { id: 'TD-M3', num: '', kg: 2000, sender: 'ALFA TEST SP. Z O.O.', photos: 2 }] });
     q.tips = ['Заповнено з CMR № ' + no + ' (18 000 кг), інші 2 — у коментарі польською. Фото без номера з однаковою вагою програма вважає однією CMR — якщо це різні CMR, допишіть у коментар.']; q.cmr.unread = 0; q.cmr.more = false;
-    if (st === 'multiread') { q.cmr.unread = 1; q.cmr.more = true; q.cmr.note = ''; q.cmr.list.forEach(m => { m.main = false; }); q.tips = ['Ще 1 фото CMR не прочитано — поки форму заповнено з останнього фото.']; } }
+    if (st === 'multiread') { q.cmr.unread = 1; q.cmr.more = true; q.cmr.note = ''; q.cmr.list.forEach(m => { m.main = false; }); q.cmr.list[0].now = true; q.tips = ['Ще 1 фото CMR не прочитано — поки форму заповнено з CMR № ' + no + ', після читання програма обере найважчу.']; } }
   return q; };
 // «Звірити з CMR» (імітація): поля, які дає CMR, — з прочитаного рейсу 1101-101, решта — свої
 const readOf = id => { const q = prepOf('read', id), r = FX.roles[role]['rmpd.prep:1101-101'];
