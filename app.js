@@ -7746,17 +7746,19 @@
       '<label class="bc-one bc-ins"><input type="checkbox" id="bcIns"' + (F.ins === false ? '' : ' checked') + dis + '> вантаж не страхували ' + (M ? '' : '<b class="st-warn">перевірте в заявці</b>') + '</label></div>' +
       '<div class="bz-docs">' + (M ? '<button type="button" class="btn primary" id="bcOpen">Відкрити ' + (M.scan ? 'підписану' : 'PDF') + '</button><label class="btn bz-up"' + (dis ? ' hidden' : '') + '>' + (M.scan ? 'Замінити скан' : 'Додати підписану') + '<input type="file" accept="application/pdf,image/*" id="bcScan" hidden></label>' : '') +
       '<button type="button" class="btn' + (M ? '' : ' primary') + '" id="bcMk">' + (M ? 'Замінити довідку' : 'Створити PDF') + '</button>' +
-      (M || F.done ? '' : '<button type="button" class="btn bc-own" id="bcOwn" title="Лише позначить, що довідка є, і прибере рейс зі списку"' + dis + '>Клієнт дав свою довідку</button>') + '</div>' +
+      (M || F.done ? '' : '<button type="button" class="btn bc-own" id="bcOwn" title="Лише позначить, що довідка є, і прибере рейс зі списку"' + dis + '>Є готова довідка клієнта</button>') + '</div>' +
       '<p class="bz-soon" id="bcSt" aria-live="polite"></p>';
     trip(); if ($('bcBs')) $('bcBs').onclick = () => { $('bcBs').remove(); $('bcBsR').hidden = false; $('bcBasis').focus(); };
-    let own = { bcP1: false, bcP2: false, bcSum: false }, S = F, seq = 0, wait = false, making = false; const typed = {}, tries = [];   // tries — мітки спроб: чия довідка на сервері, коли відповідь не дійшла; typed — вписане в кожній валюті, own — що вписали руками; wait — сервер рахує іншу валюту чи дату
+    let own = { bcP1: false, bcP2: false, bcSum: false }, S = F, seq = 0, wait = false, making = false, nh = ''; const typed = {}, tries = [];   // tries — мітки спроб: чия довідка на сервері, коли відповідь не дійшла; typed — вписане в кожній валюті, own — що вписали руками; wait — сервер рахує іншу валюту чи дату
     const rn = x => Math.round(x * 100) / 100, val = k => bzNum($(k).value), one = () => $('bcOne').checked, cs = () => S.cur === 'EUR' ? '€' : 'грн', tot = () => { const a = val('bcP1'), b = val('bcP2'); return one() ? val('bcSum') : a > 0 && b > 0 ? rn(a + b) : NaN; };
-    const diff = () => S.sum > 0 && tot() > 0 && Math.abs(tot() - S.sum) >= 0.01, hand = () => own.bcP1 || own.bcP2, other = () => !!S.est && S.est.how === 'diff', rough = () => !one() && !hand() && (S.rough || other() || !!S.est && S.est.how === 'km');
+    const diff = () => S.sum > 0 && tot() > 0 && Math.abs(tot() - S.sum) >= 0.01, hand = () => own.bcP1 || own.bcP2;
     const st = () => { if (M && $('bcOpen')) { $('bcMk').classList.toggle('primary', bzCtD || !!F.chg); $('bcOpen').classList.toggle('primary', !bzCtD && !F.chg); }   // є зміни — головна «Замінити довідку», а не стара довідка
       $('bcSt').innerHTML = M && bzCtD ? '<b class="st-warn">Зміни ще не в PDF.</b> «Замінити довідку» створить нову замість № ' + esc(M.no) + (M.scan ? ', підписати треба буде знову.' : '.')
       : M && F.chg ? '<b class="st-warn">Після видачі № ' + esc(M.no) + ' ' + esc(F.chg) + '.</b> ' + 'У полях уже нове з рейсу, № і дата попередні. Перевірте й натисніть «Замінити довідку».'
       : M && M.scan ? '<b>✓ № ' + esc(M.no) + ' від ' + esc(ddmm(M.date)) + ', підписана.</b> Логіст може відкрити її в картці рейсу.'
       : M ? '<b>✓ № ' + esc(M.no) + ' від ' + esc(ddmm(M.date)) + ' створено.</b> Далі: роздрукуйте, директор підписує й ставить печатку, скан додайте сюди.' : F.done ? 'Довідку вже позначено виданою, створювала не програма.' : (F.first ? '<b class="st-warn">Перша довідка року в програмі:</b> звірте № зі своїм журналом. ' : '') + 'PDF збережеться в рейсі, його побачить і логіст.'; };
+    const back = () => ' <button type="button" class="linkbtn" id="bcBack">' + (S.std ? 'повернути 80 / 20' : 'повернути як було') + '</button>';
+    const warn = x => x ? '<b class="st-warn">' + esc(x) + '.</b>' : '';
     const show = () => {
       $('bcTwo').hidden = one(); $('bcSng').hidden = !one(); $('bcMk').disabled = !bz.canMark || wait || making || !(tot() > 0); st(); if (wait) return;
       const cp = $('bcCross').value.trim(), t = tot(), P = []; box.querySelectorAll('.bc-l').forEach((e, i) => { e.textContent = [cp ? 'До кордону (' + cp + ')' : 'До кордону', cp ? 'Після кордону (' + cp + ')' : 'Після кордону', 'Уся сума'][i] + ', ' + cs(); });
@@ -7765,14 +7767,15 @@
       if (S.fx) P.push(esc(S.fx)); if (S.idle > 0) P.push('без доплати за простій'); if (S.cash > 0) P.push('без частини, яку платять готівкою');
       if (!(t > 0) && S.sum > 0) P.push('У рейсі <b>' + esc(money(S.sum) + ' ' + cs()) + '</b>');
       if (S.tripCross && cp && cp.toLowerCase() !== S.tripCross.toLowerCase()) P.push('<b class="st-warn">у рейсі інший пункт: ' + esc(S.tripCross) + '</b>');
-      const src = one() ? (t > 0 ? 'Без поділу митниця може врахувати всю суму, разом із дорогою після кордону.' : '<b>Впишіть суму.</b>') : !(t > 0) ? (!(S.sum > 0) ? '' : S.badDir ? 'Імпорт чи експорт у рейсі не відповідає містам, тож поділу програма не рахує. ' : S.noDir ? 'У рейсі не вказано, імпорт це чи експорт, тож поділу програма не рахує. ' : S.parts ? '' : 'Рахунка з поділом у цього клієнта немає, і відстань програма не знає. ') + '<b>Впишіть обидві суми з листа чи заявки клієнта.</b>' : hand() ? (S.moved ? 'Ваш поділ перераховано, перевірте суми.' : 'Суми вписано вручну.') : other() ? '<b class="st-warn">Перевірте:</b> ' + esc(S.est.note) + '. Впишіть правильні суми або виправте рахунок.' : rough() ? '<b class="st-warn">Поділено приблизно, за відстанню</b>' + (S.est ? ': ' + esc(S.est.note) : '') + '. Є поділ від клієнта? Впишіть його.' : M && !F.chg ? 'Суми зі створеної довідки.' : S.est ? esc(cap(S.est.note)) + '. Є поділ від клієнта? Впишіть його.' : '';
-      $('bcN').innerHTML = [P.join(' · '), src].filter(Boolean).join('<br>');
+      const src = one() ? (t > 0 ? 'Без поділу митниця може врахувати всю суму, разом із дорогою після кордону.' : '<b>Впишіть суму.</b>') : !(t > 0) ? '<b>Впишіть обидві суми з листа чи заявки клієнта.</b>' + (hand() && S.parts ? back() : '') : hand() ? (S.moved ? 'Ваш поділ перераховано, перевірте суми.' : 'Поділ вписано вручну.') + back() : M && !F.chg && !F.one ? (S.std ? '80 % до кордону, 20 % після, як у створеній довідці.' : 'Поділ від клієнта, як у створеній довідці.') : S.std ? '80 % до кордону, 20 % після. <b>Клієнт дав свій поділ? Впишіть його.</b>' : 'Частки як у попередній довідці.';
+      const h = [P.join(' · '), src, warn(!one() && !hand() && S.lost && S.lost + '. Уточніть його в клієнта і впишіть'), warn(t > 0 && S.inv && (S.inv.p == null || (!one() && Math.abs(val('bcP1') / t * 100 - S.inv.p) >= 0.5)) && S.inv.t + '. Звірте, які суми правильні')].filter(Boolean).join('<br>'); if (h !== nh) { nh = h; $('bcN').innerHTML = h; }   // без змін не перемальовуємо: інакше натиск на «повернути» губиться, коли поле втрачає фокус
     };
     const fill = () => { const p = S.parts || []; if (!own.bcP1 && !own.bcP2) { $('bcP1').value = nv(p[0]); $('bcP2').value = nv(p[1]); } if (!own.bcSum) $('bcSum').value = nv(S.sumDoc || S.sum); show(); };
     fill(); box.oninput = box.onchange = e => { if (e.target.id !== 'bcScan' && $('bcMk') && box.dataset.ct === id) { bzCtD = true; if (/^bc(P1|P2|Sum)$/.test(e.target.id)) { S.moved = false; delete typed.EUR; delete typed.UAH; show(); } else st(); } };   // суми змінили — вписане в іншій валюті вже не чинне. Присвоєння, не addEventListener: картка перемальовується в тій самій рамці
+    $('bcN').onclick = e => { if (e.target.id !== 'bcBack') return; own.bcP1 = own.bcP2 = S.moved = false; delete typed.EUR; delete typed.UAH; fill(); $('bcP1').focus(); };
     const mk = $('bcMk');
     const again = async () => {   // інша валюта чи дата: курс, суми й № — від сервера; збій — повертаємо, як було
-      const n = ++seq, no0 = S.no, cur = $('bcCur').value; wait = true; show(); $('bcN').textContent = 'Перераховую…';
+      const n = ++seq, no0 = S.no, cur = $('bcCur').value; wait = true; show(); nh = ''; $('bcN').textContent = 'Перераховую…';
       try { const r = await api('cert.form', { tripId: id, cur, date: $('bcDt').value }); if (n !== seq || !box.isConnected || $('bcMk') !== mk) return; wait = false; let mv = null; if (r.date !== S.date) { delete typed.EUR; delete typed.UAH; }   // інша дата — інший курс: вписане раніше в іншій валюті вже не чинне
         if (r.cur === S.cur && r.sum > 0 && r.sum !== S.sum && !one() && hand() && Math.abs(tot() - S.sum) < 0.01) mv = rn(r.sum * val('bcP1') / tot());
         if (r.cur !== S.cur) { const a = val('bcP1'), t = tot(); if (!one() && hand() && t > 0 && r.sum > 0) mv = rn(r.sum * a / t); typed[S.cur] = [own, ['bcP1', 'bcP2', 'bcSum'].map(k => $(k).value)]; own = { bcP1: false, bcP2: false, bcSum: false }; const T = typed[r.cur]; if (T) { own = T[0]; ['bcP1', 'bcP2', 'bcSum'].forEach((k, i) => { $(k).value = T[1][i]; }); mv = null; } } S = r; if (mv > 0 && mv < r.sum) { own.bcP1 = own.bcP2 = S.moved = true; $('bcP1').value = nv(mv); $('bcP2').value = nv(rn(r.sum - mv)); } if ($('bcNo').value.trim() === no0) $('bcNo').value = r.no || no0; fill(); }
@@ -7785,15 +7788,14 @@
     if ($('bcOwn')) $('bcOwn').onclick = async e => { const b = e.currentTarget; if (!await ask('Довідку дав сам клієнт?', 'Програма своєї не створить: лише позначить, що довідка є, і прибере рейс зі списку.', 'Так, довідка є')) return;
       bgBtn(b, 'save', { sheet: 'Рейси', row: { 'Рейс ID': id, 'Довідка видана': isoDay(new Date()) } }, { what: 'довідка', label: '✔ Позначено', ok: '✔ Довідку позначено виданою', after: () => { if (bzCt === id) { bzCt = ''; bzCtD = false; } return bzLoad(); } }); };
     $('bcMk').onclick = async () => {
-      const b = $('bcMk'), h0 = b.textContent, q = { tripId: id, no: $('bcNo').value.trim(), date: $('bcDt').value, from: $('bcFrom').value.trim(), to: $('bcTo').value.trim(), cross: $('bcCross').value.trim(), basis: $('bcBasis').value.trim(), cur: S.cur, ins: $('bcIns').checked, hand: !one() && hand(), rough: rough() && !other(), mark: F.mark, try: tries[tries.push(Math.random().toString(36).slice(2, 12)) - 1], seen: M ? M.at : '' };
+      const b = $('bcMk'), h0 = b.textContent, q = { tripId: id, no: $('bcNo').value.trim(), date: $('bcDt').value, from: $('bcFrom').value.trim(), to: $('bcTo').value.trim(), cross: $('bcCross').value.trim(), basis: $('bcBasis').value.trim(), cur: S.cur, ins: $('bcIns').checked, hand: !one() && hand(), std: !one() && !hand() && !!S.std, mark: F.mark, try: tries[tries.push(Math.random().toString(36).slice(2, 12)) - 1], seen: M ? M.at : '' };
       if (one()) { q.one = true; q.sum = val('bcSum'); } else q.parts = [val('bcP1'), val('bcP2')];
       const sure = async t => { if (!await ask('Сума не як у рейсі', t, 'Усе одно створити', 'no')) return false; q.sumOk = true; return true; };
       if (M && !await ask('Замінити довідку № ' + M.no + '?', (M.scan ? 'Підписана довідка стане неактуальною: нову треба роздрукувати й підписати знову.' : 'Нова довідка стане на місце попередньої.') + ' Попередня лишиться в історії.', 'Так, замінити', M.scan ? 'no' : '')) return;
-      if (diff()) { if (!await sure('У довідці ' + money(tot()) + ' ' + cs() + ', у рейсі ' + money(S.sum) + ' ' + cs() + '. Митниця порівнює довідку з рахунком.')) return; q.roughOk = true; }
-      else if (rough()) { if (!await ask(other() ? 'Сума не як у рахунку' : 'Суми приблизні', other() ? S.est.note + '. У довідці буде ' + money(q.parts[0]) + ' + ' + money(q.parts[1]) + ' ' + cs() + ', а митниця порівнює її з рахунком.' : 'Поділу від клієнта не вписано, програма поділила за відстанню: ' + money(q.parts[0]) + ' ' + cs() + ' до кордону і ' + money(q.parts[1]) + ' ' + cs() + ' після. Від поділу залежать митні платежі клієнта.', 'Так, створити')) return; q.roughOk = true; }
+      if (diff()) { if (!await sure('У довідці ' + money(tot()) + ' ' + cs() + ', у рейсі ' + money(S.sum) + ' ' + cs() + '. Митниця порівнює довідку з рахунком.')) return; }
       making = true; show(); box.inert = true; b.textContent = 'Створюю PDF…'; const here = () => $('bcMk') === b, fresh = () => { if (bzCt === id) bzCtD = false; return bzLoad(); }, ok = r => { box.inert = false; toast('✔ Довідку № ' + esc(r.no || q.no) + ' створено, рейс ' + esc(id)); return fresh(); };
       const send = async n => { try { return await ok(await api('cert.pdf', q)); } catch (er) {   // ціну чи поділ могли змінити, поки картка відкрита, — сервер перепитує
-        if (n > 1 || !(er.code === 'differs' ? await sure(er.message + '. Ціну рейсу могли щойно змінити.') : er.code === 'rough' && await ask('Суми приблизні', er.message + '.', 'Так, створити'))) throw er; if (er.code === 'rough') q.roughOk = true; return send(n + 1); } };
+        if (n > 1 || !(er.code === 'differs' && await sure(er.message + '. Ціну рейсу могли щойно змінити.'))) throw er; return send(n + 1); } };
       try { await send(0); }
       catch (er) {
         if (er.code === 'trip') {   // логіст змінив рейс, поки картка відкрита
@@ -7804,14 +7806,14 @@
         // відповідь не дійшла або довідку вже змінили: питаємо сервер, що є насправді; вписане без згоди не стираємо
         let now = null, know = false; const lost = er.net || er.code === 'server';
         if (er.code === 'stale' || lost) { try { now = (await api('cert.form', { tripId: id })).made; know = true; } catch (e2) {} }
-        making = false; box.inert = false; if (!here()) { if (er.code !== 'differs' && er.code !== 'rough') toast(esc(errT(er)), 'err'); return; }
+        making = false; box.inert = false; if (!here()) { if (er.code !== 'differs') toast(esc(errT(er)), 'err'); return; }
         b.textContent = h0; bzCtD = true; show();
         if (know && now && now.at !== (M ? M.at : '')) {
           if (now.try && now.try === q.try) return ok({ no: now.no });
           const mine = !!now.try && tries.includes(now.try);
           if (await ask(mine ? 'Попередня спроба вдалася' : 'Довідку вже змінили', mine ? 'Довідку № ' + now.no + ' створено з попередньої спроби. Відкрити її чи лишити вписане й замінити?' : 'Тепер у рейсі № ' + now.no + ' від ' + ddmm(now.date) + (now.by ? ', хто: ' + now.by : '') + '. Показати її? Вписане вами зникне.', mine ? 'Відкрити її' : 'Показати її', 'no', 'Лишити моє')) return fresh();
           M = now; if ($('bcOwn')) $('bcOwn').remove(); b.textContent = 'Замінити довідку'; return show(); }
-        if (er.code !== 'differs' && er.code !== 'rough') $('bcSt').innerHTML = '<b class="bad-t">' + (lost ? (know ? 'Довідку поки не створено: сервер не відповів. Вписане на місці, спробуйте ще раз.' : 'Немає відповіді від сервера. Вписане на місці, спробуйте ще раз за хвилину.') : esc(errT(er))) + '</b>'; } };   // біля кнопок, не поверх них
+        if (er.code !== 'differs') $('bcSt').innerHTML = '<b class="bad-t">' + (lost ? (know ? 'Довідку поки не створено: сервер не відповів. Вписане на місці, спробуйте ще раз.' : 'Немає відповіді від сервера. Вписане на місці, спробуйте ще раз за хвилину.') : esc(errT(er))) + '</b>'; } };   // біля кнопок, не поверх них
   }
   /** Підписана довідка (скан чи фото) — далі відкривається вона: бухгалтер у «Зробити», логіст у картці рейсу. */
   async function certScanUp(id, seen, file, after, fail) {
