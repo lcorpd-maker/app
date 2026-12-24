@@ -10407,12 +10407,14 @@
     const who = (nm, x, k) => { const a = h.acks.find(q => q.k === k) || {}; return '<div class="hv-p"><b>' + esc(nm) + '</b><b class="tnum">' + (pct(x) || '—') + '</b><span class="muted small">' +
       [x && x.stages && x.stages.length ? x.stages.join(', ') : 'етапів немає', x && x.km != null ? Number(x.km).toLocaleString('uk-UA') + '\u00a0км' : ''].filter(Boolean).join(' · ') + '</span>' +
       '<span class="small ' + (a.ok === true ? 'hv-ok' : a.ok === false ? 'hv-bad' : 'muted') + '">' + (a.ok === true ? '✓ погодив' : a.ok === false ? '✗ пише: помилка' : 'ще не відповів') + '</span>' + (o.office && a.ok == null && lg.ok && h.status !== 'погоджено' ? '<button type="button" class="linkbtn" data-hvas="' + k + '">Відповів по телефону…</button>' : '') + '</div>'; };
-    const act = !o.office ? '' : (lg.ok !== true ? '<button type="button" class="btn primary small" data-hvok="' + esc(h.id) + '">Підтвердити передачу</button>' + (lg.ok === false ? '' : '<button type="button" class="btn small" data-hvno="' + esc(h.id) + '">Ні, це не його машина</button>') : '') +
-      '<button type="button" class="btn small" data-hvfix="' + esc(h.id) + '">Змінити</button><button type="button" class="linkbtn hv-del" data-hvdel="' + esc(h.id) + '">Видалити запис</button>';
+    const act = !o.office ? '' : (lg.ok !== true ? '<button type="button" class="btn' + (h.unsure ? '' : ' primary') + ' small" data-hvok="' + esc(h.id) + '">Підтвердити передачу</button>' + (lg.ok === false ? '' : '<button type="button" class="btn small" data-hvno="' + esc(h.id) + '">Ні, це не його машина</button>') : '') +
+      '<button type="button" class="btn' + (h.unsure ? ' primary' : '') + ' small" data-hvfix="' + esc(h.id) + '">' + (h.unsure ? 'Вказати етапи' : 'Змінити') + '</button><button type="button" class="linkbtn hv-del" data-hvdel="' + esc(h.id) + '">Видалити запис</button>';
     return '<div class="hv" data-hv="' + esc(h.id) + '"><div class="hv-h"><span>Машину передав <b>' + esc(h.fromName) + '</b>, прийняв <b>' + esc(h.toName) + '</b> <span class="muted small">' + (h.at ? tkTime(h.at) : '') + (h.place ? ' · ' + esc(h.place) : '') + (o.trip ? ' · рейс ' + esc(h.trip) : '') + '</span></span>' +
       '<span class="tb-st ' + st[0] + '">' + st[1] + (h.late ? ' понад ' + h.escDays + '\u00a0' + plural(h.escDays, 'день', 'дні', 'днів') : '') + '</span></div>' +
       '<div class="hv-ps">' + who(h.fromName, S.from, 'from') + who(h.toName, S.to, 'to') + '</div>' +
-      '<p class="muted small">Зарплату за рейс поділено: етапи — по 10\u00a0% тому, хто зробив; 50\u00a0% — за кілометрами.' + (S.wait ? ' Ще бракує: ' + esc(S.wait) + '.' : '') + (h.unsure ? ' <b class="hv-q">Не всі етапи визначено — натисніть «Змінити».</b>' : '') + ' Водії бачать свою частку. Мовчання — не згода: на другий день програма нагадає водієві, потім спитайте його.</p>' + notes +
+      '<p class="muted small">' + (h.unsure ? '<b class="hv-q">Не всі етапи визначено: вкажіть, хто їх зробив.</b> ' : '') +
+        (S.wait ? 'Зарплату ще не поділено, бракує: ' + esc(S.wait) + '.' : 'Зарплату за рейс поділено' + (h.unsure ? ', невизначені етапи поки що за кілометрами.' : '.')) +
+        ' Етапи — по 10\u00a0% тому, хто зробив; 50\u00a0% — за кілометрами. Водії бачать свою частку.' + (h.status === 'погоджено' ? '' : ' Мовчання — не згода: на другий день програма нагадає водієві, потім спитайте його.') + '</p>' + notes +
       (act ? '<div class="hv-act">' + act + '</div>' : '') + '<div class="hv-form" hidden></div></div>';
   }
   /** Кнопки передачі в будь-якому контейнері; after(res) — перемалювати. */
@@ -10473,14 +10475,14 @@
     if (!tripOn() || !$('tripHov')) return;
     const D = tripD, box = $('tripHov');
     if (!hovOffice()) { box.innerHTML = ''; return; }
-    const note = D.hvSt === 'err' ? '<p class="muted small">Не вдалося завантажити зміни водія' + (D.hv ? ', показано збережене раніше' : '') + '. <button type="button" class="linkbtn" id="hvRe">Спробувати ще раз</button></p>' : D.hvSync ? '<p class="muted small">Записано, оновлюю…</p>' : '';
+    const note = D.hvSt === 'err' ? '<p class="muted small hv-note">Не вдалося завантажити зміни водія' + (D.hv ? ', показано збережене раніше' : '') + '. <button type="button" class="linkbtn" id="hvRe">Спробувати ще раз</button></p>' : D.hvSync ? '<p class="muted small hv-note">Записано, оновлюю…</p>' : '';
     const re = () => { if ($('hvRe')) $('hvRe').onclick = () => { tripHovLoad(); if (!hovFormOpen()) tripHovPaint(); }; };
-    if (!D.hv) { box.innerHTML = note || (D.hvSt === 'wait' ? '<p class="muted small">Завантажую зміни водія…</p>' : ''); re(); return; }
+    if (!D.hv) { box.innerHTML = note || (D.hvSt === 'wait' ? '<p class="muted small hv-note">Завантажую зміни водія…</p>' : ''); re(); return; }
     { const q = $('tcSum_drv'), w = hovWait(D.hv); if (q) { q.textContent = q.textContent.replace(/( · )?зміна водія — чекає відповіді/, ''); if (w) q.textContent += ' · ' + w; } }   // згорнутий розділ теж каже, що чекає
     box._hv = D.hv.map(h => Object.assign(h, { escDays: 2 }));
     const add = D.hvSync ? '' : '<button type="button" class="btn small" id="hvAdd">Записати зміну водія</button>';
     if (!box._drv) tfLoad().then(L => { box._drv = (L && L.drivers || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'uk')); }).catch(() => {});
-    box.innerHTML = '<section class="card hv-sec"><h3>Водій змінився посеред рейсу' + (D.hv.length > 1 ? ' · ' + D.hv.length : '') + '</h3>' + note +
+    box.innerHTML = '<section class="card hv-sec"><h3>Зміна водія посеред рейсу' + (D.hv.length > 1 ? ' · ' + D.hv.length : '') + '</h3>' + note +
       (D.hv.length ? D.hv.map(h => hovCard(h, { office: true })).join('') : D.hvSync ? '' : '<p class="muted small">Якщо водій передав машину іншому посеред рейсу — запишіть, і зарплата за рейс поділиться між ними.</p>') + add +
       '<div id="hvNew" hidden></div></section>'; re();
     hovBind(box, res => hovWrote(D, res), true);
