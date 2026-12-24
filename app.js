@@ -7927,7 +7927,7 @@
    * Сайт лише показує; друга сума = ціна − перша, коли бухгалтер вписує суми клієнта. bzTwD — вписане за рейсом, щоб не губилось, коли картка перемальовується чи відкрили інший рейс.
    */
   const bzTwD = {}; let bzMkB = '', bzTwShow = null, bzTwTake = null;   // bzTwTake — узяти поділ з довідки (ct: це не суми, вписані за клієнтом); bzMkB — рейс, PDF якого зараз створюється; bzTwShow — перемалювати поділ відкритої картки
-  const bzTwo = t => !t.two ? { on: false } : bzTwD[t.id] && bzTwD[t.id].base === (t.base || t.sum) ? bzTwD[t.id] : { base: t.base || t.sum, on: !!t.two.on, parts: t.two.parts, hand: false };
+  const bzTwo = t => !t.two ? { on: false } : bzTwD[t.id] && bzTwD[t.id].base === (t.base || t.sum) && (!bzTwD[t.id].ct || (t.two.cert && String(t.two.cert.parts) === String(bzTwD[t.id].parts))) ? bzTwD[t.id] : { base: t.base || t.sum, on: !!t.two.on, parts: t.two.parts, hand: false };
   const bzDrW = r => r.draft ? '. Увага: у BAS уже є чернетка, де інакше (' + esc(r.draft) + '). Виправте її в BAS або створіть PDF так само' : '';
   const bzPart = v => /[.,]\d{3,}\s*$/.test(v) ? NaN : bzNum(v);   // «1.234» — не 1,23: просимо вписати ціле
   const bzNv = x => typeof x === 'number' && x > 0 ? x.toLocaleString('uk-UA', { maximumFractionDigits: 2, minimumFractionDigits: x % 1 ? 2 : 0 }) : '';
