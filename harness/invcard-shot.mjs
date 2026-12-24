@@ -50,7 +50,9 @@ const STATES = {
   'другий-замінити': (t, P, no, inv) => { STATES['другий-рахунок'](t, P, no, inv); no.dlg = '[data-a="0"]'; },
   'другий-створити': (t, P, no, inv) => { STATES['другий-рахунок'](t, P, no, inv); no.dlg = '[data-a="1"]'; },
   'другий-хрестик': (t, P, no, inv) => { STATES['другий-рахунок'](t, P, no, inv); no.dlg = '.dlg-x'; },
-  'сума-змінилась': (t, P, no, inv) => { STATES['у-логіста-з-pdf'](t, P, no, inv); t.old = t.sum - 100; },
+  'сума-змінилась': (t, P, no, inv) => { STATES['у-логіста-з-pdf'](t, P, no, inv); t.files[0].old = t.sum - 100; t.files[0].oldCur = t.cur; },
+  'акт-інший': (t, P, no, inv) => { STATES['у-логіста-з-pdf'](t, P, no, inv); no.act = '10'; },
+  'дата-інша': (t, P, no, inv) => { STATES['у-логіста-з-pdf'](t, P, no, inv); no.day = '2026-12-14'; },
   'старий-сервер': (t, P, no, inv) => { delete inv.pdf; },   // сайт новий, сервер ще старий: як було, лише рівно
 };
 let bad = 0;
@@ -74,9 +76,9 @@ async function run(name, w, h, theme) {
     if (no.lg) { await page.waitForSelector('#bzTl', { timeout: 15000 }); await page.waitForTimeout(600); console.log('  перелік:', await page.evaluate(() => document.querySelector('#bzTl').innerText.slice(0, 200).replace(/\n/g, ' / '))); await page.evaluate(id => { const e = document.querySelector('#bzTl [data-bz="' + id + '"]'); if (e) e.click(); }, process.env.TRIP); }
     await page.waitForSelector('#bzRc #bzNo', { timeout: 15000 }); await page.waitForTimeout(500);
     if (process.env.TRIP) await page.evaluate(id => { const e = document.querySelector('#bzTl [data-bz="' + id + '"]'); if (e) e.click(); }, process.env.TRIP);
-    if (no.v) { await page.fill('#bzNo', no.v); } if (no.act) await page.fill('#bzAct', no.act);
+    if (no.v) { await page.fill('#bzNo', no.v); } if (no.act) await page.fill('#bzAct', no.act); if (no.day) await page.evaluate(v => { const e = document.querySelector('#bzDt'); e.value = v; e.dispatchEvent(new Event('change')); }, no.day);
     for (const [i, v] of (no.two || []).entries()) { await page.click('#bzT' + (i + 1)); await page.fill('#bzT' + (i + 1), v); }
-    if (no.gate) console.log('  готово вимкнено:', await page.evaluate(() => document.querySelector('#bzDone').disabled + ' · ' + document.querySelector('#bzGh').textContent));
+    if (no.gate) console.log('  готово вимкнено:', await page.evaluate(() => document.querySelector('#bzDone').disabled + ' · ' + document.querySelector('#bzWhy').textContent + ' | ' + document.querySelector('#bzGh').textContent));
     if (no.off) await page.click('#bzTw');
     if (no.cert) await page.click('#bzTwCert');
     if (no.hop) for (const k of ['2011-100', process.env.TRIP]) { await page.evaluate(id => document.querySelector('#bzTl [data-bz="' + id + '"]').click(), k); if (k !== process.env.TRIP) await page.fill('#bzT1', '111'); }
