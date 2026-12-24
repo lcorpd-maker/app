@@ -35,6 +35,7 @@ const STATES = {
   'поділ-узяти-відмова': (t, P, no) => { STATES['поділ-питання-узяти'](t, P, no); no.fail = 1; },   // № зайнятий: у полях і в тексті — ті самі суми
   'поділ-питання-хрестик': (t, P, no) => { STATES['поділ-не-як-довідка'](t, P); no.mk = 1; no.dlg = '.dlg-x'; },
   'поділ-інше-вікно': (t, P, no) => { t.check = ''; no.mk = 1; no.leave = 1; },   // під час створення відкрили інше — без помилок
+  'поділ-стара-ціна': (t, P, no, inv) => { t.check = ''; const x = inv0.todo.find(y => y.two); t.two = Object.assign({}, x.two, { parts: [t.sum * 0.8, t.sum * 0.2], old: 900 }); P.files = [{ id: 'f1', name: 'Рахунок 7 і акт 8.pdf' }]; no.gate = 1; },   // ціну рейсу змінили після PDF — «Готово» чекає нового
   'поділ-двічі': (t, P, no) => { t.check = ''; no.two = ['940']; no.mk = 1; no.twice = 1; },
   'поділ-один-рядок': (t, P) => { t.check = ''; if (t.two) t.two = Object.assign({}, t.two, { on: false }); },
   'поділ-вписано': (t, P, no) => { t.check = ''; no.two = ['700,5']; no.mk = 1; },   // суми клієнта → PDF: що піде на сервер, друкуємо в журнал
@@ -66,6 +67,7 @@ async function run(name, w, h, theme) {
     if (process.env.TRIP) await page.evaluate(id => { const e = document.querySelector('#bzTl [data-bz="' + id + '"]'); if (e) e.click(); }, process.env.TRIP);
     if (no.v) { await page.fill('#bzNo', no.v); }
     for (const [i, v] of (no.two || []).entries()) { await page.click('#bzT' + (i + 1)); await page.fill('#bzT' + (i + 1), v); }
+    if (no.gate) console.log('  готово вимкнено:', await page.evaluate(() => document.querySelector('#bzDone').disabled + ' · ' + document.querySelector('#bzGh').textContent));
     if (no.off) await page.click('#bzTw');
     if (no.cert) await page.click('#bzTwCert');
     if (no.hop) for (const k of ['2011-100', process.env.TRIP]) { await page.evaluate(id => document.querySelector('#bzTl [data-bz="' + id + '"]').click(), k); if (k !== process.env.TRIP) await page.fill('#bzT1', '111'); }
