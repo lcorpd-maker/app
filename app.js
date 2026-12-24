@@ -10373,7 +10373,7 @@
     return p.k === 'cross' ? (here ? 'Ви на кордоні' : 'Їдьте на кордон') : here ? 'Ви на ' + l.replace(/ення/, 'енні') : 'Їдьте на ' + l;
   }
   /** RMPD ще не можна їхати («не їдьте») — не кличемо на кордон і далі: «Розвантаження» замість «Їдьте на розвантаження». */
-  const rptHold = (p, v) => rptHere(p, v) || p.k === 'load' ? '' : v.rmpdIn && v.rmpdIn.lvl === 'bad' ? 'подзвоніть логісту' : /^(cross|cIn|unload)$/.test(p.k) && v.rmpd && v.rmpd.hint && v.rmpd.state !== 'ok' ? 'чекайте на RMPD' : '';   // не той в'їзд у Польщу — теж не кличемо
+  const rptHold = (p, v) => rptHere(p, v) ? '' : v.rmpdIn && v.rmpdIn.lvl === 'bad' ? 'подзвоніть логісту' : /^(cross|cIn|unload)$/.test(p.k) && v.rmpd && v.rmpd.hint && v.rmpd.state !== 'ok' ? 'чекайте на RMPD' : '';   // не той в'їзд у Польщу — теж не кличемо
   const rptLeft = (p, v) => p.k === 'cOut' && !!(v.cust && v.cust.left);
   const rptHere = (p, v) => { const at = s => (v.steps || []).some(x => x.step === s && x.at);
     return p.pt ? p.here : p.k === 'cOut' ? !!(v.cust && !v.cust.left) : at({ load: 'на завантаженні', cross: 'на кордоні', unload: 'на розвантаженні' }[p.k]); };
