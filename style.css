@@ -6012,7 +6012,8 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .cr-bar .tb-bar { margin: 0; }
 
 /* 11.12 «Передача машини» — поділ зарплати між водіями (картка рейсу, «Моя машина» водія, розгортка кругорейсу) */
-.hv-note { margin: 10px 0 8px; }
+.hv-note { margin: 10px 0 8px; } .hv-note .linkbtn { margin-left: 0; padding-left: 0; }
+.hv-sec .hv-h .tb-st { margin-left: 0; } #trip .hv-sec .hv .small { font-size: 14px; } .hv-sec .hv > p, .hv-sec .hv-how { margin: 6px 0; } .hv-sec .hv-act { margin-top: 10px; }
 .hv-sec h3 { margin: 10px 0 6px; font: 700 14px var(--font); }
 .hv { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 0 0 8px; background: var(--card); }
 .hv-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
@@ -6078,9 +6079,10 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .hv-drv .hv-form .hv-send { width: 100%; min-height: 54px; font-size: 16px; }
 .hv-ps { display: grid; gap: 4px; margin: 8px 0 4px; }
 .hv-p { display: grid; grid-template-columns: minmax(90px, max-content) 56px minmax(0, 1fr) max-content; gap: 4px 12px; align-items: baseline; padding: 4px 0; border-top: 1px solid var(--line); font-size: 14px; }
+#trip .hv-note { font-size: 14px; }
 .hv-ok { color: var(--ok-fg); } .hv-bad { color: var(--bad-fg); font-weight: 600; }
 .hv-q { color: var(--warn-fg); }
-.hv-del { color: var(--bad-fg); }
+.hv-sec .hv .hv-del { color: var(--bad-fg); }
 @media (max-width: 600px) { .hv-p { grid-template-columns: minmax(0, 1fr) max-content; } .hv-p > :nth-child(3) { grid-column: 1 / -1; } }
 /* головна механіка на комп'ютері: привітання й дата одним рядком — місце першого екрана документам (звірка 11.12) */
 @media (min-width: 1100px) { body[data-role="механік"] #homeTitle { display: inline-block; font-size: 22px; margin: 0 12px 10px 0; } body[data-role="механік"] #homeHint { display: inline; margin: 0; } }
