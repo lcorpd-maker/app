@@ -6012,6 +6012,8 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .cr-bar .tb-bar { margin: 0; }
 
 /* 11.12 «Передача машини» — поділ зарплати між водіями (картка рейсу, «Моя машина» водія, розгортка кругорейсу) */
+.hv-note { margin: 10px 0 8px; } .hv-note .linkbtn { margin-left: 0; padding-left: 0; }
+.hv-sec .hv-h .tb-st { margin-left: 0; } #trip .hv-sec .small { font-size: 14px; } .hv-sec .hv-p { grid-template-columns: minmax(90px, max-content) minmax(0, 1fr) max-content; } .hv-sec .hv-p > :nth-child(3) { grid-row: 2; grid-column: 1 / -1; } .hv-sec .hv-how summary { min-height: 0; padding: 4px 0; line-height: 20px; } @media (max-width: 760px) { .hv-sec .hv-how summary { padding: 12px 0; } } @media (max-width: 600px) { .hv-sec .hv-p { grid-template-columns: minmax(0, 1fr) max-content; } .hv-sec .hv-p > :nth-child(3) { grid-row: auto; } } .hv-sec .hv > p, .hv-sec .hv-how { margin: 6px 0; } .hv-sec .hv-act { margin-top: 10px; }
 .hv-sec h3 { margin: 10px 0 6px; font: 700 14px var(--font); }
 .hv { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 0 0 8px; background: var(--card); }
 .hv-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
@@ -6077,9 +6079,10 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .hv-drv .hv-form .hv-send { width: 100%; min-height: 54px; font-size: 16px; }
 .hv-ps { display: grid; gap: 4px; margin: 8px 0 4px; }
 .hv-p { display: grid; grid-template-columns: minmax(90px, max-content) 56px minmax(0, 1fr) max-content; gap: 4px 12px; align-items: baseline; padding: 4px 0; border-top: 1px solid var(--line); font-size: 14px; }
+#trip .hv-note { font-size: 14px; } .hv-np { white-space: nowrap; font-weight: 400; } @media (max-width: 760px) { .hv-sec .hv .btn, .hv-sec .hv .linkbtn { min-height: 44px; } } #trip #tcDrvNow { color: var(--ink); }
 .hv-ok { color: var(--ok-fg); } .hv-bad { color: var(--bad-fg); font-weight: 600; }
 .hv-q { color: var(--warn-fg); }
-.hv-del { color: var(--bad-fg); }
+.hv-sec .hv .hv-del { color: var(--bad-fg); }
 @media (max-width: 600px) { .hv-p { grid-template-columns: minmax(0, 1fr) max-content; } .hv-p > :nth-child(3) { grid-column: 1 / -1; } }
 /* головна механіка на комп'ютері: привітання й дата одним рядком — місце першого екрана документам (звірка 11.12) */
 @media (min-width: 1100px) { body[data-role="механік"] #homeTitle { display: inline-block; font-size: 22px; margin: 0 12px 10px 0; } body[data-role="механік"] #homeHint { display: inline; margin: 0; } }
@@ -6696,7 +6699,7 @@ span.hz-b { cursor: default; }
 .l2x-v .muted { font-weight: 400; }
 .l2x-docs .l2x-v { display: grid; gap: 1px; }
 .l2x-doc { color: var(--warn-fg); font-size: 12px; }
-.l2x-doc.bad { color: var(--bad-fg); }
+.l2x-doc.bad { color: var(--bad-fg); } .l2x-doc.calm { color: var(--ink-2); }
 .l2x-miss { border: 1px dashed var(--warn-fg); background: var(--warn-bg); color: var(--warn-fg); border-radius: 6px; font: inherit; font-size: 12px; font-weight: 600; padding: 1px 7px; cursor: pointer; white-space: nowrap; }
 .l2x-miss:hover { border-style: solid; }
 .l2x-row { display: flex; gap: 6px; flex-wrap: wrap; padding-left: 92px; }
@@ -6715,6 +6718,7 @@ span.hz-b { cursor: default; }
 .l2x-pf { display: flex; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--line); }
 .l2x-f { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .l2x-pop .l2x-f, .l2x-cli { width: 100%; }
+.l2x-pop .l2x-ta:has(> .l2x-f) { flex: 1 1 100%; min-width: 0; }   /* форма у віконці займає рядок і переноситься, а не виходить за край */
 #l2Urg .l2x-f { justify-content: flex-end; max-width: 100%; }
 #l2Urg :has(> .l2x-f) { flex: 1 1 100%; min-width: 0; max-width: 100%; flex-wrap: wrap; }   /* форма в «Терміновому» займає рядок, а не тягне картку вшир */
 .l2x-fl { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; max-width: 100%; }
