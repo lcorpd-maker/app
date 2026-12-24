@@ -4165,7 +4165,7 @@
     const who = [esc(t.full || t.client || '—'), t.code ? (/^\d{8}$/.test(t.code) ? 'ЄДРПОУ ' : /^\d{10}$/.test(t.code) ? 'РНОКПП ' : 'VAT ') + esc(t.code) : '<b>немає коду клієнта</b>', ctr ? 'договір: ' + esc(ctr) : bz.bas ? 'договору в BAS не знайдено — у PDF буде без договору' : ''].filter(Boolean).join(' · ');   // підпис коду — як у PDF (invCodeLabel_)
     return '<tr class="za-mk"><td colspan="8">' + (t.check ? '<p class="bz-red">Спершу виправте: ' + esc(t.check) + ' <button type="button" class="linkbtn za-edit" data-zaedit="' + esc(id) + '">картка рейсу ›</button></p>' : '') +
       (t.note ? '<p class="za-note">Увага (створювати можна): ' + esc(t.note) + ' <button type="button" class="linkbtn za-edit" data-zaedit="' + esc(id) + '">картка рейсу ›</button></p>' : '') +
-      '<p class="za-who">' + who + (t.text ? '<small>Послуга: ' + esc(t.text) + '</small>' : '') + '</p>' +
+      '<p class="za-who">' + who + (bzTwo(t).on ? '<small>Послуга, два рядки (' + esc(bzTwSrc(t, bzTwo(t))) + '):' + t.two.texts.map((x, i) => '<br>' + esc(x) + ' — <b>' + esc((bzNv(bzTwo(t).parts[i]) || '?') + ' ' + cs) + '</b>').join('') + ' <button type="button" class="linkbtn za-edit" data-zatwo="' + esc(id) + '">Клієнт дав свої суми ›</button>' + (bzTwOff(t, bzTwo(t)) ? '<br><b class="st-warn">' + esc(bzTwOff(t, bzTwo(t))) + '.</b>' : '') + '</small>' : t.text ? '<small>Послуга: ' + esc(t.text) + '</small>' : '') + '</p>' +
       '<p class="za-vat tnum">' + (typeof t.net === 'number' ? 'У тому числі: без ПДВ ' + esc(money(t.net) + ' ' + cs) + ' + ПДВ ' + esc(money(t.vat || 0) + ' ' + cs) : '') + ' · ставка ПДВ ' + esc(t.rate ? String(t.rate).replace(/(\d)%/, '$1 %') : '—') + '</p>' +
       '<div class="za-mkf"><label class="bz-fl"><span>Рахунок №</span><input id="zaInv" autocomplete="off" placeholder="№ з BAS" value="' + esc(P.inv || '') + '"></label><label class="bz-fl"><span>Акт №</span><input id="zaAct" autocomplete="off" placeholder="№ з BAS" value="' + esc(P.act || '') + '"></label>' +
       '<label class="bz-fl" title="За замовчуванням — дата розвантаження; можна змінити"><span>Дата рахунку й акта</span><span class="bz-dtw"><button type="button" class="bz-dtb" id="zaDtB" aria-label="Дата рахунку й акта, змінити">' + esc(day0.slice(8, 10) + '.' + day0.slice(5, 7) + '.' + day0.slice(0, 4)) + '</button><input id="zaDt" type="date" value="' + esc(day0) + '" tabindex="-1" aria-hidden="true" class="bz-dtin"></span></label>' +
@@ -4183,8 +4183,8 @@
   /** «Заявки» відкрили раніше за «Зробити» — підтягуємо ті самі списки inv, щоб показати стан і кнопку. */
   async function zaBz() {
     if (bz || zaLoading || zaTried || !me || me.role !== 'бухгалтер') return; zaLoading = true; zaTried = true;   // одна спроба: збій не повторюємо на кожну літеру пошуку
-    try { const I = await api('inv'); if (bz) return; const pk = {};   // pack.list тут не потрібен — «Зробити» підтягне свій
-      bz = { todo: I.todo || [], work: I.work || [], closed: I.closed || [], cert: I.cert || { todo: [], done: [] }, from: I.accFrom || '', pk, canMark: !!I.canMark, bas: I.bas || null, pdf: I.pdf || null };
+    try { const asked = Date.now(), I = await api('inv'); if (bz) return; const pk = {};   // pack.list тут не потрібен — «Зробити» підтягне свій
+      bz = { todo: bzTwKeep(I.todo, asked), work: I.work || [], closed: I.closed || [], cert: I.cert || { todo: [], done: [] }, from: I.accFrom || '', pk, canMark: !!I.canMark, bas: I.bas || null, pdf: I.pdf || null };
       if (current && current.sheet === 'Заявки' && $('table').classList.contains('zat')) renderOrdersAcc(); }
     catch (e) { zaErr = true; if (current && current.sheet === 'Заявки' && $('table').classList.contains('zat')) renderOrdersAcc(); } finally { zaLoading = false; }
   }
@@ -4240,18 +4240,20 @@
     zaMk = zaMk === id ? '' : id; zaFErr = null; if (zaMk && zaVal && zaVal.id !== zaMk) zaVal = null; renderOrdersAcc();   // QA: закриття не стирає введене
     const f = $('zaInv'); if (f) { f.focus({ preventScroll: true }); f.closest('tr').scrollIntoView({ block: l2Phone() ? 'center' : 'nearest' }); }   // телефон: шапка не накриває форму
   }
-  function zaGo(id) {
+  async function zaGo(id) {
     if (zaBusy) return zaBusy === id ? undefined : toast('Зачекайте — створюю PDF для рейсу ' + esc(zaBusy), 'err');   // QA: друге натискання, поки перший PDF у дорозі, — ні (сервер теж відмовить)
     const g = document.querySelector('[data-zamkgo]'); if (g && g.disabled) return toast(esc(g.title || 'Спершу виправте дані рейсу'), 'err');   // Enter не обходить вимкнену кнопку
     const invNum = $('zaInv').value.trim(), actNum = $('zaAct').value.trim(), date = $('zaDt').value;
     if (!invNum || !actNum) return toast('Вкажіть № рахунку й акта', 'err'); if (!date) return toast('Вкажіть дату', 'err');
+    const t0 = bz && bz.todo.find(x => x.id === id), W0 = t0 && bzTwo(t0); if (W0 && W0.on && !bzTwOk(W0)) return toast('Спершу виправте суми до кордону й після у «Зробити»', 'err');   // ті самі суми, що в картці
+    zaVal = { id, inv: invNum, act: actNum, date }; const W = t0 ? await bzTwAsk(t0) : null; if ((t0 && !W) || zaBusy) return; const D0 = bzTwD[id];
     zaVal = { id, inv: invNum, act: actNum, date }; zaBusy = id; zaFErr = null; renderOrdersAcc();
-    (async () => { try { const r = await api('inv.pdf', { tripId: id, invNum, actNum, date });
+    (async () => { try { const r = await api('inv.pdf', Object.assign({ tripId: id, invNum, actNum, date }, bzTwQ(t0, W))); if (bz) bzTwDone(t0, W, D0, invNum);
         const F = (r.files || [{ name: r.name, id: '' }]).slice(); F[F.length - 1] = Object.assign({}, F[F.length - 1], { inv: invNum, act: actNum });   // щойно створений — № ті, що в полях
         if (!me || !current || current.sheet !== 'Заявки') return;   // QA: вийшли, поки PDF створювався
         current.docs = Object.assign({}, current.docs, { [id]: F }); if (zaMk === id) { zaMk = ''; zaVal = null; }
-        if (r.noAddr) toast(esc(r.name || 'PDF') + ' прикріплено до рейсу ' + esc(id) + ', але без адреси клієнта: допишіть її в реквізитах клієнта й натисніть «Створити ще раз» у «Зробити» — з тими самими №, PDF заміниться', 'warn');
-        else toast('✔ ' + esc(r.name || 'PDF') + ' прикріплено до рейсу ' + esc(id));
+        if (r.noAddr) toast(esc(r.name || 'PDF') + ' прикріплено до рейсу ' + esc(id) + ', але без адреси клієнта: допишіть її в реквізитах клієнта й натисніть «Створити ще раз» у «Зробити» — з тими самими №, PDF заміниться' + bzDrW(r), 'warn');
+        else toast('✔ ' + esc(r.name || 'PDF') + ' прикріплено до рейсу ' + esc(id) + bzDrW(r), r.draft ? 'warn' : '');
         if (r.next && bz) bz.pdf = r.next;   // наступні № від сервера одразу
         api('list', { sheet: 'Заявки' }).then(o => { if (!me || !current || current.sheet !== 'Заявки' || !o) return; if (o.need) current.need = o.need; if (o.trv) { current.trv = o.trv; current.trvN = o.trvN || null; current.trvErr = false; } if (o.docs) current.docs = Object.assign({}, current.docs, o.docs); if ($('table').classList.contains('zat')) renderOrdersAcc(); }).catch(() => {});   // лічильник — свіжий із сервера
         api('inv').then(I => { if (!bz) return; bz.pdf = I.pdf || null; if (zaMk && !zaVal && current && current.sheet === 'Заявки' && $('table').classList.contains('zat')) renderOrdersAcc(); }).catch(() => {}); }   // відкрита форма без правок — свіжі №   // наступні № — після щойно виданих; у фоні, ✓ видно одразу
@@ -4268,6 +4270,7 @@
     const mk = e.target.closest('[data-zamk]'); if (mk) { const id = mk.dataset.zamk;
       if (!bz || !bz.pdf) { bzSel = id; return navGo('home'); }   // сервер ще без «Створити PDF» — у картку «Зробити»
       return zaOpen(id); }
+    { const w = e.target.closest('[data-zatwo]'); if (w) { bzSel = w.dataset.zatwo; bzCt = ''; return navGo('home'); } }   // суми клієнта вписують у «Зробити»
     if (e.target.closest('[data-zamkno]')) { zaMk = ''; return renderOrdersAcc(); }
     const go = e.target.closest('[data-zamkgo]'); if (go) return zaGo(go.dataset.zamkgo);
     const td = e.target.closest('[data-zatodo]'); if (td) { bzSel = td.dataset.zatodo; return navGo('home'); }
@@ -7782,10 +7785,10 @@
     w.innerHTML = '<div class="bz-top">' + bzCalHtml() + '</div><div class="bz-wk"><div class="bz-lcol"><section class="card bz-tl" id="bzTl"><p class="muted">Завантажую рейси…</p></section>' + bzCalHtml(true) + '<section class="card bz-side bz-nt" id="bzNotes" aria-labelledby="bzNtT"></section></div><section class="card bz-rc" id="bzRc"></section></div>';
     if (kept) $('bzRc').replaceWith(kept);
     bzNotesLoad();   // 10.12: записи календаря, показані бухгалтеру
-    let I, P; try { [I, P] = await Promise.all([api('inv'), api('pack.list').catch(() => ({ list: [] }))]); } catch (e) { $('bzTl').innerHTML = errBox(e); return; }
+    const asked = Date.now(); let I, P; try { [I, P] = await Promise.all([api('inv'), api('pack.list').catch(() => ({ list: [] }))]); } catch (e) { $('bzTl').innerHTML = errBox(e); return; }
     if (nav !== navSeq || $('home').hidden) return;
     const pk = {}; (P.list || []).forEach(t => pk[t.id] = t);
-    bz = { todo: I.todo || [], work: I.work || [], closed: I.closed || [], cert: I.cert || { todo: [], done: [] }, from: I.accFrom || '', pk, canMark: !!I.canMark, bas: I.bas || null, pdf: I.pdf || null }; bzFiles = {};   // З-039: стан чернеток у BAS
+    bz = { todo: bzTwKeep(I.todo, asked), work: I.work || [], closed: I.closed || [], cert: I.cert || { todo: [], done: [] }, from: I.accFrom || '', pk, canMark: !!I.canMark, bas: I.bas || null, pdf: I.pdf || null }; bzFiles = {};   // З-039: стан чернеток у BAS
     if (!bzSel || !bz.todo.find(t => t.id === bzSel)) { const h = bz.todo.filter(t => pk[t.id] || t.idleOnly); bzSel = (h[0] || {}).id || ''; }   // 15.12: за замовчуванням — лише передане логістом; з «Ще в логіста» бухгалтер обирає сам
     bzRender();
   }
@@ -7941,7 +7944,7 @@
       if (S.fx) P.push(esc(S.fx)); if (S.idle > 0) P.push('без доплати за простій'); if (S.cash > 0) P.push('без частини, яку платять готівкою');
       if (!(t > 0) && S.sum > 0) P.push('У рейсі <b>' + esc(money(S.sum) + ' ' + cs()) + '</b>');
       if (S.tripCross && cp && cp.toLowerCase() !== S.tripCross.toLowerCase()) P.push('<b class="st-warn">у рейсі інший пункт: ' + esc(S.tripCross) + '</b>');
-      const src = one() ? (t > 0 ? 'Без поділу митниця може врахувати всю суму, разом із дорогою після кордону.' : '<b>Впишіть суму.</b>') : !(t > 0) ? '<b>Впишіть обидві суми з листа чи заявки клієнта.</b>' + (hand() && S.parts ? back() : '') : hand() ? (S.moved ? 'Ваш поділ перераховано, перевірте суми.' : 'Поділ вписано вручну.') + back() : M && !F.chg && !F.one ? (S.std ? '80 % до кордону, 20 % після, як у створеній довідці.' : 'Поділ від клієнта, як у створеній довідці.') : S.std ? '80 % до кордону, 20 % після.' + (S.lost || (invOff() && S.inv.p != null) ? '' : ' <b>Клієнт дав свій поділ? Впишіть його.</b>') : 'Частки як у попередній довідці.';
+      const src = one() ? (t > 0 ? 'Без поділу митниця може врахувати всю суму, разом із дорогою після кордону.' : '<b>Впишіть суму.</b>') : !(t > 0) ? '<b>Впишіть обидві суми з листа чи заявки клієнта.</b>' + (hand() && S.parts ? back() : '') : hand() ? (S.moved ? 'Ваш поділ перераховано, перевірте суми.' : 'Поділ вписано вручну.') + back() : M && !F.chg && !F.one ? (S.std ? '80 % до кордону, 20 % після, як у створеній довідці.' : 'Поділ від клієнта, як у створеній довідці.') : S.std ? '80 % до кордону, 20 % після.' + (S.lost || (invOff() && S.inv.p != null) ? '' : ' <b>Клієнт дав свій поділ? Впишіть його.</b>') : S.fromInv ? (S.fromShare ? 'Ціна змінилась: частка як у рахунку № ' + esc(S.fromInv) + ', перевірте суми.' : 'Поділ від клієнта, як у рахунку № ' + esc(S.fromInv) + '.') : 'Частки як у попередній довідці.';
       const h = [P.join(' · '), src, warn(!one() && !hand() && S.lost && S.lost + (F.chg ? ', але ' + F.chg : '') + '. Уточніть у клієнта') + (!one() && !hand() && S.lost ? take('lost', S.lostParts) : ''), warn(invOff() && S.inv.t) + (invOff() && S.inv.p != null ? take('inv', S.inv.parts) : '')].filter(Boolean).join('<br>'); if (h !== nh) { nh = h; $('bcN').innerHTML = h; }   // без змін не перемальовуємо: інакше натиск на «повернути» губиться, коли поле втрачає фокус
     };
     const fill = () => { const p = S.parts || []; if (!own.bcP1 && !own.bcP2) { $('bcP1').value = nv(p[0]); $('bcP2').value = nv(p[1]); } if (!own.bcSum) $('bcSum').value = nv(S.sumDoc || S.sum); show(); };
@@ -8002,6 +8005,50 @@
       await api('cert.scan', { tripId: id, seen, mime: file.type || (/\.hei[cf]$/i.test(file.name) ? 'image/heic' : 'application/pdf'), data }); toast('✔ Підписану довідку додано, рейс ' + esc(id)); if (after) await after(); }
     catch (e) { toast(esc(errT(e)), 'err'); if (e.code === 'stale' && after) await after(); else if (fail) fail(); } finally { busy(false); }
   }
+  /**
+   * 24.12 (власниця: «так, однаково»): міжнародний рахунок — два рядки, поділ рахує сервер (inv.todo[].two: суми клієнта → 80 / 20, як у довідці для митниці).
+   * Сайт лише показує; друга сума = ціна − перша, коли бухгалтер вписує суми клієнта. bzTwD — вписане за рейсом, щоб не губилось, коли картка перемальовується чи відкрили інший рейс.
+   */
+  const bzTwD = {}; let bzMkB = '', bzTwShow = null, bzTwTake = null;   // bzTwTake — узяти поділ з довідки (ct: це не суми, вписані за клієнтом); bzMkB — рейс, PDF якого зараз створюється; bzTwShow — перемалювати поділ відкритої картки
+  const bzTwo = t => { if (!t.two) return { on: false }; const T = t.two, D = bzTwD[t.id], base = t.base || t.sum; return D && D.base === base && (!D.ct || (T.cert && String(T.cert.parts) === String(D.parts))) ? (D.hand || D.std ? D : { base, on: D.on, parts: T.parts, hand: false }) : { base, on: !!T.on, parts: T.parts, hand: false }; };   // чіпали лише позначку — суми завжди свіжі, з сервера
+  /** PDF щойно створено: у картці — його поділ. Список, запитаний до того (чи за 15 с після: склеєні запити), ще старий — накладаємо поверх (bzTwKeep); далі вірить лише серверу. */
+  const bzTwM = {}, bzTwPut = (t, m) => { if (t && t.two && m.base === (t.base || t.sum)) t.two = Object.assign({}, t.two, m.two, { old: 0 }); };
+  /** Після створення PDF (картка й «Заявки»): W — поділ, що пішов у PDF, D0 — вписане на той момент. */
+  function bzTwDone(t, W, D0, invNum) {
+    if (!t || !t.two) return; const T = t.two, m = bzTwM[t.id] = { at: Date.now(), base: t.base || t.sum, two: !W.on && T.cert && T.cert.parts && String(T.cert.parts) !== String(T.std || T.parts) ? { on: false, parts: T.cert.parts, how: 'cert', src: 'частка як у довідці № ' + T.cert.no, std: null } : W.std || (!W.on && T.std) ? { on: W.on, parts: T.std, how: 'std', src: '80 % до кордону, 20 % після', std: null } : !W.on ? { on: false } : !W.hand ? { on: true, parts: W.parts, how: T.how, src: T.src } : { on: true, parts: W.parts, how: W.ct ? 'cert' : 'pdf', src: W.ct ? 'поділ як у довідці № ' + T.cert.no : 'суми від клієнта, як у рахунку № ' + invNum, std: W.ct ? null : T.std || (T.how === 'std' ? T.parts : null) } };
+    bzTwPut(t, m); if (bz) bzTwPut(bz.todo.find(x => x.id === t.id), m); if (bzTwD[t.id] === D0) delete bzTwD[t.id];
+  }
+  /** Перед PDF (картка й «Заявки»): поділ не як у довідці — перепитати. → поділ для PDF або null (передумали). */
+  async function bzTwAsk(t) {
+    const W = bzTwo(t), off = t.two ? bzTwOff(t, W) : ''; if (!off) return W;
+    const cp = t.two.cert.parts, sm = p => p.map(bzNv).join(' + ') + '\u00a0' + (CUR_S[t.cur] || t.cur); let take = false;
+    const yes = ask('Суми не збігаються з довідкою', (cp ? 'У довідці № ' + t.two.cert.no + ' до кордону ' + String(t.two.cert.p).replace('.', ',') + ' %, тобто ' + sm(cp) : off) + '. У рахунку: ' + sm(W.parts) + '. Митниця порівнює їх.', cp ? 'Лишити як є' : 'Усе одно створити', 'no', cp ? 'Узяти з довідки' : 'Повернутись');
+    const dw = [...document.querySelectorAll('.ask-wrap')].pop(), dt = Date.now(); if (dw) dw.addEventListener('click', e => { if (Date.now() - dt < 600) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);   // другий Enter чи клік з форми не відповідає за людину
+    const no = dw && dw.querySelector('.askq [data-a="0"]'); if (cp && no) no.addEventListener('click', e => { if (e.isTrusted) take = true; });   // хрестик і Esc теж тиснуть цю кнопку, але сум не міняють
+    if (await yes) return W; if (!take) return null;
+    if (bzTwTake && bzSel === t.id && $('bzTwB')) bzTwTake(); else bzTwD[t.id] = Object.assign({}, W, { parts: cp, hand: true, ct: true, std: false });
+    return bzTwo(t);
+  }
+  const bzTwQ = (t, W) => !t || !t.two ? {} : W.on ? { parts: W.parts, hand: !!W.hand && !W.ct } : { one: true };
+  const bzTwChg = t => { const W = bzTwo(t), T = t.two; return !!T && (W.on !== !!T.on || (W.on && String(W.parts) !== String(T.parts))); };   // вписане ще не в PDF
+  const bzTwSrc = (t, W) => W.ct ? 'поділ як у довідці № ' + t.two.cert.no : W.hand ? 'вписано у «Зробити»' : W.std ? '80 % до кордону, 20 % після' : t.two.src;
+  const bzTwKeep = (todo, asked) => { (todo || []).forEach(t => { const m = bzTwM[t.id]; if (m && asked < m.at + 15000) bzTwPut(t, m); else delete bzTwM[t.id]; }); return todo || []; };
+  const bzDrW = r => r.draft ? '. Увага: у BAS уже є чернетка, де інакше (' + esc(r.draft) + '). Виправте її в BAS або створіть PDF так само' : '';
+  const bzPart = v => /[.,]\d{3,}\s*$/.test(v) ? NaN : bzNum(v);   // «1.234» — не 1,23: просимо вписати ціле
+  const bzNv = x => typeof x === 'number' && x > 0 ? x.toLocaleString('uk-UA', { maximumFractionDigits: 2, minimumFractionDigits: x % 1 ? 2 : 0 }) : '';
+  const bzTwOk = W => !!W.parts && W.parts.every(v => v > 0) && Math.round(W.parts[0] * 100) + Math.round(W.parts[1] * 100) === Math.round(W.base * 100);
+  const bzTwOff = (t, W) => W.on && bzTwOk(W) && t.two.cert && Math.abs(W.parts[0] / W.base * 100 - t.two.cert.p) >= 0.5 ? 'У довідці № ' + t.two.cert.no + ' поділ інший: ' + String(t.two.cert.p).replace('.', ',') + ' % до кордону' : '';
+  function bzTxHtml(t) { const W = bzTwo(t); return !W.on ? esc(t.text || '') : t.two.texts.map((x, i) => esc(x) + ' <b class="bz-ln">' + esc((bzNv(W.parts[i]) || '—') + ' ' + (CUR_S[t.cur] || t.cur)) + '</b>').join('<br>'); }
+  function bzTwInit(t, gate) {
+    const cb = $('bzTw'); bzTwShow = null; if (!cb) return; const p = [$('bzT1'), $('bzT2')], cs = CUR_S[t.cur] || t.cur;
+    const put = D => { const T = t.two; if (!D.hand && !D.std && D.on === !!T.on && String(D.parts) === String(T.parts)) delete bzTwD[t.id]; else bzTwD[t.id] = D; }, set = o => { put(Object.assign({}, bzTwo(t), o)); show(); }, fill = () => { const W = bzTwo(t); p.forEach((e, i) => { e.value = bzNv(W.parts[i]); }); show(); p[0].focus(); };
+    let nh = ''; const show = () => { if (!$('bzTwB') || !cb.isConnected) return; const W = bzTwo(t), good = bzTwOk(W), off = bzTwOff(t, W); $('bzTwB').hidden = !W.on; $('bzTx').innerHTML = bzTxHtml(t); gate(); $('bzMk').disabled = !!bzMkB || !bz.canMark || !!t.check || (W.on && !good);
+      const h = (!good ? '<b class="bad-t">Кожна сума має бути більша за нуль і менша за ' + esc(bzNv(W.base) + ' ' + cs) + '.</b>' : W.ct ? 'Поділ як у довідці № ' + esc(t.two.cert.no) + '.' : W.hand ? 'Поділ вписано вручну.' : t.two.how !== 'std' && !W.std ? esc(cap(t.two.src)) + '.' + (t.two.std ? ' <button type="button" class="linkbtn" id="bzTwStd">поставити 80 / 20</button>' : '') : (t.idle > 0 ? '80 / 20 від ціни без простою' : off ? '80 % до кордону, 20 % після' : '80 / 20, як у довідці для митниці') + '. Клієнт дав свої суми? Впишіть їх.') + (W.hand || W.std ? ' <button type="button" class="linkbtn" id="bzTwBack">' + (t.two.how === 'std' ? 'повернути 80 / 20' : 'повернути як було') + '</button>' : '') + (off ? '<br><b class="st-warn">' + esc(off) + '.</b>' + (t.two.cert.parts ? ' <button type="button" class="linkbtn" id="bzTwCert">узяти ' + esc(t.two.cert.parts.map(bzNv).join(' + ') + ' ' + cs) + '</button>' : '') : '');
+      p.forEach(e => e.classList.toggle('bad', !good)); if (h !== nh) { nh = h; $('bzTn').innerHTML = h; } };   // без змін не перемальовуємо: натиск на «повернути» не губиться
+    cb.onchange = () => set({ on: cb.checked }); $('bzTn').onclick = e => { if (e.target.id === 'bzTwBack') { delete bzTwD[t.id]; put(Object.assign({}, bzTwo(t), { on: true })); fill(); } if (e.target.id === 'bzTwCert') bzTwTake(); if (e.target.id === 'bzTwStd') { bzTwD[t.id] = Object.assign({}, bzTwo(t), { parts: t.two.std, hand: false, ct: false, std: true }); fill(); } };
+    p.forEach((e, i) => { e.oninput = () => { const v = bzPart(e.value), W = bzTwo(t), q = p.map(x => bzPart(x.value)); if (v > 0 && v < W.base) { q[1 - i] = Math.round((W.base - v) * 100) / 100; p[1 - i].value = bzNv(q[1 - i]); } else { q[i] = NaN; q[1 - i] = NaN; p[1 - i].value = ''; } set({ parts: q, hand: true, ct: false, std: false }); }; });
+    bzTwShow = show; bzTwTake = () => { bzTwD[t.id] = Object.assign({}, bzTwo(t), { parts: t.two.cert.parts, hand: true, ct: true, std: false }); fill(); }; show();
+  }
   function bzCard() {
     if (bzCt) { if (bzCtD && $('bcMk') && $('bzRc').dataset.ct === bzCt) return; return bzCertCard(); }
     const box = $('bzRc'), t = bz.todo.find(x => x.id === bzSel); if (!t) { box.innerHTML = '<p class="muted">Виберіть рейс ліворуч.</p>'; return; }
@@ -8012,47 +8059,53 @@
     box.innerHTML = '<div class="hw-h"><h2>' + esc(tid) + ' · ' + esc((t.from || '?') + ' → ' + (t.to || '?')) + '</h2><a href="#" class="small" id="bzTrip">картка рейсу ›</a></div>' + (P || t.idleOnly ? '' : '<p class="bz-nh small">Ще в логіста: рейс не передано в бухгалтерію. Рахунок можна підготувати заздалегідь.</p>') +
       (t.check ? '<div class="bz-red">' + esc(t.check) + '</div>' : '') +
       '<div class="bz-sec"><h3>Клієнт <button type="button" class="btn small" id="bzReq">Виправити реквізити</button></h3><dl class="bz-kv"><dt>Назва</dt><dd>' + esc(t.full || t.client || '—') + '</dd><dt>Код</dt><dd>' + (t.code ? esc(t.code) + (/з назви/.test(t.note || '') ? ' <span class="muted small">· узято з назви, допишіть у реквізити</span>' : '') : '<b class="bad-t">немає — рахунок не виставити</b>') + '</dd></dl></div>' +
-      '<div class="bz-sec"><h3>Послуга <button type="button" class="btn small" id="bzCopy">Копіювати</button></h3><div class="bz-tx">' + esc(t.text || '') + (idl ? ' <b class="bz-ln">' + esc(money(t.base) + ' ' + (CUR_S[t.cur] || t.cur)) + '</b><br>' + esc(t.idleText) + ' <b class="bz-ln">' + esc(money(t.idle) + ' ' + (CUR_S[t.cur] || t.cur)) + '</b>' : '') + '</div>' +
+      '<div class="bz-sec"><h3>Послуга <button type="button" class="btn small" id="bzCopy">Копіювати</button></h3><div class="bz-tx"><span id="bzTx">' + bzTxHtml(t) + '</span>' + (idl ? (bzTwo(t).on ? '' : ' <b class="bz-ln">' + esc(money(t.base) + ' ' + (CUR_S[t.cur] || t.cur)) + '</b>') + '<br>' + esc(t.idleText) + ' <b class="bz-ln">' + esc(money(t.idle) + ' ' + (CUR_S[t.cur] || t.cur)) + '</b>' : '') + '</div>' +
       (/ще не вирішив|окремий рахунок|лише за простій/.test(t.note || '') ? '<p class="small bz-idn' + (/не вирішив/.test(t.note) ? ' st-warn' : ' muted') + '">' + esc(cap(t.note.split('; ').find(x => /ще не вирішив|окремий рахунок|лише за простій/.test(x)) || '')) + '</p>' : '') +
       '<p class="bz-sum">' + esc(ddmm(t.day)) + (t.rate ? ' · ПДВ ' + esc(String(t.rate).replace(/(\d)%/, '$1 %')) : '') + (typeof t.net === 'number' ? ' · ' + esc(money(t.net)) + ' + ' + esc(money(t.vat || 0)) + ' = ' : ' · ') + '<b>' + esc(bzSum(t)) + '</b></p></div>' +
       bzBasHtml(t) +
-      '<div id="bzMan"' + (bzManHide(t) ? ' hidden' : '') + '><div class="bz-sec"><h3>Рахунок і акт</h3>' + bzManNote(t) +
+      '<div id="bzMan"' + (bzManHide(t) ? ' hidden' : '') + '><div class="bz-sec"><h3>Рахунок і акт' + (t.two && mk ? ' <label class="bc-one"><input type="checkbox" id="bzTw"' + (bzTwo(t).on ? ' checked' : '') + (bz.canMark ? '' : ' disabled') + '> двома рядками</label>' : '') + '</h3>' + bzManNote(t) +
       // 15.12 (власниця): документи створює сама програма (PDF), передача в BAS — пізніше; № — наступний після BAS, можна змінити
       '<div class="bz-f3' + (mk ? '' : ' two') + '"><label class="bz-fl"><span>Рахунок №</span><input id="bzNo" autocomplete="off" placeholder="' + (mk ? '' : 'з BAS') + '" value="' + esc(nums.inv) + '"' + (bz.canMark ? '' : ' disabled') + '></label>' +
       (mk ? '<label class="bz-fl"><span>Акт №</span><input id="bzAct" autocomplete="off" value="' + esc(nums.act) + '"' + (bz.canMark ? '' : ' disabled') + '></label>' : '') +
       '<label class="bz-fl"><span>Дата</span><span class="bz-dtw"><button type="button" class="bz-dtb" id="bzDtB" aria-label="Дата рахунку й акта, змінити">' + esc(ddmmyy(day0)) + '</button><input id="bzDt" type="date" value="' + esc(day0) + '" tabindex="-1" aria-hidden="true" class="bz-dtin"></span></label></div>' +
+      (t.two && mk ? '<div id="bzTwB"' + (bzTwo(t).on ? '' : ' hidden') + '><div class="bz-f3 two">' + [0, 1].map(i => '<label class="bz-fl"><span>' + esc(cap(t.two.labels[i]) + ', ' + (CUR_S[t.cur] || t.cur)) + '</span><input id="bzT' + (i + 1) + '" inputmode="decimal" autocomplete="off" value="' + esc(bzNv(bzTwo(t).parts[i])) + '"' + (bz.canMark ? '' : ' disabled') + '></label>').join('') + '</div><p class="bz-note" id="bzTn" aria-live="polite"></p></div>' : '') +
       '<div class="bz-docs">' + (mk ? '<button type="button" class="btn" id="bzMk" title="Програма складе рахунок і акт одним PDF і прикріпить до рейсу"' + (bz.canMark && !block ? '' : ' disabled') + '>' + (hasPdf ? 'Створити ще раз' : 'Створити PDF') + '</button>' : '') +
       '<label class="btn bz-up">' + (mk ? 'Свій PDF' : '+ PDF акта й рахунку') + '<input type="file" accept="application/pdf,image/*" id="bzUp" hidden></label>' +
       '<button type="button" class="btn primary" id="bzDone">Готово → логісту</button></div>' +
       '<p class="bz-soon">' + (hasPdf ? '<button type="button" class="bz-file" id="bzFile" title="Відкрити ' + esc(lastF.name) + '"><span aria-hidden="true">✓</span> ' + esc(lastF.name) + '</button> · ' : '') + '<span id="bzGh"></span>' + (mk && !made && bzNoOld(bz.pdf) ? '<b class="bz-miss"> · ' + esc(bzNoOld(bz.pdf)) + '.</b>' : '') + (mk ? '<span class="muted"> · У BAS поки вносите вручну з тими самими №' + (bzBas(t) ? '.' : ', передачу в BAS додамо згодом.') + '</span>' : '') + '</p></div></div>';
-    const gate = () => { const n = $('bzNo').value.trim(), miss = [block && 'код клієнта', !n && '№ рахунку', !hasPdf && 'PDF'].filter(Boolean); $('bzDone').disabled = !!miss.length || !bz.canMark; $('bzDone').title = miss.length ? 'Спершу: ' + miss.join(', ') : ''; $('bzGh').className = miss.length ? 'bz-miss' : ''; $('bzGh').textContent = miss.length ? 'Бракує: ' + miss.join(', ') : (P ? 'Логіст побачить акт і рахунок у рейсі' : 'Рейс позначиться виставленим'); };
-    $('bzNo').oninput = gate; gate();
+    const gate = () => { const n = $('bzNo').value.trim(), miss = [block && 'код клієнта', !n && '№ рахунку', !hasPdf ? 'PDF' : /^Рахунок .+ і акт /.test(lastF.name || '') && (t.two && t.two.old ? 'новий PDF (ціна змінилась, у PDF ' + bzNv(t.two.old) + ' ' + (CUR_S[t.cur] || t.cur) + ')' : bzTwChg(t) && 'новий PDF (суми змінено)')].filter(Boolean); $('bzDone').disabled = !!miss.length || !bz.canMark; $('bzDone').title = miss.length ? 'Спершу: ' + miss.join(', ') : ''; $('bzGh').className = miss.length ? 'bz-miss' : ''; $('bzGh').textContent = miss.length ? 'Бракує: ' + miss.join(', ') : (P ? 'Логіст побачить акт і рахунок у рейсі' : 'Рейс позначиться виставленим'); };
+    $('bzNo').oninput = gate; gate(); bzTwInit(t, gate);
     { const di = $('bzDt'), db = $('bzDtB'), show = () => { const v = di.value || ''; db.textContent = v ? v.slice(8, 10) + '.' + v.slice(5, 7) + '.' + v.slice(0, 4) : 'дата'; };
       db.onclick = () => { try { di.showPicker(); } catch (er) { di.removeAttribute('tabindex'); di.focus(); } }; di.onchange = show; di.oninput = show; }
     { const m = $('bzManOn'); if (m) m.onclick = () => { $('bzMan').hidden = false; m.remove(); $('bzNo').focus(); }; }
     { const b = $('bzDraft'); if (b) b.onclick = async () => {   // З-039: у чергу мосту; сама чернетка з'явиться в BAS за ~15 хв
-        const p1 = $('bzP1'), p2 = $('bzP2'), B0 = bzBas(t), parts = p1 && p2 ? [bzNum(p1.value), bzNum(p2.value)] : bzTest() && B0 && B0.two ? B0.two.parts : null;   // повтор проби — суми, які пропонує програма
+        const p1 = $('bzP1'), p2 = $('bzP2'), B0 = bzBas(t), parts = p1 && p2 ? [bzPart(p1.value), bzPart(p2.value)] : bzTest() && B0 && B0.two ? B0.two.parts : null;   // повтор проби — суми, які пропонує програма
         if (parts && !(parts[0] > 0 && parts[1] > 0 && Math.round(parts[0] * 100) + Math.round(parts[1] * 100) === Math.round(t.sum * 100))) return toast('Суми двох рядків мають бути більші за нуль і разом давати ' + esc(bzSum(t)), 'err');
         const lbl = b.textContent; b.disabled = true; b.textContent = 'Ставлю в чергу…';
         try { await api('bas.draft', parts ? { tripId: t.id, parts } : { tripId: t.id }); toast('✔ ' + esc(t.id) + ': ' + (bzTest() ? 'пробні чернетки — у черзі для тестової бази BAS' : 'чернетки рахунку й акта — у черзі для BAS')); await bzLoad(); }
         catch (er) { toast(esc(er.message), 'err'); b.disabled = false; b.textContent = lbl; } }; }
     { const p1 = $('bzP1'), p2 = $('bzP2'), n = $('bzPn');   // змінили одну суму — друга = сума рейсу − перша
-      if (p1 && p2 && typeof t.sum === 'number') { const link = (a, o) => a.addEventListener('input', () => { const v = bzNum(a.value), okV = v > 0 && v < t.sum; a.classList.toggle('bad', !okV);
+      if (p1 && p2 && typeof t.sum === 'number') { const link = (a, o) => a.addEventListener('input', () => { const v = bzPart(a.value), okV = v > 0 && v < t.sum; a.classList.toggle('bad', !okV);
         if (okV) { o.value = String(Math.round((t.sum - v) * 100) / 100).replace('.', ','); o.classList.remove('bad'); if (n) { n.textContent = 'Суми змінено вручну · разом ' + bzSum(t) + '. Створюються лише чернетки.'; n.classList.remove('bad'); } } else if (n) { n.textContent = 'Сума рядка — більша за нуль і менша за ' + bzSum(t) + '.'; n.classList.add('bad'); } });
         link(p1, p2); link(p2, p1); } }
     $('bzTrip').onclick = e => { e.preventDefault(); openTrip(tid, 'home'); };
     $('bzReq').onclick = () => openSheetQ('Клієнти', t.client || t.code || '');
-    $('bzCopy').onclick = async () => { try { await navigator.clipboard.writeText((t.text || '') + (idl ? '\n' + t.idleText : '')); toast('Текст послуги скопійовано.'); } catch (er) { toast('Не вдалося скопіювати — виділіть текст вручну', 'err'); } };
+    $('bzCopy').onclick = async () => { try { await navigator.clipboard.writeText((bzTwo(t).on ? t.two.texts.map((x, i) => x + ' — ' + bzNv(bzTwo(t).parts[i]) + ' ' + (CUR_S[t.cur] || t.cur)).join('\n') : t.text || '') + (idl ? '\n' + t.idleText : '')); toast('Текст послуги скопійовано.'); } catch (er) { toast('Не вдалося скопіювати — виділіть текст вручну', 'err'); } };
     $('bzUp').onchange = e => packFileUp(tid, e.target.files[0], bzLoad, t.id !== tid ? t.id.slice(tid.length + 1) : '');
     { const f = $('bzFile'); if (f) f.onclick = () => packFileGet(tid, lastF.id, lastF.name); }
     { const b = $('bzMk'); if (b) b.onclick = async () => {   // 15.12: рахунок і акт PDF — сервер складає і прикріплює до рейсу
         const invNum = $('bzNo').value.trim(), actNum = $('bzAct').value.trim(), date = $('bzDt').value;
         if (!invNum || !actNum) return toast('Вкажіть № рахунку й акта', 'err');
-        b.disabled = true; const h0 = b.textContent; b.textContent = 'Створюю PDF…';
-        try { const r = await api('inv.pdf', { tripId: t.id, invNum, actNum, date }); bzFiles[t.id] = r.files || [];
-          toast('✔ ' + esc(r.name || 'PDF') + ' прикріплено до рейсу' + (r.noAddr ? '. Адреси клієнта немає в реквізитах: допишіть і створіть ще раз з тими самими № — PDF заміниться' : ''));
-          bzCard(); }
-        catch (er) { toast(esc(er.message), 'err'); b.disabled = false; b.textContent = h0; } }; }
+        if (bzMkB) return toast('Зачекайте — створюю PDF для рейсу ' + esc(bzMkB), 'err'); const W = await bzTwAsk(t); if (!W) return;
+        const D0 = bzTwD[t.id], q = bzTwQ(t, W);
+        b.disabled = true; bzMkB = t.id; const h0 = b.textContent; b.textContent = 'Створюю PDF…';
+        try { const r = await api('inv.pdf', Object.assign({ tripId: t.id, invNum, actNum, date }, q)); bzFiles[t.id] = r.files || [];
+          bzTwDone(t, W, D0, invNum);   // список міг оновитись, поки PDF створювався; змінили суми за цей час — вписане лишається
+          bzMkB = '';
+          toast('✔ ' + esc(r.name || 'PDF') + ' прикріплено до рейсу ' + esc(t.id) + (r.noAddr ? '. Адреси клієнта немає в реквізитах: допишіть і створіть ще раз з тими самими № — PDF заміниться' : '') + bzDrW(r), r.draft ? 'warn' : '');
+          if (bzBas(t) && bzBas(t).two) { try { const I = await api('inv'); if (I.bas) bz.bas = I.bas; } catch (e) {} }   // суми чернетки в BAS — ті самі, що в новому PDF
+          if (bzSel === t.id && !bzCt) bzCard(); else if (bzTwShow) bzTwShow(); }   // відкрили інший рейс — вписане там не чіпаємо
+        catch (er) { bzMkB = ''; toast((bzSel === t.id && !bzCt ? '' : 'Рейс ' + esc(t.id) + ': ') + esc(er.message), 'err'); b.disabled = false; b.textContent = h0; if (bzTwShow) bzTwShow(); } }; }
     $('bzDone').onclick = async () => {
       const num = $('bzNo').value.trim(), date = $('bzDt').value; if (!num || !date) return;
       busy(true); try {
@@ -14006,7 +14059,7 @@
     ntCache = { d: null, at: 0, p: null };   resD = null; resLoad++; uta = null;   // нотатки приватні, «Результат» — гроші: не лишаємо після виходу
     // 3-тє коло: останні розрахунки — фінансові, не лишаємо після виходу
     syncMem = {}; syncArgs = {}; store.del('token'); store.del('me'); store.del('homeDrv'); store.del('boardCache'); store.del('calcHist'); store.del('calcDraft'); if (lg) { store.del('homeL_' + lg); store.del('boss2_' + lg); store.del('k3_' + lg); store.del('l2_' + lg); } k3 = null; board = null; homeL = null; panel = null; boss2 = null; boss2Err = ''; boss2At = 0;   // v51: борги клієнтів (home.boss2) не лишаються на пристрої
-    debts = null; inv = null; basSt = null; c2 = null; pay = null; bz = null; bzCt = ''; bzCtD = false; bzCtB = null; zaTried = false; zaErr = false; zaAll = false; zaFErr = null; zaMk = ''; zaVal = null; zaNeed = false; zaNoTrv = false; tvPendFocus = ''; trvWant = trvMiss = trvLast = null; zaBusy = ''; trv = null; trvCur = null; ex = null; bk = null; probs = null; cMktR = null; cMktKey = ''; l2 = null; calcInit = null; cTrips = [];
+    debts = null; inv = null; basSt = null; c2 = null; pay = null; bz = null; bzCt = ''; bzCtD = false; bzCtB = null; [bzTwD, bzTwM].forEach(o => Object.keys(o).forEach(k => delete o[k])); zaTried = false; zaErr = false; zaAll = false; zaFErr = null; zaMk = ''; zaVal = null; zaNeed = false; zaNoTrv = false; tvPendFocus = ''; trvWant = trvMiss = trvLast = null; zaBusy = ''; trv = null; trvCur = null; ex = null; bk = null; probs = null; cMktR = null; cMktKey = ''; l2 = null; calcInit = null; cTrips = [];
     if (lg) { store.del('panel_' + lg); store.del('buh_' + lg); }
     navBadge = {};
     if (lg) { store.del('tacho_' + lg); kvDel('scr_' + lg); kvDel('draft_exp_' + lg); kvDel('draft_tdoc_' + lg); kvDel('draft_trlph_' + lg); tpD = { plate: '', photos: [] }; kvDel('draft_rpt_' + lg); if (me && me.role) { shcWipe(shcKey(lg, me.role)); shcWipeView(''); kvDel(tfKey(lg, me.role)); kvDel('sync_' + lg + '|' + me.role); kvDel(rdKey(lg, me.role)); } } else shcKill(x => /^(shc|shcv|tf|sync|rd)[_|]/.test(x)).catch(() => {});   // чий був вхід, уже невідомо — стираємо всі копії
