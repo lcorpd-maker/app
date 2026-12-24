@@ -32,6 +32,7 @@ const STATES = {
   'поділ-узяли-з-довідки': (t, P, no) => { STATES['поділ-не-як-довідка'](t, P); no.cert = 1; no.mk = 1; },
   'поділ-два-рейси': (t, P, no) => { t.check = ''; no.two = ['940']; no.hop = 1; no.mk = 1; },   // вписали, глянули інший рейс, повернулись
   'поділ-питання-узяти': (t, P, no) => { STATES['поділ-не-як-довідка'](t, P); no.mk = 1; no.dlg = '[data-a="0"]'; },
+  'поділ-узяти-відмова': (t, P, no) => { STATES['поділ-питання-узяти'](t, P, no); no.fail = 1; },   // № зайнятий: у полях і в тексті — ті самі суми
   'поділ-питання-хрестик': (t, P, no) => { STATES['поділ-не-як-довідка'](t, P); no.mk = 1; no.dlg = '.dlg-x'; },
   'поділ-інше-вікно': (t, P, no) => { t.check = ''; no.mk = 1; no.leave = 1; },   // під час створення відкрили інше — без помилок
   'поділ-двічі': (t, P, no) => { t.check = ''; no.two = ['940']; no.mk = 1; no.twice = 1; },
@@ -50,7 +51,7 @@ async function run(name, w, h, theme) {
   if (inv.pdf && inv.pdf.act === '1') inv.pdf.act = 'ЛК-000088';   // у штучних даних актів немає
   inv.todo.forEach(t => STATES[name](t, pk.list.find(x => x.id === t.id) || {}, no, inv));   // стан — кожному рейсу: сайт сам вибирає, який показати першим
   const answer = d => { if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me); if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(answer) };
-    if (d.action === 'inv.pdf') { console.log('  → inv.pdf', JSON.stringify({ parts: d.parts, hand: d.hand, one: d.one })); return { ok: true, files: [{ id: 'f1', name: 'Рахунок ' + d.invNum + ' і акт ' + d.actNum + '.pdf' }] }; }
+    if (d.action === 'inv.pdf') { console.log('  → inv.pdf', JSON.stringify({ parts: d.parts, hand: d.hand, one: d.one })); if (no.fail) return { ok: false, error: 'Рахунок № у BAS уже є', code: 'bad' }; return { ok: true, files: [{ id: 'f1', name: 'Рахунок ' + d.invNum + ' і акт ' + d.actNum + '.pdf' }] }; }
     if (d.action === 'inv') return inv; if (d.action === 'pack.list') return pk; const k = d.action === 'list' ? 'list:' + d.sheet : d.action; return R[k] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', deviceScaleFactor: w < 500 ? 2 : 1 });
   await ctx.addInitScript(([th]) => { localStorage.setItem('theme', th); localStorage.setItem('navhint_v47', '1');
