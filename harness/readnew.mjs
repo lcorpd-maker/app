@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 22.12: перегляд із нового сервера (CFG.READ_URL), запасний — старий. Тестовий режим, обидва сервери штучні, дані вигадані. node harness/readnew.mjs
+// 22.12: перегляд із нового сервера (CFG.READ_URL), запасний — старий. Обидва сервери штучні, дані вигадані. node harness/readnew.mjs
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), FX = JSON.parse(await readFile(join(root, 'harness', 'fixtures.json'), 'utf8')), R = FX.roles['логіст'];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const srv = await new Promise(res => { const s = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]);
-  try { const b = await readFile(join(root, p === '/' ? 'index.html' : p.slice(1))); r.writeHead(200, { 'content-type': TYPES[extname(p)] || 'text/html' }); r.end(b); } catch { r.writeHead(404); r.end(); } }).listen(0, '127.0.0.1', () => res({ url: 'http://127.0.0.1:' + s.address().port, close: () => s.close() })); });
+  try { let b = await readFile(join(root, p === '/' ? 'index.html' : p.slice(1))); if (/config\.js$/.test(p)) b = String(b).replace("location.hostname === 'app.lcorp.com.ua'", 'true');   // тут — ніби справжня адреса сайту
+     r.writeHead(200, { 'content-type': TYPES[extname(p)] || 'text/html' }); r.end(b); } catch { r.writeHead(404); r.end(); } }).listen(0, '127.0.0.1', () => res({ url: 'http://127.0.0.1:' + s.address().port, close: () => s.close() })); });
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}); let bad = 0;
 const ok = (c, m) => { if (!c) bad++; console.log((c ? '✓ ' : '✗ ') + m); };
 async function open(stage, fresh) {   // fresh(d) → відповідь нового сервера: об'єкт, або { http: 503 }, або 'net'
@@ -25,11 +26,11 @@ async function open(stage, fresh) {   // fresh(d) → відповідь нов�
 }
 const reload = async x => { x.zero(); await x.page.reload({ waitUntil: 'domcontentloaded' }); await x.page.waitForFunction(() => !!document.body.dataset.role); await x.page.waitForTimeout(1500); };
 const good = (d, ans) => ans(d);
-{ const x = await open(false, good); ok(!x.N.length && x.O.length > 2, 'звичайний режим: новий сервер не чіпаємо'); await x.end(); }
-{ const x = await open(true, good); ok(x.N.length > 1 && x.O.every(a => /^(login|push|client|notes\.|trip\.seen)/.test(a)), 'тестовий: перегляд — з нового (старий: ' + x.O + '; новий: ' + x.N + ')'); ok(!x.N.some(a => /login|perf|save/.test(a)), 'вхід і заміри — не на новий'); ok(!x.E.length, 'без помилок ' + x.E);
+{ const x = await open(true, good); ok(!x.N.length && x.O.length > 2, 'тестовий режим: новий сервер (робоча база) не чіпаємо'); await x.end(); }
+{ const x = await open(false, good); ok(x.N.length > 1 && x.O.every(a => /^(login|push|client|notes\.|trip\.seen)/.test(a)), 'звичайний: перегляд — з нового (старий: ' + x.O + '; новий: ' + x.N + ')'); ok(!x.N.some(a => /login|perf|save/.test(a)), 'вхід і заміри — не на новий'); ok(!x.E.length, 'без помилок ' + x.E);
   await x.page.evaluate(() => localStorage.setItem('wrAt', String(Date.now()))); await reload(x); ok(!x.N.length && x.O.length > 1, 'після запису 2 хв — старий, і після перезавантаження сторінки теж');
   await x.page.evaluate(() => localStorage.setItem('wrAt', String(Date.now() - 121000))); await reload(x); ok(x.N.length > 1, 'через 2 хв — знову новий');
   await x.end(); }
 for (const [name, f, max] of [['немає мережі', () => 'net', 4], ['503', () => ({ http: 503, ok: false, code: 'old' }), 4], ['«немає входу»', () => ({ ok: false, code: 'auth', error: 'x' }), 99], ['помилка розрахунку', () => ({ ok: false, code: 'error', error: 'x' }), 99], ['дії ще немає', () => ({ ok: false, code: 'old', error: 'x' }), 99]]) {
-  const x = await open(true, f); ok(x.N.length >= 1 && x.N.length <= max && x.O.some(a => !/^login/.test(a)) && await x.logged() && !x.E.length, name + ': відповів старий, людина лишилась у програмі (новий питали ' + x.N.length + ')'); await x.end(); }
+  const x = await open(false, f); ok(x.N.length >= 1 && x.N.length <= max && x.O.some(a => !/^login/.test(a)) && await x.logged() && !x.E.length, name + ': відповів старий, людина лишилась у програмі (новий питали ' + x.N.length + ')'); await x.end(); }
 await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
