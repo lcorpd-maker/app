@@ -7967,7 +7967,7 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 .tq-d small { font-variant-numeric: normal; font-size: 12px; letter-spacing: -.01em; }
 .tq-d .nw, .bcard .nw, .b2-crs .nw { white-space: nowrap; }
 
-/* 24.12: водій на митниці — головна кнопка «Додати документи», поруч менша «Замитнився, фото потім» */
+/* 24.12: водій на митниці — головна кнопка «Додати документи», менша поруч — лише коли фото вже додано */
 .cugo { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 8px; }
 .next-action .cugo .stgo { padding-inline: 8px; font-size: 17px; gap: 8px; justify-content: center; }
 .cugo .stgo span { flex: 0 1 auto; width: auto; }
@@ -7984,3 +7984,14 @@ html[data-zoom] .cugo .stgo svg { display: none; } html[data-zoom] .tdgo:has(#td
 /* повідомлення не лягає на кнопку, яку саме радить натиснути */
 html:not([data-zoom]) body.drvbar-on:has(#tdoc[hidden]):has(.custgo) .toast { bottom: calc(var(--barh) + 88px + env(safe-area-inset-bottom)); }
 html:not([data-zoom]) body.drvbar-on:has(#tdoc[hidden]):has(.custgo):has(#outboxBar:not([hidden])) .toast { bottom: calc(var(--barh) + var(--obh, 0px) + 96px + env(safe-area-inset-bottom)); }
+.rthen { margin: 2px 0 0; padding-top: 8px; border-top: 1px solid var(--act-bd); font-size: 15px; color: var(--ink-2); overflow-wrap: anywhere; } .rnow { text-transform: none; letter-spacing: 0; font-size: 17px; }
+body .cugo.one { grid-template-columns: minmax(0, 1fr); } html[data-zoom] .cugo.one .stgo { font-size: 16px; }
+html[data-zoom] .rlab.rnow { font-size: 14px; line-height: 1.2; }
+/* 24.12 (власниця): перегляд фото перед надсиланням */
+.tdlook { margin: 10px 0 0; font-size: 15px; color: var(--ink-2); }
+.tdthumbs.tdpv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .tdpv .tdsee { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; border-radius: 12px; cursor: zoom-in; } .tdpv .tdsee .exthumb { display: block; width: 100%; max-width: none; height: 120px; max-height: none; object-fit: cover; margin: 0; }
+.ask-wrap.tdview { padding: 0; place-items: stretch; background: var(--card); }
+.tdv { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); height: 100%; min-height: 0; padding: calc(8px + env(safe-area-inset-top, 0px)) 12px calc(10px + env(safe-area-inset-bottom, 0px)); gap: 8px; }
+.tdv-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .tdv-h h2 { margin: 0; font-size: 20px; } .tdv .btn { min-height: 48px; margin: 0; width: auto; }
+.tdv-i { overflow: auto; display: grid; place-items: center; background: var(--bg); border-radius: 12px; } .tdv-i img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; cursor: zoom-in; } .tdv-i.big { place-items: start; } .tdv-i.big img { max-width: none; max-height: none; width: 250%; cursor: zoom-out; }
+.tdv-b { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 8px; } .tdv-b .btn { padding: 6px 4px; justify-content: center; } .tdv-b .tdv-d { color: var(--bad-fg); }
