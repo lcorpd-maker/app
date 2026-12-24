@@ -4084,7 +4084,7 @@
     const who = [esc(t.full || t.client || '—'), t.code ? (/^\d{8}$/.test(t.code) ? 'ЄДРПОУ ' : /^\d{10}$/.test(t.code) ? 'РНОКПП ' : 'VAT ') + esc(t.code) : '<b>немає коду клієнта</b>', ctr ? 'договір: ' + esc(ctr) : bz.bas ? 'договору в BAS не знайдено — у PDF буде без договору' : ''].filter(Boolean).join(' · ');   // підпис коду — як у PDF (invCodeLabel_)
     return '<tr class="za-mk"><td colspan="8">' + (t.check ? '<p class="bz-red">Спершу виправте: ' + esc(t.check) + ' <button type="button" class="linkbtn za-edit" data-zaedit="' + esc(id) + '">картка рейсу ›</button></p>' : '') +
       (t.note ? '<p class="za-note">Увага (створювати можна): ' + esc(t.note) + ' <button type="button" class="linkbtn za-edit" data-zaedit="' + esc(id) + '">картка рейсу ›</button></p>' : '') +
-      '<p class="za-who">' + who + (t.text ? '<small>Послуга: ' + esc(t.text) + '</small>' : '') + (t.two && t.two.on ? '<small>У рахунку два рядки: ' + t.two.labels.map((x, i) => esc(x + ' ' + bzNv(t.two.parts[i]) + ' ' + cs)).join(', ') + ' (' + esc(t.two.src) + '). <button type="button" class="linkbtn za-edit" data-zatwo="' + esc(id) + '">Клієнт дав свої суми ›</button></small>' : '') + '</p>' +
+      '<p class="za-who">' + who + (t.two && t.two.on ? '<small>Послуга, два рядки (' + esc(t.two.src) + '):' + t.two.texts.map((x, i) => '<br>' + esc(x) + ' — <b>' + esc(bzNv(t.two.parts[i]) + ' ' + cs) + '</b>').join('') + ' <button type="button" class="linkbtn za-edit" data-zatwo="' + esc(id) + '">Клієнт дав свої суми ›</button></small>' : t.text ? '<small>Послуга: ' + esc(t.text) + '</small>' : '') + '</p>' +
       '<p class="za-vat tnum">' + (typeof t.net === 'number' ? 'У тому числі: без ПДВ ' + esc(money(t.net) + ' ' + cs) + ' + ПДВ ' + esc(money(t.vat || 0) + ' ' + cs) : '') + ' · ставка ПДВ ' + esc(t.rate ? String(t.rate).replace(/(\d)%/, '$1 %') : '—') + '</p>' +
       '<div class="za-mkf"><label class="bz-fl"><span>Рахунок №</span><input id="zaInv" autocomplete="off" placeholder="№ з BAS" value="' + esc(P.inv || '') + '"></label><label class="bz-fl"><span>Акт №</span><input id="zaAct" autocomplete="off" placeholder="№ з BAS" value="' + esc(P.act || '') + '"></label>' +
       '<label class="bz-fl" title="За замовчуванням — дата розвантаження; можна змінити"><span>Дата рахунку й акта</span><span class="bz-dtw"><button type="button" class="bz-dtb" id="zaDtB" aria-label="Дата рахунку й акта, змінити">' + esc(day0.slice(8, 10) + '.' + day0.slice(5, 7) + '.' + day0.slice(0, 4)) + '</button><input id="zaDt" type="date" value="' + esc(day0) + '" tabindex="-1" aria-hidden="true" class="bz-dtin"></span></label>' +
@@ -7924,22 +7924,22 @@
   }
   /**
    * 24.12 (власниця: «так, однаково»): міжнародний рахунок — два рядки, поділ рахує сервер (inv.todo[].two: суми клієнта → 80 / 20, як у довідці для митниці).
-   * Сайт лише показує; друга сума = ціна − перша, коли бухгалтер вписує суми клієнта. bzTwD — вписане, щоб не губилось, коли картка перемальовується.
+   * Сайт лише показує; друга сума = ціна − перша, коли бухгалтер вписує суми клієнта. bzTwD — вписане за рейсом, щоб не губилось, коли картка перемальовується чи відкрили інший рейс.
    */
-  let bzTwD = null;
-  const bzTwo = t => !t.two ? { on: false } : bzTwD && bzTwD.id === t.id && bzTwD.base === (t.base || t.sum) ? bzTwD : { id: t.id, base: t.base || t.sum, on: !!t.two.on, parts: t.two.parts, hand: false };
+  const bzTwD = {}; let bzMkB = '';   // bzMkB — рейс, PDF якого зараз створюється
+  const bzTwo = t => !t.two ? { on: false } : bzTwD[t.id] && bzTwD[t.id].base === (t.base || t.sum) ? bzTwD[t.id] : { base: t.base || t.sum, on: !!t.two.on, parts: t.two.parts, hand: false };
   const bzNv = x => typeof x === 'number' && x > 0 ? x.toLocaleString('uk-UA', { maximumFractionDigits: 2, minimumFractionDigits: x % 1 ? 2 : 0 }) : '';
   const bzTwOk = W => !!W.parts && W.parts.every(v => v > 0) && Math.round(W.parts[0] * 100) + Math.round(W.parts[1] * 100) === Math.round(W.base * 100);
   const bzTwOff = (t, W) => W.on && bzTwOk(W) && t.two.cert && Math.abs(W.parts[0] / W.base * 100 - t.two.cert.p) >= 0.5 ? 'У довідці для митниці № ' + t.two.cert.no + ' поділ інший: ' + String(t.two.cert.p).replace('.', ',') + ' % до кордону' : '';
   function bzTxHtml(t) { const W = bzTwo(t); return !W.on ? esc(t.text || '') : t.two.texts.map((x, i) => esc(x) + ' <b class="bz-ln">' + esc((bzNv(W.parts[i]) || '—') + ' ' + (CUR_S[t.cur] || t.cur)) + '</b>').join('<br>'); }
   function bzTwInit(t) {
     const cb = $('bzTw'); if (!cb) return; const p = [$('bzT1'), $('bzT2')], cs = CUR_S[t.cur] || t.cur;
-    const set = o => { bzTwD = Object.assign({}, bzTwo(t), o); show(); }, back = () => { bzTwD = null; const W = bzTwo(t); p.forEach((e, i) => { e.value = bzNv(W.parts[i]); }); set({ on: true }); p[0].focus(); };
-    let nh = ''; const show = () => { const W = bzTwo(t), good = bzTwOk(W), off = bzTwOff(t, W); $('bzTwB').hidden = !W.on; $('bzTx').innerHTML = bzTxHtml(t); $('bzMk').disabled = !bz.canMark || !!t.check || (W.on && !good);
-      const h = (!good ? '<b class="bad-t">Разом має бути ' + esc(money(W.base) + ' ' + cs) + '</b>' : W.hand ? 'Поділ вписано вручну.' : t.two.how !== 'std' ? esc(cap(t.two.src)) + '.' : '80 % до кордону, 20 % після. <b>Клієнт дав свої суми? Впишіть їх.</b>') + (W.hand ? ' <button type="button" class="linkbtn" id="bzTwBack">' + (t.two.how === 'std' ? 'повернути 80 / 20' : 'повернути як було') + '</button>' : '') + (off ? '<br><b class="st-warn">' + esc(off) + '.</b>' : '');
+    const set = o => { bzTwD[t.id] = Object.assign({}, bzTwo(t), o); show(); }, fill = () => { const W = bzTwo(t); p.forEach((e, i) => { e.value = bzNv(W.parts[i]); }); show(); p[0].focus(); };
+    let nh = ''; const show = () => { const W = bzTwo(t), good = bzTwOk(W), off = bzTwOff(t, W); $('bzTwB').hidden = !W.on; $('bzTx').innerHTML = bzTxHtml(t); $('bzMk').disabled = !!bzMkB || !bz.canMark || !!t.check || (W.on && !good);
+      const h = (!good ? '<b class="bad-t">Кожна сума — більша за нуль і менша за ціну перевезення ' + esc(bzNv(W.base) + ' ' + cs) + '.</b>' : W.hand ? 'Поділ вписано вручну.' : t.two.how !== 'std' ? esc(cap(t.two.src)) + '.' : (t.idle > 0 ? '80 / 20 від ціни без простою' : '80 % до кордону, 20 % після') + '. Клієнт дав свої суми? Впишіть їх.') + (W.hand ? ' <button type="button" class="linkbtn" id="bzTwBack">' + (t.two.how === 'std' ? 'повернути 80 / 20' : 'повернути як було') + '</button>' : '') + (off ? '<br><b class="st-warn">' + esc(off) + '.</b>' + (t.two.cert.parts ? ' <button type="button" class="linkbtn" id="bzTwCert">узяти ' + esc(t.two.cert.parts.map(bzNv).join(' + ') + ' ' + cs) + '</button>' : '') : '');
       if (h !== nh) { nh = h; $('bzTn').innerHTML = h; } };   // без змін не перемальовуємо: натиск на «повернути» не губиться
-    cb.onchange = () => set({ on: cb.checked }); $('bzTn').onclick = e => { if (e.target.id === 'bzTwBack') back(); };
-    p.forEach((e, i) => { e.oninput = () => { const v = bzNum(e.value), W = bzTwo(t), q = [bzNum(p[0].value), bzNum(p[1].value)]; if (v > 0 && v < W.base) { q[1 - i] = Math.round((W.base - v) * 100) / 100; p[1 - i].value = bzNv(q[1 - i]); } set({ parts: q, hand: true }); }; });
+    cb.onchange = () => set({ on: cb.checked }); $('bzTn').onclick = e => { if (e.target.id === 'bzTwBack') { delete bzTwD[t.id]; bzTwD[t.id] = Object.assign({}, bzTwo(t), { on: true }); fill(); } if (e.target.id === 'bzTwCert') { bzTwD[t.id] = Object.assign({}, bzTwo(t), { parts: t.two.cert.parts, hand: true }); fill(); } };
+    p.forEach((e, i) => { e.oninput = () => { const v = /[.,]\d{3,}\s*$/.test(e.value) ? NaN : bzNum(e.value), W = bzTwo(t), q = [bzNum(p[0].value), bzNum(p[1].value)]; if (v > 0 && v < W.base) { q[1 - i] = Math.round((W.base - v) * 100) / 100; p[1 - i].value = bzNv(q[1 - i]); } else { q[i] = NaN; q[1 - i] = NaN; p[1 - i].value = ''; } set({ parts: q, hand: true }); }; });
     show();
   }
   function bzCard() {
@@ -7989,14 +7989,15 @@
     { const b = $('bzMk'); if (b) b.onclick = async () => {   // 15.12: рахунок і акт PDF — сервер складає і прикріплює до рейсу
         const invNum = $('bzNo').value.trim(), actNum = $('bzAct').value.trim(), date = $('bzDt').value;
         if (!invNum || !actNum) return toast('Вкажіть № рахунку й акта', 'err');
-        const W = bzTwo(t), off = t.two ? bzTwOff(t, W) : '', q = !t.two ? {} : W.on ? { parts: W.parts, hand: !!W.hand } : { one: true };
-        if (off && !await ask('Рахунок не як довідка', off + '. У рахунку ' + W.parts.map(bzNv).join(' + ') + ' ' + (CUR_S[t.cur] || t.cur) + '. Митниця порівнює їх.', 'Усе одно створити', 'no', 'Повернутись')) return;
-        b.disabled = true; const h0 = b.textContent; b.textContent = 'Створюю PDF…';
+        if (bzMkB) return; const W = bzTwo(t), off = t.two ? bzTwOff(t, W) : '', q = !t.two ? {} : W.on ? { parts: W.parts, hand: !!W.hand } : { one: true };
+        if (off && !await ask('Суми не збігаються з довідкою', off + '. У рахунку ' + W.parts.map(bzNv).join(' + ') + ' ' + (CUR_S[t.cur] || t.cur) + '. Митниця порівнює їх.', 'Усе одно створити', 'no', 'Повернутись')) return;
+        b.disabled = true; bzMkB = t.id; const h0 = b.textContent; b.textContent = 'Створюю PDF…';
         try { const r = await api('inv.pdf', Object.assign({ tripId: t.id, invNum, actNum, date }, q)); bzFiles[t.id] = r.files || [];
-          if (t.two) { t.two = Object.assign({}, t.two, { on: W.on }, W.on && W.hand ? { parts: W.parts, how: 'pdf', src: 'суми від клієнта, як у створеному рахунку № ' + invNum } : {}); bzTwD = null; }
+          if (t.two) { t.two = Object.assign({}, t.two, { on: W.on }, W.on && W.hand ? { parts: W.parts, how: 'pdf', src: 'суми від клієнта, як у створеному рахунку № ' + invNum } : {}); if (bzTwo(t) === W || !bzTwD[t.id]) delete bzTwD[t.id]; }
+          bzMkB = '';
           toast('✔ ' + esc(r.name || 'PDF') + ' прикріплено до рейсу' + (r.noAddr ? '. Адреси клієнта немає в реквізитах: допишіть і створіть ще раз з тими самими № — PDF заміниться' : ''));
-          bzCard(); }
-        catch (er) { toast(esc(er.message), 'err'); b.disabled = false; b.textContent = h0; } }; }
+          if (bzBas(t) && bzBas(t).two) await bzLoad(); else bzCard(); }   // суми чернетки в BAS — ті самі, що в новому PDF
+        catch (er) { bzMkB = ''; toast(esc(er.message), 'err'); b.disabled = false; b.textContent = h0; if (!b.isConnected && $('bzRc')) bzCard(); } }; }
     $('bzDone').onclick = async () => {
       const num = $('bzNo').value.trim(), date = $('bzDt').value; if (!num || !date) return;
       busy(true); try {
