@@ -44,7 +44,7 @@
   /* ── Сервер ── */
   const perfQ = [];
   // скільки чекати відповіді (ADR-019, Водій.md §9): довше — вважаємо, що зв'язку немає, і запис лишається в черзі на телефоні
-  const WAIT = { 'cert.pdf': 90000, 'cert.scan': 90000, 'cert.file': 60000, 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'np.new.form': 60000, 'np.new.create': 150000, 'np.new.del': 60000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'rmpd.prep': 90000, 'sent.prep': 90000, 'rmpd.read': 150000, 'order.measure': 330000, 'order.read': 180000, 'order.mail': 330000, 'order.file': 60000, 'order.get': 45000, 'order.list': 45000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'trip.delcheck': 45000, 'trip.del': 60000, 'trip.undel': 60000, 'trip.gone': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000, 'circles.boss': 150000, 'routes.flush': 90000 };   // 11.12: перерахунок «Кругорейсів» після зміни рейсів — до 80 с, раніше обривався на 20 с
+  const WAIT = { 'cert.pdf': 90000, 'cert.scan': 90000, 'cert.file': 60000, 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'np.new.form': 60000, 'np.new.create': 150000, 'np.new.del': 60000, 'uta.import': 180000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'rmpd.prep': 90000, 'sent.prep': 90000, 'rmpd.read': 150000, 'order.measure': 330000, 'order.read': 180000, 'order.mail': 330000, 'order.file': 60000, 'order.get': 45000, 'order.list': 45000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'trip.delcheck': 45000, 'trip.del': 60000, 'trip.undel': 60000, 'trip.gone': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000, 'circles.boss': 150000, 'routes.flush': 90000 };   // 11.12: перерахунок «Кругорейсів» після зміни рейсів — до 80 с, раніше обривався на 20 с
   /* Дії читання (той самий список, що VIEW.READ сервера): однакові одночасні запити склеюються, після них пам'ять синхронізації не скидається */
   const VIEW_RO = ['cert.form', 'cert.file', 'driver.card', 'ft.trip', 'trv.list', 'trv.cfg', 'np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
     'tripdoc', 'tripdoc.photo', 'rmpd.file', 'rmpd.prep', 'sent.prep', 'ai.info', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'km.price', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra', 'notes', 'sync',
@@ -68,7 +68,7 @@
      а читання, що почались до запису, більше ні з ким не діляться (інакше нове відкриття отримало б дані до запису). */
   const NOT_WRITE = ['routes.flush', 'sync', 'client.err', 'logout', 'login.code', 'login.google', 'push.sub', 'push.unsub', 'push.test', 'trailer.photos', 'ees.prep', 'bank.match'];   // останні три лише читають (24.12)
   /** Чи може дія змінити дані. Після такої дії копії вкладок скидаються, а перегляд 2 хв іде зі старого сервера, тож читання сюди потрапляти не має (24.12: через «Здоров'я» так було щоразу). */
-  const READ_IF_NO = { 'order.measure': 'run', 'cfg.logist': 'tel', 'cfg.drvpay': 'hide' };   // без цього поля дія лише питає, з ним — змінює
+  const READ_IF_NO = { 'order.measure': 'run', 'cfg.logist': 'tel', 'cfg.drvpay': 'hide', 'uta.import': 'save' };   // без цього поля дія лише питає, з ним — змінює
   const isWrite = (a, d) => !isRead(a) && NOT_WRITE.indexOf(a) < 0 && !(READ_IF_NO[a] && (d || {})[READ_IF_NO[a]] === undefined);
   async function apiRaw(action, data = {}) {
     if (!isWrite(action, data)) return apiSend(action, data);
@@ -123,7 +123,7 @@
       if (out.code === 'auth' && action !== 'login.code' && action !== 'login.google') { logout(true); }
       const err = new Error(out.error || 'Помилка'); err.code = out.code; err.current = out.current; err.twin = out.twin; err.hold = out.hold; throw err;
     }
-    const old = isRead(action) && w0 !== wrSeq; if (!isRead(action)) { wrSeq++; dnewSoon(); }
+    const old = isRead(action) && w0 !== wrSeq; if (!isRead(action) && !(data && data.dry)) { wrSeq++; dnewSoon(); }
     const mine = store.get('token') === tok0;   // 22.12: поки йшла відповідь, на пристрої змінилась людина — її пам'яті й копій не торкаємось
     if (mine && !old) { try { syncSaw(action, data, out); } catch (e) {} }
     try { apiNorm(action, out); } catch (e) {} if (action === 'debts') out._at = Date.now();   // 23.12: коли прийшло — для напису «Оновлюю… Дані вчорашні»
@@ -2077,16 +2077,16 @@
     const want = resDays(), my = ++resLoad;
     if (!resD || resD.pDays !== want) { resD = null; const cp = await rdGet('km|' + want); if (my !== resLoad) return; if (cp && cp.pDays === want) { resD = cp; resPaint(); go(); } else resPaint(true); }   // 11.12: з пристрою одразу (сервер до 45 с)
     else { resPaint(); go(); }
-    try { const w = wrSeq, r = await api('km.price', { days: want }); if (my !== resLoad) return; rdPut('km|' + want, r); const had = !!resD; resD = r; resW = w; resPaint(); if (!had) go(); }
-    catch (e) { if (my !== resLoad) return; if (resD) return; $('resBody').innerHTML = resHead(want) + '<p class="muted">' + esc(errT(e)) + '</p>'; }
+    try { const w = wrSeq, r = await api('km.price', { days: want }); if (my !== resLoad) return; rdPut('km|' + want, r); const had = !!resD; resD = r; resW = w; utaDone(true); resPaint(); if (!had) go(); }
+    catch (e) { if (my !== resLoad) return; utaDone(false); if (resD) return utaPaint(); $('resBody').innerHTML = resHead(want) + '<p class="muted">' + esc(errT(e)) + '</p>'; }
   }
   // назад із картки рейсу: показати, що було, а якщо за цей час щось записали (напр. «Напрям») — перерахувати у фоні, не збиваючи фільтрів і місця
   function resBack() { show('result'); resPaint(); window.scrollTo(0, resY); if (resW !== wrSeq && resD) resFresh(); }
   function resFresh() {
     const want = resDays(), my = ++resLoad, w = wrSeq, note = h => document.querySelectorAll('#resBody .res-fr').forEach(e => e.innerHTML = h);   // зверху і над списком — людина вертається саме туди
-    note('Перераховую прибуток…');
-    api('km.price', { days: want }).then(r => { if (my !== resLoad) return; rdPut('km|' + want, r); resD = r; resW = w; if ($('result').hidden) return; const y = window.scrollY; resPaint(); window.scrollTo(0, y); if (wrSeq !== w) resFresh(); })
-      .catch(() => { if (my === resLoad) note('Не вдалося оновити прибуток. <button type="button" class="linkbtn" data-resfr="1">Повторити</button>'); });
+    note('Перераховую прибуток…'); if (uta && uta.late) { uta.late = false; uta.wait = true; utaPaint(); }
+    api('km.price', { days: want }).then(r => { if (my !== resLoad) return; rdPut('km|' + want, r); resD = r; resW = w; utaDone(true); if ($('result').hidden) return; const y = window.scrollY; resPaint(); window.scrollTo(0, y); if (wrSeq !== w) resFresh(); })
+      .catch(() => { if (my !== resLoad) return; utaDone(false); if (resD) utaPaint(); else $('resBody').innerHTML = resHead(want) + '<p class="small res-fr"></p>'; note('Не вдалося оновити прибуток. <button type="button" class="linkbtn" data-resfr="1">Повторити</button>'); });
   }
   function resHead(days) {
     return '<div class="res-bar"><div class="chips res-per" role="group" aria-label="Період">' + RES_P.map(p => '<button type="button" class="chip" data-resd="' + p[0] + '" aria-pressed="' + (p[0] === days) + '">' + p[1] + '</button>').join('') + '</div>' +
@@ -2099,13 +2099,15 @@
     if (P.error) { $('resBody').innerHTML = resHead(days) + '<p class="muted">' + esc(P.error) + '</p>'; return; }
     const G = P[resSt.g] || { rows: [] }, other = resSt.g === 'intl' ? 'ua' : 'intl';
     if (!G.rows.length && (P[other] || { rows: [] }).rows.length) { resSt.g = other; resSt.type = ''; }
+    const inU = $('resUta') && $('resUta').contains(document.activeElement);
     $('resBody').innerHTML = resHead(days) + resBlocks(P).join('');
+    if (inU) utaFocus();
   }
   /** Порядок блоків сторінки. Інфографіка за загальною статистикою — новим рядком тут. */
   function resBlocks(P) {
     const g = resSt.g, G = P[g] || { rows: [], cur: g === 'ua' ? 'UAH' : 'EUR' }, cur = G.cur, R = G.rows.filter(r => !resSt.type || r.type === resSt.type);
     const T = (P.trips || []).filter(t => t.grp === g && (!resSt.type || t.body === resSt.type));
-    return ['<div class="res-grid">', resSum(P, g, G, R, T), '<div class="res-col">', resTypes(P, g, G), resEnds(P, g, G, R, T), '</div><div class="res-col">', resHow(P, g, G, R, T), resChk(P, T), '</div></div>', resTrips(P, g, cur, g === 'intl' ? T.concat((P.trips || []).filter(t => t.grp !== g && t.profShare != null && t.profCur === 'EUR' && (!resSt.type || t.body === resSt.type))) : T)];   // дві колонки, нижні картки тягнуться до спільного низу (без пустот)
+    return ['<div class="res-grid">', resSum(P, g, G, R, T), '<div class="res-col">', resTypes(P, g, G), resEnds(P, g, G, R, T), '</div><div class="res-col">', resHow(P, g, G, R, T), resChk(P, T), '</div></div>', resUta(P), resTrips(P, g, cur, g === 'intl' ? T.concat((P.trips || []).filter(t => t.grp !== g && t.profShare != null && t.profCur === 'EUR' && (!resSt.type || t.body === resSt.type))) : T)];   // дві колонки, нижні картки тягнуться до спільного низу (без пустот)
   }
   // підсумок: ціна · прибуток · порожній пробіг · перевірити — великими числами
   function resSum(P, g, G, R, T) {
@@ -2122,8 +2124,15 @@
       (rtm ? tile('Прибуток рейсів ≈', esc(k3M(pr.pure.sum, cur)), '<span title="' + esc(PM_IDLE) + '">' + nwAll(esc(pr.n + ' ' + plural(pr.n, 'рейс', 'рейси', 'рейсів') + ' · ' + profIdle(pr, cur, k3M))) + '</span><br>' + nwAll([pr.pure.perKm != null ? esc(k3Km(pr.pure.perKm, cur)) + ' на км' : '', pr.pure.perDay != null ? esc(k3M(pr.pure.perDay, cur)) + ' на день' : '', pr.pure.perTrip != null ? esc(k3M(pr.pure.perTrip, cur)) + ' на рейс' : ''].filter(Boolean).join(' · ')) + (dq ? '<button type="button" class="linkbtn res-kq" data-resq="list">? уточнити експорт чи імпорт: ' + dq + ' ' + plural(dq, 'рейс', 'рейси', 'рейсів') + ' ›</button>' : ''), (pr.pure.sum < 0 ? 'loss' : ''), ' data-ress="prof" data-resgo="list" role="button" tabindex="0" title="Рейси за прибутком"')
         : tile('Прибуток ≈', pr ? esc(k3M(pr.sum, cur)) : '—', pr ? (pr.circles ? pr.circles + ' ' + plural(pr.circles, 'кругорейс', 'кругорейси', 'кругорейсів') + ' · ' + pr.n + ' ' + plural(pr.n, 'рейс', 'рейси', 'рейсів') + '<br>' : '') + [pr.perKm != null ? esc(k3Km(pr.perKm, cur)) + ' на км' : '', pr.perDay != null ? esc(k3M(pr.perDay, cur)) + ' на день' : '', pr.perCircle != null ? '<span class="nowrap">' + esc(k3M(pr.perCircle, cur)) + ' на кругорейс</span>' : pr.perTrip != null ? esc(k3M(pr.perTrip, cur)) + ' на рейс' : ''].filter(Boolean).join(' · ') + (dq ? '<button type="button" class="linkbtn res-kq" data-resq="list">? уточнити експорт чи імпорт: ' + dq + ' ' + plural(dq, 'рейс', 'рейси', 'рейсів') + ' ›</button>' : '') : '', (pr && pr.sum < 0 ? 'loss' : ''), ' data-ress="prof" data-resgo="list" role="button" tabindex="0" title="Рейси за прибутком"')) +
       tile('Порожній пробіг', emp != null ? emp + ' %' : '—', 'частка порожніх км у всіх км', '', ' data-resgo="how" role="button" tabindex="0" title="Як рахуються км"') +
-      tile('Перевірити дані', String(chk), chk ? plural(chk, 'рейс', 'рейси', 'рейсів') + ' не в розрахунку' : 'помилок у даних не знайдено', chk ? 'warn' : '', chk ? ' data-resgo="chk" role="button" tabindex="0"' : '') +
-      '</div></section>';
+      tile('Перевірити дані', String(chk), chk ? plural(chk, 'рейс', 'рейси', 'рейсів') + ' не в ціні за км' : 'помилок у даних не знайдено', chk ? 'warn' : '', chk ? ' data-resgo="chk" role="button" tabindex="0"' : '') +
+      '</div>' + resPChk(pr, P, g) + '</section>';
+  }
+  /** 24.12: чи можна вірити сумі: скільки рейсів уже з дорогами за рахунками UTA і чи є в ній рейси з помилкою в даних. */
+  function resPChk(pr, P, g) {
+    if (!pr) return ''; const F = P.factsP || {}, L = [];
+    if (P.uta && g === 'intl' && F.intl) L.push('<button type="button" class="linkbtn res-kq" ' + (P.uta.last && F.intl > (F.roads || 0) ? 'data-resq="pre"' : 'data-resgo="uta"') + '>' + (P.uta.last ? (F.intl > (F.roads || 0) ? (F.intl - (F.roads || 0)) + ' ' + plural(F.intl - (F.roads || 0), 'рейс', 'рейси', 'рейсів') + ' з попередніми дорогами' : 'дороги всіх рейсів фактичні') : 'дороги попередні') + '\u00a0›</button>');
+    if (pr.chk) L.push('<button type="button" class="linkbtn res-kq" data-resgo="chk">у сумі є ' + pr.chk + ' ' + plural(pr.chk, 'рейс', 'рейси', 'рейсів') + ' з «Перевірити дані»\u00a0›</button>');
+    return L.length ? '<p class="res-kl2"><span class="muted small">Прибуток:</span>' + L.join('') + '</p>' : '';
   }
   // за типами кузова: середня, від–до (з номерами рейсів) і розкид — кожен рейс крапкою (клік — рейс)
   function resTypes(P, g, G) {
@@ -2150,7 +2159,7 @@
       li('<b>Км рейсу</b> = порожній переїзд від попереднього розвантаження + км з вантажем. ' + (gps ? 'За GPS Freetrack — ' + gps + ' ' + plural(gps, 'рейс', 'рейси', 'рейсів') + '. ' : '') + (est ? '<b>≈ оцінка</b> — ' + est + ': немає GPS, км з «Км» рейсу або відстані між містами.' : 'Оцінених км немає.')) +
       li('<b>Ціна за км</b> рейсу = фрахт ÷ усі км; <b>середня</b> = сума фрахту ÷ сума км (довгий рейс важить більше). Найменша й найбільша — по окремих рейсах.') +
       li((g === 'ua' ? 'Україна — у гривнях <b>без ПДВ</b>; ' : 'Міжнародні — у євро; ') + 'фрахт в іншій валюті — за курсом НБУ ' + (P.rates && P.rates.now ? '<b>поточним</b> (на дату рейсу в базі немає)' : 'на дату розвантаження') + '.') +
-      li('<b>Прибуток ≈</b> — калькулятор рейсу на кожен кругорейс з усіма витратами й простоєм; факт замінює оцінку: паливо за GPS — ' + (F.fuel || 0) + ' з ' + (F.trips || 0) + ', зарплата — ' + (F.salary || 0) + ' з ' + (F.trips || 0) + '; дороги — оцінка. На день — за дні від попереднього розвантаження до розвантаження.') +
+      li('<b>Прибуток ≈</b> — калькулятор рейсу на кожен кругорейс з усіма витратами й простоєм; факт замінює оцінку: паливо за GPS — ' + (F.fuel || 0) + ' з ' + (F.trips || 0) + ', зарплата — ' + (F.salary || 0) + ' з ' + (F.trips || 0) + (F.intl != null ? ', дороги за рахунками UTA — ' + (F.roads || 0) + ' з ' + F.intl + ' міжнародних' : '; дороги — оцінка') + '. На день — за дні від попереднього розвантаження до розвантаження.') +
       '</ul></section>';
   }
   // найменша й найбільша ціна — рейс з розкладом підрахунку (клік — рейс)
@@ -2171,9 +2180,78 @@
     return '<span class="res-c tnum">' + row('Фрахт', esc(frT)) + row('З вантажем', money0(t.kmL) + ' км', KS[t.kmSrc] || '') +
       row('Порожні', money0(t.empty) + ' км', (ES[t.emptySrc] || '') + (t.prevTo ? ' · попереднє розвантаження — ' + t.prevTo : '')) +
       row('Усі км', money0(t.all), t.src === 'gps' ? 'GPS з ' + resD8(t.gA).slice(0, 5) : '') +
+      (t.roadsE > 0 || (t.roadsF && t.grp === 'intl') ? row('Дороги' + (t.roadsF ? '' : ' ≈'), esc(k3M(t.roadsE, 'EUR')), t.roadsF ? 'за рахунками UTA' : t.roadsN ? 'у рахунках UTA зборів немає, тож звичайна сума' : 'попередньо, доки немає рахунку UTA') : '') +
       (tSh(t) != null ? (t.profPure != null ? row('Прибуток ≈', esc(k3M(t.profPure, tCur(t))), 'сам рейс без простоїв, за ' + t.days + ' ' + plural(t.days, 'день', 'дні', 'днів'), t.profPure < 0 ? 'res-neg' : '') : '') +
         row(t.profPure != null ? 'Частка ≈' : 'Прибуток ≈', esc(k3M(tSh(t), tCur(t))), t.profPure != null ? 'у прибутку кругорейсу, з частиною простоїв за км' : '', tSh(t) < 0 ? 'res-neg' : '') +
         (tCur(t) !== cur ? row('', '', 'рейс у міжнародному кругорейсі — прибуток у €, рахується в «Міжнародних»') : '') + (t.dirQ ? '<small class="res-cn">? ' + esc(t.dirQ) + '</small>' : '') : '') + '</span>';
+  }
+  /* 24.12 (власниця): дороги рейсів — з рахунків UTA. Картка в «Результаті»: стан, вибір файлу, перегляд, запис (сервер — Uta.gs). */
+  let uta = null;   // вибраний файл: { name, ops, dry, busy } або підсумок { msg, wait } / { err }
+  const UTA_EXP = '«Транзакції, включені в рахунок — деталі»', utaN = n => money0(n) + ' ' + plural(n, 'операція', 'операції', 'операцій');
+  function resUta(P) {
+    if (!P.uta) return '';   // старий сервер
+    const F = P.factsP || {}, U = P.uta, d5 = i => resD8(i).slice(0, 5), eur = v => esc(k3M(Math.round(v), 'EUR')), dis = uta && uta.busy ? ' disabled' : '';
+    const few = (L, n) => L.slice(0, n || 6).join(', ') + (L.length > (n || 6) ? ' і ще ' + (L.length - (n || 6)) : '');
+    const lack = X => (X.unknown.length ? '<p class="res-warn">Не враховано ' + (X.lost ? '<b>' + eur(X.lost) + '</b>' : '') + ': немає в «Парку» ' + esc(few(X.unknown)) + '. Додайте машину в «Парк», і її дороги підуть у рейси; файл удруге не потрібен.</p>' : '') + ((X.noId || []).length ? '<p class="res-warn">Не впізнали номер: ' + esc(few(X.noId)) + '. Ці операції в рейси не йдуть.</p>' : '');
+    const say = '<div role="status">' + (!uta ? '' : uta.err ? '<p class="res-bad">' + esc(uta.err) + '</p>' : uta.msg ? '<p class="res-ok">✔ ' + esc(uta.msg) + '</p>' + (uta.wait ? '<p class="muted">Перераховую прибуток…</p>' : uta.late ? '<p class="res-warn">Прибуток ще старий: перерахунок не вдався.</p><p class="res-utb"><button type="button" class="primary" data-resfr="1">Перерахувати прибуток</button></p>' : '') : '') + '</div>';
+    let h = '<section class="card res-uta" id="resUta"><h2>Платні дороги за рахунками UTA</h2>';
+    if (uta && uta.dry) {
+      const X = uta.dry, S = X.sum, inTrip = S.kinds.filter(x => x.k === 'toll' || x.k === 'fee').concat(X.lost ? [{ label: 'не враховано: ' + few((X.unknown || []).concat(X.noId || []), 2), sum: -X.lost }, { label: 'разом', sum: X.inTrips, all: 1 }] : []), rest = S.kinds.filter(x => x.k !== 'toll' && x.k !== 'fee'), nT = Math.max(0, ...S.periods.map(p => p.trucks)), go = X.fresh && !X.badN;
+      const col = (t, L) => L.length ? '<div><p class="res-utl">' + t + '</p><ul class="res-utk">' + L.map(x => '<li' + (x.all ? ' class="res-uall"' : '') + '><span>' + esc(x.label) + '</span><b class="tnum">' + eur(x.sum) + '</b></li>').join('') + '</ul></div>' : '';
+      h += '<p><b>' + esc(uta.name) + '</b> <span class="muted">· ' + plural(S.periods.length, 'рахунок', 'рахунки', 'рахунки') + ' від ' + S.periods.map(p => esc(d5(p.inv))).reverse().join(', ') + ' · ' + nT + ' ' + plural(nT, 'машина', 'машини', 'машин') + ' · ' + utaN(S.n) + ' · ' + eur(S.sum) + ' без ПДВ</span></p>' +
+        '<div class="res-ut2">' + col('Дороги для рейсів', inTrip) + col('Збережемо, але в рейси не додаємо', rest) + '</div>' + (rest.length ? '<p class="muted small">Паливо й AdBlue рейсу вже рахуємо за даними GPS і нормою, вдруге не додаємо. Решту в рейси не розносимо.</p>' : '') +
+        (X.miss && X.miss.length ? '<p class="res-warn">У дні рахунку їздили за кордон, але в ньому їх немає: машини ' + esc(few(X.miss)) + '. Якщо вони платили UTA, скасуйте й вивантажте повний файл. Якщо ні, записуйте: дороги цих рейсів лишаться попередніми.</p>' : '') +
+        lack(X) +
+        (X.badN ? '<p class="res-bad">Не вдалося прочитати ' + X.badN + ' ' + plural(X.badN, 'рядок', 'рядки', 'рядків') + ' (рядок ' + esc(X.bad[0].row + ': ' + X.bad[0].why) + '). Нічого не записуємо, перевірте файл.</p>' : '') +
+        (X.was ? '<p class="muted">' + (X.fresh ? 'Уже завантажено раніше: ' + utaN(X.was) + ', удруге не додамо.' : 'Усі операції цього файлу вже завантажено.') + '</p>' : '') +
+        '<p class="res-utb">' + (go ? '<button type="button" class="primary" data-uta="save"' + dis + '>' + (uta.busy ? 'Зберігаю…' : 'Записати рахунок') + '</button>' : '') + '<button type="button" class="btn" data-uta="no"' + dis + '>' + (go ? 'Скасувати' : 'Закрити') + '</button></p>';
+    } else {
+      h += say + '<div class="res-ut1"><div>' + (U.last ? '<p>Фактичні суми — у <b>' + (F.roads || 0) + ' з ' + (F.intl || 0) + '</b> міжнародних рейсів' + ((F.roads || 0) < (F.intl || 0) ? ', решта поки без рахунку за свої дні, там звичайна сума маршруту або середня за км. <button type="button" class="linkbtn" data-resq="pre">Показати ' + ((F.intl || 0) - (F.roads || 0)) + '\u00a0›</button>' : '.') + '</p><p>Останній рахунок — <b>' + esc(d5(U.last)) + '</b>' + (U.sum ? ': ' + eur(U.sum.all) + ' без ПДВ, з них дороги рейсів <b>' + eur(U.sum.inTrips) + '</b>. Решта — паливо, AdBlue, абонплата' : '') + '.</p>' + (U.sum ? lack(U.sum) + (U.sum.miss.length ? '<p class="res-warn">У дні цього рахунку їздили за кордон, але в ньому їх немає: машини ' + esc(few(U.sum.miss)) + '. Якщо вони платили UTA, завантажте повний рахунок: те, що вже записано, не подвоїться.</p>' : '') : '') + (U.gaps.length ? '<p class="res-warn">Немає рахунку за ' + esc(U.gaps.slice(0, 3).join(', ')) + (U.gaps.length > 3 ? ' і ще ' + (U.gaps.length - 3) : '') + '.</p>' : '')
+        : uta && uta.msg ? '<p>Фактичні дороги з\'являться в прибутку після перерахунку.</p>'
+        : '<p>Рахунків UTA (картки на дороги й паливо) ще немає, тож дороги в прибутку попередні: звичайна сума для маршруту. Завантажте рахунок, і рейси матимуть фактичну.</p>') +
+        (uta && (uta.err || uta.msg) ? '' : '<p class="muted small">Потрібен Excel з кабінету UTA: ' + UTA_EXP + ', українською. Той самий рахунок двічі не додасться.' + (U.last ? ' Невелика частина доріг (близько 1,5 %) приходить наступним рахунком.' : '') + '</p>') + '</div><button type="button" class="btn" data-uta="pick"' + dis + '>' + (uta && uta.busy ? 'Читаю файл…' : 'Завантажити рахунок UTA') + '</button></div>';
+    }
+    return h + (uta && uta.dry ? say : '') + '</section>';   // помилка запису — біля кнопок, решта — зверху
+  }
+  /** Після запису рахунку: прибуток перераховано (ok) або ще старий. */
+  function utaDone(ok) { if (uta && uta.msg && (uta.wait || uta.late)) { uta.wait = false; uta.late = !ok; } }
+  /** Перемалювати лише картку; фокус лишається в ній. */
+  function utaPaint() { const e = $('resUta'); if (!e || !resD) return; const a = document.activeElement, f = e.contains(a) || uta && uta.focus && (!a || a === document.body); if (uta) uta.focus = false; e.outerHTML = resUta(resD);
+    if (f) utaFocus(); }
+  function utaFocus() { const b = document.querySelector('#resUta [data-uta]:not(:disabled)'); if (b) b.focus({ preventScroll: true }); }
+  /** Поле файлу — поза сторінкою: фоновий перерахунок перемальовує «Результат», а вибраний файл не губиться. */
+  function utaPick() {
+    let i = $('utaFile'); if (!i) { i = document.createElement('input'); i.type = 'file'; i.id = 'utaFile'; i.accept = '.xlsx,.xls'; i.hidden = true; i.onchange = () => { const f = i.files[0]; i.value = ''; if (f) utaFile(f); }; document.body.appendChild(i); }
+    i.click();
+  }
+  /** Рядки аркуша UTA → операції. Колонки — за назвами; сума без ПДВ + ПДВ має дорівнювати сумі з ПДВ, інакше формат змінився. */
+  function utaOps(rows) {
+    const N = { inv: /^дата рахунку/, date: /^дата доставки/, time: /^час доставки/, plate: /^реєстраційний номер/, country: /^країна/, place: /^пункт акцептації/, name: /^тип товару/, qty: /^кількість/, pct: /^пдв/, net: /^оборот в т/, vat: /^пдв/, gross: /^оборот,/, voucher: /^номер ваучера/ };
+    const low = r => r.map(c => String(c).trim().toLowerCase()), hi = rows.slice(0, 20).findIndex(r => { const L = low(r); return L.some(c => N.inv.test(c)) && L.some(c => N.name.test(c)); });
+    if (hi < 0) throw new Error('Це не схоже на рахунок UTA. У кабінеті UTA потрібен експорт «Транзакції, включені в рахунок — деталі», українською.');
+    const H = low(rows[hi]), m = {}; Object.keys(N).forEach(k => m[k] = H.findIndex(c => N[k].test(c))); m.vat = H.findLastIndex(c => N.vat.test(c));   // колонок «ПДВ» дві: спершу відсоток, далі сума
+    if (Object.keys(N).some(k => m[k] < 0) || m.vat === m.pct) throw new Error('У файлі немає потрібних колонок. Можливо, UTA змінила формат, покажіть файл розробнику.');
+    const p2 = n => String(n).padStart(2, '0'), d = v => typeof v === 'number' ? bkDate(Math.floor(v)) : String(v).trim(), num = v => bkNum(typeof v === 'string' ? v.replace(/[\u2212\u2013]/g, '-') : v), out = [];   // справжня дата Excel — число днів: без часового поясу, на кожному пристрої однаково
+    const tm = v => { const q = typeof v === 'number' ? Math.round(v % 1 * 86400) : -1; const x = q < 0 && String(v).trim().match(/^(\d{1,2}):(\d\d)(?::(\d\d))?$/); if (x) return p2(+x[1]) + ':' + x[2] + ':' + (x[3] || '00'); return q < 0 ? String(v).trim() : p2(Math.floor(q / 3600) % 24) + ':' + p2(Math.floor(q / 60) % 60) + ':' + p2(q % 60); };   // час — у ключі повтору, тож однаковий на кожному пристрої
+    rows.slice(hi + 1).forEach((r, i) => { if (!r.some(c => String(c).trim())) return; const g = k => r[m[k]];
+      if (Math.abs(num(g('net')) + num(g('vat')) - num(g('gross'))) > 0.021) throw new Error('Рядок ' + (hi + i + 2) + ': сума без ПДВ і ПДВ не сходяться із загальною. Можливо, UTA змінила формат, покажіть файл розробнику.');
+      out.push({ row: hi + i + 2, inv: d(g('inv')), date: d(g('date')), time: tm(g('time')), plate: String(g('plate')).trim(), country: String(g('country')).trim(), place: String(g('place')).trim(), name: String(g('name')).trim(), qty: num(g('qty')), cur: String(r[m.pct + 1]).trim(), net: num(g('net')), voucher: String(g('voucher')).trim() }); });
+    if (!out.length) throw new Error('У файлі немає операцій.'); return out;
+  }
+  async function utaFile(f) {
+    const my = uta = { name: f.name, busy: true, focus: true }; utaPaint();
+    try { await xlsxLoad('не вдалося завантажити читач Excel. Перевірте інтернет і спробуйте ще раз.');
+      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: false }); my.ops = utaOps(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' }));
+      my.dry = await api('uta.import', { ops: my.ops, dry: true }); my.busy = false; }
+    catch (e) { if (uta === my) uta = { err: '«' + f.name + '»: ' + errT(e), focus: true }; }
+    utaPaint();
+  }
+  async function utaSave() {
+    const my = uta; if (!my || my.busy) return; my.busy = true; my.err = ''; utaPaint();
+    try { const r = await api('uta.import', { ops: my.ops, save: 1 }); if (uta !== my) return;
+      uta = { msg: (r.fresh ? 'Записано ' + utaN(r.fresh) : 'Усе вже було записано') + ', ' + plural(my.dry.sum.periods.length, 'рахунок', 'рахунки', 'рахунки') + ' від ' + my.dry.sum.periods.map(p => resD8(p.inv).slice(0, 5)).reverse().join(', ') + (r.avgErr ? '. Середні калькулятора не оновились: завантажте цей файл ще раз' : ''), wait: true, focus: true };
+      utaPaint(); resFresh(); }
+    catch (e) { if (uta !== my) return; my.busy = false; my.err = errT(e) + ' Можна натиснути ще раз: двічі ті самі операції не запишуться.'; utaPaint(); }
   }
   const resTP = t => profM() === 't' && t.profPure != null ? t.profPure : tSh(t);   // 15.12: «по рейсу» — сам рейс, «по кругорейсу» — частка
   function resChk(P, T) {
@@ -2188,28 +2266,31 @@
     if (!T.length) return '';
     const pv = t => tCur(t) === cur ? resTP(t) : null;   // прибуток рейсу в іншій валюті (у міжнародному кругорейсі) — на вкладці «Міжнародні»
     const S = { v: (a, b) => (a.cur !== cur) - (b.cur !== cur) || (a.v == null) - (b.v == null) || (b.v || 0) - (a.v || 0), U: (a, b) => b.U.localeCompare(a.U), prof: (a, b) => (pv(a) == null) - (pv(b) == null) || (pv(b) || 0) - (pv(a) || 0) };
-    const anyQ = T.filter(t => t.dirQ).length, only = resSt.q && anyQ > 0, L = (only ? T.filter(t => t.dirQ) : T.slice()).sort(S[resSt.sort] || S.v), show = resSt.all ? L : L.slice(0, 15);
+    const anyQ = T.filter(t => t.dirQ).length, isP = t => P.uta && P.uta.last && t.grp === 'intl' && !t.roadsF && resTP(t) != null, nP = T.filter(isP).length, onP = resSt.q === 'pre' && nP > 0, onQ = resSt.q && !onP && resSt.q !== 'pre' && anyQ > 0, only = onP || onQ, L = (only ? T.filter(onP ? isP : t => t.dirQ) : T.slice()).sort(S[resSt.sort] || S.v), show = resSt.all ? L : L.slice(0, 15);
+    const pre = t => isP(t) ? '<abbr class="res-pre" title="дороги попередні: звичайна сума для маршруту">*</abbr>' : '';
     const ST = { short: 'до ' + P.minKm + ' км', nokm: 'без км', nofr: 'без фрахту', cur: 'невідома валюта', chk: 'перевірити' };
     const sb = (k, lab) => '<button type="button" class="chip" data-ress="' + k + '" aria-pressed="' + (resSt.sort === k) + '">' + lab + '</button>';
-    return '<section class="card res-list" id="resList"><div class="res-lh"><h2>Рейси <span class="muted small">' + (only ? L.length + ' з ' + T.length : T.filter(t => t.grp === g).length + (T.some(t => t.grp !== g) ? ' + ' + T.filter(t => t.grp !== g).length + ' по Україні в міжнародних кругорейсах' : '')) + '</span></h2><div class="chips" role="group" aria-label="Сортувати">' + sb('v', 'Ціна за км') + sb('U', 'Дата') + sb('prof', 'Прибуток') + '</div>' + (anyQ ? '<button type="button" class="chip res-qf" data-resq="1" aria-pressed="' + only + '">? Напрям невідомий · ' + anyQ + '</button>' : '') + '</div><p class="small res-fr"></p>' +
+    return '<section class="card res-list" id="resList"><div class="res-lh"><h2>Рейси <span class="muted small">' + (only ? L.length + ' з ' + T.length : T.filter(t => t.grp === g).length + (T.some(t => t.grp !== g) ? ' + ' + T.filter(t => t.grp !== g).length + ' по Україні в міжнародних кругорейсах' : '')) + '</span></h2><div class="chips" role="group" aria-label="Сортувати">' + sb('v', 'Ціна за км') + sb('U', 'Дата') + sb('prof', 'Прибуток') + '</div>' + (anyQ ? '<button type="button" class="chip res-qf" data-resq="1" aria-pressed="' + onQ + '">? Напрям невідомий · ' + anyQ + '</button>' : '') + (onP ? '<button type="button" class="chip res-qf" data-resq="preoff" aria-pressed="true">* Дороги попередні · ' + nP + '</button>' : '') + '</div><p class="small res-fr"></p>' +
       (anyQ ? '<p class="muted small res-dqn">? — не знаємо напевно, експорт це чи імпорт, тож прибуток рейсу може змінитись. Відкрийте рейс, натисніть «Виправити» й вкажіть «Напрям».</p>' : '') +
+      (P.uta && P.uta.last && T.some(t => t.grp === 'intl' && !t.roadsF && resTP(t) != null) ? '<p class="muted small res-dqn">* — дороги попередні, фактичної суми за рахунком UTA немає.</p>' : '') +
       '<div class="res-tw"><table class="res-t2"><thead><tr><th scope="col">Рейс</th><th scope="col">Маршрут</th><th scope="col">Розвант.</th><th scope="col" class="r">Фрахт</th><th scope="col" class="r">Км: з вантажем + порожні</th><th scope="col" class="r">За км<span class="res-mp"> · прибуток</span></th><th scope="col" class="r">' + (profM() === 't' && T.some(t => t.profPure != null) ? 'Прибуток рейсу ≈' : T.some(t => t.profPure != null) ? 'Частка прибутку ≈' : 'Прибуток ≈') + '</th></tr></thead><tbody>' +
       show.map(t => '<tr data-restrip="' + esc(t.id) + '" tabindex="0" class="' + (t.st !== 'ok' ? 'off' : '') + '"><th scope="row">' + esc(t.id) + (t.grp !== g ? '<small class="muted" title="рейс по Україні в міжнародному кругорейсі: ціна за км — у ₴, прибуток — у €"> по Україні</small>' : resSt.type ? '' : '<small class="muted"> ' + esc(t.body) + '</small>') + '</th><td class="res-rt" title="' + esc(t.from + ' → ' + t.to) + '">' + esc(t.from + ' → ' + t.to) + '</td><td class="tnum">' + esc(resD8(t.U).slice(0, 5)) + '</td>' +
         '<td class="r tnum">' + (t.fr ? esc(money0(t.fr) + ' ' + (K3CUR[t.frCur] || t.frCur)) : '—') + '</td><td class="r tnum">' + money0(t.kmL) + ' + ' + money0(t.empty) + (t.src === 'gps' ? ' <small class="muted">GPS</small>' : t.est ? ' <small class="muted">≈</small>' : '') + '</td>' +
-        '<td class="r tnum">' + (t.st === 'ok' ? '<b>' + esc(resKm(t.v, t.cur || cur)) + '</b>' : '<span class="res-st" title="' + esc((t.why || []).map(w => w.t).join('; ')) + '">' + esc(ST[t.st] || '') + (t.v != null ? ' · ' + esc(resKm(t.v, t.cur || cur)) : '') + '</span>') + (pv(t) != null ? '<small class="res-mp' + (pv(t) < 0 ? ' res-neg' : '') + '">≈ ' + esc(k3M(pv(t), cur)) + (t.dirQ ? ' ?' : '') + '</small>' : '') + '</td>' +
-        '<td class="r tnum' + (pv(t) < 0 ? ' res-neg' : '') + '">' + (pv(t) != null ? esc(k3M(pv(t), cur)) + (anyQ ? t.dirQ ? '<abbr class="res-dq" title="' + esc(t.dirQ) + '">?</abbr>' : '<span class="res-dq"></span>' : '') : resTP(t) != null ? '<small class="muted" title="рейс у міжнародному кругорейсі — прибуток у €, рахується на вкладці «Міжнародні»">у міжнародних</small>' : '—') + '</td></tr>').join('') + '</tbody></table></div>' +
+        '<td class="r tnum">' + (t.st === 'ok' ? '<b>' + esc(resKm(t.v, t.cur || cur)) + '</b>' : '<span class="res-st" title="' + esc((t.why || []).map(w => w.t).join('; ')) + '">' + esc(ST[t.st] || '') + (t.v != null ? ' · ' + esc(resKm(t.v, t.cur || cur)) : '') + '</span>') + (pv(t) != null ? '<small class="res-mp' + (pv(t) < 0 ? ' res-neg' : '') + '">≈ ' + esc(k3M(pv(t), cur)) + pre(t) + (t.dirQ ? ' ?' : '') + '</small>' : '') + '</td>' +
+        '<td class="r tnum' + (pv(t) < 0 ? ' res-neg' : '') + '">' + (pv(t) != null ? esc(k3M(pv(t), cur)) + pre(t) + (anyQ ? t.dirQ ? '<abbr class="res-dq" title="' + esc(t.dirQ) + '">?</abbr>' : '<span class="res-dq"></span>' : '') : resTP(t) != null ? '<small class="muted" title="рейс у міжнародному кругорейсі — прибуток у €, рахується на вкладці «Міжнародні»">у міжнародних</small>' : '—') + '</td></tr>').join('') + '</tbody></table></div>' +
       (L.length > show.length ? '<button type="button" class="link res-more" data-resall="1">усі рейси (' + L.length + ') ›</button>' : '') + '</section>';
   }
   function resClick(e) {
-    const b = e.target.closest('[data-resd],[data-resg],[data-rest],[data-ress],[data-resall],[data-resq],[data-resfr],[data-restrip],[data-resgo]'); if (!b || b.disabled) return; const d = b.dataset;
+    const b = e.target.closest('[data-resd],[data-resg],[data-rest],[data-ress],[data-resall],[data-resq],[data-resfr],[data-restrip],[data-resgo],[data-uta]'); if (!b || b.disabled) return; const d = b.dataset;
     if (d.resd) { e.preventDefault(); return openResult('', +d.resd); }
+    if (d.uta) { if (d.uta === 'save') return utaSave(); if (d.uta === 'pick') return utaPick(); uta = null; return utaPaint(); }
     if (d.resg) { resSt.g = d.resg; resSt.type = ''; resSt.all = resSt.q = false; return resPaint(); }
     if (d.rest != null) { resSt.type = resSt.type === d.rest ? '' : d.rest; resSt.all = resSt.q = false; return resPaint(); }
     if (d.ress) { resSt.sort = d.ress; resPaint(); if (d.resgo !== 'list') return; }
     if (d.resfr) return resFresh();
-    if (d.resq) { const l = d.resq === 'list'; resSt.q = l || !resSt.q; resPaint(); if (l && $('resList')) $('resList').scrollIntoView({ block: 'start', behavior: smooth() }); return; }
+    if (d.resq) { const l = d.resq === 'list' || d.resq === 'pre'; if (d.resq === 'pre') { resSt.g = 'intl'; resSt.type = ''; resSt.all = true; } resSt.q = d.resq === 'pre' ? 'pre' : l || (d.resq === 'preoff' ? false : resSt.q !== true); resPaint(); if (l && $('resList')) $('resList').scrollIntoView({ block: 'start', behavior: smooth() }); return; }
     if (d.resall) { resSt.all = true; return resPaint(); }
-    if (d.resgo) { e.preventDefault(); const s = $({ chk: 'resChk', how: 'resHow', list: 'resList' }[d.resgo]); if (s) s.scrollIntoView({ block: 'start', behavior: smooth() }); return; }
+    if (d.resgo) { e.preventDefault(); const s = $({ chk: 'resChk', how: 'resHow', list: 'resList', uta: 'resUta' }[d.resgo]); if (s) s.scrollIntoView({ block: 'start', behavior: smooth() }); return; }
     if (d.restrip) { resY = window.scrollY; return openTrip(d.restrip, 'result'); }
   }
   $('resBody') && $('resBody').addEventListener('click', resClick);
@@ -13427,12 +13508,14 @@
   }
   const BKF = [['date', 'Дата', /дата/i], ['credit', 'Надходження (кредит)', /кредит|надходж|зарахов|credit|прихід/i], ['debit', 'Списання (дебет)', /дебет|списан|debit|витрат/i], ['amount', 'Сума (якщо одна колонка)', /^сума|сума операц|amount|сума в валют/i],
     ['cur', 'Валюта', /валют|currency/i], ['payer', 'Платник', /контрагент|платник|кореспондент|відправник|найменування|назва/i], ['code', 'Код платника', /єдрпоу|едрпоу|окпо|ідентиф|іпн|код/i], ['purpose', 'Призначення', /призначен|опис|деталі|коментар|purpose|description/i]];
+  /** Читач Excel — лише коли справді вибрали файл. */
+  function xlsxLoad(fail) { return window.XLSX ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload = res; sc.onerror = () => rej(new Error(fail)); document.head.appendChild(sc); }); }
   async function bankFile(f) {
     $('bkMap').innerHTML = '<p class="muted">Читаю файл…</p>'; $('bkList').innerHTML = ''; $('bkBar').hidden = true;
     try {
       let rows;
       if (/\.xlsx?$/i.test(f.name)) {
-        if (!window.XLSX) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload = res; sc.onerror = () => rej(new Error('Не вдалося завантажити читач Excel — збережіть виписку як CSV')); document.head.appendChild(sc); });
+        await xlsxLoad('Не вдалося завантажити читач Excel — збережіть виписку як CSV');
         const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true }); rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' });
       } else {
         const buf = await f.arrayBuffer(); let text = new TextDecoder('utf-8').decode(buf); if (/�/.test(text.slice(0, 2000))) text = new TextDecoder('windows-1251').decode(buf);
@@ -13918,7 +14001,7 @@
       try { await api('logout', { endpoint: ep }); } catch (e) {} }   // вимкнути сповіщення лише цього телефона, не напарника (безпека-10)
     // черга НЕ стирається: записи прив'язані до входу й надішлються, коли ця людина увійде знову (критик У3, QA-8)
     const lg = me && me.login;
-    ntCache = { d: null, at: 0, p: null };   resD = null; resLoad++;   // нотатки приватні, «Результат» — гроші: не лишаємо після виходу
+    ntCache = { d: null, at: 0, p: null };   resD = null; resLoad++; uta = null;   // нотатки приватні, «Результат» — гроші: не лишаємо після виходу
     // 3-тє коло: останні розрахунки — фінансові, не лишаємо після виходу
     syncMem = {}; syncArgs = {}; store.del('token'); store.del('me'); store.del('homeDrv'); store.del('boardCache'); store.del('calcHist'); store.del('calcDraft'); if (lg) { store.del('homeL_' + lg); store.del('boss2_' + lg); store.del('k3_' + lg); store.del('l2_' + lg); } k3 = null; board = null; homeL = null; panel = null; boss2 = null; boss2Err = ''; boss2At = 0;   // v51: борги клієнтів (home.boss2) не лишаються на пристрої
     debts = null; inv = null; basSt = null; c2 = null; pay = null; bz = null; bzCt = ''; bzCtD = false; bzCtB = null; zaTried = false; zaErr = false; zaAll = false; zaFErr = null; zaMk = ''; zaVal = null; zaNeed = false; zaNoTrv = false; tvPendFocus = ''; trvWant = trvMiss = trvLast = null; zaBusy = ''; trv = null; trvCur = null; ex = null; bk = null; probs = null; cMktR = null; cMktKey = ''; l2 = null; calcInit = null; cTrips = [];
