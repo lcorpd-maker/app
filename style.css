@@ -6079,7 +6079,7 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .hv-drv .hv-form .hv-send { width: 100%; min-height: 54px; font-size: 16px; }
 .hv-ps { display: grid; gap: 4px; margin: 8px 0 4px; }
 .hv-p { display: grid; grid-template-columns: minmax(90px, max-content) 56px minmax(0, 1fr) max-content; gap: 4px 12px; align-items: baseline; padding: 4px 0; border-top: 1px solid var(--line); font-size: 14px; }
-#trip .hv-note { font-size: 14px; } #trip #tcDrvNow { color: var(--ink); }
+#trip .hv-note { font-size: 14px; } .hv-np { white-space: nowrap; font-weight: 400; } @media (max-width: 760px) { .hv-sec .hv .btn, .hv-sec .hv .linkbtn { min-height: 44px; } } #trip #tcDrvNow { color: var(--ink); }
 .hv-ok { color: var(--ok-fg); } .hv-bad { color: var(--bad-fg); font-weight: 600; }
 .hv-q { color: var(--warn-fg); }
 .hv-sec .hv .hv-del { color: var(--bad-fg); }
