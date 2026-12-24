@@ -45,8 +45,8 @@ for (const theme of themes) for (const w of widths) for (const st of pick) { con
   await page.goto(srv.url + '/', { waitUntil: 'domcontentloaded' }); await page.fill('#code', '1234567890'); await page.press('#code', 'Enter');
   await page.waitForFunction(() => !!document.body.dataset.role); await page.waitForTimeout(800);
   await page.evaluate(id => { const a = document.createElement('a'); a.dataset.trip = id; a.href = '#'; document.body.appendChild(a); a.click(); a.remove(); }, trip);
-  await page.waitForSelector('#tripBrd', { timeout: 8000 }).catch(() => E.push('немає #tripBrd'));
-  await page.evaluate(() => { const t = document.getElementById('tripBrd'); if (t) t.scrollIntoView({ block: 'start' }); scrollBy(0, -70); });
+  await page.waitForSelector('#tripBrd', { timeout: 8000, state: 'attached' }).catch(() => E.push('немає #tripBrd'));
+  await page.evaluate(() => { document.querySelectorAll('#trip .tc-sec').forEach(d => { d.open = true; }); const t = document.getElementById('tripBrd'); if (t) t.scrollIntoView({ block: 'start' }); scrollBy(0, -70); });
   const hs = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth); if (hs) E.push('горизонтальна прокрутка');
   const f = join(out, ['border', st, w, theme].join('_') + '.png'); await page.screenshot({ path: f });
   console.log(f, E.length ? 'JS: ' + E.join('; ') : ''); errs += E.length; await ctx.close();

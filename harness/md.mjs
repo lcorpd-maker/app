@@ -48,7 +48,7 @@ for (const theme of themes) for (const w of widths) {
   await go(process.env.TRIPS || 'sheet:Рейси'); await shot('5-рейси');
   for (const st of ['ready', 'wait', 'pick', 'man']) { cur = st;
     await page.evaluate(() => { const a = document.createElement('a'); a.dataset.trip = '1303-101'; a.href = '#'; document.body.appendChild(a); a.click(); a.remove(); }); await page.waitForTimeout(900);
-    const c = page.locator('#tripBrd'); if (await c.count()) await c.screenshot({ path: join(out, ['6-картка-' + st, w, theme].join('-') + '.png') }); else E.push('немає «Кордону» ' + st); }
+    await page.evaluate(() => document.querySelectorAll('#trip .tc-sec').forEach(d => { d.open = true; })); const c = page.locator('#tripBrd'); if (await c.count()) await c.screenshot({ path: join(out, ['6-картка-' + st, w, theme].join('-') + '.png') }); else E.push('немає «Кордону» ' + st); }
   console.log(E.length ? '✗' : '✓', w, theme, E.join('; ')); bad += E.length; await ctx.close();
 }
 await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
