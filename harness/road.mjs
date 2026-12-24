@@ -40,7 +40,7 @@ async function open(role, w, h, theme, S) {
   await p.goto('http://127.0.0.1:' + srv.address().port + '/', { waitUntil: 'domcontentloaded' }); await p.fill('#code', '1234567890'); await p.press('#code', 'Enter');
   await p.waitForFunction(() => !!document.body.dataset.role, null, { timeout: 30000 }); await p.waitForTimeout(700);
   if (role === 'водій') { await p.evaluate(() => document.querySelector('[data-q="tdoc"]').click()); await p.waitForSelector('#tdG', { state: 'attached' }); await p.waitForTimeout(500); }
-  else { await p.evaluate(id => { const a = document.createElement('a'); a.dataset.trip = id; a.href = '#'; document.body.appendChild(a); a.click(); a.remove(); }, ID); await p.waitForSelector('#tripBrd', { timeout: 8000 }); await p.waitForTimeout(400); }
+  else { await p.evaluate(id => { const a = document.createElement('a'); a.dataset.trip = id; a.href = '#'; document.body.appendChild(a); a.click(); a.remove(); }, ID); await p.waitForSelector('#tripBrd', { timeout: 8000, state: 'attached' }); await p.evaluate(() => document.querySelectorAll('#trip .tc-sec').forEach(d => { d.open = true; })); await p.waitForTimeout(400); }
   return { p, S, shot: n => p.screenshot({ path: join(OUT, 'road_' + n + '.png') }), close: () => ctx.close() };
 }
 const PIC = { name: 'p.png', mimeType: 'image/png', buffer: await readFile(join(root, 'icons', 'icon-192.png')).catch(() => readFile(join(root, 'icon-192.png'))) };

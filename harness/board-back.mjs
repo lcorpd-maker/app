@@ -26,7 +26,7 @@ for (const [w, hgt] of [[1440, 790], [390, 844]]) {
   const sel = w < 760 ? '#bCards .bcard' : '#bRows tr.brow', btn = w < 760 ? 'summary' : '.bopen';
   const row = id => page.evaluate(([id, sel]) => { const r = [...document.querySelectorAll(sel)].find(x => x.dataset.truck === id), b = r && r.getBoundingClientRect(), p = document.getElementById('bPanel'); return { board: !document.getElementById('board').hidden, home: !document.getElementById('home').hidden, top: b && Math.round(b.top), vis: !!b && b.top >= 0 && b.bottom <= innerHeight, y: Math.round(scrollY), open: !p.hidden && 1, sel: !p.hidden && (r.classList.contains('sel') || p.innerText.includes(id)) }; }, [id, sel]);
   // машина з рейсом ближче до кінця списку
-  const any = await page.evaluate(sel => { const L = [...document.querySelectorAll(sel)]; return L[Math.floor(L.length * 0.6)].dataset.truck; }, sel);
+  const any = await page.evaluate(([sel, trips]) => { const L = [...document.querySelectorAll(sel)].filter(x => trips.includes(x.dataset.truck)); return L[Math.floor(L.length * 0.6)].dataset.truck; }, [sel, T.filter(x => x.trip && !x.trip.order).map(x => x.id)]);
   const at = async () => { await page.evaluate(([id, sel]) => { [...document.querySelectorAll(sel)].find(x => x.dataset.truck === id).scrollIntoView({ block: 'center' }); }, [any, sel]); await page.waitForTimeout(100); };
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + w + '.png' });
   const inTrip = () => page.waitForFunction(() => !document.getElementById('trip').hidden, null, { timeout: 4000 });
