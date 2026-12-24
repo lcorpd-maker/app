@@ -303,8 +303,6 @@ select:focus { outline: 3px solid var(--focus); outline-offset: 0; border-color:
 .cnote { padding: 10px 12px; border-radius: var(--r); background: var(--warn-bg); color: var(--warn-fg); border: 1px solid var(--warn-bd); font-size: 14px; margin: 0 0 8px; }
 .cinfo { padding: 14px 16px; border-radius: var(--r); background: var(--sky); color: var(--sky-ink); font-size: 15px; margin: 0 0 12px; }
 .cinfo b { font-variant-numeric: tabular-nums; }
-.ctable td { white-space: normal; vertical-align: top; }
-.ctable td.n, .ctable th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cfoot { margin-top: 16px; }
 @media (max-width: 760px) {
   .cgrid3 { grid-template-columns: 1fr 1fr; }
@@ -1977,7 +1975,7 @@ body.bpanel-full { overflow: hidden; }
 .bp-kv dt { color: var(--muted); }
 .bp-kv dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
 .bp-kv dd .muted { font-weight: 400; }
-.bpr, .bp-open .bpr { color: var(--bad-fg); } .bpw, .bp-open .bpw { color: var(--warn-fg); } .bpg { color: var(--ok-fg); }
+.bpr, .bp-open .bpr { color: var(--bad-fg); } .bpw, .bp-open .bpw { color: var(--warn-fg); } .bpg { color: var(--ok-fg); } .bpn, .bp-open .bpn { color: var(--ink-2); }
 .bp-big { font-size: 17px; font-weight: 800; }
 .bp-sub { font-size: 14px; color: var(--muted); }
 /* рух зараз */
@@ -3211,6 +3209,11 @@ body.nav-on #board .bhead .btn, #board .bhead .btn { min-height: var(--ctl); pad
 .cq-row.min small { flex: 1 1 100%; color: var(--muted); font-size: 12px; }
 .cstale { display: inline-block; margin: 8px 0 4px; padding: 3px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-fg); font-size: 12px; font-weight: 600; }
 .cdet { margin-top: 12px; } .cdet summary { cursor: pointer; font-weight: 600; color: var(--ink-2); padding: 6px 0; }
+/* З-118: деталі розрахунку калькулятора — рядок «що / звідки / скільки» */
+.card.cdet { padding: 12px 20px; } details.card.cdet { padding: 0 20px; } details.cdet > summary { min-height: 48px; padding: 14px 0; box-sizing: border-box; } details.cdet[open] { padding-bottom: 12px; } .cd-t { padding: 6px 0; } .cd-t + .cd-t { border-top: 1px solid var(--line); } .cd-t h3 { margin: 8px 0 2px; font-size: 15px; } .cd-t p { margin: 0 0 6px; font-size: 14px; color: var(--ink-2); }
+.cd-r { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 7px 0; } .cd-r + .cd-r { border-top: 1px solid var(--line); }
+.cd-r span { min-width: 0; } .cd-r small { display: block; color: var(--muted); font-size: 13px; } .cd-r b { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; } .cd-r b small { font-weight: 400; }
+.cd-r.sum > span, .cd-r.sum > b { font-weight: 800; } .cd-r.sum small { font-weight: 400; } .cd-r.neg > b { color: var(--bad-fg); }
 /* UX-розробник 01.12: калькулятор на телефоні не ширший за екран; кнопки 40; сегменти без зайвого відступу */
 .clay .cgrid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 760px) { .clay .cgrid3, .clay .cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .clay .cgrid3 > div:last-child { grid-column: 1 / -1; } .clay, .cleft, .cright { min-width: 0; } }
@@ -3244,9 +3247,7 @@ body.nav-on #board .bhead .btn, #board .bhead .btn { min-height: var(--ctl); pad
 .cpm-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; } .cpm-row + .cpm-row { border-top: 1px solid var(--line); } .cpm-row span small { display: block; color: var(--muted); font-size: 12px; } .cpm-row b { font-size: 17px; }
 .cweek { margin: 8px 0; padding: 10px 12px; background: var(--surface-2); border-radius: 10px; } .cweek small { display: block; color: var(--muted); }
 @media (max-width: 600px) { .ctrip .cgrid > div:has(> .cfr), .ctrip .cgrid > div:has(> select[data-k=type]) { grid-column: 1 / -1; } }
-.ctable td.neg { color: var(--bad-fg); } .cres .cweek { margin: 12px 0; }
-.ctable b.neg { color: var(--bad-fg); }
-.ctable td.n .small { white-space: normal; } .cres ~ .tablewrap .ctable td, .cres ~ .tablewrap .ctable th { padding-left: 8px; padding-right: 8px; }
+.cres .cweek { margin: 12px 0; }
 .cq-main.sec > b { font-size: 20px; line-height: 28px; font-weight: 700; }
 .cpm-legs { margin: var(--s3) 0; padding: var(--s3) var(--s4); background: var(--surface-2); border-radius: 10px; border-bottom: 0; }
 .cpm-legs > b { display: block; margin-bottom: var(--s1); } .cpm-row b { white-space: nowrap; margin-left: auto; } .cpm-legs .cq-why { display: block; margin-top: var(--s2); color: var(--muted); font-size: 12px; }
@@ -4370,8 +4371,8 @@ a.l2-red { text-decoration: none; } a.l2-red:hover { text-decoration: underline;
 .l2-cv { border: 1px solid var(--exp-bd); background: var(--exp-bg); color: var(--ink); border-radius: 7px; padding: 0 5px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .l2-cv.imp { border-color: var(--imp-bd); background: var(--imp-bg); }
 .l2-cv.dom { border-color: var(--line-strong); background: var(--surface-2); }
-.l2-cv.est { border-style: dashed; border-color: var(--exp-fg); }
-.l2-cv.imp.est { border-color: var(--imp-fg); } .l2-cv.dom.est { border-color: var(--ink-2); }
+.l2-cv.mt { border-style: dashed; border-color: var(--line-strong); background: var(--card); } .l2-mtk { display: inline-block; width: 15px; height: 10px; border: 1px dashed var(--ink-2); border-radius: 3px; vertical-align: -1px; }   /* Д2: порожня їде на завантаження — біла, пунктиром, як на широкому Конвеєрі */
+.l2 .l2-cvc > .l2-cv.mt:not(.big):has(.l2-rt2) { display: block; height: auto; max-height: none; line-height: 1.3; padding: 1px 3px; text-align: left; } .l2 .l2-cv.mt:has(.l2-rt2) .l2-trl { margin-inline: 3px 0; letter-spacing: -.4px; } .l2-cvc > .l2-cv.mt:not(.big) .l2-rt2 { display: block; font-size: 11.5px; line-height: 1.2; } .l2-mini .l2-mn-c .l2-cv.mt, .l2-mini .l2-mn-a .l2-cv.mt { white-space: normal; text-align: left; max-width: 100%; } .l2-mini .l2-cv.mt .l2-cvx { white-space: normal; }   /* Д2: місто завантаження — другим рядком */
 .l2-cvf { grid-column: -2; display: flex; flex-direction: column; gap: 2px; align-self: start; }
 .l2-soon { font-size: 12px; line-height: 1.35; } .l2-soon .l2-fr { font-size: 12px; display: inline; }
 .l2-fr { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--ink); text-align: left; cursor: pointer; }
@@ -6699,7 +6700,7 @@ span.hz-b { cursor: default; }
 .l2x-v .muted { font-weight: 400; }
 .l2x-docs .l2x-v { display: grid; gap: 1px; }
 .l2x-doc { color: var(--warn-fg); font-size: 12px; }
-.l2x-doc.bad { color: var(--bad-fg); }
+.l2x-doc.bad { color: var(--bad-fg); } .l2x-doc.calm { color: var(--ink-2); }
 .l2x-miss { border: 1px dashed var(--warn-fg); background: var(--warn-bg); color: var(--warn-fg); border-radius: 6px; font: inherit; font-size: 12px; font-weight: 600; padding: 1px 7px; cursor: pointer; white-space: nowrap; }
 .l2x-miss:hover { border-style: solid; }
 .l2x-row { display: flex; gap: 6px; flex-wrap: wrap; padding-left: 92px; }
@@ -6718,6 +6719,7 @@ span.hz-b { cursor: default; }
 .l2x-pf { display: flex; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--line); }
 .l2x-f { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .l2x-pop .l2x-f, .l2x-cli { width: 100%; }
+.l2x-pop .l2x-ta:has(> .l2x-f) { flex: 1 1 100%; min-width: 0; }   /* форма у віконці займає рядок і переноситься, а не виходить за край */
 #l2Urg .l2x-f { justify-content: flex-end; max-width: 100%; }
 #l2Urg :has(> .l2x-f) { flex: 1 1 100%; min-width: 0; max-width: 100%; flex-wrap: wrap; }   /* форма в «Терміновому» займає рядок, а не тягне картку вшир */
 .l2x-fl { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; max-width: 100%; }
@@ -7226,6 +7228,8 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 .sv-w.rt { display: flex; gap: 4px; } .sv-c1 { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .sv-c1:last-child:not(:first-child) { flex-shrink: 0; max-width: calc(100% - 44px); }   /* тісно — скорочується звідки, куди видно */
 .sv-ls, .sv-wd { display: none; }
 @container (max-width: 205px) { .sv-c .sv-w { font-size: 11.5px; letter-spacing: -.3px; } }
+@container (max-width: 180px) { .sv-c .sv-r .sv-wf .sv-wl { display: none; } .sv-c .sv-r .sv-wf .sv-wd { display: inline; } }   /* Д2: причіп важливіший за повне слово «вільна» */
+@container (max-width: 160px) { .sv-c .sv-mtw { display: none; } }   /* вузько: слово є в назві етапу, місту більше місця */
 @container (max-width: 172px) { .sv-c .sv-lf { display: none; } .sv-c .sv-ls { display: inline; } .sv-c .sv-x, .sv-c .sv-d { font-size: 11.5px; letter-spacing: -.15px; } .sv-h > .sv-hl { display: none; } .sv-h > .sv-hs { display: inline; } }
 /* @container міряє без рамки й полів: плашка 152 = 140 */
 @container (max-width: 150px) { .sv-c .mk2 .sv-wf { display: none; } .sv-c .sv-n b { font-size: 14px; } }
@@ -7971,6 +7975,26 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 @media (min-width: 1400px) and (max-width: 1899px) { .bcompact.b2 col.w-trip { width: 21.8%; } }   /* клієнт · пункт кордону · фрахт — повністю */
 .tq-d small { font-variant-numeric: normal; font-size: 12px; letter-spacing: -.01em; }
 .tq-d .nw, .bcard .nw, .b2-crs .nw { white-space: nowrap; }
+
+/* 24.12 (Д12, п. 33): накладні Нової пошти — питання на головній логіста, вікно «до якого рейсу» і форма «Створити накладну» */
+.np-li { position: relative; padding-right: 22px; } .np-li::after { content: '›'; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 18px; }
+.pksend .npch { order: 5; } .pksend .np-mk { padding-top: 8px; border-top: 1px solid var(--line); } .np-pick + .ask-btns { margin-top: 14px; }
+.np-mk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; flex-basis: 100%; } .ask .np-f input[aria-invalid] { border-color: var(--bad-fg); box-shadow: 0 0 0 1px var(--bad-fg); }
+@media (min-width: 761px) and (max-height: 660px) { .ask.npn { max-height: calc(100dvh - 12px); padding-top: 12px; padding-bottom: 12px; } .ask.npn .np-f input:not([type="radio"]), .ask.npn .np-f select { min-height: 38px; padding-top: 4px; padding-bottom: 4px; } .ask.npn .ask-btns { bottom: -12px; } .ask.npn .ask-btns button { min-height: 44px; } }
+.np-sub { overflow-wrap: anywhere; } .np-dlg fieldset:empty { display: none; } .np-dlg .np-row:last-child, .npn .np-row:last-child { border-bottom: 0; }
+.ask.md-dlg .np-row { align-items: center; min-height: 44px; margin: 0; padding: 4px 0; } .ask.md-dlg .np-row input, .ask .npn-r input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; }
+.ask .np-f { display: grid; gap: 4px; margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--ink); align-content: start; } .np-f input:not([type="radio"]), .np-f select { width: 100%; min-height: 44px; margin: 0; font-size: 16px; }
+.np-no { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 8px 0 0 !important; } .np-no .linkbtn { min-height: 44px; padding: 0; font-size: 14px; }
+.ask.npn { max-width: min(640px, calc(100vw - 24px)); } .npn legend { font-size: 15px; } .ask.npn h2 { margin-bottom: 8px; } .ask.npn .np-sub { margin-bottom: 6px; } .ask.npn fieldset { margin-bottom: 4px; } .ask.npn .ask-btns .msg { grid-column: 1 / -1; order: -2; margin: 0; } .ask.npn > .dlg-x { position: relative; top: auto; }
+.npn-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 0 14px; } .npn-3 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr) minmax(0, 1.1fr); gap: 0 14px; }
+.npn-2 .c2npres { margin: -4px 0 10px; } .npn-2 .c2npo { width: 100%; min-height: 40px; color: var(--ink); }
+.npn-3 { align-items: end; } .npn-r { display: flex; gap: 18px; align-items: center; min-height: 44px; color: var(--ink); font-size: 16px; } .ask .npn-r label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; font-weight: 400; cursor: pointer; }
+.ask.md-dlg .npn-w { padding: 8px 12px; border-radius: var(--r); background: var(--warn-bg); color: var(--warn-fg); } .npn-w .linkbtn { color: inherit; padding: 0; text-decoration: underline; }
+.ask.npn .npn-from { font-size: 14px; color: var(--ink-2); margin-bottom: 4px; } .ask.md-dlg .npn-t { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; } .npn-t b { font-size: 24px; } .npn-t .btn { min-height: 44px; margin: 0; }
+.ask.npn .ask-btns { position: sticky; bottom: -18px; background: var(--card); padding: 8px 0; }
+.hl-npm { align-items: center; } .hl-npm label { display: inline-flex; align-items: center; gap: 8px; } .hl-npm select { width: auto; }
+@media (max-width: 760px) { .npn-2, .npn-3 { grid-template-columns: minmax(0, 1fr); } .npn-3 { grid-template-columns: 1fr 1fr; } .npn-3 > div { grid-column: 1 / -1; } .npch .c2npo, .npch .btn { min-height: 44px; } }
+@media (max-width: 420px) { .ask.npn .ask-btns:not(.one) { grid-template-columns: 1fr 1.5fr; } .ask.npn .ask-btns .primary { order: 0; } .ask.npn .ask-btns button { font-size: 16px; padding: 0 8px; } }
 /* 24.12: фото стану причепа за бажанням водія («Машина») і посилання на них в офісі */
 .tkph { margin: 12px 0 16px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
 .tkph > b { display: block; } .tkph > small { display: block; margin-top: 2px; color: var(--ink-2); font-size: 15px; }
@@ -8007,3 +8031,59 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
   .rpsheet .sgd-r [data-sg="unit"] { grid-column: 3 / 5; }
   .rpsheet .sgd-r select, .rpsheet .sgd-r input, .rpsheet .sgd-x { height: 44px; font-size: 16px; } .rpsheet .sgd-x { width: 44px; }
 }
+
+/* З-121 (24.12): довідка про транспортні витрати для митниці — картка бухгалтера, поля й кнопки ті самі, що в «Рахунок і акт» */
+.bz-fl select { display: block; width: 100%; height: 40px; min-height: 0; margin: 0; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 6px; background-color: var(--bg); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .12); color: var(--ink); font: inherit; font-size: 16px; font-weight: 400; }
+.bz-fl > span:first-child > span { overflow: hidden; text-overflow: ellipsis; }
+.bc-r { margin-top: 8px; } .bz-sum.bc-cl { margin: 2px 0 0; text-align: left; color: var(--ink-2); }
+.bz-sec .bc-one { display: inline-flex; align-items: center; gap: 6px; margin: 0; min-height: 32px; font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--ink); cursor: pointer; } .bc-one input { width: 18px; height: 18px; min-height: 0; margin: 0; flex: none; }
+#bcTwo[hidden], #bcSng[hidden] { display: none; }
+.bz-docs #bcMk, .bz-docs #bcOpen { width: auto; color: var(--ink); } .bz-docs #bcMk.primary, .bz-docs #bcOpen.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+@media (max-width: 700px) { .bz-sec .bc-one { min-height: 44px; } }
+#home.bz-tight #bzTl > .bz-it[data-bzct] > span:first-child small { display: inline; margin-left: 8px; } #home.bz-tight #bzTl > .bz-it[data-bzct] { padding-top: 4px; padding-bottom: 4px; }   /* щільний екран: довідка — одним рядком */
+.bc-cl .linkbtn { min-height: 28px; padding: 0 0 0 8px; font-size: 13px; color: var(--accent-text); }
+@media (min-width: 761px) and (max-height: 640px) { #home.bz-tight #bzTl > .bz-g:not([open]) { margin-right: 10px; } .bc-r { margin-top: 6px; } }
+@media (max-width: 700px) { .bc-cl .linkbtn { min-height: 44px; } }
+.bz-f3.bc-r { grid-template-columns: 1.35fr 1fr 1.35fr; } @media (max-width: 1300px) { .bz-f3.bc-r { grid-template-columns: 1.55fr 1fr 1.55fr; } .bz-f3.bc-r input { font-size: 14px; padding: 0 7px; text-overflow: ellipsis; } #home.bz-tight #bzTl > .bz-it[data-bzct] > span:first-child small { display: none; } }
+@media (max-width: 700px) { .bz-f3.bc-r { grid-template-columns: minmax(0, 1fr); } }
+.ct-s { font-weight: 400; } .ct-s .tok:not(:has(b)) { color: inherit; } .ct-s .linkbtn { min-height: 0; padding: 0 0 0 6px; }
+/* З-121: низький екран і є довідки — «ще N ›» у рядку заголовка, щоб 1280 × 600 не гортався */
+@media (min-width: 1100px) and (max-height: 760px) { #home.bz-tight .bz-side { position: relative; } #home.bz-tight .bz-side .bz-lmore { position: absolute; top: 6px; right: 14px; width: auto; margin: 0; padding: 0 10px; min-height: 26px; } #home.bz-tight .bz-side h3 .muted { display: none; } }
+.bz-sec .bc-one.bc-ins { display: flex; margin-top: 4px; min-height: 28px; } .bc-one input { appearance: none; position: relative; border: 1.5px solid var(--ink-2); border-radius: 4px; background: var(--bg); padding: 0; } .bc-one input:checked { background: var(--primary); border-color: var(--primary); } .bc-one input:checked::after { content: ''; position: absolute; left: 5px; top: 1px; width: 4px; height: 9px; border: solid var(--primary-ink); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+#bzTrip { color: var(--accent-text); text-underline-offset: 3px; }
+.tc-sec .kv:has(.ct-s) { margin-bottom: 14px; }
+@media (min-width: 761px) and (max-height: 640px) { #bzRc:has(#bcMk) :is(.bz-fl input, .bz-fl select, .bz-dtb) { height: 34px; } #bzRc .bc-cl .linkbtn { min-height: 0; } #bzRc .bc-one.bc-ins { min-height: 22px; margin-top: 2px; } #bzRc:has(#bcMk) .bz-docs { margin-top: 8px; } }
+@media (min-width: 761px) { #home.bz-tight #bzTl .bz-g .bz-it[data-bzct] { padding-top: 4px; padding-bottom: 4px; } #home.bz-tight #bzTl .bz-g .bz-it[data-bzct] small { display: none; } #home.bz-tight #bzTl .bz-g .bz-it[data-bzct] > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #home.bz-tight #bzTl .bz-g .bz-it[data-bzct] > span:last-child { flex: none; } }
+@media (min-width: 761px) and (max-width: 1300px) { #bzRc:has(#bcMk) .bz-docs { gap: 6px; } #bzRc:has(#bcMk) .bz-docs .btn { padding: 0 11px; } }
+@media (min-width: 1100px) and (max-height: 640px) { #home.bz-tight #bzTl .bz-it { padding-top: 2px; padding-bottom: 2px; } #home.bz-tight #bzTl h3 { margin-top: 5px; margin-bottom: 1px; } }
+.ct-s .tok b { color: var(--ok-fg); }
+/* 24.12: водій на митниці — головна кнопка «Додати документи», менша поруч — лише коли фото вже додано */
+.cugo { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 8px; }
+.next-action .cugo .stgo { padding-inline: 8px; font-size: 17px; gap: 8px; justify-content: center; }
+.cugo .stgo span { flex: 0 1 auto; width: auto; }
+.cugo .btn { margin: 0; min-height: 64px; height: auto; font-size: 15px; line-height: 1.2; padding: 6px 4px; border-radius: 16px; background: var(--card); white-space: normal; text-align: center; justify-content: center; }
+.cuat { font-size: 16px; }
+.tdgo #tdOnly { width: 100%; margin: 8px 0 0; min-height: 48px; height: auto; text-align: center; justify-content: center; }
+html[data-zoom] .next-action .cugo .stgo, html[data-zoom] .cugo .btn { font-size: 14px; min-height: 52px; } html[data-zoom] .cugo { grid-template-columns: minmax(0, 1fr) 100px; } html[data-zoom] .cugo .btn { padding-inline: 2px; font-size: 13px; }
+html[data-zoom] .cugo .stgo svg { display: none; } html[data-zoom] .tdgo:has(#tdOnly) { display: grid; gap: 6px; } html[data-zoom] .tdgo:has(#tdOnly) button { margin: 0; padding: 6px 4px; font-size: 14px; line-height: 1.2; white-space: normal; height: auto; min-height: 48px; }
+@media (max-width: 380px) { .next-action .cugo .stgo { font-size: 15px; } .cugo { grid-template-columns: minmax(0, 1fr) 108px; } .cugo .btn { font-size: 13.5px; padding-inline: 2px; letter-spacing: -.01em; } }
+@media (max-width: 480px) {
+  html[data-zoom] body[data-role="водій"] #stBox > .next-action > .cugo { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 30; margin: 0 0 12px; border-radius: 16px; background: var(--bg); box-shadow: 0 0 0 6px var(--bg); }
+  html[data-zoom] body.drvbar-on[data-role="водій"]:has(#outboxBar:not([hidden])) #stBox > .next-action > .cugo { bottom: calc(var(--barh) + var(--obh, 0px) + 14px + env(safe-area-inset-bottom, 0px)); }
+}
+/* повідомлення не лягає на кнопку, яку саме радить натиснути */
+html:not([data-zoom]) body.drvbar-on:has(#tdoc[hidden]):has(.custgo) .toast { bottom: calc(var(--barh) + 88px + env(safe-area-inset-bottom)); }
+html:not([data-zoom]) body.drvbar-on:has(#tdoc[hidden]):has(.custgo):has(#outboxBar:not([hidden])) .toast { bottom: calc(var(--barh) + var(--obh, 0px) + 96px + env(safe-area-inset-bottom)); }
+.rthen { margin: 2px 0 0; padding-top: 8px; border-top: 1px solid var(--act-bd); font-size: 15px; color: var(--ink-2); overflow-wrap: anywhere; } .rnow { text-transform: none; letter-spacing: 0; font-size: 17px; }
+body .cugo.one { grid-template-columns: minmax(0, 1fr); } html[data-zoom] .cugo.one .stgo { font-size: 16px; }
+html[data-zoom] .rlab.rnow { font-size: 14px; line-height: 1.2; }
+/* 24.12 (власниця): перегляд фото перед надсиланням */
+.tdlook { margin: 10px 0 0; font-size: 15px; color: var(--ink-2); }
+.tdthumbs.tdpv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .tdpv .tdsee { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; border-radius: 12px; cursor: zoom-in; } .tdpv .tdsee .exthumb { display: block; width: 100%; max-width: none; height: 120px; max-height: none; object-fit: cover; margin: 0; }
+.ask-wrap.tdview { padding: 0; place-items: stretch; background: var(--card); }
+.tdv { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); height: 100%; min-height: 0; padding: calc(8px + env(safe-area-inset-top, 0px)) 12px calc(10px + env(safe-area-inset-bottom, 0px)); gap: 8px; }
+.tdv-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .tdv-h h2 { margin: 0; font-size: 20px; } .tdv .btn { min-height: 48px; margin: 0; width: auto; }
+.tdv-i { overflow: auto; display: grid; place-items: center; background: var(--bg); border-radius: 12px; } .tdv-i img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; cursor: zoom-in; } .tdv-i.big { place-items: start; } .tdv-i.big img { max-width: none; max-height: none; width: 250%; cursor: zoom-out; }
+.tdv-b { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 8px; } .tdv-b .btn { padding: 6px 4px; justify-content: center; } .tdv-b .tdv-d { color: var(--bad-fg); }
+html[data-zoom] .tdthumbs.tdpv { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bottom: auto !important; }
