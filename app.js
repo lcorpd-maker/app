@@ -3863,7 +3863,7 @@
   const viaX = c => '<span class="nw">' + esc(String(c).replace(/а(?=$|[-\s])/g, 'у').replace(/я(?=$|[-\s])/g, 'ю')) + '</span>';
   /** Коли контейнер повернули: дата або «місце · повернуто 24.12.2026»; «повернуто» без повної дати — 'так'; саме місце — ще ні. Те саме правило, що contBack_ і contPlace_ на сервері (Metrics.js). */
   const CONT_W = '(?:повернут(?:о|ий)|повернено|повернули|здан(?:о|ий)|здали|здав)', CONT_D = '\\d{1,2}\\.\\d{1,2}(?:\\.\\d{2,4})?';
-  const contBack = v => { const s = String(v || '').trim(), w = new RegExp('(?:^|[\\s·,;])' + CONT_W + '(?=$|[\\s·,;:.])', 'i').test(s) && !new RegExp('(?:^|[\\s·,;])(?:не|буде|має|треба|потрібно)\\s+(?:бути\\s+)?' + CONT_W + '(?=$|[\\s·,;:.])|' + CONT_W + '\\s+буде', 'i').test(s), m = (w ? /(?:^|\s)(\d{1,2}\.\d{1,2}\.\d{4})(?!\d)/ : /^(\d{1,2}\.\d{1,2}\.\d{4})$/).exec(s);
+  const contBack = v => { const s = String(v || '').trim(), w = new RegExp('(?:^|[\\s·,;])' + CONT_W + '(?=$|[\\s·,;:.])', 'i').test(s) && !new RegExp('(?:^|[\\s·,;])(?:не|буде|має|треба|потрібно|повинен|мусить),?\\s+(?:(?:бути|був|була|було|були|щоб)\\s+)*' + CONT_W + '(?=$|[\\s·,;:.])|' + CONT_W + '\\s+(?:буде|не\\s+бу)', 'i').test(s), m = (w ? /(?:^|\s)(\d{1,2}\.\d{1,2}\.\d{4})(?!\d)/ : /^(\d{1,2}\.\d{1,2}\.\d{4})$/).exec(s);
     return m ? m[1] : /^\d{4}-\d\d-\d\d/.test(s) ? fmt(s) : w ? 'так' : ''; };
   const contPlace = v => { const s = String(v || '').trim(); if (!contBack(s)) return s; return /^\d{4}-\d\d-\d\d/.test(s) ? '' : s.replace(new RegExp('(^|[\\s·,;]+)' + CONT_W + '(?=$|[\\s·,;:.])[\\s:]*(?:' + CONT_D + ')?', 'i'), ' ').replace(new RegExp('(^|[\\s·,;]+)' + CONT_D + '$'), '').replace(/^[\s·,;:]*(?:[ву]\s+)?|[\s·,;:]+$/g, ''); };
   const tbD2 = r => { const ret = tbLg() && trDay(r['Повернути до']), cr = String(r['Перехід'] || '').trim(), x = ret && !contBack(r['Повернення порожнього']) ? 'контейнер до ' + dd(ret) : cr && !/переїзд|україн|контейнер/i.test(cr) ? 'через ' : tbLg() ? cr : ''; return x ? '<small title="' + esc(ret && !contBack(r['Повернення порожнього']) ? 'повернути порожній контейнер до ' + dd(ret) : 'перехід кордону: ' + cr) + '">' + esc(x) + (x === 'через ' ? viaX(cr) : '') + '</small>' : ''; };
@@ -11048,7 +11048,8 @@
       case 'hand': return c.hand(a.u);
       case 'accInv': bzSel = a.key || id; return navGo('home');
       case 'pay': return open(() => { tripToPay = Date.now(); }, () => { tcShow('pay'); const x = document.querySelector('#tcCols [data-sec="pay"]'); if (x) setTimeout(() => x.scrollIntoView({ block: 'center' }), 80); });
-      case 'contBack': if (!await ask('Порожній контейнер повернуто?', 'Запишемо в рейс ' + id + ': ' + a.t + '. Нагадування про повернення зникне.', 'Повернуто')) return;
+      case 'contBack': a = Object.assign({}, a, { t: a.t.replace(/повернуто \d\d\.\d\d\.\d{4}$/, 'повернуто ' + isoDay(new Date()).split('-').reverse().join('.')) });   // картка могла бути відкрита з учора
+        if (!await ask('Порожній контейнер повернуто?', 'Запишемо в рейс ' + id + ': ' + a.t + '. Нагадування про повернення зникне.', 'Повернуто')) return;
         return run('Зберігаю…', async () => { await api('save', { sheet: 'Рейси', row: { 'Рейс ID': id, 'Повернення порожнього': a.t } }); if (c.r) c.r['Повернення порожнього'] = a.t; toast('✔ Контейнер повернуто', 'ok'); });
       case 'accNo': return tkInvNo(a, b, c);
       case 'accDone': {
