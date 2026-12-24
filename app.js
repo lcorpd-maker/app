@@ -11724,9 +11724,9 @@
   /** Перегляд доданих фото на весь екран до надсилання (власниця 24.12): гортання, збільшення дотиком, «Прибрати». */
   function tdView(d, i, del) {
     const w = document.createElement('div'); w.className = 'ask-wrap no-x tdview'; let x0 = null;
-    w.innerHTML = '<div class="tdv" role="dialog" aria-modal="true"><div class="tdv-h"><h2></h2><button type="button" class="btn" data-a="0">Готово</button></div><div class="tdv-i" tabindex="0"><img alt=""></div><div class="tdv-b"><button type="button" class="btn" data-v="-1">‹ Назад</button><button type="button" class="btn tdv-d" data-v="del">Прибрати фото</button><button type="button" class="btn" data-v="1">Далі ›</button></div></div>';
+    w.innerHTML = '<div class="tdv" role="dialog" aria-modal="true"><div class="tdv-h"><h2></h2><button type="button" class="btn" data-a="0">Готово</button></div><div class="tdv-i" tabindex="0"><img alt=""></div><div class="tdv-b"><button type="button" class="btn" data-v="-1"></button><button type="button" class="btn tdv-d" data-v="del">Прибрати фото</button><button type="button" class="btn" data-v="1"></button></div></div>';
     const box = w.querySelector('.tdv-i'), im = w.querySelector('img'), at = v => w.querySelector('[data-v="' + v + '"]');
-    const paint = () => { const n = d.photos.length; i = Math.max(0, Math.min(i, n - 1)); w.querySelector('h2').textContent = 'Фото ' + (i + 1) + ' з ' + n; im.src = 'data:image/jpeg;base64,' + d.photos[i]; im.alt = 'Фото ' + (i + 1); box.classList.remove('big'); at('-1').disabled = !i; at('1').disabled = i >= n - 1; };
+    const paint = () => { const n = d.photos.length; i = Math.max(0, Math.min(i, n - 1)); w.querySelector('h2').textContent = 'Фото ' + (i + 1) + ' з ' + n; im.src = 'data:image/jpeg;base64,' + d.photos[i]; im.alt = 'Фото ' + (i + 1); box.classList.remove('big'); [-1, 1].forEach(k => { const b = at(k), on = !!d.photos[i + k]; b.textContent = k < 0 ? '‹ Фото ' + i : 'Фото ' + (i + 2) + ' ›'; b.style.visibility = on ? '' : 'hidden'; b.disabled = !on; }); };
     const go = k => { if (d.photos[i + k]) { i += k; paint(); } };
     w.onclick = e => { const b = e.target.closest('button'), v = b && b.dataset.v; if (b && b.dataset.a) { w.remove(); return; }
       if (v === 'del') { if (tdBusy) return; del(i); if (d.photos.length) paint(); else w.remove(); } else if (v) go(+v);
