@@ -64,7 +64,7 @@ await job('передача', async () => { const p = await open('логіст',
   const s = n(p, 'save')[0]; ok(s && s.row['Передано в бухгалтерію'], '«Передати» — записано', s && s.row); ok(/передано/.test(await txt(p, tile('hand'))) , 'плитка одразу каже «передано»', await txt(p, tile('hand')));
   await card(p, '1303-101'); await p.click(tile('md') + ' .linkbtn'); await p.waitForTimeout(300); ok(await p.evaluate(() => navigator.clipboard.readText()) === '26UA000000000000F1', 'номер МД скопійовано');
   p.S.fail = 'tripdoc.ask'; await p.click(tile('cmr') + ' .btn'); await p.waitForTimeout(500); ok(await p.isEnabled(tile('cmr') + ' .btn') && /Попросити водія/.test(await txt(p, tile('cmr') + ' .btn')), 'сервер відмовив — кнопка повернулась'); p.S.fail = '';
-  await card(p, '2112-101'); await p.click('#tripTk .tk-al button'); await p.locator('.ask-wrap input, .ask-wrap textarea').first().fill('вул. Тестова 1, Київ'); await p.locator('.ask-wrap .primary').click(); await p.waitForTimeout(500); const ad = n(p, 'trip.addr')[0]; ok(ad && ad.addr.unload === 'вул. Тестова 1, Київ', 'адресу розвантаження вписано', ad); await p.context().close(); });
+  await card(p, '2112-101'); await p.click('#tripTk .tk-add button:has-text("адреса розвантаження")'); await p.locator('.ask-wrap input, .ask-wrap textarea').first().fill('вул. Тестова 1, Київ'); await p.locator('.ask-wrap .primary').click(); await p.waitForTimeout(500); const ad = n(p, 'trip.addr')[0]; ok(ad && ad.addr.unload === 'вул. Тестова 1, Київ', 'адресу розвантаження вписано', ad); await p.context().close(); });
 
 // 4. Розгортка Дошки
 await job('розгортка', async () => { const p = await open('логіст', 1536, 730, 'light'); await board(p, '1303');
@@ -93,6 +93,10 @@ await job('реєстрація', async () => { const p = await open('логіс
 
 // 4в. Керівник доручає з розгортки: текст — з плиток
 await job('доручити', async () => { const p = await open('керівник', 1280, 600, 'light'); await board(p, '1303'); ok(!await p.locator('#bpTk [data-tkfg]').count(), 'керівник — без «забути»'); await p.click('#bpAsg'); await p.waitForSelector('#tcAsg:not([hidden])'); await p.waitForTimeout(400); const v = await p.inputValue('#tcAsgT'); ok(/техогляд/.test(v) && /єЧерга/.test(v), 'доручення вже з текстом', v); await p.context().close(); });
+
+// 4г. Після «Зареєструвати» й Esc фокус не на «забути»; бухгалтер: одна кнопка готовності
+await job('фокус', async () => { const p = await open('логіст', 1280, 600, 'light'); await board(p, '1303'); await p.focus('#bpTk .tk-q[data-k="ech"] button.primary'); await p.keyboard.press('Enter'); await p.waitForSelector('.echsheet'); await p.keyboard.press('Escape'); await p.waitForTimeout(1500);
+  ok(!await p.evaluate(() => document.activeElement.classList.contains('tk-fg')), 'фокус не на «забути»', await p.evaluate(() => document.activeElement.outerHTML.slice(0, 120))); await p.context().close(); });
 
 // 5. Права: бухгалтер і керівник не бачать кнопок логіста; водій — стара картка
 await job('ролі', async () => { let p = await open('керівник', 1280, 600, 'light'); await card(p, '1404-101'); ok(!await p.locator('#tripTk .tk-bt').count(), 'керівник — стан без кнопок логіста'); await p.context().close();
