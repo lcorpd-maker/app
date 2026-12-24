@@ -5811,7 +5811,7 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .res-uta .res-utb { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; } .res-utb .primary, .res-utb .btn { min-height: 44px; margin: 0; width: auto; padding: 0 18px; font-size: 14px; }
 .res-uta .btn { justify-content: center; } .res-uta [role="status"] > :first-child { margin-top: 8px; } .res-uta [role="status"] > :last-child, .res-ut1 p:last-child { margin-bottom: 0; }
 .res-warn { color: var(--warn-fg); } .res-ok { color: var(--ok-fg); } .res-bad { color: var(--bad-fg); }
-.res-kl2 { display: flex; flex-wrap: wrap; gap: 0 14px; } .res-pre { margin-left: 2px; text-decoration: none; cursor: help; }
+.res-kl2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin: 10px 0 0; } .res-kl2 .linkbtn { font-size: 14px; } .res-utk .res-uall { font-weight: 600; } .res-pre { margin-left: 2px; text-decoration: none; cursor: help; }
 @media (max-width: 640px) { .res-ut1 { flex-direction: column; align-items: stretch; } .res-ut2 { grid-template-columns: 1fr; } .res-utb > * { flex: 1 1 100%; } }
 /* найменша й найбільша */
 .res-e2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

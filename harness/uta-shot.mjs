@@ -16,15 +16,15 @@ await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: E.CHROME || undefined }); let bad = 0;
 const U0 = R['km.price'].uta;
 for (const s of (E.SHOTS || '1280x800:light,1536x900:dark,390x844:light').split(',')) {
-  const [wh, theme] = s.split(':'), [w, h] = wh.split('x').map(Number); let empty = true; R['km.price'].uta = U0;
+  const [wh, theme] = s.split(':'), [w, h] = wh.split('x').map(Number); let empty = true, slow = 0, down = false; R['km.price'].uta = U0;
   const answer = d => { if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me); if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(answer) };
-    if (d.action === 'uta.import') { if (d.dry) return g.utaImport_({ role: 'керівник' }, d); empty = false; R['km.price'].uta = { last: '2026-12-31', gaps: [] }; return { ok: true, fresh: d.ops.length, was: 0, avg: {} }; }
+    if (d.action === 'uta.import') { if (d.dry) return g.utaImport_({ role: 'керівник' }, d); empty = false; down = !!E.LATE; R['km.price'].uta = { last: '2026-12-31', gaps: [] }; return { ok: true, fresh: d.ops.length, was: 0, avg: {} }; }
     if (d.action === 'km.price' && empty) return Object.assign({}, R['km.price'], { uta: { last: '', gaps: [] }, trips: R['km.price'].trips.map(t => Object.assign({}, t, { roadsF: undefined })) });
     const k = d.action === 'list' ? 'list:' + d.sheet : d.action; return R[k] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, serviceWorkers: 'block' });
   await ctx.addInitScript(t => { localStorage.setItem('theme', t); localStorage.setItem('navhint_v47', '1'); localStorage.setItem('tour1_керівник', '1'); localStorage.setItem('tour2_керівник', '1');
     const o = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^news/i.test(k) ? '1' : o.call(this, k); }; }, theme);
-  await ctx.route(/script\.google\.com/, r => { let d = {}; try { d = JSON.parse(r.request().postData() || '{}'); } catch (e) {} r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer(d)) }); });
+  await ctx.route(/script\.google\.com/, async r => { let d = {}; try { d = JSON.parse(r.request().postData() || '{}'); } catch (e) {} if (d.action === 'uta.import' && slow) await new Promise(z => setTimeout(z, slow)); if (d.action === 'km.price' && down) return r.abort(); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer(d)) }); });
   if (E.XLSX_JS) await ctx.route(/cdnjs/, async r => r.fulfill({ contentType: 'text/javascript', body: await readFile(E.XLSX_JS, 'utf8') }));
   const page = await ctx.newPage(), errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.goto(srv.url + '/', { waitUntil: 'domcontentloaded' });
@@ -38,7 +38,9 @@ for (const s of (E.SHOTS || '1280x800:light,1536x900:dark,390x844:light').split(
   await shot('1-немає');
   if (E.OTHER_XLSX) { await pick(E.OTHER_XLSX); await page.waitForSelector('#resUta .res-bad'); await shot('2-не-той-файл'); }
   if (E.UTA_XLSX) { await pick(E.UTA_XLSX); await page.waitForSelector('[data-uta="save"]'); await shot('3-перегляд'); await page.screenshot({ path: join(out, 'uta-сторінка-' + w + '-' + theme + '.png'), fullPage: true });
-    await page.click('[data-uta="save"]'); await page.waitForSelector('#resUta .res-ok'); await page.waitForFunction(() => !/Перераховую/.test(document.getElementById('resUta').innerText)); await shot('4-записано'); await page.screenshot({ path: join(out, 'uta-сторінка-після-' + w + '-' + theme + '.png'), fullPage: true }); }
+    slow = 1500; await page.click('[data-uta="save"]'); await page.waitForTimeout(150); await shot('3а-зберігаю'); slow = 0; await page.waitForSelector('#resUta .res-ok');
+    if (E.LATE) { await page.waitForFunction(() => /старий|Не вдалося/.test(document.getElementById('resUta').innerText)); await shot('3б-прибуток-старий'); down = false; await page.click('#resBody [data-resfr]'); }
+    await page.waitForFunction(() => !/Перераховую/.test(document.getElementById('resUta').innerText)); await shot('4-записано'); await page.screenshot({ path: join(out, 'uta-сторінка-після-' + w + '-' + theme + '.png'), fullPage: true }); }
   if (errs.length) { bad++; console.log('✗', errs); } await ctx.close();
 }
 await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
