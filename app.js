@@ -10309,7 +10309,7 @@
   }
   /** Куди їхати зараз: точка наступного кроку, інакше перша непройдена. */
   const routeCur = (v, all) => (v.points && v.nextPt && all.find(x => x.pt && x.pt.id === v.nextPt)) || all.find(x => !x.done);
-  const rptAddr = (p, v) => !p.exact && p.k === 'cOut' && v.cust && !v.cust.left && v.cust.place ? esc(v.cust.place) : p.exact ? esc(p.exact) : p.k === 'cross' ? esc(v.trip.crossing) : p.city ? esc(p.city) + ' <span class="rwarn">· точну адресу уточнює логіст</span>' : '<span class="rwarn">адресу ще не надано — уточніть у логіста</span>';
+  const rptAddr = (p, v) => !p.exact && p.k === 'cOut' && v.cust && v.cust.place ? esc(v.cust.place) : p.exact ? esc(p.exact) : p.k === 'cross' ? esc(v.trip.crossing) : p.city ? esc(p.city) + ' <span class="rwarn">· точну адресу уточнює логіст</span>' : '<span class="rwarn">адресу ще не надано — уточніть у логіста</span>';
   const rptNav = (p, cls) => p.q ? '<a class="' + cls + ' rnav" target="_blank" rel="noopener" href="' + esc(mapsUrl(p.q)) + '">' + svgI('M12 2l7 19-7-4-7 4z') + 'Навігація</a>' : '';
   /** На головній — лише актуальна адреса за статусом рейсу; «Усі адреси» — окремим віконцем (рішення власниці 23.11). */
   const ymdLoc = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -10317,9 +10317,10 @@
   function rptGo(p, v) {
     const l = p.label.toLowerCase();
     const here = rptHere(p, v);
-    if (p.k === 'cOut' && v.cust && v.cust.left) return p.label;   // уже поїхав з митниці — назад не кличемо
+    if (rptLeft(p, v)) return p.label;   // уже поїхав з митниці — назад не кличемо
     return p.k === 'cross' ? (here ? 'Ви на кордоні' : 'Їдьте на кордон') : here ? 'Ви на ' + l.replace(/ення/, 'енні') : 'Їдьте на ' + l;
   }
+  const rptLeft = (p, v) => p.k === 'cOut' && !!(v.cust && v.cust.left);
   const rptHere = (p, v) => { const at = s => (v.steps || []).some(x => x.step === s && x.at);
     return p.pt ? p.here : p.k === 'cOut' ? !!(v.cust && !v.cust.left) : at({ load: 'на завантаженні', cross: 'на кордоні', unload: 'на розвантаженні' }[p.k]); };
   function routeCard(v) {
@@ -10327,12 +10328,12 @@
     const nx = all.slice(all.indexOf(p) + 1).find(x => !x.done);
     const pd = p.pt && all.filter(x => x.pt && x.k === p.k && x.at).pop(), later = !v.steps.some(x => x.at) && (((tk && tk.planned) || []).find(x => x.id === v.trip.id) || {}).load > ymdLoc();   // попередня точка того ж боку — «✓ Познань розвантажено …»
     return '<section class="card drvroute" aria-label="Куди їхати зараз"><div class="rlab rnow' + (v.points ? ' rl-pt' : '') + '">' + esc(later ? 'Наступний рейс: ' + p.label.toLowerCase() : rptGo(p, v)) + '</div>' + (pd ? '<p class="ptok">✓ ' + esc(pd.city) + ' ' + (p.k === 'load' ? 'завантажено' : 'розвантажено') + ' ' + tkTime(pd.at) + '</p>' : '') + '<div class="raddr rbig">' + rptAddr(p, v) + '</div>' +
-      '<div class="rbtns">' + rptNav(p, p.k === 'cOut' && v.cust && v.cust.left ? 'btn' : 'primary') + '<button class="btn" id="rAll" aria-label="Усі адреси (' + all.length + ')">Усі <span class="rlong">адреси </span>· ' + all.length + '</button></div>' + (nx ? '<p class="rthen"><b>Далі:</b> ' + esc(nx.label.toLowerCase() + (nx.k === 'cross' ? ' ' + v.trip.crossing : nx.q ? ', ' + nx.q : '')) + '</p>' : '') + '</section>';
+      '<div class="rbtns">' + rptNav(p, rptLeft(p, v) ? 'btn' : 'primary') + '<button class="btn" id="rAll" aria-label="Усі адреси (' + all.length + ')">Усі <span class="rlong">адреси </span>· ' + all.length + '</button></div>' + (nx ? '<p class="rthen"><b>Далі:</b> ' + esc(nx.label.toLowerCase() + (nx.k === 'cross' ? ' ' + v.trip.crossing : nx.q ? ', ' + nx.q : '')) + '</p>' : '') + '</section>';
   }
   function routeAll() {
-    const v = stCur; if (!v || !v.trip) return; const all = routePoints(v), cur = routeCur(v, all), curT = p => rptHere(p, v) ? 'ви тут' : !v.points ? 'їдете сюди' : v.steps.some(x => x.at) && p.pt ? 'їдете сюди' : 'далі';
+    const v = stCur; if (!v || !v.trip) return; const all = routePoints(v), cur = routeCur(v, all), curT = p => rptHere(p, v) ? 'ви тут' : rptLeft(p, v) ? 'ви вже поїхали' : !v.points ? v.steps.some(x => x.at) ? 'їдете сюди' : 'далі' : v.steps.some(x => x.at) && p.pt ? 'їдете сюди' : 'далі';
     const w = document.createElement('div'); w.className = 'ask-wrap';
-    w.innerHTML = '<div class="ask tsheet rallw" role="dialog" aria-modal="true"><h2>Усі адреси рейсу ' + esc(String(v.trip.id).replace(/-/g, '\u2011')) + '</h2><div class="ralls" tabindex="0" role="region" aria-label="Адреси">' + all.map(p => '<div class="rpt' + (p === cur ? ' rnext' : '') + (p.done ? ' rdone' : '') + '"><div class="rlab' + (v.points ? ' rl-pt' : '') + '">' + (p.done ? '✓ ' : '') + esc(p.label) + (p === cur ? ' · ' + curT(p) : '') + '</div><div class="raddr">' + rptAddr(p, v) + (p.when ? '<br><small>' + esc(p.when) + '</small>' : '') + '</div>' + rptNav(p, p === cur ? 'primary' : 'btn') + '</div>').join('') +
+    w.innerHTML = '<div class="ask tsheet rallw" role="dialog" aria-modal="true"><h2>Усі адреси рейсу ' + esc(String(v.trip.id).replace(/-/g, '\u2011')) + '</h2><div class="ralls" tabindex="0" role="region" aria-label="Адреси">' + all.map(p => '<div class="rpt' + (p === cur ? ' rnext' : '') + (p.done ? ' rdone' : '') + '"><div class="rlab' + (v.points ? ' rl-pt' : '') + '">' + (p.done ? '✓ ' : '') + esc(p.label) + (p === cur ? ' · ' + curT(p) : '') + '</div><div class="raddr">' + rptAddr(p, v) + (p.when ? '<br><small>' + esc(p.when) + '</small>' : '') + '</div>' + rptNav(p, p === cur && !rptLeft(p, v) ? 'primary' : 'btn') + '</div>').join('') +
       '</div><div class="ask-btns"><button class="btn" data-a="0">Закрити</button></div></div>';
     const from = document.activeElement, close = () => { w.remove(); if (from && from.isConnected) try { from.focus(); } catch (e) {} };   // фокус — назад на «Усі адреси»
     w.onclick = e => { if (e.target === w || e.target.closest('[data-a="0"]')) close(); };
@@ -11674,8 +11675,9 @@
       if (d.photos.length) { const o = await tdDrGet(id); if (o && td.trip.id !== id) d.photos = o.photos.concat(d.photos); }   // у того рейсу вже є незаписані фото — складаємо разом
       td = Object.assign({}, td, { trip: { id, from: x.from, to: x.to }, list: [], rmpd: null, road: x.road, want: undefined }); renderTdoc(); const nav = navSeq; tdRestore(nav);   // фото, що вже зняті, лишаються — міняється лише рейс
       try { const y = await api('tripdoc', { tripId: id }); if (nav === navSeq && td.trip.id === id) { td = y; renderTdoc(); tdRestore(nav); } } catch (er) { if (nav === navSeq && !isNet(er)) toast(esc(errT(er)), 'err'); } });
-    b.querySelectorAll('[data-tdel]').forEach(e => e.onclick = () => { keep(); d.photos.splice(+e.dataset.tdel, 1); renderTdoc(); });
-    b.querySelectorAll('[data-tsee]').forEach(e => e.onclick = () => tdView(d, +e.dataset.tsee, () => { if (tdDraft !== d || !td) return; if ($('tdNote')) keep(); tdDrSave(td.trip.id, d); renderTdoc(); }));
+    const tdUpd = () => { if (tdDraft !== d || !td) return; if ($('tdNote')) keep(); tdDrSave(td.trip.id, d); renderTdoc(); };
+    b.querySelectorAll('[data-tdel]').forEach(e => e.onclick = () => tdDrop(d, +e.dataset.tdel, tdUpd));
+    b.querySelectorAll('[data-tsee]').forEach(e => e.onclick = () => tdView(d, +e.dataset.tsee, tdUpd));
     if (tdBusy) b.querySelectorAll('[data-ttr], [data-tdel], [data-tsee], #tdC, #tdG').forEach(x => x.disabled = true);
     const tdPick = async e => { const all = [...e.target.files], fs = all.slice(0, 30); if (!fs.length || tdBusy || d.proc) return; const id0 = td.trip.id, fresh = []; d.proc = true; if (all.length > 30) toast('За раз — до 30 фото. Решту додайте після надсилання.', 'err'); keep(); let bad = 0; if ($('tdSave')) { $('tdSave').disabled = true; $('tdSave').textContent = 'Обробляю фото…'; }
       for (let i = 0; i < fs.length; i++) {   // по одному з показом ходу — екран не «завмирає» на 10 сторінках (a11y-8)
@@ -11689,7 +11691,7 @@
       renderTdoc(); const th = b.querySelector('.tdthumbs'); if (th && fresh.length) th.scrollIntoView({ block: 'center', behavior: smooth() }); };
     $('tdC').onchange = tdPick; $('tdG').onchange = tdPick;
     if ($('tdCleared')) $('tdCleared').onclick = async () => { const e = $('tdCleared'), id = td.trip.id; e.disabled = true; e.textContent = 'Зберігаю…';
-      try { const r = await apiQ('trip.status.add', { tripId: id, event: 'замитнення' }, 'замитнення'); tdCustSet(r, id); toast(r.queued ? 'Збережено на телефоні: «замитнився» — надішлеться само.' : '✔ Рейс: замитнений'); }
+      try { const r = await apiQ('trip.status.add', { tripId: id, event: 'замитнення' }, 'замитнення'); tdCustSet(r, id); toast(r.queued ? 'Збережено на телефоні: «замитнився» — надішлеться само.' : '✔ Рейс: замитнений'); if (!$('tdoc').hidden && td && td.trip && td.trip.id === id && !tdDraft.photos.length) { const k = $('tdoc').querySelector('.back'); if (k) { k.click(); return; } } }
       catch (er) { toast('<b>Не записано</b>: ' + esc(errT(er)), 'err'); }
       if (td && td.trip && td.trip.id === id && !tdBusy) { if ($('tdNote')) keep(); renderTdoc(); } };
     if ($('tdOnly')) $('tdOnly').onclick = () => { if (tdBusy || $('tdSave').disabled) return; tdNoStep = true; $('tdSave').onclick(); };
@@ -11733,6 +11735,11 @@
       const no = await roadSend(rt, x); toast(no ? '<b>Дорогу не записано</b>: ' + esc(no) : outbox().some(q => q.action === 'trip.road') ? 'Збережено на телефоні — надішлеться само.' : '✔ Логіст бачить дорогу: ' + esc(x.nm), no ? 'err' : 'ok'); if (td && td.trip && td.trip.id === rt && !tdBusy) { if ($('tdNote')) keep(); renderTdoc(); } };
     bindTdocList(b); bindRmpd(b);
   }
+  /** Прибрати фото з чернетки; 10 секунд можна повернути. */
+  function tdDrop(d, n, upd, back) {
+    const ph = d.photos.splice(n, 1)[0]; upd();
+    toast('Фото прибрано.', '', { label: 'Повернути', run: () => { if (tdBusy || tdDraft !== d) { toast('Решту фото вже надсилаємо. Додайте це фото ще раз.'); return; } d.photos.splice(n, 0, ph); upd(); if (back) back(); } });
+  }
   /** Перегляд доданих фото на весь екран до надсилання (власниця 24.12): гортання, збільшення дотиком, «Прибрати». */
   function tdView(d, i, upd) {
     if (tdBusy || !d.photos[i]) return;
@@ -11742,8 +11749,7 @@
     const paint = () => { const n = d.photos.length; i = Math.max(0, Math.min(i, n - 1)); w.querySelector('h2').textContent = 'Фото ' + (i + 1) + ' з ' + n; im.src = 'data:image/jpeg;base64,' + d.photos[i]; im.alt = 'Фото ' + (i + 1); box.classList.remove('big'); [-1, 1].forEach(k => { const b = at(k), on = !!d.photos[i + k]; const big = document.documentElement.dataset.zoom ? '' : 'Фото '; b.textContent = k < 0 ? '‹ ' + big + i : big + (i + 2) + ' ›'; b.setAttribute('aria-label', 'Фото ' + (i + 1 + k)); b.style.visibility = on ? '' : 'hidden'; b.disabled = !on; }); };
     const go = k => { if (d.photos[i + k]) { i += k; paint(); } };
     w.onclick = e => { const b = e.target.closest('button'), v = b && b.dataset.v; if (b && b.dataset.a) { w.remove(); return; }
-      if (v === 'del') { const ph = d.photos[i], n = i; if (tdBusy) return; d.photos.splice(n, 1); upd(); if (d.photos.length) paint(); else w.remove();
-        toast('Фото прибрано.', '', { label: 'Повернути', run: () => { if (tdBusy || tdDraft !== d) return; d.photos.splice(n, 0, ph); upd(); if (w.isConnected) { i = n; paint(); } } }); } else if (v) go(+v);
+      if (v === 'del') { const n = i; if (tdBusy) return; tdDrop(d, n, upd, () => { if (w.isConnected) { i = n; paint(); } }); if (d.photos.length) paint(); else w.remove(); } else if (v) go(+v);
       else if (e.target === im) { const r = im.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height; if (box.classList.toggle('big')) { box.scrollLeft = fx * box.scrollWidth - box.clientWidth / 2; box.scrollTop = fy * box.scrollHeight - box.clientHeight / 2; } } };   // дотик — збільшити саме це місце
     w.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); });
     box.addEventListener('touchstart', e => { x0 = e.touches.length === 1 && !box.classList.contains('big') ? e.touches[0].clientX : null; }, { passive: true });
