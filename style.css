@@ -7970,3 +7970,39 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 @media (min-width: 1400px) and (max-width: 1899px) { .bcompact.b2 col.w-trip { width: 21.8%; } }   /* клієнт · пункт кордону · фрахт — повністю */
 .tq-d small { font-variant-numeric: normal; font-size: 12px; letter-spacing: -.01em; }
 .tq-d .nw, .bcard .nw, .b2-crs .nw { white-space: nowrap; }
+/* 24.12: фото стану причепа за бажанням водія («Машина») і посилання на них в офісі */
+.tkph { margin: 12px 0 16px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
+.tkph > b { display: block; } .tkph > small { display: block; margin-top: 2px; color: var(--ink-2); font-size: 15px; }
+.tkph-b { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; } #tkBody .tkph label.phbtn { display: flex; align-items: center; justify-content: center; min-height: 52px; margin: 0; }
+.tkph .primary { width: 100%; margin-top: 10px; } .tkph .msg:empty { display: none; }
+.tkph-s { margin: 10px 0 0; color: var(--ink-2); font-size: 15px; } .tkph-s.ok { color: var(--ok-fg); }
+#tkBody .tkph-q { margin: 10px 0 0; } #tkBody .tkph-b .btn { width: 100%; min-height: 52px; margin: 0; }
+.trlph { white-space: nowrap; } @media (max-width: 760px) { .trlph { min-height: 44px; } }
+
+#exRate:empty, #xfR:empty { display: none; } #exRate.odd, #xfR.odd { color: var(--warn-fg); font-weight: 700; } .exfix #xfG, .exfix #xfC { margin-bottom: 12px; }
+#exMsgG:empty { display: none; } #tkBody .tkph-q + .tkph-b .btn { justify-content: center; text-align: center; } .bp-lnk { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+@media (max-height: 760px) and (min-width: 700px) { .exfix .exsum { min-height: 48px; font-size: 24px !important; } }
+#pkBody .pk-trlp, .pk-trlp { margin: 8px 0; }  @media (max-width: 760px) { .pk-trlp .link { min-height: 44px; } }
+.exfix #xfWh + .msg:not(:empty) { margin-top: 12px; } .exfix h2 + p { padding-right: 44px; }
+
+/* 24.12: «Дані для SENT» — список товарів (код, назва, кількість, одиниця); на телефоні назва окремим рядком */
+.rpsheet .sgd-src { margin: 0 0 6px; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); }
+.rpsheet .rp-foot:has(> .primary) { grid-template-columns: minmax(0, 1fr) auto; } .rpsheet .rp-foot > .rp-fn { grid-column: 1 / -1; }   /* SENT: головна дія — у липкому низу, після перегляду товарів */
+.rpsheet .sgd-h, .rpsheet .sgd-r { display: grid; grid-template-columns: 100px minmax(0, 1fr) 96px 66px 40px; gap: 4px 6px; align-items: center; }
+.rpsheet .sgd-h { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.rpsheet .sgd-r { padding: 5px 0; border-bottom: 1px solid var(--line); }
+.rpsheet .sgd-r select, .rpsheet .sgd-r input { width: 100%; min-width: 0; height: 40px; min-height: 0; margin: 0; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 6px; background-color: var(--bg); color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 500; }
+.rpsheet .sgd-r [data-sg="qty"] { text-align: right; font-variant-numeric: tabular-nums; }
+.rpsheet .sgd-r [aria-invalid="true"] { border-color: var(--warn-fg); box-shadow: inset 0 0 0 1px var(--warn-fg); }
+.rpsheet .sgd-x { min-height: 0; height: 40px; width: 40px; margin: 0; padding: 0; justify-content: center; }
+.rpsheet .sgd-m { grid-column: 1 / -1; color: var(--warn-fg); font-size: 12.5px; font-weight: 600; }
+.rpsheet .sgd-f { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 8px; }
+.rpsheet .sgd-new { margin: 0 0 6px; padding: 6px 10px; border: 1px solid var(--warn-bd); border-radius: var(--r); background: var(--warn-bg); color: var(--warn-fg); }
+.rpsheet .sgd-sk { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .rpsheet .sgd-h { display: none; }
+  .rpsheet .sgd-r { grid-template-columns: minmax(0, .9fr) minmax(0, 1fr) 14px 44px; }
+  .rpsheet .sgd-r [data-sg="name"] { grid-column: 1 / 4; grid-row: 1; } .rpsheet .sgd-r .sgd-x { grid-column: 4; grid-row: 1; }
+  .rpsheet .sgd-r [data-sg="unit"] { grid-column: 3 / 5; }
+  .rpsheet .sgd-r select, .rpsheet .sgd-r input, .rpsheet .sgd-x { height: 44px; font-size: 16px; } .rpsheet .sgd-x { width: 44px; }
+}
