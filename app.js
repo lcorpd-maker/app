@@ -10369,11 +10369,11 @@
   function rptGo(p, v) {
     const l = p.label.toLowerCase();
     const here = rptHere(p, v);
-    if (rptLeft(p, v) || (!here && rptHold(p, v))) return p.label;   // уже поїхав з митниці — назад не кличемо
+    if (rptLeft(p, v) || rptHold(p, v)) return p.label;   // уже поїхав з митниці — назад не кличемо
     return p.k === 'cross' ? (here ? 'Ви на кордоні' : 'Їдьте на кордон') : here ? 'Ви на ' + l.replace(/ення/, 'енні') : 'Їдьте на ' + l;
   }
-  /** RMPD ще не можна їхати («не їдьте») — не кличемо далі за кордоном: «Розвантаження» замість «Їдьте на розвантаження». */
-  const rptHold = (p, v) => (p.k === 'cIn' || p.k === 'unload') && !!(v.rmpd && v.rmpd.hint && v.rmpd.state !== 'ok');
+  /** RMPD ще не можна їхати («не їдьте») — не кличемо на кордон і далі: «Розвантаження» замість «Їдьте на розвантаження». */
+  const rptHold = (p, v) => /^(cross|cIn|unload)$/.test(p.k) && !rptHere(p, v) && !!(v.rmpd && v.rmpd.hint && v.rmpd.state !== 'ok');
   const rptLeft = (p, v) => p.k === 'cOut' && !!(v.cust && v.cust.left);
   const rptHere = (p, v) => { const at = s => (v.steps || []).some(x => x.step === s && x.at);
     return p.pt ? p.here : p.k === 'cOut' ? !!(v.cust && !v.cust.left) : at({ load: 'на завантаженні', cross: 'на кордоні', unload: 'на розвантаженні' }[p.k]); };
@@ -10382,12 +10382,12 @@
     const nx = all.slice(all.indexOf(p) + 1).find(x => !x.done);
     const pd = p.pt && all.filter(x => x.pt && x.k === p.k && x.at).pop(), later = !v.steps.some(x => x.at) && (((tk && tk.planned) || []).find(x => x.id === v.trip.id) || {}).load > ymdLoc();   // попередня точка того ж боку — «✓ Познань розвантажено …»
     return '<section class="card drvroute" aria-label="Куди їхати зараз"><div class="rlab rnow' + (v.points ? ' rl-pt' : '') + '">' + esc(later ? 'Наступний рейс: ' + p.label.toLowerCase() : rptGo(p, v)) + '</div>' + (pd ? '<p class="ptok">✓ ' + esc(pd.city) + ' ' + (p.k === 'load' ? 'завантажено' : 'розвантажено') + ' ' + tkTime(pd.at) + '</p>' : '') + '<div class="raddr rbig">' + rptAddr(p, v) + '</div>' +
-      '<div class="rbtns">' + rptNav(p, rptLeft(p, v) || (!rptHere(p, v) && rptHold(p, v)) ? 'btn' : 'primary') + '<button class="btn" id="rAll" aria-label="Усі адреси (' + all.length + ')">Усі <span class="rlong">адреси </span>· ' + all.length + '</button></div>' + (nx ? '<p class="rthen"><b>Далі:</b> ' + esc(nx.label.toLowerCase() + (nx.k === 'cross' ? ' ' + v.trip.crossing : nx.q ? ', ' + nx.q : '')) + '</p>' : '') + '</section>';
+      '<div class="rbtns">' + rptNav(p, rptLeft(p, v) || rptHold(p, v) ? 'btn' : 'primary') + '<button class="btn" id="rAll" aria-label="Усі адреси (' + all.length + ')">Усі <span class="rlong">адреси </span>· ' + all.length + '</button></div>' + (nx ? '<p class="rthen"><b>Далі:</b> ' + esc(nx.label.toLowerCase() + (nx.k === 'cross' ? ' ' + v.trip.crossing : nx.q ? ', ' + nx.q : '')) + '</p>' : '') + '</section>';
   }
   function routeAll() {
-    const v = stCur; if (!v || !v.trip) return; const all = routePoints(v), cur = routeCur(v, all), curT = p => rptHere(p, v) ? 'ви тут' : rptLeft(p, v) ? 'ви вже поїхали' : !v.points ? v.steps.some(x => x.at) ? 'їдете сюди' : 'далі' : v.steps.some(x => x.at) && p.pt ? 'їдете сюди' : 'далі';
+    const v = stCur; if (!v || !v.trip) return; const all = routePoints(v), cur = routeCur(v, all), curT = p => rptHere(p, v) ? 'ви тут' : rptLeft(p, v) ? 'ви вже поїхали' : rptHold(p, v) ? 'чекайте на RMPD' : !v.points ? v.steps.some(x => x.at) ? 'їдете сюди' : 'далі' : v.steps.some(x => x.at) && p.pt ? 'їдете сюди' : 'далі';
     const w = document.createElement('div'); w.className = 'ask-wrap';
-    w.innerHTML = '<div class="ask tsheet rallw" role="dialog" aria-modal="true"><h2>Усі адреси рейсу ' + esc(String(v.trip.id).replace(/-/g, '\u2011')) + '</h2><div class="ralls" tabindex="0" role="region" aria-label="Адреси">' + all.map(p => '<div class="rpt' + (p === cur ? ' rnext' : '') + (p.done ? ' rdone' : '') + '"><div class="rlab' + (v.points ? ' rl-pt' : '') + '">' + (p.done ? '✓ ' : '') + esc(p.label) + (p === cur ? ' · ' + curT(p) : '') + '</div><div class="raddr">' + rptAddr(p, v) + (p.when ? '<br><small>' + esc(p.when) + '</small>' : '') + '</div>' + rptNav(p, p === cur && !rptLeft(p, v) ? 'primary' : 'btn') + '</div>').join('') +
+    w.innerHTML = '<div class="ask tsheet rallw" role="dialog" aria-modal="true"><h2>Усі адреси рейсу ' + esc(String(v.trip.id).replace(/-/g, '\u2011')) + '</h2><div class="ralls" tabindex="0" role="region" aria-label="Адреси">' + all.map(p => '<div class="rpt' + (p === cur ? ' rnext' : '') + (p.done ? ' rdone' : '') + '"><div class="rlab' + (v.points ? ' rl-pt' : '') + '">' + (p.done ? '✓ ' : '') + esc(p.label) + (p === cur ? ' · ' + curT(p) : '') + '</div><div class="raddr">' + rptAddr(p, v) + (p.when ? '<br><small>' + esc(p.when) + '</small>' : '') + '</div>' + rptNav(p, p === cur && !rptLeft(p, v) && !rptHold(p, v) ? 'primary' : 'btn') + '</div>').join('') +
       '</div><div class="ask-btns"><button class="btn" data-a="0">Закрити</button></div></div>';
     const from = document.activeElement, close = () => { w.remove(); if (from && from.isConnected) try { from.focus(); } catch (e) {} };   // фокус — назад на «Усі адреси»
     w.onclick = e => { if (e.target === w || e.target.closest('[data-a="0"]')) close(); };
