@@ -31,6 +31,9 @@ const STATES = {
   'поділ-не-як-довідка': (t, P) => { t.check = ''; if (t.two) t.two = Object.assign({}, t.two, { cert: { no: '1', p: 70, parts: [t.sum * 0.7, t.sum - t.sum * 0.7] } }); },
   'поділ-узяли-з-довідки': (t, P, no) => { STATES['поділ-не-як-довідка'](t, P); no.cert = 1; no.mk = 1; },
   'поділ-два-рейси': (t, P, no) => { t.check = ''; no.two = ['940']; no.hop = 1; no.mk = 1; },   // вписали, глянули інший рейс, повернулись
+  'поділ-питання-узяти': (t, P, no) => { STATES['поділ-не-як-довідка'](t, P); no.mk = 1; no.dlg = '[data-a="0"]'; },
+  'поділ-питання-хрестик': (t, P, no) => { STATES['поділ-не-як-довідка'](t, P); no.mk = 1; no.dlg = '.dlg-x'; },
+  'поділ-інше-вікно': (t, P, no) => { t.check = ''; no.mk = 1; no.leave = 1; },   // під час створення відкрили інше — без помилок
   'поділ-двічі': (t, P, no) => { t.check = ''; no.two = ['940']; no.mk = 1; no.twice = 1; },
   'поділ-один-рядок': (t, P) => { t.check = ''; if (t.two) t.two = Object.assign({}, t.two, { on: false }); },
   'поділ-вписано': (t, P, no) => { t.check = ''; no.two = ['700,5']; no.mk = 1; },   // суми клієнта → PDF: що піде на сервер, друкуємо в журнал
@@ -66,7 +69,7 @@ async function run(name, w, h, theme) {
     if (no.cert) await page.click('#bzTwCert');
     if (no.hop) for (const k of ['2011-100', process.env.TRIP]) { await page.evaluate(id => document.querySelector('#bzTl [data-bz="' + id + '"]').click(), k); if (k !== process.env.TRIP) await page.fill('#bzT1', '111'); }
     if (no.back) await page.click('#bzTwBack');
-    if (no.mk) { await page.click('#bzMk'); if (no.twice) { await page.fill('#bzT1', '900'); await page.click('#bzMk', { force: true, timeout: 500 }).catch(() => {}); } await page.waitForTimeout(900); }
+    if (no.mk) { await page.click('#bzMk'); if (no.twice) { await page.fill('#bzT1', '900'); await page.click('#bzMk', { force: true, timeout: 500 }).catch(() => {}); } if (no.leave) await page.evaluate(() => { const e = document.querySelector('#bzTl [data-bzct]'); if (e) e.click(); else document.querySelector('#bzTl [data-bz="2314-100"]').click(); }); if (no.dlg) await page.click('.ask-wrap ' + no.dlg); await page.waitForTimeout(900); const tt = await page.evaluate(() => { const e = document.querySelector('#toast'); return e && !e.hidden ? e.textContent : ''; }); if (no.dlg || no.leave) console.log('  toast:', tt, '| поля:', await page.evaluate(() => ['bzT1', 'bzT2'].map(i => (document.getElementById(i) || {}).value).join('+'))); }
     await page.evaluate(() => document.querySelector('#bzRc').scrollIntoView({ block: 'start' }));
     const a = await page.evaluate(() => { const r = q => { const e = document.querySelector(q); if (!e || e.offsetParent === null) return null; const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; };
       return { h: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth), no: r('#bzNo'), dt: r('#bzDtB'), pdf: r('#bzRc .bz-bas label'), done: r('#bzDone') }; });
