@@ -10470,7 +10470,7 @@
   /** Прийшли зі сповіщення про зміну водія — показати розділ, щойно він є. */
   function hovShow(D) { if (!D.toHv || D.hvSt === 'wait') return; const x = $('tripHov'); if (x && Date.now() - D.toHv < 20000) tcShow('drv'), x.scrollIntoView({ block: 'start' }); D.toHv = 0; }
   /** Відповідь на запис утрачено: сервер міг його виконати, тож копія й список уже не певні. */
-  function hovLost(D) { rdGet('trip|' + D.id).then(c => { if (c) rdPut('trip|' + D.id, Object.assign(c, { hv: null })); }); if (tripD === D && D.nav === navSeq) { D.hvSync = 'lost'; document.querySelectorAll('#tripHov .hv-form, #hvNew').forEach(x => { x.hidden = true; }); tripHovLoad(); tripHovPaint(); } }
+  function hovLost(D) { rdGet('trip|' + D.id).then(c => { if (c) rdPut('trip|' + D.id, Object.assign(c, { hv: null })); }); if (tripD && tripD.id === D.id && tripD.nav === navSeq) { tripD.hvSync = 'lost'; document.querySelectorAll('#tripHov .hv-form, #hvNew').forEach(x => { x.hidden = true; }); tripHovLoad(); tripHovPaint(); } }
   /** Після запису сервер віддає лише непогоджені передачі, тож повний список рейсу перечитуємо; доти нової зміни записати не можна, щоб не вийшов дубль. */
   function hovWrote(D, res) {
     rdGet('trip|' + D.id).then(c => { if (c) rdPut('trip|' + D.id, Object.assign(c, { hv: null })); });   // копія на пристрої вже стара, навіть якщо людина встигла вийти
