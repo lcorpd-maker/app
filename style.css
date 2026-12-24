@@ -4371,7 +4371,7 @@ a.l2-red { text-decoration: none; } a.l2-red:hover { text-decoration: underline;
 .l2-cv.imp { border-color: var(--imp-bd); background: var(--imp-bg); }
 .l2-cv.dom { border-color: var(--line-strong); background: var(--surface-2); }
 .l2-cv.mt { border-style: dashed; border-color: var(--line-strong); background: var(--card); } .l2-mtk { display: inline-block; width: 15px; height: 10px; border: 1px dashed var(--ink-2); border-radius: 3px; vertical-align: -1px; }   /* Д2: порожня їде на завантаження — біла, пунктиром, як на широкому Конвеєрі */
-.l2 .l2-cvc > .l2-cv.mt:not(.big):has(.l2-rt2) { display: block; height: auto; max-height: none; line-height: 1.3; padding: 1px 3px; text-align: left; } .l2 .l2-cv.mt:has(.l2-rt2) .l2-trl { margin-inline: 0; letter-spacing: -.4px; } .l2-cvc > .l2-cv.mt:not(.big) .l2-rt2 { display: block; font-size: 11.5px; line-height: 1.2; } .l2-mini .l2-mn-c .l2-cv.mt, .l2-mini .l2-mn-a .l2-cv.mt { white-space: normal; text-align: left; max-width: 100%; } .l2-mini .l2-cv.mt .l2-cvx { white-space: normal; }   /* Д2: місто завантаження — другим рядком */
+.l2 .l2-cvc > .l2-cv.mt:not(.big):has(.l2-rt2) { display: block; height: auto; max-height: none; line-height: 1.3; padding: 1px 3px; text-align: left; } .l2 .l2-cv.mt:has(.l2-rt2) .l2-trl { margin-inline: 3px 0; letter-spacing: -.4px; } .l2-cvc > .l2-cv.mt:not(.big) .l2-rt2 { display: block; font-size: 11.5px; line-height: 1.2; } .l2-mini .l2-mn-c .l2-cv.mt, .l2-mini .l2-mn-a .l2-cv.mt { white-space: normal; text-align: left; max-width: 100%; } .l2-mini .l2-cv.mt .l2-cvx { white-space: normal; }   /* Д2: місто завантаження — другим рядком */
 .l2-cvf { grid-column: -2; display: flex; flex-direction: column; gap: 2px; align-self: start; }
 .l2-soon { font-size: 12px; line-height: 1.35; } .l2-soon .l2-fr { font-size: 12px; display: inline; }
 .l2-fr { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--ink); text-align: left; cursor: pointer; }
@@ -7224,6 +7224,7 @@ html[data-zoom] .mnk { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[
 .sv-ls, .sv-wd { display: none; }
 @container (max-width: 205px) { .sv-c .sv-w { font-size: 11.5px; letter-spacing: -.3px; } }
 @container (max-width: 180px) { .sv-c .sv-r .sv-wf .sv-wl { display: none; } .sv-c .sv-r .sv-wf .sv-wd { display: inline; } }   /* Д2: причіп важливіший за повне слово «вільна» */
+@container (max-width: 160px) { .sv-c .sv-mtw { display: none; } }   /* вузько: слово є в назві етапу, місту більше місця */
 @container (max-width: 172px) { .sv-c .sv-lf { display: none; } .sv-c .sv-ls { display: inline; } .sv-c .sv-x, .sv-c .sv-d { font-size: 11.5px; letter-spacing: -.15px; } .sv-h > .sv-hl { display: none; } .sv-h > .sv-hs { display: inline; } }
 /* @container міряє без рамки й полів: плашка 152 = 140 */
 @container (max-width: 150px) { .sv-c .mk2 .sv-wf { display: none; } .sv-c .sv-n b { font-size: 14px; } }
