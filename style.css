@@ -7951,6 +7951,8 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 .md-o { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; } .md-o input { flex: none; width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; accent-color: var(--ink); }
 @media (max-width: 760px) { .l2-md { order: 0; gap: 8px 14px; } .md-b, .md-g.wait .md-b { min-height: 44px; min-width: 44px; } .md-o, .md-dlg [data-mdnew] { min-height: 44px; } #tripBrd .btn.small { min-height: 44px; } }
 #tripBrd [data-mdoff] { font-size: 13px; font-weight: 500; margin-left: 4px; } @media (max-width: 760px) { #tripBrd [data-mdoff] { margin-left: 0; padding-left: 0; } }
+/* 24.12 (З-115): «Термінове» — справа не на сьогодні: без червоного */
+.l2-ur.l2-cl { border-left-color: var(--line-strong); }
 /* 23.12: крок рейсу словами на Дошці — довгий іде у два рядки; смужку тоді ховаємо, щоб рядок машини не ріс (власниця: не більше двох рядків) */
 @media (min-width: 1400px) { .bcompact.b2 .c-st .b2-lg { white-space: normal; overflow: visible; } .bcompact.b2 .c-st .b2-xl + .b2-prog:has(.bprog):not(:has(.mdt)), .bcompact.b2 .c-st .b2-xl + .b2-prog .bprog { display: none; } }
 .b2-cl:has(+ .b2-crs) { flex-shrink: 0; max-width: 62%; }
