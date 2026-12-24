@@ -10449,35 +10449,41 @@
   const hovWait = L => (L || []).some(h => ['чекає', 'не так'].indexOf(h.status) >= 0) ? 'зміна водія — чекає відповіді' : '';
   const hovOffice = () => ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0;
   const hovFormOpen = () => !!document.querySelector('#tripHov .hv-form:not([hidden]), #hvNew:not([hidden])');   // людина заповнює — перемалювання зачекає
-  /** Передачі рейсу — окремо від решти картки. Відповідь стосується лише цього відкриття (D): запізніла з попереднього не стирає нового. */
+  /** Передачі рейсу — окремо від решти картки. Береться лише відповідь на останній запит цього відкриття (D, hvN): запізніла не стирає нового. */
   function tripHovLoad() {
-    if (!hovOffice()) return; const D = tripD; D.hvSt = 'wait';
+    if (!hovOffice()) return; const D = tripD, n = D.hvN = (D.hvN || 0) + 1; D.hvSt = 'wait';
     const put = (list, st) => {
-      if (tripD !== D || D.nav !== navSeq) return;
+      if (tripD !== D || D.nav !== navSeq || D.hvN !== n) return;
       if (hovFormOpen()) { setTimeout(put, 1500, list, st); return; }
-      D.hvSt = st; if (list && !D.hvMine) D.hv = list;   // hvMine — людина щойно записала зміну, її відповідь новіша
-      if (!D.main) return;                               // основне ще не прийшло — намалюється разом з ним
-      tripHovPaint(); tcBalance(); tripSave();
-      if (Date.now() - tripToHv < 20000) { const x = $('tripHov'); if (x) x.scrollIntoView({ block: 'start' }); tripToHv = 0; }   // прийшли зі сповіщення про зміну водія
+      D.hvSt = st; if (list) { D.hv = list; D.hvSync = false; }
+      if (!D.main) return;   // основне ще не прийшло — намалюється разом з ним
+      tripHovPaint(); tcBalance(); if (list) tripSave(); hovShow(D);
     };
     api('handover.list', { trip: D.id }).then(h => put(h && h.list || null, h && h.list ? '' : 'err'), () => put(null, 'err'));
+  }
+  /** Прийшли зі сповіщення про зміну водія — показати розділ, щойно він є. */
+  function hovShow(D) { if (!D.toHv || D.hvSt === 'wait') return; const x = $('tripHov'); if (x && Date.now() - D.toHv < 20000) x.scrollIntoView({ block: 'start' }); D.toHv = 0; }
+  /** Після запису сервер віддає лише непогоджені передачі, тож повний список рейсу перечитуємо; доти нової зміни записати не можна, щоб не вийшов дубль. */
+  function hovWrote(D, res) {
+    if (!tripD || tripD.id !== D.id || tripD.nav !== navSeq) return;
+    tripD.hv = ((res && res.list) || []).filter(h => h.trip === D.id); tripD.hvSync = true; tripHovLoad(); tripHovPaint();
   }
   /** Картка рейсу (офіс): передачі рейсу + «Зміна водія». */
   function tripHovPaint() {
     if (!tripOn() || !$('tripHov')) return;
     const D = tripD, box = $('tripHov');
     if (!hovOffice()) { box.innerHTML = ''; return; }
-    const note = D.hvSt === 'err' ? '<p class="muted small">Не вдалося завантажити зміни водія' + (D.hv ? ', показано збережене раніше' : '') + '. <button type="button" class="linkbtn" id="hvRe">Спробувати ще раз</button></p>' : '';
-    const re = () => { if ($('hvRe')) $('hvRe').onclick = () => { tripHovLoad(); tripHovPaint(); }; };
+    const note = D.hvSt === 'err' ? '<p class="muted small">Не вдалося завантажити зміни водія' + (D.hv ? ', показано збережене раніше' : '') + '. <button type="button" class="linkbtn" id="hvRe">Спробувати ще раз</button></p>' : D.hvSync ? '<p class="muted small">Записано, оновлюю…</p>' : '';
+    const re = () => { if ($('hvRe')) $('hvRe').onclick = () => { tripHovLoad(); if (!hovFormOpen()) tripHovPaint(); }; };
     if (!D.hv) { box.innerHTML = note || (D.hvSt === 'wait' ? '<p class="muted small">Завантажую зміни водія…</p>' : ''); re(); return; }
     { const q = $('tcSum_drv'), w = hovWait(D.hv); if (q) { q.textContent = q.textContent.replace(/( · )?зміна водія — чекає відповіді/, ''); if (w) q.textContent += ' · ' + w; } }   // згорнутий розділ теж каже, що чекає
     box._hv = D.hv.map(h => Object.assign(h, { escDays: 2 }));
-    const add = '<button type="button" class="btn small" id="hvAdd">Записати зміну водія</button>';
+    const add = D.hvSync ? '' : '<button type="button" class="btn small" id="hvAdd">Записати зміну водія</button>';
     if (!box._drv) tfLoad().then(L => { box._drv = (L && L.drivers || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'uk')); }).catch(() => {});
     box.innerHTML = '<section class="card hv-sec"><h3>Водій змінився посеред рейсу' + (D.hv.length > 1 ? ' · ' + D.hv.length : '') + '</h3>' + note +
-      (D.hv.length ? D.hv.map(h => hovCard(h, { office: true })).join('') : '<p class="muted small">Якщо водій передав машину іншому посеред рейсу — запишіть, і зарплата за рейс поділиться між ними.</p>') + add +
+      (D.hv.length ? D.hv.map(h => hovCard(h, { office: true })).join('') : D.hvSync ? '' : '<p class="muted small">Якщо водій передав машину іншому посеред рейсу — запишіть, і зарплата за рейс поділиться між ними.</p>') + add +
       '<div id="hvNew" hidden></div></section>'; re();
-    hovBind(box, res => { if (res && res.list && tripD === D) { D.hvMine = true; D.hvSt = ''; D.hv = res.list.filter(h => h.trip === D.id); tripHovPaint(); tripSave(); } }, true);
+    hovBind(box, res => hovWrote(D, res), true);
     const b = $('hvAdd'); if (b) b.onclick = async () => {
       const f = $('hvNew'); f.hidden = false; let L = null; try { L = await tfLoad(); } catch (e) {}
       const r = D.r, drv = String(r['Водій ID'] || ''), last = D.hv.length ? D.hv[0].to : drv, now = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
@@ -10487,7 +10493,7 @@
       $('hvCancel').onclick = () => { f.hidden = true; };
       $('hvSave').onclick = async () => { const to = $('hvTo').value; if (!to) { toast('Оберіть, хто прийняв', 'err'); return; } $('hvSave').disabled = true;
         try { const res = await api('handover.add', { truck: String(r['Авто ID'] || ''), trip: D.id, to, at: new Date($('hvAt').value).toISOString(), place: $('hvPl').value.trim(), opId: 'hv' + Date.now() });
-          toast('✔ Записано — водії отримають на погодження'); if (tripD === D) { D.hvMine = true; D.hvSt = ''; D.hv = (res.list || []).filter(h => h.trip === D.id); tripHovPaint(); tripSave(); } }
+          toast('✔ Записано — водії отримають на погодження'); hovWrote(D, res); }
         catch (e) { $('hvSave').disabled = false; toast(esc(errT(e)), 'err'); } };
     };
   }
@@ -10500,7 +10506,7 @@
     // 11.12 (З-052 ч.4): з Дошки, головної, боржників — рядок рейсу з копії таблиці «Рейси» на пристрої, а повна картка — з копії останнього відкриття
     const cp = await rdGet('trip|' + id); if (nav !== navSeq) return;
     if (!pre && !cp) { try { const m = await shcAll(), T = m['Рейси']; if (T && T.rows && T.columns) { pre = T.rows.find(x => String(x['Рейс ID']) === id) || null; preCols = pre ? T.columns : null; } } catch (e) {} if (nav !== navSeq) return; }
-    tripD = { id, nav, can, r: pre ? Object.assign({}, pre) : null, cols: preCols, zv: null, mv: null, jr: null, st: null, docs: null, tel: '', part: !!pre };
+    tripD = { id, nav, can, r: pre ? Object.assign({}, pre) : null, cols: preCols, zv: null, mv: null, jr: null, st: null, docs: null, tel: '', part: !!pre, toHv: Date.now() - tripToHv < 6000 ? tripToHv : 0 };
     if (cp && cp.r && cp.cols) Object.assign(tripD, { r: Object.assign({}, cp.r, pre ? { _h: pre._h } : {}), cols: cp.cols, zv: cp.zv, mv: cp.mv, jr: cp.jr || null, st: cp.st, docs: cp.docs, hv: cp.hv, trailers: cp.trailers, drivers: cp.drivers, dups: cp.dups, dupDrop: cp.dupDrop, tripDel: cp.tripDel, who: cp.who, remind: cp.remind, km: cp.km, prof: cp.prof, bill: cp.bill, gone: cp.gone, pay: cp.pay, unl: cp.unl, part: false, fromCp: true });
     if (tripD.r) tripPaint(); else $('tripBody').innerHTML = '<p class="muted">Завантажую рейс ' + esc(id) + '…</p>';
     const keys = [], calls = [], add = (k, c) => { keys.push(k); calls.push(c); };
@@ -10533,13 +10539,13 @@
     const wasCp = !!tripD.fromCp, had = !!tripD.r, jrKeep = tripD.jr;
     Object.assign(tripD, { part: false, main: true, fromCp: false, r, cols: tr.columns, trailers: tr.trailers || null, drivers: tr.drivers || null, dups: tr.dups || null, dupDrop: !!tr.dupDrop, tripDel: !!tr.tripDel, who: tr.who || null, remind: tr.remind || null, km: tr.km || null, prof: tr.prof || null, bill: tr.bill || null, gone: tr.gone || null, pay: tr.pay || null, unl: tr.unl || null, zv: own(got.zv, 'Рейс ID'), mv: own(got.mv, 'Рейс ID'), jr: tripD.jr0 !== undefined ? tripD.jr0 : wasCp ? jrKeep : null, st: got.st && got.st.trip ? got.st : null, docs: got.docs || null, hv: tripD.hv || null });
     if (wasCp || had) { if (!document.querySelector('.ask-wrap')) tripRepaintKeep(); } else tripPaint();   // з копії вже на екрані — оновити, не збиваючи прокрутку й розгорнуте
-    tripSave();
+    tripSave(); hovShow(tripD);
     if (r['Водій ID'] && can.has('Працівники') && me.role !== 'водій') api('list', { sheet: 'Працівники', filter: { 'Працівник ID': r['Водій ID'] } }).then(p => {   // телефон водія — одним натиском (логіст №5)
       const tel = p && p.rows[0] && String(p.rows[0]['Телефон'] || '').trim(); if (!tel || nav !== navSeq || !tripD || tripD.id !== id) return;
       tripD.tel = tel; tripCallPut(); }).catch(() => {});
   }
   /** 11.12: копія картки рейсу на пристрої — наступне відкриття (з будь-якого місця) одразу. */
-  function tripSave() { const D = tripD; if (!D || !D.main || !D.r) return; rdPut('trip|' + D.id, { r: D.r, cols: D.cols, zv: D.zv, mv: D.mv, jr: D.jr, st: D.st, docs: D.docs, hv: D.hv, trailers: D.trailers, drivers: D.drivers, dups: D.dups, dupDrop: D.dupDrop, tripDel: D.tripDel, who: D.who, remind: D.remind, km: D.km, prof: D.prof, bill: D.bill, gone: D.gone, pay: D.pay, unl: D.unl }); }
+  function tripSave() { const D = tripD; if (!D || !D.main || !D.r) return; rdPut('trip|' + D.id, { r: D.r, cols: D.cols, zv: D.zv, mv: D.mv, jr: D.jr, st: D.st, docs: D.docs, hv: D.hvSync ? null : D.hv, trailers: D.trailers, drivers: D.drivers, dups: D.dups, dupDrop: D.dupDrop, tripDel: D.tripDel, who: D.who, remind: D.remind, km: D.km, prof: D.prof, bill: D.bill, gone: D.gone, pay: D.pay, unl: D.unl }); }
   /** Перемалювати картку, не збиваючи прокрутку й розгорнуті блоки (журнал прийшов пізніше за основне). */
   function tripRepaintKeep() {
     if (!tripOn()) return;
