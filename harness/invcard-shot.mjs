@@ -24,7 +24,18 @@ const STATES = {
   'проба-чернетка': (t, P, no, inv) => { t.check = ''; inv.bas = inv.bas || { by: {} }; inv.bas.mode = 'test'; inv.bas.by[t.id] = { st: 'draft', can: true, checks: [], inv: { num: '190', date: '2026-12-10', posted: false }, act: { num: '191', date: '2026-12-10', posted: false } }; },
   'проба-стара': (t, P, no, inv) => { STATES['проба-чернетка'](t, P, no, inv); Object.assign(inv.bas.by[t.id], { was: true, inv: { num: '190', date: '', posted: false }, act: { num: '191', date: '', posted: false } }); },
   'проба-черга': (t, P, no, inv) => { t.check = ''; inv.bas = inv.bas || { by: {} }; inv.bas.mode = 'test'; inv.bas.by[t.id] = { st: 'queued', can: false, checks: [], late: true }; },
-  'проба-помилка-два-рядки': (t, P, no, inv) => { t.check = ''; t.sum = 2100; t.cur = 'EUR'; inv.bas = inv.bas || { by: {} }; inv.bas.mode = 'test'; inv.bas.by[t.id] = { st: 'error', err: 'BAS: 400', can: true, checks: [{ ok: true, t: 'сума' }], two: { parts: [420, 1680], how: 'tpl', note: 'частки як у рахунку № 101 від 10.11.2026', labels: ['до м/п Краківець', 'після м/п Краківець'] } }; },
+  'проба-помилка-два-рядки': (t, P, no, inv) => { t.check = ''; t.sum = 2100; t.cur = 'EUR'; inv.bas = inv.bas || { by: {} }; inv.bas.mode = 'test'; inv.bas.by[t.id] = { st: 'error', err: 'BAS: 400', can: true, checks: [{ ok: true, t: 'сума' }], two: { parts: [1680, 420], how: 'std', note: '80 % до кордону і 20 % після', labels: ['до м/п Краківець', 'після м/п Краківець'] } }; },
+  // 24.12: рахунок ділиться як довідка — два рядки, суми клієнта, розбіжність з довідкою, один рядок
+  'поділ': (t, P) => { t.check = ''; },
+  'поділ-клієнт': (t, P) => { t.check = ''; if (t.two) t.two = Object.assign({}, t.two, { parts: [t.sum * 0.7, t.sum - t.sum * 0.7], how: 'cert', src: 'як у довідці для митниці № 1 від 10.12.2026', cert: { no: '1', p: 70 } }); },
+  'поділ-не-як-довідка': (t, P) => { t.check = ''; if (t.two) t.two = Object.assign({}, t.two, { cert: { no: '1', p: 70 } }); },
+  'поділ-один-рядок': (t, P) => { t.check = ''; if (t.two) t.two = Object.assign({}, t.two, { on: false }); },
+  'поділ-вписано': (t, P, no) => { t.check = ''; no.two = ['700,5']; no.mk = 1; },   // суми клієнта → PDF: що піде на сервер, друкуємо в журнал
+  'поділ-хибно': (t, P, no) => { t.check = ''; no.two = ['5000']; },
+  'поділ-повернуто': (t, P, no) => { t.check = ''; no.two = ['700']; no.back = 1; no.mk = 1; },
+  'поділ-питання': (t, P, no) => { STATES['поділ-не-як-довідка'](t, P); no.mk = 1; },
+  'поділ-зняли': (t, P, no) => { t.check = ''; no.off = 1; no.mk = 1; },
+  'поділ-простій': (t, P) => { t.check = ''; if (t.two) { t.idle = 100; t.base = t.sum; t.sum += 100; t.net = t.sum; t.idleText = 'Простій автомобіля, 1 день'; } },
   'старий-сервер': (t, P, no, inv) => { delete inv.pdf; },   // сайт новий, сервер ще старий: як було, лише рівно
 };
 let bad = 0;
@@ -33,6 +44,7 @@ async function run(name, w, h, theme) {
   if (inv.pdf && inv.pdf.act === '1') inv.pdf.act = 'ЛК-000088';   // у штучних даних актів немає
   inv.todo.forEach(t => STATES[name](t, pk.list.find(x => x.id === t.id) || {}, no, inv));   // стан — кожному рейсу: сайт сам вибирає, який показати першим
   const answer = d => { if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me); if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(answer) };
+    if (d.action === 'inv.pdf') { console.log('  → inv.pdf', JSON.stringify({ parts: d.parts, hand: d.hand, one: d.one })); return { ok: true, files: [{ id: 'f1', name: 'Рахунок ' + d.invNum + ' і акт ' + d.actNum + '.pdf' }] }; }
     if (d.action === 'inv') return inv; if (d.action === 'pack.list') return pk; const k = d.action === 'list' ? 'list:' + d.sheet : d.action; return R[k] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', deviceScaleFactor: w < 500 ? 2 : 1 });
   await ctx.addInitScript(([th]) => { localStorage.setItem('theme', th); localStorage.setItem('navhint_v47', '1');
@@ -44,7 +56,12 @@ async function run(name, w, h, theme) {
   await page.waitForFunction(() => !!document.body.dataset.role, null, { timeout: 30000 });
   try {
     await page.waitForSelector('#bzRc #bzNo', { timeout: 15000 }); await page.waitForTimeout(500);
+    if (process.env.TRIP) await page.evaluate(id => { const e = document.querySelector('#bzTl [data-bz="' + id + '"]'); if (e) e.click(); }, process.env.TRIP);
     if (no.v) { await page.fill('#bzNo', no.v); }
+    for (const [i, v] of (no.two || []).entries()) { await page.click('#bzT' + (i + 1)); await page.fill('#bzT' + (i + 1), v); }
+    if (no.off) await page.click('#bzTw');
+    if (no.back) await page.click('#bzTwBack');
+    if (no.mk) { await page.click('#bzMk'); await page.waitForTimeout(700); }
     await page.evaluate(() => document.querySelector('#bzRc').scrollIntoView({ block: 'start' }));
     const a = await page.evaluate(() => { const r = q => { const e = document.querySelector(q); if (!e || e.offsetParent === null) return null; const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; };
       return { h: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth), no: r('#bzNo'), dt: r('#bzDtB'), pdf: r('#bzRc .bz-bas label'), done: r('#bzDone') }; });
