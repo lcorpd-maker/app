@@ -5799,6 +5799,12 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .res-ul { margin: 0; padding-left: 18px; font-size: 14px; color: var(--ink-2); }
 .res-ul li + li { margin-top: 6px; }
 .res-ul b { color: var(--ink); }
+/* 24.12: рахунки UTA */
+.res-uta p { margin: 0 0 8px; font-size: 14px; } .res-uta p:last-child { margin-bottom: 0; }
+.res-uta .res-utl { font-weight: 600; margin-bottom: 2px; } .res-uta .res-utl small { font-weight: 500; }
+.res-utk { list-style: none; margin: 0 0 10px; padding: 0; font-size: 14px; }
+.res-utk li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.res-warn { color: var(--warn-fg); } .res-ok { color: var(--ok-fg); } .res-bad { color: var(--bad-fg); }
 /* найменша й найбільша */
 .res-e2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .res-end { display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; min-width: 0; }
