@@ -14,10 +14,11 @@ const srv = await new Promise(res => { const s = createServer(async (q, r) => { 
   .listen(0, '127.0.0.1', () => res({ url: 'http://127.0.0.1:' + s.address().port, close: () => s.close() })); });
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: E.CHROME || undefined }); let bad = 0;
+const U0 = R['km.price'].uta;
 for (const s of (E.SHOTS || '1280x800:light,1536x900:dark,390x844:light').split(',')) {
-  const [wh, theme] = s.split(':'), [w, h] = wh.split('x').map(Number); let empty = true;
+  const [wh, theme] = s.split(':'), [w, h] = wh.split('x').map(Number); let empty = true; R['km.price'].uta = U0;
   const answer = d => { if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me); if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(answer) };
-    if (d.action === 'uta.import') { if (d.dry) return g.utaImport_({ role: 'керівник' }, d); empty = false; return { ok: true, fresh: d.ops.length, was: 0, avg: {} }; }
+    if (d.action === 'uta.import') { if (d.dry) return g.utaImport_({ role: 'керівник' }, d); empty = false; R['km.price'].uta = { last: '2026-12-31', gaps: [] }; return { ok: true, fresh: d.ops.length, was: 0, avg: {} }; }
     if (d.action === 'km.price' && empty) return Object.assign({}, R['km.price'], { uta: { last: '', gaps: [] }, trips: R['km.price'].trips.map(t => Object.assign({}, t, { roadsF: undefined })) });
     const k = d.action === 'list' ? 'list:' + d.sheet : d.action; return R[k] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, serviceWorkers: 'block' });
@@ -31,12 +32,13 @@ for (const s of (E.SHOTS || '1280x800:light,1536x900:dark,390x844:light').split(
   if (w < 760) { await page.waitForSelector('[data-l2more="price"]', { timeout: 20000 }); await page.click('[data-l2more="price"]'); }
   await page.waitForSelector('[data-k3res]', { timeout: 20000 }); await page.waitForTimeout(400); await page.click('[data-k3res=""] >> nth=0');
   await page.waitForSelector('#resUta', { timeout: 20000 });
+  const pick = async f => { const [c] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-uta="pick"]').press('Enter')]); await c.setFiles(f); };   // з клавіатури
   const shot = async n => { await page.waitForTimeout(250); const c = await page.evaluate(() => ({ h: document.documentElement.scrollWidth - document.documentElement.clientWidth, t: document.getElementById('resUta').innerText.slice(0, 700) }));
     if (c.h > 0) bad++; await page.locator('#resUta').screenshot({ path: join(out, 'uta-' + n + '-' + w + '-' + theme + '.png') }); console.log(n, w, theme, JSON.stringify(c)); };
   await shot('1-немає');
-  if (E.OTHER_XLSX) { await page.setInputFiles('#utaFile', E.OTHER_XLSX); await page.waitForSelector('#resUta .res-bad'); await shot('2-не-той-файл'); }
-  if (E.UTA_XLSX) { await page.setInputFiles('#utaFile', E.UTA_XLSX); await page.waitForSelector('[data-uta="save"]'); await shot('3-перегляд'); await page.screenshot({ path: join(out, 'uta-сторінка-' + w + '-' + theme + '.png'), fullPage: true });
-    await page.click('[data-uta="save"]'); await page.waitForSelector('#resUta .res-ok'); await shot('4-записано'); }
+  if (E.OTHER_XLSX) { await pick(E.OTHER_XLSX); await page.waitForSelector('#resUta .res-bad'); await shot('2-не-той-файл'); }
+  if (E.UTA_XLSX) { await pick(E.UTA_XLSX); await page.waitForSelector('[data-uta="save"]'); await shot('3-перегляд'); await page.screenshot({ path: join(out, 'uta-сторінка-' + w + '-' + theme + '.png'), fullPage: true });
+    await page.click('[data-uta="save"]'); await page.waitForSelector('#resUta .res-ok'); await page.waitForFunction(() => !/Перераховую/.test(document.getElementById('resUta').innerText)); await shot('4-записано'); await page.screenshot({ path: join(out, 'uta-сторінка-після-' + w + '-' + theme + '.png'), fullPage: true }); }
   if (errs.length) { bad++; console.log('✗', errs); } await ctx.close();
 }
 await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
