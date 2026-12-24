@@ -1977,7 +1977,7 @@ body.bpanel-full { overflow: hidden; }
 .bp-kv dt { color: var(--muted); }
 .bp-kv dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
 .bp-kv dd .muted { font-weight: 400; }
-.bpr, .bp-open .bpr { color: var(--bad-fg); } .bpw, .bp-open .bpw { color: var(--warn-fg); } .bpg { color: var(--ok-fg); }
+.bpr, .bp-open .bpr { color: var(--bad-fg); } .bpw, .bp-open .bpw { color: var(--warn-fg); } .bpg { color: var(--ok-fg); } .bpn, .bp-open .bpn { color: var(--ink-2); }
 .bp-big { font-size: 17px; font-weight: 800; }
 .bp-sub { font-size: 14px; color: var(--muted); }
 /* рух зараз */

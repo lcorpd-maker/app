@@ -14,6 +14,7 @@ const T = R.board.trucks, trip = T.find(x => x.id === '1606'), free = T.find(x =
 T.forEach(x => { x.problems = x.problems.filter(p => p.k !== 'doc'); });
 trip.problems.unshift(calm('Код 95', -3), pass); free.problems.unshift(calm('Страхування (закордон)', -3), pass);
 const only = T.filter(x => x.status === 'trip' && x !== trip).pop(); only.problems.push(calm('Код 95', -800));
+const noDate = T.filter(x => x.status === 'trip' && x !== trip && x !== only).pop(); noDate.unload = ''; if (noDate.trip) noDate.trip.unload = ''; noDate.problems = [calm('Код 95', -3)];   // звичайна справа рівня info проти нагадування
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const srv = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]); try { const b = await readFile(join(root, p === '/' ? 'index.html' : p.slice(1))); r.writeHead(200, { 'content-type': TYPES[extname(p)] || 'text/html' }); r.end(b); } catch { r.writeHead(404); r.end(); } });
 await new Promise(res => srv.listen(0, '127.0.0.1', res));
@@ -26,10 +27,11 @@ await Promise.all([1440, 390].map(async w => {
   await page.goto('http://127.0.0.1:' + srv.address().port + '/', { waitUntil: 'domcontentloaded' }); await page.fill('#code', '1234567890'); await page.press('#code', 'Enter');
   await page.waitForFunction(() => !!document.body.dataset.role); await page.evaluate(() => { location.hash = '#board'; }); await page.waitForTimeout(1500);
   if (w > 1000) { const rows = await page.evaluate(() => [...document.querySelectorAll('#bRows tr.brow[data-truck]')].map(r => ({ id: r.dataset.truck, t: (r.querySelector('.c-prob') || {}).textContent || '', bad: r.classList.contains('s-urg') })));
-    const o = rows.find(r => r.id === only.id), m = rows.find(r => r.id === trip.id); ok(o && !/Код 95/.test(o.t), w + ': дуже давня дата — не справа в рядку', o); ok(m && !/^\s*Код 95/.test(m.t), w + ': у рядку машини код 95 не перший', m); }
+    const o = rows.find(r => r.id === only.id), m = rows.find(r => r.id === trip.id); ok(o && !/Код 95/.test(o.t), w + ': дуже давня дата — не справа в рядку', o); ok(m && !/^\s*Код 95/.test(m.t), w + ': у рядку машини код 95 не перший', m);
+    const n = rows.find(r => r.id === noDate.id); ok(n && /Код 95|\+\d/.test(n.t) && !/^\s*Код 95/.test(n.t), w + ': без дати розвантаження — ця справа перша, код 95 за нею', n); }
   for (const x of [trip, free]) { await page.evaluate(id => { const b = [...document.querySelectorAll('#bRows .bopen, #m51List [data-mid], .bcard .bopen')].find(e => (e.getAttribute('aria-label') || '').startsWith('Машина ' + id) || e.dataset.mid === id); b && b.click(); }, x.id); await page.waitForTimeout(900);
     const L = await page.evaluate(() => [...document.querySelectorAll('#bPanel .bp-open li:not(.bp-moreli)')].map(li => ({ t: li.textContent, red: !!li.querySelector('.bpr') }))), i = L.findIndex(z => /Код 95|Страхування/.test(z.t)), p = L.findIndex(z => /паспорт/.test(z.t));
-    if (w === 390 && !L.length) { ok(true, w + ' ' + x.id + ': список у панелі не показується'); continue; }
-    ok(i >= 0 && p >= 0 && i > p && i === L.length - 1 && !L[i].red && /документ водія · нагадування/.test(L[i].t), w + ' ' + x.id + ': нагадування — останнє, не червоне, з підписом', L); }
+    if (w === 390 && !L.length) { console.log('– ' + w + ' ' + x.id + ': списку в панелі на телефоні немає, не перевіряється'); continue; }
+    ok(i >= 0 && p >= 0 && i > p && i === L.length - 1 && !L[i].red && /нагадати водію/.test(L[i].t), w + ' ' + x.id + ': нагадування — останнє, не червоне, з підписом', L); }
   ok(!E.length, w + ': без помилок JS', E); await ctx.close(); }));
 await browser.close(); srv.close(); console.log(bad ? 'calm-board: помилок ' + bad : 'calm-board: усе гаразд'); process.exit(bad ? 1 : 0);
