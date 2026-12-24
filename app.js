@@ -8008,7 +8008,12 @@
    * Сайт лише показує; друга сума = ціна − перша, коли бухгалтер вписує суми клієнта. bzTwD — вписане за рейсом, щоб не губилось, коли картка перемальовується чи відкрили інший рейс.
    */
   const bzTwD = {}; let bzMkB = '', bzTwShow = null, bzTwTake = null;   // bzTwTake — узяти поділ з довідки (ct: це не суми, вписані за клієнтом); bzMkB — рейс, PDF якого зараз створюється; bzTwShow — перемалювати поділ відкритої картки
-  const bzTwo = t => !t.two ? { on: false } : bzTwD[t.id] && bzTwD[t.id].base === (t.base || t.sum) && (!bzTwD[t.id].ct || (t.two.cert && String(t.two.cert.parts) === String(bzTwD[t.id].parts))) ? bzTwD[t.id] : { base: t.base || t.sum, on: !!t.two.on, parts: t.two.parts, hand: false };
+  /** Поділ картки: вписане (bzTwD) діє, доки ціна й довідка ті самі й доки сервер не віддав те саме — тоді далі показуємо серверне. */
+  function bzTwo(t) {
+    if (!t.two) return { on: false }; const T = t.two, D = bzTwD[t.id], base = t.base || t.sum, same = p => !!p && String(p) === String(D.parts);
+    if (D && D.base === base && (!D.ct || (T.cert && same(T.cert.parts))) && !(D.on === !!T.on && same(T.parts) && (!D.hand || T.how !== 'std'))) return D;
+    delete bzTwD[t.id]; return { base, on: !!T.on, parts: T.parts, hand: false };
+  }
   const bzDrW = r => r.draft ? '. Увага: у BAS уже є чернетка, де інакше (' + esc(r.draft) + '). Виправте її в BAS або створіть PDF так само' : '';
   const bzPart = v => /[.,]\d{3,}\s*$/.test(v) ? NaN : bzNum(v);   // «1.234» — не 1,23: просимо вписати ціле
   const bzNv = x => typeof x === 'number' && x > 0 ? x.toLocaleString('uk-UA', { maximumFractionDigits: 2, minimumFractionDigits: x % 1 ? 2 : 0 }) : '';
@@ -8080,12 +8085,12 @@
         const q = !t.two ? {} : W.on ? { parts: W.parts, hand: !!W.hand && !W.ct } : { one: true };
         b.disabled = true; bzMkB = t.id; const h0 = b.textContent; b.textContent = 'Створюю PDF…';
         try { const r = await api('inv.pdf', Object.assign({ tripId: t.id, invNum, actNum, date }, q)); bzFiles[t.id] = r.files || [];
-          if (t.two) { t.two = Object.assign({}, t.two, { on: W.on }, W.on && W.hand ? { parts: W.parts, how: W.ct ? 'cert' : 'pdf', src: W.ct ? 'поділ як у довідці № ' + t.two.cert.no : 'суми від клієнта, як у створеному рахунку № ' + invNum } : {}); if (bzTwo(t) === W || !bzTwD[t.id]) delete bzTwD[t.id]; }
+          // вписані суми не стираємо: список міг оновитись, поки PDF створювався; їх прибере bzTwo, коли сервер віддасть ті самі
           bzMkB = '';
-          toast('✔ ' + esc(r.name || 'PDF') + ' прикріплено до рейсу' + (r.noAddr ? '. Адреси клієнта немає в реквізитах: допишіть і створіть ще раз з тими самими № — PDF заміниться' : '') + bzDrW(r), r.draft ? 'warn' : '');
+          toast('✔ ' + esc(r.name || 'PDF') + ' прикріплено до рейсу ' + esc(t.id) + (r.noAddr ? '. Адреси клієнта немає в реквізитах: допишіть і створіть ще раз з тими самими № — PDF заміниться' : '') + bzDrW(r), r.draft ? 'warn' : '');
           if (bzBas(t) && bzBas(t).two) { try { const I = await api('inv'); if (I.bas) bz.bas = I.bas; } catch (e) {} }   // суми чернетки в BAS — ті самі, що в новому PDF
           if (bzSel === t.id && !bzCt) bzCard(); else if (bzTwShow) bzTwShow(); }   // відкрили інший рейс — вписане там не чіпаємо
-        catch (er) { bzMkB = ''; toast(esc(er.message), 'err'); b.disabled = false; b.textContent = h0; if (bzTwShow) bzTwShow(); } }; }
+        catch (er) { bzMkB = ''; toast((bzSel === t.id && !bzCt ? '' : 'Рейс ' + esc(t.id) + ': ') + esc(er.message), 'err'); b.disabled = false; b.textContent = h0; if (bzTwShow) bzTwShow(); } }; }
     $('bzDone').onclick = async () => {
       const num = $('bzNo').value.trim(), date = $('bzDt').value; if (!num || !date) return;
       busy(true); try {
