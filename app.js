@@ -1515,11 +1515,11 @@
   }
   /** Документи машини, причепа й водіїв, що спливають за 30 днів (числа «left» — з сервера, як у «Документах»). */
   function l2xDocs(x) {
-    if (!pk) return null; const out = [], add = (who, d) => { if (!d.missing && !d.odd && d.left != null && d.left <= 30) out.push({ t: who + d.type, left: d.left }); };
+    if (!pk) return null; const out = [], add = (who, d) => { if (!d.missing && !d.odd && d.left != null && d.left <= 30) out.push({ t: who + d.type, left: d.left, calm: !!d.calm }); };
     const A = (pk.trucks || []).find(t => t.id === x.id); ((A && A.docs) || []).forEach(d => add('', d));
     const P = x.trailer && (pk.trailers || []).find(p => p.plate === x.trailer || p.id === x.trailer); ((P && P.docs) || []).forEach(d => add('причіп: ', d));
     (x.drivers || []).forEach(dr => { const D = (pk.drivers || []).find(y => y.id === dr.id); ((D && D.docs) || []).forEach(d => add('водій: ', d)); });
-    return out.sort((a, b) => a.left - b.left);
+    return out.sort((a, b) => a.calm - b.calm || a.left - b.left);   // calm від сервера (код 95, страхування водія) — останні й не червоні
   }
   const l2xLeft = n => n < 0 ? 'прострочено ' + (-n) + ' дн.' : n === 0 ? 'спливає сьогодні' : 'ще ' + n + ' дн.';
   function l2xHtml(id) {
@@ -1551,7 +1551,7 @@
       l2xKv('Де зараз', where + (P && P.lat == null && gps ? ' ' + gps : '')) +
       (P && P.lat != null ? '<div class="l2x-row"><button type="button" class="l2-b" data-l2xmap aria-expanded="false">Карта ▾</button>' + (tr ? '<button type="button" class="l2-b" data-l2xcli>Де машина — клієнту</button>' : '') + gps + '</div><div class="l2x-map" hidden></div>' : '') +
       l2xKv('Звільниться', free) +
-      (docs && docs.length ? l2xKv('Документи', docs.map(d => '<span class="l2x-doc' + (d.left <= 7 ? ' bad' : '') + '">' + esc(d.t) + ' — ' + esc(l2xLeft(d.left)) + '</span>').join(''), 'l2x-docs') : '') +
+      (docs && docs.length ? l2xKv('Документи', docs.map(d => '<span class="l2x-doc' + (d.calm ? ' calm' : d.left <= 7 ? ' bad' : '') + '">' + esc(d.t) + ' — ' + esc(l2xLeft(d.left)) + '</span>').join(''), 'l2x-docs') : '') +
       '</div>' +
       (todo.length ? '<div class="l2x-todo"><span class="l2x-sh">Що зробити</span>' + todo.map(i => { const a = (i.act || []).find(z => z.a !== 'tel');
         return '<div class="l2x-ti ' + (i.now === false ? 'new' : i.lvl === 'warn' ? 'warn' : 'bad') + '"><span class="l2x-tt" title="' + esc(i.t) + '">' + esc(i.t) + (i.s ? '<small>' + esc(i.s) + '</small>' : '') + '</span><span class="l2x-ta">' + act(a) + '</span></div>'; }).join('') + '</div>' : '') +
