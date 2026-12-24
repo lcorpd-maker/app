@@ -6013,7 +6013,7 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 
 /* 11.12 «Передача машини» — поділ зарплати між водіями (картка рейсу, «Моя машина» водія, розгортка кругорейсу) */
 .hv-note { margin: 10px 0 8px; } .hv-note .linkbtn { margin-left: 0; padding-left: 0; }
-.hv-sec .hv-h .tb-st { margin-left: 0; } #trip .hv-sec .hv .small { font-size: 14px; } .hv-sec .hv > p, .hv-sec .hv-how { margin: 6px 0; } .hv-sec .hv-act { margin-top: 10px; }
+.hv-sec .hv-h .tb-st { margin-left: 0; } #trip .hv-sec .small { font-size: 14px; } .hv-sec .hv-p { grid-template-columns: minmax(90px, max-content) 112px minmax(0, 1fr) max-content; } .hv-sec .hv-how summary { min-height: 0; padding: 4px 0; line-height: 20px; } @media (max-width: 760px) { .hv-sec .hv-how summary { padding: 12px 0; } } @media (max-width: 600px) { .hv-sec .hv-p { grid-template-columns: minmax(0, 1fr) max-content; } } .hv-sec .hv > p, .hv-sec .hv-how { margin: 6px 0; } .hv-sec .hv-act { margin-top: 10px; }
 .hv-sec h3 { margin: 10px 0 6px; font: 700 14px var(--font); }
 .hv { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 0 0 8px; background: var(--card); }
 .hv-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
