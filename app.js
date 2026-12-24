@@ -816,7 +816,7 @@
       const tip = g.t + ': ' + g.n + ' · ' + g.items.map(r => U[r.u].truck + ' — ' + it(r).t).join('; ');
       return '<div class="k3-r k3-g l2-g ' + cls + (open ? ' k3-gopen' : '') + '" data-fit-i><button type="button" class="k3-rt" data-l2g="u:' + esc(g.k) + '" aria-expanded="' + open + '" title="' + esc(tip) + '">' +
         '<span class="k3-tx"><b class="l2-t1">' + esc(g.t) + ' <span class="k3-gn tnum">' + g.n + '</span>' + (td && g.now ? ' <span class="l2-s">сьогодні ' + g.now + '</span>' : '') + '</b>' + (open ? '' : '<span class="l2-s l2-t2">' + esc(sub) + '</span>') + '</span></button>' +
-        (one && !open ? l2Btn(one, 0) : '<button type="button" class="l2-b k3-gb" data-l2g="u:' + esc(g.k) + '">' + (open ? 'згорнути' : g.n > 1 ? 'усі ' + g.n + ' ›' : 'відкрити ›') + '</button>') + '</div>' +
+        (one && !open ? l2Btn(one, now(top) ? 0 : 1) : '<button type="button" class="l2-b k3-gb" data-l2g="u:' + esc(g.k) + '">' + (open ? 'згорнути' : g.n > 1 ? 'усі ' + g.n + ' ›' : 'відкрити ›') + '</button>') + '</div>' +
         (open ? '<div class="k3-gl l2-gl" role="group" aria-label="' + esc(g.t) + '">' + g.items.map(r => iRow(r)).join('') + '</div>' : ''); };
     const nT = h.head && h.head.urgentL != null ? h.head.urgentL : new Set([].concat(...G.map(g => g.items.map(r => U[r.u].truck)))).size, nI = G.reduce((a, g) => a + g.n, 0), nD = G.reduce((a, g) => a + (g.now || 0), 0);   // числа — від сервера
     return l2H('l2UrgT', 'Термінове', nT + ' ' + plural(nT, 'машина', 'машини', 'машин') + ' · ' + nI + ' ' + plural(nI, 'справа', 'справи', 'справ') + (td ? ' · ' + (nD ? nD + ' на сьогодні' : 'сьогодні нічого') : ''), ph ? '' : '<span class="l2-mf" data-fitm="urg"></span>') +
