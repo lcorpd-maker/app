@@ -8023,7 +8023,8 @@
     const W = bzTwo(t), off = t.two ? bzTwOff(t, W) : ''; if (!off) return W;
     const cp = t.two.cert.parts, sm = p => p.map(bzNv).join(' + ') + '\u00a0' + (CUR_S[t.cur] || t.cur); let take = false;
     const yes = ask('Суми не збігаються з довідкою', (cp ? 'У довідці № ' + t.two.cert.no + ' до кордону ' + String(t.two.cert.p).replace('.', ',') + ' %, тобто ' + sm(cp) : off) + '. У рахунку: ' + sm(W.parts) + '. Митниця порівнює їх.', cp ? 'Лишити як є' : 'Усе одно створити', 'no', cp ? 'Узяти з довідки' : 'Повернутись');
-    const no = [...document.querySelectorAll('.askq [data-a="0"]')].pop(); if (cp && no) no.addEventListener('click', e => { if (e.isTrusted) take = true; });   // хрестик і Esc теж тиснуть цю кнопку, але сум не міняють
+    const dw = [...document.querySelectorAll('.ask-wrap')].pop(), dt = Date.now(); if (dw) dw.addEventListener('click', e => { if (Date.now() - dt < 600) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);   // другий Enter чи клік з форми не відповідає за людину
+    const no = dw && dw.querySelector('.askq [data-a="0"]'); if (cp && no) no.addEventListener('click', e => { if (e.isTrusted) take = true; });   // хрестик і Esc теж тиснуть цю кнопку, але сум не міняють
     if (await yes) return W; if (!take) return null;
     if (bzTwTake && bzSel === t.id && $('bzTwB')) bzTwTake(); else bzTwD[t.id] = Object.assign({}, W, { parts: cp, hand: true, ct: true, std: false });
     return bzTwo(t);
