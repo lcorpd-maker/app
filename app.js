@@ -6236,7 +6236,7 @@
         // v56.3: лише коли водій уже веде кроки в цьому рейсі; без жодного кроку — це видно в «Статусі», не тривога
       add(h > 24 ? 'bad' : 'warn', 'Без кроку водія ' + (h >= 48 ? Math.floor(h / 24) + ' дн' : h >= 24 ? '1 дн ' + Math.round(h - 24) + ' год' : Math.round(h) + ' год'), 'Відкрити'); }
     x.problems.filter(p => p.k === 'addr').map(p => p.urgent && t && p.trip === t.id && x.stage && x.stage.grp && x.stage.grp !== 'load' ? Object.assign({}, p, { urgent: false }) : p)   // уже завантажилась — адреса завантаження не горить
-      .forEach(p => add(p.urgent ? 'bad' : 'warn', p.urgent ? 'Немає адрес' + (t && t.load ? '\u00a0· завантаження ' + dd(t.load) : '\u00a0· завантаження скоро') : 'Бракує адрес водію', 'Вписати'));
+      .forEach(p => add(p.urgent ? 'bad' : 'warn', p.urgent ? (t && p.trip !== t.id ? 'Наступний рейс: немає адреси\u00a0· завантаження ' + (x.next && x.next.load ? dd(x.next.load) : 'скоро') : 'Немає адрес' + (t && t.load ? '\u00a0· завантаження ' + dd(t.load) : '\u00a0· завантаження скоро')) : 'Бракує адрес водію', 'Вписати'));
     x.problems.filter(p => p.k === 'doc' || p.k === 'tir').forEach(p => { add(p.urgent ? 'bad' : 'warn', String(p.t).replace(' — прострочено з ', ' прострочено з ').replace(' — до ', ' до ').replace(/(\d\d\.\d\d)\.\d{4}/, '$1'), 'Відкрити', 'doc');
       const hasL = typeof p.left === 'number' && !p.odd, mi = miss[miss.length - 1]; if (hasL) mi.left = p.left;   // сервер дає left (дні); стара версія — за текстом
       mi.due = (hasL ? p.left < 0 : /прострочено/.test(p.t || '')) ? 'x' : p.urgent ? 'r' : 'a'; });   // крок 2 вкладок (08.12): один набір кольорів строку — прострочено червоне, ≤15 бурштин, 16–30 тихий текст
@@ -7555,7 +7555,7 @@
     if (!v) return; busy(true); try { const r = await api('trv.cfg', { cfg: v }); trv.cfg = r.cfg; toast('✔ Налаштування збережено'); tvRight(); } catch (er) { toast(esc(er.message), 'err'); } finally { busy(false); }
   }
   /* ── v59 · Кабінет бухгалтера «Зробити» (власниця 04.12): календар-нагадування + черга рахунків + картка рейсу. Без нових дій сервера: inv, pack.list, inv.mark, pack.file.add, save. ── */
-  let bz = null, bzSel = '', bzFiles = {};   // bzFiles: 15.12 — файли рейсу одразу після «Створити рахунок і акт (PDF)»
+  let bz = null, bzSel = '', bzFx = { id: '', at: 0 }, bzFiles = {};   // bzFiles: 15.12 — файли рейсу одразу після «Створити рахунок і акт (PDF)»
   /** Нагадування на 35 днів: ПН і звіти — на наступний робочий день (ПКУ 49.20), сплати — на попередній (раніше не штрафують), аванс 15–16 і залишок 30–31 — правило власниці (вихідні → наступні робочі дні). Чиста. */
   function bzCal(today) {
     const T = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())), END = new Date(T.getTime() + 35 * 864e5), out = [];
@@ -7615,9 +7615,12 @@
     if (nav !== navSeq || $('home').hidden) return;
     const pk = {}; (P.list || []).forEach(t => pk[t.id] = t);
     bz = { todo: I.todo || [], work: I.work || [], closed: I.closed || [], cert: I.cert || { todo: [], done: [] }, from: I.accFrom || '', pk, canMark: !!I.canMark, bas: I.bas || null, pdf: I.pdf || null }; bzFiles = {};   // З-039: стан чернеток у BAS
-    if (bzSel && !bz.todo.find(t => t.id === bzSel)) toast('Рейсу ' + esc(bzSel) + ' у черзі рахунків немає', 'warn');
+    const bzW = bzSel && !bz.todo.find(t => t.id === bzSel) && bz.work.concat(bz.closed).find(t => t.id === bzSel);   // рахунок уже є (напр. «Виправити рахунок» з картки рейсу) — покажемо його рядок
+    if (bzW) bzFx = { id: bzW.id, at: Date.now() };   // список може перечитатись ще раз — рядок не губимо
+    if (bzSel && !bzW && !bz.todo.find(t => t.id === bzSel)) toast('Рейсу ' + esc(bzSel) + ' у черзі рахунків немає', 'warn');
     if (!bzSel || !bz.todo.find(t => t.id === bzSel)) { const h = bz.todo.filter(t => pk[t.id] || t.idleOnly); bzSel = (h[0] || {}).id || ''; }   // 15.12: за замовчуванням — лише передане логістом; з «Ще в логіста» бухгалтер обирає сам
     bzRender();
+    const wb = Date.now() - bzFx.at < 6000 && $('bzTl').querySelector('[data-bzfix="' + CSS.escape(bzFx.id) + '"]'); if (wb) { const g = wb.closest('details'); if (g) g.open = true; wb.scrollIntoView({ block: 'center' }); wb.focus({ preventScroll: true }); }
   }
   const bzAge = s => { if (!s) return ''; const n = Math.floor((Date.now() - (/^\d{4}-\d{2}-\d{2}/.test(String(s)) ? new Date(String(s).slice(0, 10)) : new Date(s)).getTime()) / 864e5); return !(n < 366) ? '' : n <= 0 ? 'сьогодні' : n + ' дн'; };
   const bzSum = t => (typeof t.sum === 'number' ? money(t.sum) : String(t.sum || '—')) + ' ' + (CUR_S[t.cur] || t.cur || '');
@@ -8003,7 +8006,7 @@
   async function packFileUp(tid, file, after, pre) {   // pre — чий це файл: «простій», «простій-2» (окремий рахунок за простій, З-095)
     if (!file) return; if (file.size > 10 * 1024 * 1024) return toast('Файл завеликий — до 10 МБ', 'err');
     busy(true); try { const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(new Error('Не вдалося прочитати файл')); r.readAsDataURL(file); });
-      await api('pack.file.add', { tripId: tid, name: (pre ? pre + ' · ' : '') + file.name, mime: file.type || 'application/pdf', data }); toast('✔ Файл «' + esc(file.name) + '» прикріплено'); if (after) after(); }
+      const res = await api('pack.file.add', { tripId: tid, name: (pre ? pre + ' · ' : '') + file.name, mime: file.type || 'application/pdf', data }); toast('✔ Файл «' + esc(file.name) + '» прикріплено'); if (after) after(); return res; }
     catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
   }
   async function packFileGet(tid, fid, name) {
@@ -8185,9 +8188,9 @@
       .map(q => { const ad = q.ak ? (a || {})[q.ak] : ((P || []).find(z => z.id === q.pt) || {}).addr; return ad ? Object.assign(q, { href: mapsUrl(ad), ttl: ad }) : q; }));
     const now = '<div class="bp-now2">' + (mv ? '<div class="n1" title="' + esc([mv.moving && mv.speed ? mv.speed + ' км/год' : '', mv.at ? 'GPS ' + hhmm(mv.at) : '', mv.stale ? 'дані давні' : ''].filter(Boolean).join(' · ')) + '"><b>' + esc(cap(mv.text)) + '</b>' + (mv.place ? ' · ' + (mv.lat != null ? '<a class="link link-quiet" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + mv.lat + ',' + mv.lon + '" title="Відкрити на карті">' + esc(mv.place) + '</a>' : esc(mv.place)) : '') + '</div>'
       : '<div class="n1 muted">Немає даних GPS' + (x.gps ? ' · ' + esc(gpsText(x.gps)) : '') + '</div>') + (/class="bdist miss"/.test(drvH) ? '' : drvH) + bpDrvLink(x) + '</div>';
-    const nx = x.next, kv = (t.dir && t.dir.conflict ? bpDirKv(t, wr) : '') + bpKv('Клієнт', t.client ? '<span title="' + esc(t.client) + '">' + esc(String(t.client).split(',')[0]) + '</span>' : '') + bpKv('Контакт', '<span id="bpCt" class="muted">…</span>') + bpCircKv(t, wr, x.id) + bpCertKv(t, ct) +
+    const nx = x.next, nxA = nx && !nx.order && x.problems.some(p => p.k === 'addr' && p.urgent && p.trip === nx.id), kv = (t.dir && t.dir.conflict ? bpDirKv(t, wr) : '') + bpKv('Клієнт', t.client ? '<span title="' + esc(t.client) + '">' + esc(String(t.client).split(',')[0]) + '</span>' : '') + bpKv('Контакт', '<span id="bpCt" class="muted">…</span>') + bpCircKv(t, wr, x.id) + bpCertKv(t, ct) +
       (t.cont ? bpKv('Контейнер', esc([t.cont.n, t.cont.term && 'термінал ' + t.cont.term, t.cont.ret && 'повернути: ' + t.cont.ret + (t.cont.by ? ' до ' + dd(t.cont.by) : '')].filter(Boolean).join(' · '))) : '') +
-      (nx ? bpKv('Далі', '<span data-bpmv="1">' + dd(nx.load) + ' ' + tripText(nx) + (nx.order ? ' <span class="muted">· заявка ' + esc(nx.id) + '</span>' + (ct ? ' <button type="button" class="linkbtn" data-bpz="' + esc(nx.id) + '">Створити рейс</button>' : '') : ' · <a href="#" class="tlink" data-trip="' + esc(nx.id) + '" title="Відкрити рейс">' + esc(nx.id) + ' ›</a>') + '</span>') : '');
+      (nx ? bpKv('Далі', '<span data-bpmv="1">' + dd(nx.load) + ' ' + tripText(nx) + (nx.order ? ' <span class="muted">· заявка ' + esc(nx.id) + '</span>' + (ct ? ' <button type="button" class="linkbtn" data-bpz="' + esc(nx.id) + '">Створити рейс</button>' : '') : ' · <a href="#" class="tlink" data-trip="' + esc(nx.id) + '" title="Відкрити рейс">' + esc(nx.id) + ' ›</a>') + '</span>' + (nxA ? '<br><b class="tk-nxa">адресу завантаження не вписано</b>' + (ct ? ' <button type="button" class="linkbtn" data-bpnxa="' + esc(nx.id) + '">Вписати</button>' : '') : '')) : '');
     const qH = bpQueueSec(t, wr), holdL = holdH ? '<ul class="bp-list">' + holdH + '</ul>' : '', ntS = bpNtI(x);
     const links = [ct ? '<button type="button" class="linkbtn" id="bpEdit">Виправити рейс</button>' : '', me.role === 'керівник' && trlCan() ? '<button type="button" class="linkbtn" data-bptrl>Змінити причіп</button>' : '', '<button type="button" class="linkbtn" data-tfold="' + esc(tid) + '" title="Папка рейсу на Диску">Документи рейсу</button>', qH || holdL ? '<button type="button" class="linkbtn" id="bpQTg" aria-expanded="false">День виїзду й черга</button>' : '', !nx && ct && me.role !== 'керівник' ? '<button type="button" class="linkbtn" data-bpnew="' + esc(x.id) + '">+ Наступний рейс</button>' : ''].filter(Boolean).join('');
     const body = '<div class="tk-x"><div id="bpTk">' + tkWait(4) + '</div><section class="tk-c tk-xr"><div class="tk-xm">' + (inl && drvH && !/class="bdist miss"/.test(drvH) ? drvH : '') + '<div id="bpRt">' + route() + '</div><p class="tk-xl">' + links + '</p></div><div class="tk-xk"><dl class="bp-kv">' + kv + '</dl>' + (inl ? lgH : '') + '</div></section>' +
@@ -8215,6 +8218,7 @@
       if (el) { el.classList.toggle('muted', !c); el.innerHTML = c ? telA(c.text) : 'не вказано'; if (c) el.title = c.src === 'довідник' ? 'з довідника клієнтів' : 'з рейсу'; }
       $('bpRt').innerHTML = route(td.addr, ok && ok.points && ok.points.list); tcStopsPaint(ok || { steps: [] }, $('bpRt'), tid);
     };
+    p.querySelectorAll('[data-bpnxa]').forEach(b => b.onclick = () => tkForm(b.dataset.bpnxa, 'Адреса завантаження'));
     tkBind($('bpTk'), () => ({ id: tid, x, truck: x.id, docs: td, from: onHome ? 'home' : 'board', done: () => { boardBg(); return load(true); },
       hand: u => bpTripSave(tid, Object.assign({ 'Передано в бухгалтерію': new Date().toISOString(), 'Передав у бухгалтерію': me.name }, u ? { 'Дата розвантаження': u, 'Розвантаження підтверджено': new Date().toISOString(), 'Підтвердив розвантаження': me.name } : {}), PK_OK.hand(tid), { on: () => { tkHanded(td.tiles); if (live()) paint(); }, off: () => load(true) }) }));
     load();
@@ -10390,6 +10394,8 @@
         tripForm(null, { truck: String(r['Авто ID'] || ''), preset: pre }); };
     $('tripBody').querySelectorAll('[data-tfold]').forEach(b => b.onclick = () => tripFolderOpen(b.dataset.tfold));
     $('tripBody').querySelectorAll('[data-tpa]').forEach(b => b.onclick = () => trPackDo(r, b.dataset.tpa));
+    $('tripBody').querySelectorAll('[data-tpfl]').forEach(b => b.onclick = () => packFileGet(String(r['Рейс ID']), b.dataset.tpfl, b.dataset.tpn));
+    $('tripBody').querySelectorAll('[data-tpup]').forEach(i => i.onchange = async () => { const q = await packFileUp(String(r['Рейс ID']), i.files[0]); if (!q || !q.files) return; r['Файли акта'] = q.files.map(f => f.name + '|' + f.id).join(';'); if (tripD && tripD.r === r) { tripPaint(); tcShow('pay'); ttRefresh(); } });
     if ($('tripEch')) $('tripEch').onclick = () => echPrepOpen(id);
     if ($('tripRmpd')) $('tripRmpd').onclick = () => rmpdPrepOpen(id);
     if (D.part && !(r && r._h)) $('tripBody').querySelectorAll('[data-tpa], #tripEdit, #tripRep, [data-tced], [data-tcf]').forEach(b => { b.disabled = true; b.title = 'Хвилинку — дочитую рейс'; });   // поки не прийшов свіжий рядок, кнопки дії неактивні (інакше зміна загубиться)
@@ -10545,9 +10551,11 @@
     if (P.step === 'docs' && lg) A.push('<button type="button" class="btn" data-tpa="review">На перевірку клієнту</button>', '<button type="button" class="primary" data-tpa="send">Надіслано клієнту…</button>');
     if (P.step === 'review' && lg) A.push('<button type="button" class="primary" data-tpa="send">Клієнт погодив — надіслано…</button>', '<button type="button" class="btn" data-tpa="fix">Правки — назад бухгалтеру</button>');
     if (P.step === 'sent' && lg) A.push('<button type="button" class="btn" data-tpa="got">Клієнт отримав</button>', '<button type="button" class="linkbtn" data-tpa="fix">Клієнт знайшов помилку</button>');
+    if (bh && P.step) A.push('<label class="btn pkup">Прикріпити файл<input type="file" accept="application/pdf,image/*" data-tpup hidden></label>');
+    const files = String(r['Файли акта'] || '').split(';').map(x => x.split('|')).filter(x => x[1]), fl = files.length ? '<p class="pkf">' + files.map(f => '<button type="button" class="pk-num" data-tpfl="' + esc(f[1]) + '" data-tpn="' + esc(f[0]) + '" title="Відкрити файл">' + esc(f[0]) + '</button>').join(' · ') + '</p>' : '';
     const send = PK_SEND;
     const lab = P.step ? P.label + (P.step === 'sent' && P.np ? ' · НП: ' + P.np : P.since ? ' · з ' + dd(P.since) : '') : 'Розвантажено ' + dd(u) + (me.role === 'логіст' || me.role === 'адмін' ? ' — передайте в бухгалтерію' : ' — логіст ще не передав у бухгалтерію');
-    return '<section class="card tpack"><h2>Документи для оплати</h2>' + steps + '<p class="pkl' + (P.lvl ? ' ' + P.lvl : !P.step ? ' warn' : '') + '">' + esc(lab) + '</p>' + (A.length ? '<div class="tp-acts">' + A.join('') + '</div>' + send : '') + '</section>';
+    return '<section class="card tpack"><h2>Документи для оплати</h2>' + steps + '<p class="pkl' + (P.lvl ? ' ' + P.lvl : !P.step ? ' warn' : '') + '">' + esc(lab) + '</p>' + fl + (A.length ? '<div class="tp-acts">' + A.join('') + '</div>' + send : '') + '</section>';
   }
   function trPackDo(r, a, unl) {   // unl — день розвантаження зі слів водія, коли в рейсі дати ще немає
     const id = String(r['Рейс ID']), now = new Date().toISOString(), F = {
@@ -10618,8 +10626,8 @@
       b.disabled = true; b.textContent = 'Зберігаю…';
       try { await api('sw.md', { trip, no: v, opId: 'MD-' + newId().slice(0, 16) }); }
       catch (e) {   // номер не губимо: вікно повертається з ним, доки не запишеться або не відмовить сервер
-        const c = e && e.code; back(); if (c && ['bad', 'server', 'busy'].indexOf(c) < 0) return toast(esc(errT(e)), 'err');
-        title = c === 'bad' ? errT(e) : 'Номер МД ще не записано: ' + errT(e).replace(/^\p{Lu}/u, x => x.toLowerCase()).replace(/\.$/, '') + '. Натисніть «Зберегти» ще раз'; continue;
+        const c = e && e.code; back(); if (c && ['bad', 'server', 'busy', 'error'].indexOf(c) < 0) return toast(esc(errT(e)), 'err');
+        title = c === 'bad' ? errT(e) : c === 'server' || c === 'error' ? 'Номер МД ще не записано: сервер не відповів. Натисніть «Зберегти» ще раз' : 'Номер МД ще не записано: ' + errT(e).replace(/^\p{Lu}/u, x => x.toLowerCase()).replace(/\.$/, '') + '. Натисніть «Зберегти» ще раз'; continue;
       }
       toast('✔ Номер записано в рейс', 'ok'); return upd();
     }
@@ -10662,8 +10670,9 @@
       case 'hand': return c.hand(a.u);
       case 'accInv': bzSel = a.key || id; return navGo('home');
       case 'pay': return open(() => { tripToPay = Date.now(); }, () => { tcShow('pay'); const x = document.querySelector('#tcCols [data-sec="pay"]'); if (x) setTimeout(() => x.scrollIntoView({ block: 'center' }), 80); });
-      case 'contBack': if (!await ask('Порожній контейнер повернуто?', 'Запишемо в рейс ' + id + ' сьогоднішню дату повернення. Іншу дату можна вписати через «Виправити».', 'Повернуто')) return;
-        return run('Зберігаю…', async () => { const d = isoDay(new Date()); await api('save', { sheet: 'Рейси', row: { 'Рейс ID': id, 'Повернення порожнього': d } }); if (c.r) c.r['Повернення порожнього'] = d; toast('✔ Контейнер повернуто', 'ok'); });
+      case 'accNo': { let n = '', d = isoDay(new Date()), note = 'Номер із BAS. Логіст побачить його в картці рейсу.';
+        for (;;) { const v = await askForm('Рахунок за рейс ' + id, [{ id: 'n', label: '№ рахунку', ph: 'як у BAS', value: n }, { id: 'd', label: 'Дата рахунку', type: 'date', value: d }], 'Зберегти', note); if (!v) return; n = String(v.n || '').trim(); d = v.d || '';
+          if (n && d) return run('Зберігаю…', async () => { await api('inv.mark', { tripId: id, num: n, date: d }); toast('✔ Рахунок № ' + esc(n) + ' записано', 'ok'); }); note = !n ? 'Впишіть № рахунку.' : 'Вкажіть дату рахунку.'; } }
       case 'accDone': if (a.l === 'Уже зроблено' && !await ask('Рахунок і акт рейсу ' + id + ' уже зроблено в BAS?', 'Логіст побачить, що документи готові, і зможе надіслати їх клієнту.', 'Готові')) return;
         return run('Зберігаю…', async () => { await api('save', { sheet: 'Рейси', row: { 'Рейс ID': id, 'Акт і рахунок готові': new Date().toISOString(), 'Затвердив акт': me.name } }); toast(PK_OK.docs()); if (c.r) c.r['Акт і рахунок готові'] = new Date().toISOString(); });
       case 'send': return open(() => { tripToPay = Date.now(); }, tripPayShow);
