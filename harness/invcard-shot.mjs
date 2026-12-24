@@ -52,6 +52,8 @@ const STATES = {
   'другий-хрестик': (t, P, no, inv) => { STATES['другий-рахунок'](t, P, no, inv); no.dlg = '.dlg-x'; },
   'сума-змінилась': (t, P, no, inv) => { STATES['у-логіста-з-pdf'](t, P, no, inv); t.files[0].old = t.sum - 100; t.files[0].oldCur = t.cur; },
   'акт-інший': (t, P, no, inv) => { STATES['у-логіста-з-pdf'](t, P, no, inv); no.act = '10'; },
+  'рахунок-інший': (t, P, no, inv) => { STATES['у-логіста-з-pdf'](t, P, no, inv); no.v = '77'; },
+  'два-pdf': (t, P, no, inv) => { STATES['у-логіста-з-pdf'](t, P, no, inv); t.files.push({ id: 'f2', name: 'Рахунок 9 і акт 10 від 20.12.2026.pdf' }); no.v = '7'; no.act = '8'; },
   'дата-інша': (t, P, no, inv) => { STATES['у-логіста-з-pdf'](t, P, no, inv); no.day = '2026-12-14'; },
   'старий-сервер': (t, P, no, inv) => { delete inv.pdf; },   // сайт новий, сервер ще старий: як було, лише рівно
 };

@@ -8087,17 +8087,18 @@
       '<p class="bz-note st-warn" id="bzWhy" aria-live="polite" hidden></p><div class="bz-docs">' + (mk ? '<button type="button" class="btn" id="bzMk" title="Програма складе рахунок і акт одним PDF і прикріпить до рейсу"' + (bz.canMark && !block ? '' : ' disabled') + '>' + (hasPdf ? 'Створити ще раз' : 'Створити PDF') + '</button>' : '') +
       '<label class="btn bz-up">' + (mk ? 'Свій PDF' : '+ PDF акта й рахунку') + '<input type="file" accept="application/pdf,image/*" id="bzUp" hidden></label>' +
       '<button type="button" class="btn primary" id="bzDone">Готово → логісту</button></div>' +
-      '<p class="bz-soon">' + (hasPdf ? '<button type="button" class="bz-file" id="bzFile" title="Відкрити ' + esc(lastF.name) + '"><span id="bzFv">✓</span> ' + esc(lastF.name) + '</button> · ' : '') + '<span id="bzGh"></span>' + (mk && !made && bzNoOld(bz.pdf) ? '<b class="bz-miss"> · ' + esc(bzNoOld(bz.pdf)) + '.</b>' : '') + (mk ? '<span class="muted"> · У BAS поки вносите вручну з тими самими №' + (bzBas(t) ? '.' : ', передачу в BAS додамо згодом.') + '</span>' : '') + '</p></div></div>';
+      '<p class="bz-soon">' + (hasPdf ? '<button type="button" class="bz-file" id="bzFile" title="Відкрити ' + esc(lastF.name) + '"><span id="bzFv">✓</span> <span id="bzFn">' + esc(lastF.name) + '</span></button> · ' : '') + '<span id="bzGh"></span>' + (mk && !made && bzNoOld(bz.pdf) ? '<b class="bz-miss"> · ' + esc(bzNoOld(bz.pdf)) + '.</b>' : '') + (mk ? '<span class="muted"> · У BAS поки вносите вручну з тими самими №' + (bzBas(t) ? '.' : ', передачу в BAS додамо згодом.') + '</span>' : '') + '</p></div></div>';
     // PDF рейсу і картка мають збігатися: № рахунку й акта, дата, сума (сервер files[].old, two.old), поділ. Рахунків може бути два — звіряємо з тим, чий № вписано
     const why = () => { if (!made || lastF !== made.f) return ''; const n = $('bzNo').value.trim(), a = $('bzAct') ? $('bzAct').value.trim() : '', d = $('bzDt').value, cs = c => CUR_S[c] || c, p = prog.filter(x => x[1] === n).pop(), re = ' Створіть ще раз.';
-      if (!n) return ''; if (!p) return 'У PDF рахунок № ' + made[1] + ', тут № ' + n + '. Поверніть № або створіть ще раз.';
-      if (a && a !== p[2]) return 'У PDF акт № ' + p[2] + ', тут № ' + a + '. Поверніть № ' + p[2] + '.';
-      if (p.day && d && d !== p.day) return 'У PDF дата ' + ddmmyy(p.day) + ', тут ' + ddmmyy(d) + '. Поверніть дату або створіть ще раз.';
+      if (!n) return ''; if (!p) return 'У PDF рахунок № ' + made[1] + ', тут № ' + n + (a === made[2] ? '. Поверніть № ' + made[1] + ' або змініть і № акта.' : '. Поверніть № або створіть ще раз.');
+      if ($('bzAct') && a !== p[2]) return 'У PDF акт № ' + p[2] + ', тут ' + (a ? '№ ' + a : 'порожньо') + '. Поверніть № ' + p[2] + '.';
+      if (p.day && d && d !== p.day) return 'Дата в PDF ' + ddmmyy(p.day) + '. Поверніть її або створіть ще раз.';
       if (p.f.old) return 'Сума змінилась: у PDF ' + bzNv(p.f.old) + ' ' + cs(p.f.oldCur) + ', зараз ' + bzSum(t) + '.' + re;
       if (p !== made || !t.two) return ''; return t.two.old ? 'Ціна змінилась: у PDF ' + bzNv(t.two.old) + ' ' + cs(t.cur) + ' без простою.' + re : bzTwChg(t) ? 'У PDF інші суми до й після кордону.' + re : ''; };
+    const shown = () => made && lastF === made.f ? (prog.filter(x => x[1] === $('bzNo').value.trim()).pop() || made).f : lastF;   // рахунків два — відкривається той, чий № вписано
     const gate = () => { const n = $('bzNo').value.trim(), w = why(), miss = [block && 'код клієнта', !n && '№ рахунку', !hasPdf && 'PDF'].filter(Boolean), no = !!miss.length || !!w; $('bzDone').disabled = no || !bz.canMark; $('bzDone').title = miss.length ? 'Спершу: ' + miss.join(', ') : w;
       $('bzWhy').hidden = !w; if ($('bzTn')) $('bzTn').hidden = !!w && !bzTwChg(t) && !bzTwOff(t, bzTwo(t));   // пояснення замість підказки: кнопки лишаються на місці, видно й на низькому екрані
-      if ($('bzWhy').textContent !== w) $('bzWhy').textContent = w; if ($('bzFv')) { $('bzFv').textContent = w ? 'Старий PDF:' : '✓'; $('bzFv').className = w ? 'muted' : ''; }
+      if ($('bzWhy').textContent !== w) $('bzWhy').textContent = w; if ($('bzFv')) { $('bzFv').textContent = w ? 'Старий PDF:' : '✓'; $('bzFv').className = w ? 'muted' : ''; const f = shown(); $('bzFn').textContent = f.name; $('bzFile').title = 'Відкрити ' + f.name; }
       $('bzGh').className = miss.length ? 'bz-miss' : ''; $('bzGh').textContent = miss.length ? 'Бракує: ' + miss.join(', ') : w ? '«Готово» запрацює, коли PDF збігатиметься' : P ? 'Логіст побачить акт і рахунок у рейсі' : 'Рейс позначиться виставленим'; };
     $('bzNo').oninput = gate; if ($('bzAct')) $('bzAct').oninput = gate; gate(); bzTwInit(t, gate);
     { const di = $('bzDt'), db = $('bzDtB'), show = () => { const v = di.value || ''; db.textContent = v ? v.slice(8, 10) + '.' + v.slice(5, 7) + '.' + v.slice(0, 4) : 'дата'; };
@@ -8117,7 +8118,7 @@
     $('bzReq').onclick = () => openSheetQ('Клієнти', t.client || t.code || '');
     $('bzCopy').onclick = async () => { try { await navigator.clipboard.writeText((bzTwo(t).on ? t.two.texts.map((x, i) => x + ' — ' + bzNv(bzTwo(t).parts[i]) + ' ' + (CUR_S[t.cur] || t.cur)).join('\n') : t.text || '') + (idl ? '\n' + t.idleText : '')); toast('Текст послуги скопійовано.'); } catch (er) { toast('Не вдалося скопіювати — виділіть текст вручну', 'err'); } };
     $('bzUp').onchange = e => packFileUp(tid, e.target.files[0], bzLoad, t.id !== tid ? t.id.slice(tid.length + 1) : '');
-    { const f = $('bzFile'); if (f) f.onclick = () => packFileGet(tid, lastF.id, lastF.name); }
+    { const f = $('bzFile'); if (f) f.onclick = () => { const q = shown(); packFileGet(tid, q.id, q.name); }; }
     { const b = $('bzMk'); if (b) b.onclick = async () => {   // 15.12: рахунок і акт PDF — сервер складає і прикріплює до рейсу
         const invNum = $('bzNo').value.trim(), actNum = $('bzAct').value.trim(), date = $('bzDt').value;
         if (!invNum || !actNum) return toast('Вкажіть № рахунку й акта', 'err');
