@@ -66,9 +66,12 @@
   }
   /* 22.12 (З-070): після будь-якого запису — вдалого, відхиленого чи з утраченою відповіддю (сервер міг його виконати) — копії вкладок несвіжі,
      а читання, що почались до запису, більше ні з ким не діляться (інакше нове відкриття отримало б дані до запису). */
-  const NOT_WRITE = ['routes.flush', 'sync', 'client.err', 'logout', 'login.code', 'login.google', 'push.sub', 'push.unsub', 'push.test'];
+  const NOT_WRITE = ['routes.flush', 'sync', 'client.err', 'logout', 'login.code', 'login.google', 'push.sub', 'push.unsub', 'push.test', 'trailer.photos', 'ees.prep', 'bank.match'];   // останні три лише читають (24.12)
+  /** Чи може дія змінити дані. Після такої дії копії вкладок скидаються, а перегляд 2 хв іде зі старого сервера, тож читання сюди потрапляти не має (24.12: через «Здоров'я» так було щоразу). */
+  const READ_IF_NO = { 'order.measure': 'run', 'cfg.logist': 'tel', 'cfg.drvpay': 'hide' };   // без цього поля дія лише питає, з ним — змінює
+  const isWrite = (a, d) => !isRead(a) && NOT_WRITE.indexOf(a) < 0 && !(READ_IF_NO[a] && (d || {})[READ_IF_NO[a]] === undefined);
   async function apiRaw(action, data = {}) {
-    if (VIEW_RO.indexOf(action) >= 0 || SYNC_READ.indexOf(action) >= 0 || NOT_WRITE.indexOf(action) >= 0) return apiSend(action, data);
+    if (!isWrite(action, data)) return apiSend(action, data);
     try { return await apiSend(action, data); } finally { shcWrote(); Object.keys(apiFly).forEach(k => delete apiFly[k]); }
   }
   /* 22.12 (новий сервер, етап 2): перегляд — з нового сервера (CFG.READ_URL), усе інше й будь-яка невдача — зі старого. Правила:
@@ -77,7 +80,7 @@
      • новий не відповів — READ_REST не питаємо його зовсім, щоб кожен запит не чекав двічі. */
   const READ_HOLD = 120000, READ_REST = 60000, READ_WAIT = 10000, READ_SKIP = 600000, readNo = {}; let readRest = 0;
   const readNew = a => !!CFG.READ_URL && isRead(a) && a !== 'client.err' && a !== 'logout' && Date.now() >= readRest && !(readNo[a] > Date.now()) && !(Math.abs(Date.now() - (+store.get('wrAt') || 0)) < READ_HOLD);
-  const readWrote = a => { if (CFG.READ_URL && !isRead(a) && NOT_WRITE.indexOf(a) < 0) store.set('wrAt', String(Date.now())); };
+  const readWrote = (a, d) => { if (CFG.READ_URL && isWrite(a, d)) store.set('wrAt', String(Date.now())); };
   /** Відповідь нового сервера або null — тоді питаємо старий. */
   async function readAsk(action, data) {
     const ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), READ_WAIT) : 0;
@@ -98,7 +101,7 @@
     // кожне «Зберегти» має свій opId: якщо зв'язок обірвався і запит повторено, сервер не створить дубль (ADR-038)
     const ONCE = action === 'save' || action === 'truck.take' || action === 'truck.give' || action === 'trip.status.add' || action === 'tacho.add' || action === 'tripdoc.add' || action === 'tripdoc.ask' || action === 'report.submit' || action === 'pay.ask';
     if (ONCE && !data.opId) data = { ...data, opId: newId() };
-    const t00 = performance.now(); let out = null, viaNew = false; readWrote(action);
+    const t00 = performance.now(); let out = null, viaNew = false; readWrote(action, data);
     const tok0 = store.get('token'); if (readNew(action)) { out = await readAsk(action, data); viaNew = !!out; }
     const perf = viaNew ? [] : perfQ.splice(0, 10), t0 = viaNew ? t00 : performance.now();
     const body = JSON.stringify({ action, token: store.get('token'), ...data, ...(perf.length ? { perf } : {}) });
@@ -113,7 +116,7 @@
       const slow = !!(lastErr && lastErr.name === 'AbortError') && navigator.onLine !== false;
       if (!res) { if (!slow) $('offline').hidden = false; const er = new Error(slow ? 'Сервер довго не відповідає (понад ' + Math.round((WAIT[action] || 20000) / 1000) + ' с). Спробуйте ще раз за хвилину.' : 'Немає зв\'язку з сервером'); er.net = true; er.timeout = !!(lastErr && lastErr.name === 'AbortError'); throw er; }
     }
-    $('offline').hidden = true; readWrote(action);
+    $('offline').hidden = true; readWrote(action, data);
     if (!viaNew) try { out = await res.json(); } catch (e) { const er = new Error('Сервер тимчасово не відповідає (' + res.status + ') — спробуємо ще'); er.code = 'server'; throw er; }   // HTML 500 від Google
     if (action !== 'login.code' && action !== 'login.google' && action !== 'sync') perfQ.push({ a: action === 'batch' ? 'batch:' + (data.calls || []).map(c => c.action).join('+') : action, ms: Math.round(performance.now() - t0), at: Date.now() });
     if (!out.ok) {
@@ -10456,7 +10459,7 @@
     box.innerHTML = '<section class="card hv-sec"><h3>Водій змінився посеред рейсу' + (D.hv.length > 1 ? ' · ' + D.hv.length : '') + '</h3>' +
       (D.hv.length ? D.hv.map(h => hovCard(h, { office: true })).join('') : '<p class="muted small">Якщо водій передав машину іншому посеред рейсу — запишіть, і зарплата за рейс поділиться між ними.</p>') + add +
       '<div id="hvNew" hidden></div></section>';
-    hovBind(box, res => { if (res && res.list && tripD === D) { D.hv = res.list.filter(h => h.trip === D.id); tripHovPaint(); } }, true);
+    hovBind(box, res => { if (res && res.list && tripD === D) { D.hvMine = true; D.hv = res.list.filter(h => h.trip === D.id); tripHovPaint(); } }, true);
     const b = $('hvAdd'); if (b) b.onclick = async () => {
       const f = $('hvNew'); f.hidden = false; let L = null; try { L = await tfLoad(); } catch (e) {}
       const r = D.r, drv = String(r['Водій ID'] || ''), last = D.hv.length ? D.hv[0].to : drv, now = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
@@ -10466,7 +10469,7 @@
       $('hvCancel').onclick = () => { f.hidden = true; };
       $('hvSave').onclick = async () => { const to = $('hvTo').value; if (!to) { toast('Оберіть, хто прийняв', 'err'); return; } $('hvSave').disabled = true;
         try { const res = await api('handover.add', { truck: String(r['Авто ID'] || ''), trip: D.id, to, at: new Date($('hvAt').value).toISOString(), place: $('hvPl').value.trim(), opId: 'hv' + Date.now() });
-          toast('✔ Записано — водії отримають на погодження'); if (tripD === D) { D.hv = (res.list || []).filter(h => h.trip === D.id); tripHovPaint(); } }
+          toast('✔ Записано — водії отримають на погодження'); if (tripD === D) { D.hvMine = true; D.hv = (res.list || []).filter(h => h.trip === D.id); tripHovPaint(); } }
         catch (e) { $('hvSave').disabled = false; toast(esc(errT(e)), 'err'); } };
     };
   }
@@ -10499,7 +10502,13 @@
       if (!tripD.main) { tripD.jr0 = rows; return; }
       tripD.jr = rows; tripRepaintKeep(); tripSave();
     }).catch(() => {});
-    if (['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0) add('hv', { action: 'handover.list', trip: id });   // 11.12: «Зміна водія» (поділ зарплати)
+    // 11.12: «Зміна водія» (поділ зарплати). 24.12: окремим запитом, бо в пакеті сервер цю дію не приймає: новий сервер відмовляв, і вся картка (і «Кордон») чекала ту саму відмову зі старого, ~14 с.
+    if (['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0) api('handover.list', { trip: id }).then(h => {
+      if (!h || !h.list || !tripD || tripD.id !== id || tripD.nav !== navSeq) return;
+      if (!tripD.main) { tripD.hv0 = h.list; return; }   // основне ще не прийшло — покладемо разом з ним
+      if (tripD.hvMine || JSON.stringify(tripD.hv) === JSON.stringify(h.list) || document.querySelector('#tripHov .hv-form:not([hidden]), #hvNew:not([hidden])')) return;   // людина вже змінила чи заповнює «Зміну водія» — не стираємо
+      tripD.hv = h.list; tripHovPaint(); tripSave();
+    }).catch(() => {});
     let res;
     try { res = await apiBatch(calls); }
     catch (e) { if (nav !== navSeq) return; if (!tripD.r) $('tripBody').innerHTML = errBox(e); else toast(esc(errT(e)), 'err', { label: 'Спробувати ще раз', run: () => openTrip(id, tripFrom) }); return; }
@@ -10508,8 +10517,8 @@
     const tr = got.tr, r = tr && tr.rows && tr.rows[0];
     if (!r) { $('tripBody').innerHTML = '<p class="msg">Рейс ' + esc(id) + ' не знайдено.</p>'; return; }
     const own = (x, k) => x && x.rows ? x.rows.filter(z => String(z[k] == null ? '' : z[k]).trim() === id) : null;
-    const wasCp = !!tripD.fromCp, had = !!tripD.r, jrKeep = tripD.jr;
-    Object.assign(tripD, { part: false, main: true, fromCp: false, r, cols: tr.columns, trailers: tr.trailers || null, drivers: tr.drivers || null, dups: tr.dups || null, dupDrop: !!tr.dupDrop, tripDel: !!tr.tripDel, who: tr.who || null, remind: tr.remind || null, km: tr.km || null, prof: tr.prof || null, bill: tr.bill || null, gone: tr.gone || null, pay: tr.pay || null, unl: tr.unl || null, zv: own(got.zv, 'Рейс ID'), mv: own(got.mv, 'Рейс ID'), jr: tripD.jr0 !== undefined ? tripD.jr0 : wasCp ? jrKeep : null, st: got.st && got.st.trip ? got.st : null, docs: got.docs || null, hv: got.hv && got.hv.list ? got.hv.list : null });
+    const wasCp = !!tripD.fromCp, had = !!tripD.r, jrKeep = tripD.jr, hvKeep = tripD.hv;
+    Object.assign(tripD, { part: false, main: true, fromCp: false, r, cols: tr.columns, trailers: tr.trailers || null, drivers: tr.drivers || null, dups: tr.dups || null, dupDrop: !!tr.dupDrop, tripDel: !!tr.tripDel, who: tr.who || null, remind: tr.remind || null, km: tr.km || null, prof: tr.prof || null, bill: tr.bill || null, gone: tr.gone || null, pay: tr.pay || null, unl: tr.unl || null, zv: own(got.zv, 'Рейс ID'), mv: own(got.mv, 'Рейс ID'), jr: tripD.jr0 !== undefined ? tripD.jr0 : wasCp ? jrKeep : null, st: got.st && got.st.trip ? got.st : null, docs: got.docs || null, hv: tripD.hvMine ? hvKeep : tripD.hv0 !== undefined ? tripD.hv0 : hvKeep || null });
     if (wasCp || had) { if (!document.querySelector('.ask-wrap')) tripRepaintKeep(); } else tripPaint();   // з копії вже на екрані — оновити, не збиваючи прокрутку й розгорнуте
     tripSave();
     if (r['Водій ID'] && can.has('Працівники') && me.role !== 'водій') api('list', { sheet: 'Працівники', filter: { 'Працівник ID': r['Водій ID'] } }).then(p => {   // телефон водія — одним натиском (логіст №5)
