@@ -808,7 +808,7 @@
     const iRow = (r, cls) => { const u = U[r.u], i = it(r), acts = (i.act || []);
       return '<div class="l2-ur l2-gi ' + (now(i) ? 'l2-bad' : 'l2-cl') + '"' + (l2Open.urg ? '' : ' data-fit-i') + '><button type="button" class="l2-tk" data-l2truck="' + esc(u.truck) + '" title="' + esc('Машина ' + u.truck + ' — ' + u.ctx) + '">' + esc(u.truck) + '</button>' +
         '<span class="l2-ct" title="' + esc(i.t + (i.s ? ' · ' + i.s : '')) + '"><b class="l2-t1' + (now(i) ? ' l2-red' : '') + '">' + esc(i.t) + '</b><span class="l2-s l2-t2">' + esc(i.s || '') + '</span></span>' +
-        '<span class="l2-ca">' + acts.slice(0, 1).map(a => l2Btn(a, r === g0 ? 0 : 1)).join('') + '</span></div>'; };   // одна темна кнопка — у першого рядка
+        '<span class="l2-ca">' + acts.slice(0, 1).map(a => l2Btn(a, r === g0 && now(i) ? 0 : 1)).join('') + '</span></div>'; };   // одна темна кнопка — у першого рядка
     const grp = g => { const open = cur === g.k, top = it(g.items[0]), cls = g.items.some(r => now(it(r))) ? 'k3-bad' : 'k3-calm';
       const tk = [...new Set(g.items.map(r => U[r.u].truck))], tkT = tk.slice(0, 5).join(', ') + (tk.length > 5 ? ' +' + (tk.length - 5) : '');
       const one = g.n === 1 && (top.act || [])[0];
