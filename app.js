@@ -10580,14 +10580,16 @@
   /** Куди їхати зараз: точка наступного кроку, інакше перша непройдена. */
   const routeCur = (v, all) => (v.points && v.nextPt && all.find(x => x.pt && x.pt.id === v.nextPt)) || all.find(x => !x.done);
   const rptAddr = (p, v) => !p.exact && p.k === 'cOut' && v.cust && v.cust.place ? esc(v.cust.place) : p.exact ? esc(p.exact) : p.k === 'cross' ? esc(v.trip.crossing) : p.city ? esc(p.city) + ' <span class="rwarn">· точну адресу уточнює логіст</span>' : '<span class="rwarn">адресу ще не надано — уточніть у логіста</span>';
-  const rptNav = (p, cls) => p.q ? '<a class="' + cls + ' rnav" target="_blank" rel="noopener" href="' + esc(mapsUrl(p.q)) + '">' + svgI('M12 2l7 19-7-4-7 4z') + 'Навігація</a>' : '';
+  // «Замитнення на місці» — там, де вантажились: їхати нікуди; «згідно CMR» — не адреса. Навігатору таке не віддаємо
+  const rptOnSite = p => p.k === 'cOut' && /на\s+місці/i.test(p.exact || ''), rptNoAddr = p => rptOnSite(p) || (/^c(Out|In)$/.test(p.k) && /^\s*(згідно|за|по)(\s+з)?\s+(cmr|смр|цмр)[\s.]*$/i.test(p.exact || ''));
+  const rptNav = (p, cls) => p.q && !rptNoAddr(p) ? '<a class="' + cls + ' rnav" target="_blank" rel="noopener" href="' + esc(mapsUrl(p.q)) + '">' + svgI('M12 2l7 19-7-4-7 4z') + 'Навігація</a>' : '';
   /** На головній — лише актуальна адреса за статусом рейсу; «Усі адреси» — окремим віконцем (рішення власниці 23.11). */
   const ymdLoc = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   /** Заголовок блоку з адресою (власниця 24.12: «Зараз — …» незрозуміло): їде — «Їдьте на замитнення», стоїть — «Ви на замитненні». */
   function rptGo(p, v) {
     const l = p.label.toLowerCase();
     const here = rptHere(p, v);
-    if (rptLeft(p, v) || rptHold(p, v)) return p.label;   // уже поїхав з митниці — назад не кличемо
+    if (rptLeft(p, v) || rptHold(p, v) || (rptOnSite(p) && !here)) return p.label;   // уже поїхав з митниці — назад не кличемо
     return p.k === 'cross' ? (here ? 'Ви на кордоні' : 'Їдьте на кордон') : here ? 'Ви на ' + l.replace(/ення/, 'енні') : 'Їдьте на ' + l;
   }
   /** RMPD ще не можна їхати («не їдьте») — не кличемо на кордон і далі: «Розвантаження» замість «Їдьте на розвантаження». */
@@ -10603,7 +10605,7 @@
       '<div class="rbtns">' + rptNav(p, rptLeft(p, v) || rptHold(p, v) ? 'btn' : 'primary') + '<button class="btn" id="rAll" aria-label="Усі адреси (' + all.length + ')">Усі <span class="rlong">адреси </span>· ' + all.length + '</button></div>' + (nx ? '<p class="rthen"><b>Далі:</b> ' + esc(nx.label.toLowerCase() + (nx.k === 'cross' ? ' ' + v.trip.crossing : nx.q ? ', ' + nx.q : '')) + '</p>' : '') + '</section>';
   }
   function routeAll() {
-    const v = stCur; if (!v || !v.trip) return; const all = routePoints(v), cur = routeCur(v, all), curT = p => rptHold(p, v) || (rptHere(p, v) ? 'ви тут' : rptLeft(p, v) ? 'ви вже поїхали' : v.steps.some(x => x.at) ? 'їдете сюди' : 'спершу');
+    const v = stCur; if (!v || !v.trip) return; const all = routePoints(v), cur = routeCur(v, all), curT = p => rptHold(p, v) || (rptHere(p, v) ? 'ви тут' : rptLeft(p, v) ? 'ви вже поїхали' : rptOnSite(p) ? 'де вантажились' : v.steps.some(x => x.at) ? 'їдете сюди' : 'спершу');
     const w = document.createElement('div'); w.className = 'ask-wrap';
     w.innerHTML = '<div class="ask tsheet rallw" role="dialog" aria-modal="true"><h2>Усі адреси рейсу ' + esc(String(v.trip.id).replace(/-/g, '\u2011')) + '</h2><div class="ralls" tabindex="0" role="region" aria-label="Адреси">' + all.map(p => '<div class="rpt' + (p === cur ? ' rnext' : '') + (p.done ? ' rdone' : '') + '"><div class="rlab' + (v.points ? ' rl-pt' : '') + '">' + (p.done ? '✓ ' : '') + esc(p.label) + (p === cur ? ' · ' + curT(p) : '') + '</div><div class="raddr">' + rptAddr(p, v) + (p.when ? '<br><small>' + esc(p.when) + '</small>' : '') + '</div>' + rptNav(p, p === cur && !rptLeft(p, v) && !rptHold(p, v) ? 'primary' : 'btn') + '</div>').join('') +
       '</div><div class="ask-btns"><button class="btn" data-a="0">Закрити</button></div></div>';
