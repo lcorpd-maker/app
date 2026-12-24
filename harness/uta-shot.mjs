@@ -18,7 +18,7 @@ const U0 = R['km.price'].uta;
 for (const s of (E.SHOTS || '1280x800:light,1536x900:dark,390x844:light').split(',')) {
   const [wh, theme] = s.split(':'), [w, h] = wh.split('x').map(Number); let empty = true, slow = 0, down = false; R['km.price'].uta = U0;
   const answer = d => { if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me); if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(answer) };
-    if (d.action === 'uta.import') { if (d.dry) return g.utaImport_({ role: 'керівник' }, d); empty = false; down = !!E.LATE; R['km.price'].uta = { last: '2026-12-31', gaps: [] }; return { ok: true, fresh: d.ops.length, was: 0, avg: {} }; }
+    if (d.action === 'uta.import') { if (d.dry) return g.utaImport_({ role: 'керівник' }, d); empty = false; down = !!E.LATE; { const z = g.utaImport_({ role: 'керівник' }, Object.assign({}, d, { dry: true })); R['km.price'].uta = { last: '2026-12-31', gaps: [], sum: { all: Math.round(z.sum.sum), inTrips: z.inTrips, lost: z.lost, unknown: z.unknown, noId: z.noId, miss: z.miss } }; } return { ok: true, fresh: d.ops.length, was: 0, avg: {} }; }
     if (d.action === 'km.price' && empty) return Object.assign({}, R['km.price'], { uta: { last: '', gaps: [] }, trips: R['km.price'].trips.map(t => Object.assign({}, t, { roadsF: undefined })) });
     const k = d.action === 'list' ? 'list:' + d.sheet : d.action; return R[k] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, serviceWorkers: 'block' });
@@ -39,8 +39,8 @@ for (const s of (E.SHOTS || '1280x800:light,1536x900:dark,390x844:light').split(
   if (E.OTHER_XLSX) { await pick(E.OTHER_XLSX); await page.waitForSelector('#resUta .res-bad'); await shot('2-не-той-файл'); }
   if (E.UTA_XLSX) { await pick(E.UTA_XLSX); await page.waitForSelector('[data-uta="save"]'); await shot('3-перегляд'); await page.screenshot({ path: join(out, 'uta-сторінка-' + w + '-' + theme + '.png'), fullPage: true });
     slow = 1500; await page.click('[data-uta="save"]'); await page.waitForTimeout(150); await shot('3а-зберігаю'); slow = 0; await page.waitForSelector('#resUta .res-ok');
-    if (E.LATE) { await page.waitForFunction(() => /старий|Не вдалося/.test(document.getElementById('resUta').innerText)); await shot('3б-прибуток-старий'); down = false; await page.click('#resBody [data-resfr]'); }
-    await page.waitForFunction(() => !/Перераховую/.test(document.getElementById('resUta').innerText)); await shot('4-записано'); await page.screenshot({ path: join(out, 'uta-сторінка-після-' + w + '-' + theme + '.png'), fullPage: true }); }
+    if (E.LATE) { await page.waitForFunction(() => /перерахунок не вдався/.test(document.getElementById('resUta').innerText)); await shot('3б-прибуток-старий'); down = false; await page.click('#resUta [data-resfr]'); }
+    await page.waitForFunction(() => !/Перераховую/.test(document.getElementById('resUta').innerText)); await shot('4-записано'); await page.click('#resUta [data-resq="pre"]'); await page.waitForTimeout(700); await page.locator('#resList').screenshot({ path: join(out, 'uta-5-попередні-' + w + '-' + theme + '.png') }); await page.screenshot({ path: join(out, 'uta-сторінка-після-' + w + '-' + theme + '.png'), fullPage: true }); }
   if (errs.length) { bad++; console.log('✗', errs); } await ctx.close();
 }
 await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
