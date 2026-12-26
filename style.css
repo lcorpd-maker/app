@@ -8172,6 +8172,16 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 #dm .tb-sel { margin: 0; } #dm .tb-sel > span { white-space: nowrap; } #dm .tb-sel select { min-height: 40px; max-width: 210px; margin: 0; padding-right: 28px; text-overflow: ellipsis; }
 #dm .tb-sel select, .dm-dlg .fld select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%); background-size: 6px 6px; background-position: right 17px center, right 11px center; background-repeat: no-repeat; }
 #dm .dm-acts { margin: 2px 0 8px; } #dm .dm-acts .dm-aw { margin-left: 8px; }
+/* спільний фільтр вкладок (tabFilter): кнопка, панель і чипи — як у «Рейсах» */
+[data-flt].tq-fb { width: auto; margin: 0; min-height: 34px; } [data-flt].tb-sel[hidden] { display: none; }
+[data-flt] .tq-fl, [data-flt] .tq-fl select, [data-flt] .tq-fl input, [data-flt] .tq-fa .btn { margin: 0; } [data-flt] .tq-fl input[aria-invalid="true"] { border-color: var(--bad-fg); }
+[data-flt] .tq-fl select { appearance: none; padding-right: 28px; text-overflow: ellipsis; background: linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 14px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, var(--muted) 50%) right 9px center / 6px 6px no-repeat; background-color: var(--card); }
+[data-flt] .tq-fa .btn.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+.tq-svs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-right: auto; } .tq-svs:empty { display: none; } .tq-svs, .tq-svs .small, [data-flt] .tq-sv .linkbtn { font-size: 13.5px; } [data-flt].tq-chips .muted { margin-left: 4px; } [data-flt].tq-chips .muted:first-child { margin-left: 0; }
+@media (min-width: 1000px) { [data-flt].tq-fp { grid-template-columns: repeat(5, minmax(0, 1fr)); } [data-flt].tq-fp .tq-fa { grid-column: var(--fs, 1) / -1; } }
+@media (max-width: 760px) { [data-flt].tq-fb, [data-flt] .tq-fl select, [data-flt] .tq-fl input, [data-flt] .tq-fa .btn, [data-flt] .tq-svx, [data-flt] .tq-sv .linkbtn { min-height: 44px; } [data-flt].tq-fb { justify-content: center; align-self: end; } [data-flt].tq-fp { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } [data-flt] .tq-fw { grid-column: 1 / -1; } [data-flt] .tq-fa .btn { flex: 1 1 0; justify-content: center; } [data-flt] .tq-svs { flex: 1 1 100%; } }
+@media (min-width: 761px) { #dm .tb-bar .tq-fb { min-height: 40px; } }
+@media (min-width: 761px) and (max-width: 1400px) { #dm .toolbar { gap: 8px 12px; } #dm .toolbar input[type=search] { flex: 1 1 150px; min-width: 0; } #dm .tb-bar { gap: 8px 10px; } #dm .tb-sel select { max-width: 164px; } }
 /* рядок водія: шапка й рядок — та сама сітка */
 .dm-h, .dm-r { display: grid; grid-template-columns: minmax(150px, 1fr) 96px 100px 96px 176px minmax(126px, .9fr) minmax(250px, 1.3fr); gap: 10px; align-items: center; padding: 5px 14px; }
 .dm-past .dm-h, .dm-past .dm-r { grid-template-columns: minmax(220px, 1.6fr) repeat(4, minmax(100px, 1fr)); }
