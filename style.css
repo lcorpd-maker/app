@@ -8183,7 +8183,7 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 .dm-n { display: flex; align-items: center; min-width: 0; padding: 0; margin: 0; border: 0; background: none; color: inherit; font: 400 15px var(--font); text-align: left; cursor: pointer; min-height: 32px; }
 .dm-n .dm-ch { flex: 0 0 18px; color: var(--muted); } .dm-n b { flex: 1 1 auto; min-width: 0; font-weight: 700; }
 .dm-due b { font-size: 17px; font-weight: 800; } .dm-due small { white-space: nowrap; } #dm .dm-due .dm-2l { white-space: normal; }
-#dm small.dm-w, .dm-dlg small.dm-w { color: var(--warn-fg); font-weight: 600; }
+#dm small.dm-w, .dm-dlg small.dm-w, #dm span.dm-w, .bl-dlg span.dm-w { color: var(--warn-fg); font-weight: 600; }
 .dm-r .dm-c { font-size: 13.5px; color: var(--ink-2); } .dm-c .nowrap { display: inline-block; margin-left: 9px; } .dm-cs3 .nowrap { display: block; margin: 0; }
 .dm-a { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 13.5px; padding-left: 16px; } .dm-h > :last-child:not(.r) { padding-left: 16px; }
 .dm-a .btn.small { width: auto; margin: 0; white-space: nowrap; } .dm-a small { flex: 1 1 100%; } .dm-st { color: var(--ink-2); }
