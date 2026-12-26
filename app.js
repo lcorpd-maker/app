@@ -8122,7 +8122,7 @@
     if (bzCt) { if (bzCtD && $('bcMk') && $('bzRc').dataset.ct === bzCt) return; return bzCertCard(); }
     const box = $('bzRc'), t = bzFind(bzSel); if (!t) { box.innerHTML = '<p class="muted">Виберіть рейс ліворуч.</p>'; return; }
     if (t.noreg) return bzNoReg(box, t);
-    const P = bz.pk[t.id] || (t.ret ? { since: '' } : null), tid = t.trip || t.id, idl = t.idle > 0 && !t.idleOnly, files = bzFiles[t.id] || t.files || (P && P.files) || [], hasPdf = files.length > 0, lastF = files[files.length - 1] || {}, block = !!t.check;   // QA 15.12: будь-яка перешкода реєстру (сервер inv.pdf однаково відмовить)
+    const P = bz.pk[t.id] || (t.ret && !t.ret.early ? { since: '' } : null), tid = t.trip || t.id, idl = t.idle > 0 && !t.idleOnly, files = bzFiles[t.id] || t.files || (P && P.files) || [], hasPdf = files.length > 0, lastF = files[files.length - 1] || {}, block = !!t.check;   // QA 15.12: будь-яка перешкода реєстру (сервер inv.pdf однаково відмовить)
     // 15.12: № рахунку й акта — з уже створеного програмою PDF цього рейсу, інакше наступні після BAS (сервер InvPdf.gs); дата — розвантаження (рішення 14.12)
     const mk = !!bz.pdf, prog = files.map(f => { const m = String(f.name || '').match(/^Рахунок (.+?) і акт (.+?)(?: від (\d{2})\.(\d{2})\.(\d{4}))?\.pdf$/); return m && { 1: m[1], 2: m[2], f, day: m[5] ? m[5] + '-' + m[4] + '-' + m[3] : '' }; }).filter(Boolean), made = prog[prog.length - 1], nums = made ? { inv: made[1], act: made[2] } : t.num ? { inv: t.num, act: '' } : mk ? bz.pdf : { inv: '', act: '' };
     const today = isoDay(new Date()), day0 = made && made.day ? made.day : t.ret && t.date ? t.date : /^\d{4}-\d{2}-\d{2}$/.test(t.day || '') && t.day <= today ? t.day : today, ddmmyy = v => v ? v.slice(8, 10) + '.' + v.slice(5, 7) + '.' + v.slice(0, 4) : 'дата';
@@ -8191,7 +8191,7 @@
     $('bzDone').onclick = async () => {
       const num = $('bzNo').value.trim(), date = $('bzDt').value; if (!num || !date) return; if (keepF && !await bzKeepAsk(lastF.name)) return;
       busy(true); try {
-        const first = t.ret && !t.ret.at;   // повернула людина — рейс у групі, доки не збережемо; «суму змінено» тримається лише на сумі — тоді спершу рейс
+        const first = P && t.ret && !t.ret.at;   // рейс ще в логіста (P немає) — лише рахунок, «готові» не ставимо; повернула людина — рейс у групі, доки не збережемо; «суму змінено» тримається лише на сумі — тоді спершу рейс
         if (first) await api('save', { sheet: 'Рейси', row: bzReady(t) });
         await api('inv.mark', { tripId: t.id, num, date, sum: t.sum }); delete bzRetF[t.id];
         if (P && !first) await api('save', { sheet: 'Рейси', row: bzReady(t) });
