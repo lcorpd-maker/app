@@ -66,6 +66,7 @@ const STATES = {
 let bad = 0;
 async function run(name, w, h, theme) {
   const inv = JSON.parse(JSON.stringify(inv0)), pk = JSON.parse(JSON.stringify(pk0)), no = {};
+  inv.back = []; inv.todo.forEach(t => { delete t.ret; });   // тут — звичайна картка; «Повернуто на правки» перевіряє payfix.mjs
   if (inv.pdf && inv.pdf.act === '1') inv.pdf.act = 'ЛК-000088';   // у штучних даних актів немає
   inv.todo.forEach(t => STATES[name](t, pk.list.find(x => x.id === t.id) || {}, no, inv));   // стан — кожному рейсу: сайт сам вибирає, який показати першим
   if (no.lg) pk.list = [];
