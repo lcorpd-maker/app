@@ -3068,7 +3068,7 @@
         .then(r => { stPending = false;
           if (r.queued) { if (!when) stCur.last = { event, pt: ptNum(sx).trim(), at: now, id: 'q:' + r.opId, canUndo: true }; stCur.steps.forEach(x => { if (x.id === 'new') x.id = 'q:' + r.opId; });
             if ($('stBox')) renderStatus('✔ Відмічено: <b>' + esc(evT) + '</b> · <b>надішлеться само</b>'); return; }
-          stCur = stN(r); if ($('stBox')) renderStatus(r.already ? 'Цей крок уже був відмічений.' : '✔ Логіст бачить'); })
+          stCur = stN(r); if ($('stBox')) renderStatus(r.already ? 'Цей крок уже був відмічений.' : TRAIN ? '✔ Відмічено' : '✔ Логіст бачить'); })
         .catch(e => { stPending = false; stCur = prev; if (all) store.del('cmrAsk'); if ($('stBox')) renderStatus();
           toast('<b>Не надіслано</b> «' + esc(evT) + '»: ' + esc(errT(e)), 'err', { label: 'Спробувати ще раз', run: () => { stLock = 0; send(event, text, fromHint, when, pt); } }); });
     };
@@ -10964,7 +10964,7 @@
   /** 14.12: чи водій побачив останню зміну рейсу — логіст не дублює у Вайбер (trip.status → drvChg, лише офіс). */
   // 26.12: уночі (22–07) телефон водія мовчить — кажемо, коли сповіщення піде
   const chgNight = at => { const h = t => +new Date(t).toLocaleString('en-GB', { timeZone: 'Europe/Kyiv', hour: '2-digit', hour12: false }) % 24, q = x => x >= 22 || x < 7; return q(h(at)) && q(h(Date.now())) && Date.now() - new Date(at) < 9 * 36e5; };
-  const chgOffice = c => c && c.at ? '<p class="muted small trchg">🔔 ' + (!c.seen && chgNight(c.at) ? 'Водію скажемо о 07:00 про зміну ' : 'Водію повідомлено про зміну ') + esc(tkTime(c.at)) + ((c.what || []).length ? ' (' + esc(c.what.join(', ')) + (/таблиця|бот/.test(c.by || '') ? '; ' + (/^(таблиця|бот)/.test(c.by) ? 'джерело — ' : 'змінили: ') + esc(c.by) : '') + ')' : '') + ': ' + (c.seen ? '<b class="trchg-ok">✓ побачив ' + esc(tkTime(c.seen)) + '</b>' : '<b>ще не відкрив</b>') + '</p>' : '';
+  const chgOffice = c => c && c.at ? '<p class="muted small trchg">🔔 ' + (!c.seen && chgNight(c.at) ? 'Сповіщення водію піде о 07:00' : 'Водію повідомлено ' + esc(tkTime(c.at))) + ((c.what || []).length ? ': ' + esc(c.what.join(', ')) : '') + (/таблиця|бот/.test(c.by || '') ? '; ' + (/^(таблиця|бот)/.test(c.by) ? 'джерело — ' : 'змінили: ') + esc(c.by) : '') + '. ' + (c.seen ? '<b class="trchg-ok">✓ Побачив ' + esc(tkTime(c.seen)) + '</b>' : '<b>Ще не відкрив</b>' + (chgNight(c.at) ? '. Їде зараз — подзвоніть' : '')) + '</p>' : '';
   /** Після збереження рейсу: «не записано» — коротка підказка з переходом у рейс; відкрита картка цього рейсу — новий стан. */
   function rsSaved(row, w) {
     const st = w && (w.state || (w.error ? { s: 'wait', why: 'збій запису — допише нічна звірка о 03:00' } : null)); if (!st) return;
