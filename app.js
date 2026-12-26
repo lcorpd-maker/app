@@ -10313,8 +10313,14 @@
   async function rmpdFetch(tripId, ver, num) {   // num — офісу: саме цей RMPD машини, а не той, що стоїть у рейсі
     const hit = rmpdCached(ver); if (hit) return hit;
     const r = await api('rmpd.file', num ? { tripId, num } : { tripId }); if (num) return r;
-    RMPD_MEM = { ver: r.ver, name: r.name, mime: r.mime, data: r.data, trip: tripId }; kvSet('rmpd', RMPD_MEM); store.del('rmpdFile');
+    RMPD_MEM = { ver: r.ver, name: r.name, mime: r.mime, data: r.data, orig: r.orig, trip: tripId }; kvSet('rmpd', RMPD_MEM); store.del('rmpdFile');
     return r;
+  }
+  /** Оригінал підтвердження PUESC (сторінка з листа) — у вікні програми: працює й без зв'язку. sandbox: сторінка не бачить ні програми, ні входу. */
+  function rmpdOrig(r) {
+    const w = document.createElement('div'); w.className = 'ask-wrap no-x'; w.innerHTML = '<div class="ask rmpdorig" role="dialog" aria-modal="true" aria-label="Підтвердження PUESC"><iframe title="Підтвердження PUESC" sandbox="allow-scripts"></iframe><div class="ask-btns"><button class="btn" data-pdf>PDF</button><button class="primary">Закрити</button></div></div>';
+    w.querySelector('iframe').srcdoc = r.orig + '<style>p,div{overflow-wrap:anywhere}</style>';
+    dlgOpener = document.activeElement; document.body.appendChild(w); w.querySelector('[data-pdf]').onclick = () => openBlob(r, 'RMPD.pdf'); w.querySelector('.primary').onclick = () => w.remove(); w.querySelector('.primary').focus();
   }
   async function rmpdOpen(tripId, ver, num) {
     busy(true);
@@ -10324,7 +10330,7 @@
         const w = document.createElement('div'); w.className = 'ask-wrap'; w.innerHTML = '<div class="ask exphotobox" role="dialog" aria-modal="true" aria-label="RMPD"><img alt="RMPD" src="data:' + esc(r.mime) + ';base64,' + r.data + '"><div class="ask-btns"><button class="primary">Закрити</button></div></div>';
         document.body.appendChild(w); w.querySelector('button').onclick = () => w.remove(); return;
       }
-      openBlob(r, 'RMPD.pdf');
+      if (r.orig) return rmpdOrig(r); openBlob(r, 'RMPD.pdf');
     } catch (e) { toast('<b>RMPD не відкрився</b>: ' + esc(errT(e)) + (navigator.onLine ? '' : ' Немає зв\'язку — відкрийте, коли з\'явиться інтернет.'), 'err'); }
     finally { busy(false); }
   }
