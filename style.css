@@ -8160,3 +8160,4 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 #bzTwB .bz-f3 { margin-top: 8px; } #bzTwB[hidden] { display: none; }
 @media (min-width: 761px) and (max-height: 640px) { #bzRc:has(#bzTwB:not([hidden])) :is(.bz-fl input, .bz-dtb) { height: 34px; } #bzRc:has(#bzTwB:not([hidden])) .bz-docs { margin-top: 8px; } #bzRc:has(#bzTwB:not([hidden])) .bz-docs .btn { height: 36px; } #bzTwB .bz-f3 { margin-top: 5px; } #bzTwB .bz-note { margin-top: 3px; } }
 #bzTn .linkbtn { min-height: 0; padding: 0; color: var(--ink); text-align: left; } #bzTwB input.bad { border-color: var(--bad-fg); } @media (max-width: 760px) { #bzTn .linkbtn { min-height: 44px; } } @media (min-width: 761px) { #table.zat .za-who small .za-edit { min-height: 0; padding: 0; } }
+.bz-un > summary .st-warn, .bz-un .bz-lgn .st-warn { color: var(--warn-fg); }   /* 26.12: дані BAS застарілі */
