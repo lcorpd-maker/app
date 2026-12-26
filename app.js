@@ -4,6 +4,12 @@
   const $ = id => document.getElementById(id);
   /* п. 18: навчальний рейс водія (train.js, лише з ?train=1) — той самий кабінет, але сховище й сервер у пам'яті: справжніх даних і мережі не торкаємось. */
   const TRAIN = window.LTRAIN || null;
+  // просили навчання, а train.js не завантажився (слабкий зв'язок): справжній кабінет тут не відкриваємо — водію щойно сказали, що логіст нічого не побачить
+  if (!TRAIN && /[?&]train=1(&|$)/.test(location.search)) {
+    const w = document.createElement('div'); w.className = 'ask-wrap';
+    w.innerHTML = '<div class="ask" role="alertdialog" aria-modal="true" aria-labelledby="trNo"><h2 id="trNo">Навчання не завантажилось</h2><p>Слабкий інтернет. Спробуйте ще раз або зайдіть пізніше: кнопка «Навчальний рейс» унизу екрана «Мій рейс».</p><div class="ask-btns"><button type="button" class="btn" data-x="again">Ще раз</button><button type="button" class="primary" data-x="go">До моєї роботи</button></div></div>';
+    w.onclick = e => { const b = e.target.closest('[data-x]'); if (b) b.dataset.x === 'go' ? location.replace('./') : location.reload(); }; document.body.appendChild(w); w.querySelector('[data-x="go"]').focus(); return;
+  }
   const localStorage = TRAIN ? TRAIN.ls : (() => { try { return window.localStorage; } catch (e) { return null; } })(), fetch = TRAIN ? TRAIN.fetch : (...a) => window.fetch(...a);
   const store = {
     get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -547,6 +553,7 @@
   (() => { const t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.hidden = true; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); })();   // живий регіон існує до першого повідомлення
   let toastAt = 0;
   function toast(html, kind, action) {
+    if (TRAIN && kind !== 'err' && kind !== 'tr' && !action) return;   // у навчанні про результат каже смужка вгорі; повідомлення закривало саме ту кнопку, яку треба натиснути
     if (!kind && /^\s*✔/.test(String(html))) kind = 'ok';   // 11.12 (З-051): «✔ …» — зелене підтвердження, однаково для всіх збережень
     let t = $('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
     if (kind !== 'err' && !t.hidden && t.dataset.bg === '1') return;   // 10.12: «не збереглося» не перекривається наступним «✔ …»
@@ -2946,8 +2953,8 @@
     const c = p && p.chg; if (!c) return '';
     const what = (c.what || []).join(', ') || 'дані рейсу', src = /^(таблиця|бот)/.test(c.by || ''),   // Д9: адресу змінила таблиця «Маршрути» або бот, а не логіст у програмі
       when = [src ? '' : c.by, c.at ? tkTime(c.at) : ''].filter(Boolean).join(', ');
-    if (line) return '<div class="chgline" role="status"><span>🔔 ' + (src ? 'Змінилась адреса' : 'Логіст змінив') + (line === 'route' ? (src ? ' рейсу ' : ' рейс ') + esc(p.from) + ' → ' + esc(p.to) : '') + ': ' + esc(what) + '</span><button type="button" class="btn small" data-chgok="' + esc(p.id) + '">Зрозумів</button></div>';
-    return '<section class="hintcard chgcard" role="status"><b>🔔 ' + (src ? 'Змінилась адреса рейсу' : 'Логіст змінив рейс') + '</b><span>Змінено: ' + esc(what) + '.' + (when ? ' <span class="chgwho">' + esc(when) + '</span>' : '') + '</span>' +
+    if (line) return '<div class="chgline" role="status"><span>🔔 ' + (src ? 'Оновлено адресу' : 'Логіст змінив') + (line === 'route' ? (src ? ' рейсу ' : ' рейс ') + esc(p.from) + ' → ' + esc(p.to) : '') + ': ' + esc(what) + '</span><button type="button" class="btn small" data-chgok="' + esc(p.id) + '">Зрозумів</button></div>';
+    return '<section class="hintcard chgcard" role="status"><b>🔔 ' + (src ? 'Оновлено адресу рейсу' : 'Логіст змінив рейс') + '</b><span>Змінено: ' + esc(what) + '.' + (when ? ' <span class="chgwho">' + esc(when) + '</span>' : '') + '</span>' +
       '<div class="ask-btns"><button type="button" class="btn" data-chgok="' + esc(p.id) + '">Зрозумів</button></div></section>';
   }
   /** З-100: логіст видалив рейс — водій бачить це, доки не натисне «Зрозуміло» (і без зв'язку: дані з «Моя машина»). */
@@ -10955,7 +10962,9 @@
     $('tripRs').innerHTML = (not ? (todo ? '' : '<section class="card"><h2>Що зробити</h2>' + h + '</section>') : h);
   }
   /** 14.12: чи водій побачив останню зміну рейсу — логіст не дублює у Вайбер (trip.status → drvChg, лише офіс). */
-  const chgOffice = c => c && c.at ? '<p class="muted small trchg">🔔 Водію повідомлено про зміну ' + esc(tkTime(c.at)) + ((c.what || []).length ? ' (' + esc(c.what.join(', ')) + (/^(таблиця|бот)/.test(c.by || '') ? '; джерело — ' + esc(c.by) : '') + ')' : '') + ': ' + (c.seen ? '<b class="trchg-ok">✓ побачив ' + esc(tkTime(c.seen)) + '</b>' : '<b>ще не відкрив</b>') + '</p>' : '';
+  // 26.12: уночі (22–07) телефон водія мовчить — кажемо, коли сповіщення піде
+  const chgNight = at => { const h = t => +new Date(t).toLocaleString('en-GB', { timeZone: 'Europe/Kyiv', hour: '2-digit', hour12: false }) % 24, q = x => x >= 22 || x < 7; return q(h(at)) && q(h(Date.now())) && Date.now() - new Date(at) < 9 * 36e5; };
+  const chgOffice = c => c && c.at ? '<p class="muted small trchg">🔔 ' + (!c.seen && chgNight(c.at) ? 'Водію скажемо о 07:00 про зміну ' : 'Водію повідомлено про зміну ') + esc(tkTime(c.at)) + ((c.what || []).length ? ' (' + esc(c.what.join(', ')) + (/таблиця|бот/.test(c.by || '') ? '; ' + (/^(таблиця|бот)/.test(c.by) ? 'джерело — ' : 'змінили: ') + esc(c.by) : '') + ')' : '') + ': ' + (c.seen ? '<b class="trchg-ok">✓ побачив ' + esc(tkTime(c.seen)) + '</b>' : '<b>ще не відкрив</b>') + '</p>' : '';
   /** Після збереження рейсу: «не записано» — коротка підказка з переходом у рейс; відкрита картка цього рейсу — новий стан. */
   function rsSaved(row, w) {
     const st = w && (w.state || (w.error ? { s: 'wait', why: 'збій запису — допише нічна звірка о 03:00' } : null)); if (!st) return;
@@ -14194,7 +14203,7 @@
     w.innerHTML = '<div class="ask tour" role="dialog" aria-modal="true" aria-labelledby="trQ"><h2 id="trQ">Спробуйте навчальний рейс</h2><p>5 хвилин: пройдете весь рейс справжніми кнопками, від завантаження до розвантаження. Рейс вигаданий, логіст нічого не побачить.</p><p class="muted">Можна й потім: кнопка «Навчальний рейс» унизу екрана «Мій рейс».</p><div class="ask-btns"><button class="btn" data-a="skip">Потім</button><button class="primary" data-a="go">Почати</button></div></div>';
     const done = () => { store.set(key, '1'); store.set(NEWS.key, '1'); store.set(NEWS49.key, '1'); };
     w.querySelector('[data-a="skip"]').onclick = () => { done(); w.remove(); }; w.querySelector('[data-a="go"]').onclick = () => { done(); location.href = './?train=1'; };
-    document.body.appendChild(w);
+    document.body.appendChild(w); w.querySelector('[data-a="go"]').focus();
   }
   function tour() {
     if (me && me.role === 'водій') return trainAsk();

@@ -27,7 +27,7 @@
   const papers = () => S.docs.filter(x => !/^(Вантаж|Пошкодження|Проблема|Причіп)$/.test(x.kind));
   const rmpd = () => has('на кордоні') || has('кордон пройдено') ? { state: 'ok', label: 'RMPD готовий, перевірено', hint: '', issues: '', file: true, ver: 'train-1' }
     : { state: 'none', label: 'RMPD ще готується', hint: 'Чекайте перед в\'їздом у Польщу. Якщо ви вже в Польщі — не їдьте.', issues: '' };
-  const addr = () => ({ load: 'м. Стрий, вул. Навчальна 1, склад 3', cOut: 'м. Львів, митний термінал, вул. Прикладна 5', cIn: 'Poznań, urząd celny, ul. Przykładowa 2', unload: S.chg ? 'Poznań, ul. Nowa 9, brama 2' : 'Poznań, ul. Szkolna 4' });
+  const addr = () => ({ load: 'м. Стрий, вул. Навчальна 1, склад 3', cOut: 'м. Львів, митний термінал, вул. Прикладна 5', cIn: 'Poznań, urząd celny, ul. Przykładowa 2', unload: S.chg ? 'Poznań, ul. Nowa 9' : 'Poznań, ul. Szkolna 4' });
   const trip = () => ({ id: ID, truck: TRUCK, from: 'Стрий', to: 'Познань', crossing: 'Краківець' });
   function status() {
     const nx = nextStep(), l = S.ord[S.ord.length - 1];
@@ -58,7 +58,7 @@
       if (has(d.event)) return Object.assign(status(), { already: true });
       S.at[d.event] = at; S.ids[d.event] = 'NS-' + (++S.n); S.ord.push(d.event); S.ord.sort((x, y) => STEPS.indexOf(x) - STEPS.indexOf(y));
       if (d.event === 'завантажено') S.cust = Date.now() - 12 * 60000;
-      if (d.event === 'кордон пройдено' && !S.chg) { S.chg = { id: 'NC-1', at: now(), what: ['адреса розвантаження'], by: 'таблиця «Маршрути»' }; setTimeout(() => hook && hook.refresh(), 900); }   // показати, як виглядає зміна рейсу
+      if (d.event === 'кордон пройдено' && !S.chg) { S.chg = { id: 'NC-1', at: now(), what: ['адреса розвантаження → Poznań · ul. Nowa 9'], by: 'таблиця «Маршрути»' }; setTimeout(() => hook && hook.refresh(), 900); }   // показати, як виглядає зміна рейсу
       return status();
     }
     if (a === 'trip.status.undo') { const s = STEPS.find(x => S.ids[x] === d.id); if (!s) return no('Крок не знайдено'); delete S.at[s]; delete S.ids[s]; S.ord = S.ord.filter(x => x !== s); return status(); }
@@ -96,47 +96,49 @@
   let hook = null, bar = null, was = '', mark = null;
   const vis = id => { const e = document.getElementById(id); return !!e && !e.hidden; }, GO = '#stBox .stgo';
   function coach() {
-    const nx = nextStep(), n = nx ? STEPS.indexOf(nx) + 1 : 9;
+    const nx = nextStep(), n = nx ? STEPS.indexOf(nx) + 1 : 9, x = nx ? n : 0;   // x: рейс уже пройдено — далі за бажанням, без номера кроку
     if (vis('tdoc')) {
       const ph = document.querySelector('#tdSave'), need = nx === 'замитнення' || (!nx && !S.cmr);
-      if (need && ph) return [n, 'Фото вже тут', nx ? 'Перевірте його й натисніть «Замитнився, надіслати».' : 'Перевірте його й натисніть «Надіслати».', '#tdSave'];
+      if (need && ph) return [n, 'Фото вже тут', nx ? 'Перевірте їх і натисніть «Замитнився, надіслати».' : 'Перевірте й натисніть «Надіслати».', '#tdSave'];
       if (need) return [n, nx ? 'Фото паперів' : 'Підписана CMR', 'Сфотографуйте будь-який папір або візьміть зразок.', '', 'sample'];
       return [n, S.docs.length ? 'Папери надіслано' : 'Документи рейсу', 'Поверніться до рейсу.', '', 'home'];
     }
-    if (vis('exp')) return [n, 'Гроші', 'За що, сума, валюта, чим платили → «Записати». Спробуйте або поверніться до рейсу.', '', 'home'];
-    if (!vis('home')) return [n, 'Подивіться, що тут є', 'Потім поверніться до рейсу.', '', 'home'];
-    if (S.chg && !S.chgSeen && document.querySelector('[data-chgok]')) return [n, 'Рейс змінився', 'Адреса розвантаження тепер інша. Прочитайте й натисніть «Зрозумів».', '[data-chgok]'];
+    if (vis('exp')) return [x, 'Гроші', 'За що, сума, валюта, чим платили → «Записати». Спробуйте або поверніться до рейсу.', '', 'home'];
+    if (!vis('home')) return [x, 'Подивіться, що тут є', vis('truck') ? 'Сіли на машину — «Прийняти машину». Поверніться до рейсу.' : 'Потім поверніться до рейсу.', '', 'home'];
+    if (S.chg && !S.chgSeen && document.querySelector('[data-chgok]')) return [n, 'Рейс змінився', 'Нова адреса розвантаження — нижче. Прочитайте й натисніть «Зрозумів».', '[data-chgok]'];
     return { 'на завантаженні': [n, 'Ви приїхали на склад', 'Адреса — у картці нижче. Натисніть «Я на завантаженні».', GO],
       'завантажено': [n, 'Вас завантажили', '«Завантажився» — обов\'язково: тоді програма покаже, де замитнення. Помилились — «Скасувати».', GO],
-      'замитнення': [n, 'Ви доїхали до митниці', 'Програма сама це бачить. Замитнились — додайте фото паперів.', GO],
+      'замитнення': [n, 'Ви доїхали до митниці', 'Програма бачить, що ви тут. Замитнились — натисніть «Додати документи».', GO],
       'на кордоні': [n, 'Стали в чергу на кордоні', 'RMPD ще готується. Без нього в Польщу не їдьте. Натисніть «Я на кордоні / в черзі».', GO],
-      'кордон пройдено': [n, 'RMPD готовий, перевірено', 'Тепер у Польщу можна. Переїхали — «Перетнув кордон», програма перепитає — «Так».', GO],
+      'кордон пройдено': [n, 'RMPD готовий, перевірено', 'Тепер у Польщу можна. Перевірити завжди можна в «Документах». Переїхали — «Перетнув кордон», потім «Так».', GO],
       'розмитнення': [n, 'Розмитнення закінчено', 'Натисніть «Розмитнився».', GO],
       'на розвантаженні': [n, 'Ви приїхали до отримувача', 'Натисніть «Я на розвантаженні».', GO],
       'розвантажено': [n, 'Вас розвантажили', 'Натисніть «Розвантажився», потім «Так».', GO] }[nx]
-      || (S.cmr ? [9, 'Рейс закінчено!', 'Є хвилина — спробуйте внизу «Проблема» або «Гроші».', '', 'end'] : [9, 'Лишилась підписана CMR', 'Натисніть «Надіслати підписану CMR».', '#daEnd']);
+      || (S.cmr ? [0, 'Рейс закінчено!', 'Є хвилина — спробуйте внизу «Проблема» або «Гроші».', '', 'end'] : [9, 'Лишилась підписана CMR', 'Натисніть «Надіслати підписану CMR».', '#daEnd']);
   }
   const leave = () => location.replace('./'), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function paint() {
     if (!bar || !hook) return; const c = coach(), k = JSON.stringify(c);
-    const m = c[3] ? document.querySelector(c[3]) : null; if (m !== mark) { if (mark) mark.classList.remove('train-hl'); if (m) { m.classList.add('train-hl'); if (c[3] !== GO) m.scrollIntoView({ block: 'center' }); } mark = m; }
+    const m = c[3] ? document.querySelector(c[3]) : null; if (m !== mark) { if (mark) mark.classList.remove('train-hl'); if (m) { m.classList.add('train-hl'); if (c[3] !== GO) (m.closest('.chgcard') || m).scrollIntoView({ block: 'center' }); } mark = m; }
+    document.body.classList.toggle('train-chg', c[3] === '[data-chgok]');
     if (k === was) return; was = k; const B = { sample: 'Взяти зразок фото', home: 'До рейсу', end: 'Завершити навчання' }[c[4]];
-    bar.querySelector('.tr-say').innerHTML = '<b>' + c[0] + ' з 9 · ' + esc(c[1]) + '</b><span>' + esc(c[2]) + '</span>' + (B ? '<button type="button" class="primary" data-tr="' + c[4] + '">' + B + '</button>' : '');
+    bar.querySelector('.tr-say').innerHTML = '<b>' + (c[0] ? c[0] + ' з 9 · ' : '') + esc(c[1]) + '</b><span>' + esc(c[2]) + '</span>' + (B ? '<button type="button" class="primary" data-tr="' + c[4] + '">' + B + '</button>' : '');
   }
   function finish() {
+    const t = document.getElementById('toast'); if (t) t.hidden = true;
     const w = document.createElement('div'); w.className = 'ask-wrap';
-    w.innerHTML = '<div class="ask tour" role="dialog" aria-modal="true" aria-labelledby="trH"><h2 id="trH">Ви пройшли весь рейс</h2><p>У справжньому рейсі так само. Запам\'ятайте три речі:</p><ul class="newsl"><li><b>Натискайте одразу</b>, коли це сталося. Логіст бачить і не дзвонить.</li><li><b>Немає інтернету</b> — натискайте й фотографуйте, як завжди. Надішлеться само.</li><li><b>Щось не так</b> — «Проблема» внизу або «Логіст» угорі.</li></ul><div class="ask-btns"><button type="button" class="btn" data-x="again">Пройти ще раз</button><button type="button" class="primary" data-x="go">До моєї роботи</button></div></div>';
+    w.innerHTML = '<div class="ask tour" role="dialog" aria-modal="true" aria-labelledby="trH"><h2 id="trH">Рейс пройдено</h2><p>У роботі так само:</p><ul class="newsl"><li><b>Натискайте одразу</b>, коли це сталося. Логіст бачить і не дзвонить.</li><li><b>Немає інтернету</b> — натискайте, як завжди. Надішлеться само.</li><li><b>Немає зеленого RMPD</b> — у Польщу не їдьте.</li><li><b>Щось не так</b> — «Проблема» або «Логіст».</li></ul><div class="ask-btns"><button type="button" class="btn" data-x="again">Пройти ще раз</button><button type="button" class="primary" data-x="go">До моєї роботи</button></div></div>';
     w.onclick = e => { const b = e.target.closest('[data-x]'); if (b) b.dataset.x === 'go' ? leave() : location.reload(); }; document.body.appendChild(w); w.querySelector('[data-x="go"]').focus();
   }
   function bind(h) {
     hook = h; document.body.classList.add('train-on'); bar = document.createElement('section'); bar.className = 'trainbar'; bar.setAttribute('aria-label', 'Навчальний рейс');
-    bar.innerHTML = '<div class="tr-top"><span>Навчання. Логіст цього не бачить</span><button type="button" class="link" data-tr="leave">Закрити</button></div><div class="tr-say" role="status"></div>';
+    bar.innerHTML = '<div class="tr-top"><span>Навчання. Рейс вигаданий</span><button type="button" class="link" data-tr="leave">Закрити</button></div><div class="tr-say" role="status"></div>';
     document.getElementById('main').before(bar);
     bar.onclick = e => { const b = e.target.closest('[data-tr]'), a = b && b.dataset.tr; if (!a) return;
       if (a === 'leave') leave(); else if (a === 'end') finish(); else if (a === 'home') h.home(); else if (a === 'sample') { const i = document.getElementById('tdG'); if (i) sample(i).catch(() => h.toast('Зразок не взявся. Сфотографуйте будь-який папір.', 'err')); } };
     // дзвінки й карти в навчанні нікуди не ведуть: рейс вигаданий, логіста не турбуємо
-    document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('a[href^="tel:"], a[href^="http"], a[href^="geo:"]'); if (l && !l.id.startsWith('brand')) { e.preventDefault(); e.stopPropagation(); h.toast(/^tel:/.test(l.getAttribute('href')) ? 'У справжньому рейсі тут буде дзвінок.' : 'У справжньому рейсі тут відкриється карта.'); }
-      const q = e.target.closest && e.target.closest('#drvBar [data-q="pay"]'); if (q) { e.preventDefault(); e.stopPropagation(); h.toast('У навчанні зарплати немає. У справжньому кабінеті тут ваші рейси й заробіток.'); } }, true);
+    document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('a[href^="tel:"], a[href^="http"], a[href^="geo:"]'); if (l && !l.id.startsWith('brand')) { e.preventDefault(); e.stopPropagation(); h.toast(/^tel:/.test(l.getAttribute('href')) ? 'Це навчання, дзвінка немає. Щоб подзвонити, натисніть угорі «Закрити».' : 'У справжньому рейсі тут відкриється карта.', 'tr'); }
+      const q = e.target.closest && e.target.closest('#drvBar [data-q="pay"]'); if (q) { e.preventDefault(); e.stopPropagation(); h.toast('У навчанні зарплати немає. У справжньому кабінеті тут ваші рейси й заробіток.', 'tr'); } }, true);
     const top = document.querySelector('.top'), fit = () => bar.style.setProperty('--train-top', (top ? top.offsetHeight : 0) + 'px'); fit(); window.addEventListener('resize', fit);
     paint(); setInterval(() => { fit(); paint(); }, 300);
   }

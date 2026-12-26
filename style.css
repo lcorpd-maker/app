@@ -8169,7 +8169,9 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 .trainbar .tr-say b { font-size: 18px; }
 .trainbar .tr-say .primary { justify-self: start; min-height: 48px; margin: 6px 0 0; padding: 0 20px; width: auto; }
 .train-on .tour .newsl { margin-bottom: 16px; }
+.train-chg .next-action { position: static !important; }   /* зміну рейсу читають і підтверджують першою — велика кнопка її не накриває */
+.ask-wrap:has(> .tour) { overflow-y: auto; }
 .train-hl { outline: 3px solid #E08A1E !important; outline-offset: 3px; animation: trainHl 1.6s ease-in-out infinite; }
-@media (max-height: 700px) { .trainbar .tr-say { padding: 6px 16px 8px; font-size: 15px; gap: 2px; } .trainbar .tr-say b { font-size: 16px; } }
+@media (max-height: 700px) { .ask-wrap:has(> .tour) { padding: 10px; } .ask.tour { padding: 14px 16px 12px; } .ask.tour h2 { font-size: 22px; margin-bottom: 6px; } .train-on .tour .newsl { margin: 6px 0 10px; } .trainbar .tr-say { padding: 6px 16px 8px; font-size: 15px; gap: 2px; } .trainbar .tr-say b { font-size: 16px; } }
 @keyframes trainHl { 50% { outline-color: rgba(224, 138, 30, .25); } }
 @media (prefers-reduced-motion: reduce) { .train-hl { animation: none; } }
