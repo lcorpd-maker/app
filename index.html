@@ -9,7 +9,7 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="style.css?v=59.94">
+  <link rel="stylesheet" href="style.css?v=59.97">
   <script src="config.js"></script>
   <script>/* тема ще до малювання сторінки — без «блимання» */try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
   <script>try{var z=localStorage.getItem("fontScale");if(z&&z!=="1")document.documentElement.style.setProperty("--zoom",z),document.documentElement.dataset.zoom=z}catch(e){}</script>
@@ -269,6 +269,16 @@
       <div id="crBody"></div>
     </section>
 
+    <!-- З-124: «Гроші водіїв» -->
+    <section id="dm" hidden>
+      <button class="link back" data-back>← Назад</button>
+      <div class="bhead dm-bh"><div><h1>Гроші водіїв</h1><p class="muted small fresh" id="dmFresh" hidden></p></div><button type="button" class="btn" id="dmNew" hidden>Новий запис…</button></div>
+      <div class="dm-tabs" role="tablist" aria-label="Гроші водіїв"><button type="button" role="tab" data-dmtab="drv" aria-selected="true" aria-controls="dmBody">За водіями</button><button type="button" role="tab" data-dmtab="rec" aria-selected="false" aria-controls="dmBody" tabindex="-1">Усі записи</button></div>
+      <div class="toolbar"><input id="dmSearch" type="search" placeholder="Прізвище водія" aria-label="Пошук у «Грошах водіїв»"><span id="dmBar" class="cr-bar"></span></div>
+      <div id="dmFp"></div>
+      <div id="dmBody" role="tabpanel"></div>
+    </section>
+
     <!-- З-099: картка водія -->
     <section id="dcard" hidden>
       <div class="dc-top"><button class="link back" id="dcBack" type="button">← Назад</button><select id="dcSel" aria-label="Інший водій" hidden></select></div>
@@ -324,8 +334,8 @@
   </main>
 
   <div id="busy" class="busy" hidden><div class="spinner"></div></div>
-  <script src="drive.js?v=59.94"></script>
-  <script src="train.js?v=59.94"></script>
-  <script src="app.js?v=59.94"></script>
+  <script src="drive.js?v=59.97"></script>
+  <script src="train.js?v=59.97"></script>
+  <script src="app.js?v=59.97"></script>
 </body>
 </html>
