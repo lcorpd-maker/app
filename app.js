@@ -3068,7 +3068,7 @@
     if ($('cuDocs')) $('cuDocs').onclick = () => openTdoc(v.trip.id);
     if ($('daGo')) $('daGo').onclick = () => openTdoc(v.trip.id);
     if ($('daEnd')) $('daEnd').onclick = () => openTdoc(v.trip.id);
-    box.querySelectorAll('.rmpdalert').forEach(b => b.onclick = () => { rmpdOpen(b.dataset.rmpd, b.dataset.ver); b.remove(); });
+    box.querySelectorAll('.rmpdalert').forEach(b => b.onclick = async () => { await rmpdOpen(b.dataset.rmpd, b.dataset.ver); if (store.get('rmpdSeen_' + b.dataset.ver)) b.classList.replace('rmpdalert', 'rmpdbtn'); });   // кнопка лишається: інспектор може попросити ще раз
     box.querySelectorAll('.rmpdbtn').forEach(b => b.onclick = () => rmpdOpen(b.dataset.rmpd, b.dataset.ver));   // UX r2-Н1
     box.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { if (b.dataset.q === 'truck') openTruck(); else if (b.dataset.q === 'exp') openExp(); else if (b.dataset.q === 'fuel') openExp('Пальне'); else if (b.dataset.q === 'tdoc') openTdoc(); else if (b.dataset.q === 'pay') openPay(drvSums() ? 'pay' : 'trips'); else if (b.dataset.q === 'problem') drvProblem(); });
     if ($('hintYes')) $('hintYes').onclick = () => { stLock = 0; send(v.hint.step, undefined, true, undefined, v.hint.pt || (v.hint.step === v.next ? v.nextPt : (v.steps.find(x => x.step === v.hint.step && !x.at) || {}).pt)); };
@@ -10316,10 +10316,11 @@
     RMPD_MEM = { ver: r.ver, name: r.name, mime: r.mime, data: r.data, orig: r.orig, trip: tripId }; kvSet('rmpd', RMPD_MEM); store.del('rmpdFile');
     return r;
   }
-  /** Оригінал підтвердження PUESC (сторінка з листа) — у вікні програми: працює й без зв'язку. sandbox: сторінка не бачить ні програми, ні входу. */
+  /** Оригінал підтвердження PUESC (сторінка з листа) — у вікні програми: працює й без зв'язку. sandbox: сторінка не бачить ні програми, ні входу; CSP: нічого не надсилає в мережу. */
   function rmpdOrig(r) {
+    if (document.querySelector('.rmpdorig')) return;   // подвійний дотик
     const w = document.createElement('div'); w.className = 'ask-wrap no-x'; w.innerHTML = '<div class="ask rmpdorig" role="dialog" aria-modal="true" aria-label="Підтвердження PUESC"><iframe title="Підтвердження PUESC" sandbox="allow-scripts"></iframe><div class="ask-btns"><button class="btn" data-pdf>PDF</button><button class="primary">Закрити</button></div></div>';
-    w.querySelector('iframe').srcdoc = r.orig + '<style>p,div{overflow-wrap:anywhere}</style>';
+    w.querySelector('iframe').srcdoc = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:">' + r.orig + '<style>p,div{overflow-wrap:anywhere}</style>';
     dlgOpener = document.activeElement; document.body.appendChild(w); w.querySelector('[data-pdf]').onclick = () => openBlob(r, 'RMPD.pdf'); w.querySelector('.primary').onclick = () => w.remove(); w.querySelector('.primary').focus();
   }
   async function rmpdOpen(tripId, ver, num) {
@@ -10331,7 +10332,10 @@
         document.body.appendChild(w); w.querySelector('button').onclick = () => w.remove(); return;
       }
       if (r.orig) return rmpdOrig(r); openBlob(r, 'RMPD.pdf');
-    } catch (e) { toast('<b>RMPD не відкрився</b>: ' + esc(errT(e)) + (navigator.onLine ? '' : ' Немає зв\'язку — відкрийте, коли з\'явиться інтернет.'), 'err'); }
+    } catch (e) {
+      const was = !num && me && me.role === 'водій' && RMPD_MEM && RMPD_MEM.trip === tripId && RMPD_MEM.ver !== ver ? RMPD_MEM : null; busy(false);   // новий не завантажився, а попередній є на телефоні
+      if (was && await ask('Новий RMPD не завантажився', 'На телефоні є попередній файл. Він може вже не діяти: спершу спробуйте ще раз, коли з\'явиться зв\'язок, або подзвоніть логісту.', 'Відкрити попередній')) { if (was.orig) rmpdOrig(was); else openBlob(was, 'RMPD.pdf'); return; }
+      toast('<b>RMPD не відкрився</b>: ' + esc(errT(e)) + (navigator.onLine ? '' : ' Немає зв\'язку — відкрийте, коли з\'явиться інтернет.'), 'err'); }
     finally { busy(false); }
   }
   function rmpdCard(r, tripId, office, lock) {   // lock — немає CMR: кнопка під замком, як на плитці
