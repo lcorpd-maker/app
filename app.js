@@ -7815,13 +7815,15 @@
   // 26.12 (власниця): непроведені рахунки й акти з BAS — рядком у «Зробити»; рахує сервер (basUnposted_), розгорнутий стан тримаємо між перемальовуваннями
   let bzUnO = false;
   function bzUnHtml() {
-    const U = bz.un, N = U ? U.inv + U.act : 0; if (!N) return '';
-    const at = new Date(U.at), old = Date.now() - at > 72 * 36e5, d = ddmm(isoDay(at)).slice(0, 5);
-    const what = [U.inv && U.inv + ' ' + plural(U.inv, 'рахунок', 'рахунки', 'рахунків'), U.act && U.act + ' ' + plural(U.act, 'акт', 'акти', 'актів')].filter(Boolean).join(' і ');
-    const row = x => '<div class="bz-it bz-w"><span><b>' + cap(esc(x.k)) + ' № ' + esc(x.num || '—') + '</b> від ' + esc(ddmm(x.date)) + (x.trip ? ' · <a href="#" class="tlink" data-trip="' + esc(x.trip) + '">' + esc(x.trip) + '</a>' : '') +
-      '<small>' + esc(x.client || '— без клієнта —') + ' · ' + esc(bzSum(x)) + (x.trip ? '' : ' · рейс не визначено, знайдіть у BAS за №') + '</small></span></div>';
+    const U = bz.un, N = U ? U.inv + U.act : 0; if (!U) return '';
+    const at = new Date(U.at), old = Date.now() - at > 72 * 36e5; if (!N && !old) return '';   // 0 на застарілих даних показуємо: тиша означала б «усе проведено»
+    const d = ddmm(isoDay(at)).slice(0, 5);
+    const what = [U.inv && U.inv + ' ' + plural(U.inv, 'рахунок', 'рахунки', 'рахунків'), U.act && U.act + ' ' + plural(U.act, 'акт', 'акти', 'актів')].filter(Boolean).join(' і ') || 'Непроведених немає';
+    const lk = t => '<a href="#" class="tlink" data-trip="' + esc(t) + '">' + esc(t) + '</a>';
+    const row = x => '<div class="bz-it bz-w"><span><b>' + cap(esc(x.k)) + ' № ' + esc(x.num || '—') + '</b> від ' + esc(ddmm(x.date)) + (x.trip ? ' · ' + (x.like ? 'ймовірно ' : '') + lk(x.trip) : '') +
+      '<small>' + esc(x.client || '— без клієнта —') + ' · ' + esc(bzSum(x)) + (x.trip ? '' : x.opts ? ' · можливі рейси: ' + x.opts.map(lk).join(', ') : ' · рейс не визначено, шукайте в BAS за №') + '</small></span></div>';
     return '<details class="bz-g bz-un"' + (bzUnO ? ' open' : '') + '><summary><h3>Не проведено в BAS <span class="bz-c">' + N + '</span> <span class="small ' + (old ? 'st-warn' : 'muted') + '" title="' + esc(what + '. Дані з BAS передано ' + ddmm(isoDay(at))) + '">дані на ' + esc(d) + '</span></h3></summary>' +
-      '<p class="muted small bz-lgn">' + esc(what) + '. Проведіть їх у BAS або позначте на вилучення: рядок зникне після наступної передачі даних.' + (old ? ' <b class="st-warn">BAS не передавала даних з ' + esc(d) + ', тож частину вже могли провести.</b>' : '') + '</p>' +
+      '<p class="muted small bz-lgn">' + esc(what) + ' за останні ' + U.days + ' днів.' + (N ? ' Перевірте й проведіть у BAS, зайві позначте там на вилучення: тут вони зникнуть після наступної передачі даних.' : '') + (old ? ' <b class="st-warn">Дані з BAS — на ' + esc(d) + ': ' + (N ? 'частину вже могли провести, а новіших' : 'новіших') + ' документів тут немає.</b>' : '') + '</p>' +
       U.list.map(row).join('') + (N > U.list.length ? '<p class="muted small">Показано ' + U.list.length + ' найновіших з ' + N + '.</p>' : '') + '</details>';
   }
   function bzRender() {
