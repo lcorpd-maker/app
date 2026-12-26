@@ -8182,6 +8182,7 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 @media (max-width: 760px) { [data-flt].tq-fb, [data-flt] .tq-fl select, [data-flt] .tq-fl input, [data-flt] .tq-fa .btn, [data-flt] .tq-svx, [data-flt] .tq-sv .linkbtn { min-height: 44px; } [data-flt].tq-fb { justify-content: center; align-self: end; } #dm .tb-bar .tq-fb:nth-child(odd) { grid-column: 1 / -1; } [data-flt].tq-fp { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } [data-flt] .tq-fw { grid-column: 1 / -1; } [data-flt] .tq-fa .btn { flex: 1 1 0; justify-content: center; } [data-flt] .tq-svs { flex: 1 1 100%; } }
 @media (min-width: 761px) { #dm .tb-bar .tq-fb { min-height: 40px; } }
 @media (min-width: 761px) and (max-width: 1400px) { #dm .toolbar { gap: 8px 12px; } #dm .toolbar input[type=search] { flex: 1 1 150px; min-width: 0; } #dm .tb-bar { gap: 8px 10px; } #dm .tb-sel select { max-width: 164px; } }
+.rp-dh { margin: 14px 0 2px; } .rp-dup + p { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); } .rp-dup, .rp-dup b { color: var(--muted); font-weight: 400; }   /* звіт кругорейсу: ті самі гроші, вдруге не додаємо */
 /* рядок водія: шапка й рядок — та сама сітка */
 .dm-h, .dm-r { display: grid; grid-template-columns: minmax(150px, 1fr) 96px 100px 96px 176px minmax(126px, .9fr) minmax(250px, 1.3fr); gap: 10px; align-items: center; padding: 5px 14px; }
 .dm-past .dm-h, .dm-past .dm-r { grid-template-columns: minmax(220px, 1.6fr) repeat(4, minmax(100px, 1fr)); }
