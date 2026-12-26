@@ -8161,6 +8161,71 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 @media (min-width: 761px) and (max-height: 640px) { #bzRc:has(#bzTwB:not([hidden])) :is(.bz-fl input, .bz-dtb) { height: 34px; } #bzRc:has(#bzTwB:not([hidden])) .bz-docs { margin-top: 8px; } #bzRc:has(#bzTwB:not([hidden])) .bz-docs .btn { height: 36px; } #bzTwB .bz-f3 { margin-top: 5px; } #bzTwB .bz-note { margin-top: 3px; } }
 #bzTn .linkbtn { min-height: 0; padding: 0; color: var(--ink); text-align: left; } #bzTwB input.bad { border-color: var(--bad-fg); } @media (max-width: 760px) { #bzTn .linkbtn { min-height: 44px; } } @media (min-width: 761px) { #table.zat .za-who small .za-edit { min-height: 0; padding: 0; } }
 
+/* ── п. 25: «Кругорейси» → «Порівняти» ── */
+.cc-vw { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; }
+.cc-vw button { border: 0; background: var(--card); color: var(--ink); min-height: 34px; padding: 4px 14px; font: 600 14px var(--font); cursor: pointer; }
+.cc-vw button[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); }
+.cc-vw button:focus-visible, .cc-hs:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.cc-std { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin: 0 0 10px; font-size: 14px; color: var(--ink); }
+.cc-std b { font-size: 18px; font-weight: 800; }
+.cc-sk { font-weight: 700; } .cc-sn { color: var(--muted); font-size: 13px; }
+.cc-h, .cc-r { display: grid; grid-template-columns: 46px minmax(120px, .7fr) minmax(230px, 1.7fr) minmax(170px, 1.1fr) minmax(170px, 1.1fr) 120px; gap: 6px 18px; align-items: center; padding: 7px 12px; }
+.cc-h { font: 700 12.5px var(--font); color: var(--muted); border-bottom: 1px solid var(--line); }
+.cc-h .r { text-align: right; }
+.cc-hs { border: 0; background: none; padding: 4px 0; font: inherit; color: var(--muted); text-align: left; cursor: pointer; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+.cc-hs[aria-pressed="true"] { color: var(--ink); text-decoration: none; }
+.cc-r { border-top: 1px solid var(--line); cursor: pointer; font-size: 14px; color: var(--ink); }
+.cc-r:hover, .cc-nr:hover { background: var(--surface-2); }
+.cc-r.on, .cc-nr.on { background: var(--sky); color: var(--sky-ink); }
+.cc-r:focus-visible, .cc-nr:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.cc-n { text-align: right; color: var(--muted); font-weight: 700; } .cc-r.on .cc-n, .cc-r.on small { color: var(--ink-2); }
+.cc-c { min-width: 0; } .cc-c b { display: block; white-space: nowrap; }
+.cc-c small, .cc-f small, .cc-r .cr-t small, .cc-m small { color: var(--muted); font-size: 12.5px; }
+.cc-c small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-m { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 3px 8px; min-width: 0; }
+.cc-m > b { font-weight: 600; white-space: nowrap; } .cc-m.on > b { font-weight: 800; }
+.cc-m small { text-align: right; white-space: nowrap; justify-self: end; grid-column: auto; }
+.cc-b { grid-column: 1 / -1; position: relative; height: 8px; border-radius: 4px; background: var(--surface-2); }
+.cc-r.on .cc-b { background: var(--card); }
+.cc-b i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--accent); }
+.cc-m:not(.on) .cc-b i { opacity: .85; }
+.cc-b em { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); }
+
+.cc-f { text-align: right; white-space: nowrap; } .cc-f b { display: block; font-weight: 600; }
+.cc-no { border-top: 1px solid var(--line); }
+.cc-nr { display: grid; grid-template-columns: minmax(170px, .9fr) 120px minmax(0, 2.4fr); gap: 4px 18px; align-items: baseline; padding: 8px 12px 8px 38px; border-top: 1px solid var(--line); font-size: 14px; cursor: pointer; }
+.cc-nr small { color: var(--muted); font-size: 12.5px; }
+.cc-line { margin: 0 0 8px; font-size: 14px; line-height: 1.45; }
+@media (max-width: 1400px) { .cc-h, .cc-r { gap: 6px 14px; grid-template-columns: 44px minmax(92px, .6fr) minmax(150px, 1.2fr) minmax(170px, 1.05fr) minmax(206px, 1.2fr) 88px; } }
+@media (max-width: 699px) {
+  .cc-vw { width: 100%; } .cc-vw button { flex: 1; min-height: 44px; }
+  .cc-h { display: flex; gap: 20px; } .cc-h > span { display: none; } .cc-hs { min-height: 44px; }
+  .cc-r { grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "n c f" ". t t" ". d d" ". k k"; gap: 6px 8px; padding: 10px; }
+  .cc-n { grid-area: n; align-self: start; } .cc-c { grid-area: c; } .cc-f { grid-area: f; } .cc-r .cr-t { grid-area: t; } .cc-m { grid-area: d; grid-template-columns: auto auto minmax(0, 1fr); } .cc-m + .cc-m { grid-area: k; }
+  .cc-m::before { content: attr(data-l); color: var(--muted); font-size: 12.5px; min-width: 46px; }
+  .cc-nr { grid-template-columns: minmax(0, 1fr) auto; padding: 10px; } .cc-w { grid-column: 1 / -1; }
+}
+.cc-m > b.cc-q { font-weight: 600; color: var(--muted); }
+.cc-mk { display: inline-block; width: 2px; height: 14px; margin-right: 7px; vertical-align: -2px; background: var(--ink); }
+.cc-std small { color: var(--muted); font-size: 13px; }
+.cc-ar { font-weight: 600; font-size: 12px; } .cc-n small { font-weight: 400; font-size: 12px; white-space: nowrap; }
+#circ.cc-on .cc-fl .tb-sel > span { display: none; } .cc-fl { display: contents; } .cc-cut { margin: 0; padding: 8px 12px; border-top: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font-size: 13px; }
+#circ .tb-sel select { appearance: none; padding-right: 28px; background: linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 14px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, var(--muted) 50%) right 9px center / 6px 6px no-repeat; background-color: var(--card); }
+@media (min-width: 700px) and (max-height: 640px) { #circ.cc-on .bhead > div { display: flex; align-items: baseline; gap: 16px; } #circ.cc-on .bhead h1, #circ.cc-on .bhead p { margin: 0; } }
+.cc-r .cr-t small { white-space: normal; }
+.cr-l .cc-go, .cc-l .cc-go { font-size: 14px; color: var(--accent-text); padding: 0; min-height: 0; }
+#circ.cc-on .toolbar input[type=search] { flex: 1 1 190px; max-width: 340px; }
+#circ.cc-on .cc-vw, #circ.cc-on .tb-bar .linkbtn, #circ.cc-on .tb-sel { flex-shrink: 0; }
+#circ.cc-on .tb-sel, #circ.cc-on .tb-sel select, #circ.cc-on .cc-vw { margin: 0; }
+#circ.cc-on .cr-bar { flex: 1 1 auto; }
+@media (min-width: 700px) { #circ.cc-on .toolbar, #circ.cc-on .tb-bar { flex-wrap: nowrap; } #circ.cc-on .toolbar { gap: 8px 12px; } #circ.cc-on .tb-bar { gap: 8px 12px; } #circ.cc-on .tb-sel select { max-width: 150px; } #circ.cc-on .tb-bar .linkbtn { white-space: nowrap; } }
+@media (max-width: 1400px) and (min-width: 700px) { #circ.cc-on .tb-sel:not(:has(#ccM)) > span, #circ.cc-on .cc-lx { display: none; } #circ.cc-on .cc-fl select { max-width: 116px; padding-right: 22px; background-position: right 11px center, right 6px center; } #circ.cc-on .toolbar input[type=search] { flex-basis: 110px; min-width: 112px; padding-right: 6px; } #circ.cc-on .toolbar { gap: 8px; } #circ.cc-on .tb-bar { gap: 8px; } }
+@media (max-width: 699px) {
+  #crBar .tb-bar > .cc-vw { grid-column: 1 / -1; flex: 1 1 100%; } #circ.cc-on .toolbar input[type=search] { max-width: none; flex: 1 1 100%; }
+  #circ.cc-on #crBar .tb-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; } #circ.cc-on .tb-sel { min-width: 0; } #circ.cc-on .tb-sel > span { display: none; } #circ.cc-on .tb-sel select { width: 100%; min-height: 44px; } #circ.cc-on .tb-bar .linkbtn { min-height: 44px; }
+  .cr-l .cc-go, .cc-l .cc-go { min-height: 44px; display: block; } .cc-fl:not(.on) { display: none; }
+  #circ.cc-on #crBar .tb-bar > .tb-sel { grid-column: auto; }
+}
 /* п. 18 (26.12): навчальний рейс водія — підказка вгорі, поки триває навчання (train.js) */
 .trainbar { position: sticky; top: var(--train-top, 60px); z-index: 4; background: var(--card); color: var(--ink); border-bottom: 3px solid #8A4A00; box-shadow: 0 6px 16px rgba(0, 0, 0, .14); }
 .trainbar .tr-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 16px; background: #8A4A00; color: #FFF; font-size: 14px; font-weight: 700; }
