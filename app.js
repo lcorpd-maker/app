@@ -2,6 +2,9 @@
 (() => {
   const CFG = window.APP_CONFIG || {};
   const $ = id => document.getElementById(id);
+  /* п. 18: навчальний рейс водія (train.js, лише з ?train=1) — той самий кабінет, але сховище й сервер у пам'яті: справжніх даних і мережі не торкаємось. */
+  const TRAIN = window.LTRAIN || null;
+  const localStorage = TRAIN ? TRAIN.ls : (() => { try { return window.localStorage; } catch (e) { return null; } })(), fetch = TRAIN ? TRAIN.fetch : (...a) => window.fetch(...a);
   const store = {
     get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
@@ -9,7 +12,7 @@
   };
   // 11.12 (цілісність, перевірка на живому): вхід зберігається спільно для всіх вкладок. Якщо в іншій вкладці вийшли, увійшли інакше чи ввімкнули/вимкнули «Подивитися як…»,
   // ця вкладка далі показувала стару роль, а запити йшли вже з новим входом — звідси «Немає доступу» / «лише для керівника й адміна» на видимій ролі. Тепер вкладка перечитує себе.
-  window.addEventListener('storage', e => { if ((e.key === 'token' || e.key === null) && e.oldValue !== e.newValue) location.reload(); });
+  window.addEventListener('storage', e => { if (!TRAIN && (e.key === 'token' || e.key === null) && e.oldValue !== e.newValue) location.reload(); });
   let me = null, sheets = [], current = null;
 
   /* ── Розділи кабінету за ролями. sheet — аркуш бази; soon — етап, коли з'явиться повноцінний екран. ── */
@@ -264,7 +267,7 @@
   const IDB = (() => {
     let dbp = null;
     const open = () => dbp || (dbp = new Promise((ok, bad) => {
-      if (!window.indexedDB) return bad(new Error('no idb'));
+      if (TRAIN || !window.indexedDB) return bad(new Error('no idb'));
       const r = indexedDB.open('lcorp', 1);
       r.onupgradeneeded = () => { const db = r.result; if (!db.objectStoreNames.contains('ob')) db.createObjectStore('ob', { keyPath: 'id' }); if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv'); };
       r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error || new Error('idb')); r.onblocked = () => bad(new Error('idb blocked'));
@@ -2734,7 +2737,7 @@
   function drawDriverHome(st, sv) {
     sv = applyOutbox(sv); tk = st; stCur = sv; setTimeout(payDot, 0);
     const has = st && st.planned && st.planned.length;
-    const prof = '<div class="profile"><span>' + esc(me.name) + '</span><button class="btn" id="pushBtn">🔔 Сповіщення</button><button class="link" id="drvOut">Вийти з програми</button></div>';
+    const prof = TRAIN ? '<div hidden><button id="pushBtn"></button><button id="drvOut"></button></div>' : '<div class="profile"><span>' + esc(me.name) + '</span><button class="btn" id="pushBtn">🔔 Сповіщення</button><a class="btn" href="./?train=1">Навчальний рейс</a><button class="link" id="drvOut">Вийти з програми</button></div>';
     if ($('drvOutBox')) $('drvOutBox').innerHTML = '';
     const top = goneCard(st) + '<div id="tdLeft"></div><div id="pushBox"></div><div id="cmrBox"></div>', top2 = () => { tdLeft(); pushCard(); cmrCard(); };   // З-085: «Увімкніть сповіщення» і «Надішліть підписану CMR»
     if (has && sv && sv.trip && !sv.noTrip) { $('homeWork').innerHTML = top + '<div id="stBox"></div><div id="timeBox"></div>' + prof; renderTimeBox(); $('tiles').hidden = true; renderStatus(); top2(); $('drvOut').onclick = askLogout; $('pushBtn').onclick = () => openPush(); return; }
@@ -2887,7 +2890,7 @@
   const pushCan = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const pushIos = () => /iPhone|iPad/.test(navigator.userAgent) && !(window.matchMedia('(display-mode: standalone)').matches || navigator.standalone);
   async function pushCard() {
-    const b = $('pushBox'); if (!b || !me || me.viewAs || +(store.get('pushLater') || 0) > Date.now()) return;
+    const b = $('pushBox'); if (!b || !me || TRAIN || me.viewAs || +(store.get('pushLater') || 0) > Date.now()) return;
     const ios = pushIos(); if (!ios && !pushCan()) return;
     if (!ios && Notification.permission === 'granted') { pushKeep(); return; }
     if (!store.get('pushKey')) { try { const k = await api('push.key'); if (!k.on || !k.key) return; store.set('pushKey', k.key); } catch (e) { return; } }
@@ -2923,7 +2926,8 @@
   }
   let pushWait = null;
   try { const q = new URLSearchParams(location.search); if (q.get('push')) { pushWait = { tag: q.get('push'), trip: q.get('trip') || '', title: String(q.get('say') || '').slice(0, 160) }; history.replaceState(history.state, '', location.pathname); } } catch (e) {}
-  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'push') pushGo(e.data); else if (e.data && e.data.type === 'fresh' && me && me.role === 'водій' && !document.hidden && /^trl-/.test(e.data.tag || '') && !document.querySelector('.ask-wrap')) { if (!$('home').hidden) loadStatus(); else if (!$('truck').hidden && !tkMode) openTruck(); } });   // програма відкрита, а логіст змінює причіп — показати одразу
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (TRAIN) { if (e.data && e.data.type === 'push') location.replace('./?push=' + encodeURIComponent(e.data.tag || '') + '&trip=' + encodeURIComponent(e.data.trip || '') + '&say=' + encodeURIComponent(e.data.title || '')); return; }   // справжнє сповіщення посеред навчання — у справжній кабінет
+    if (e.data && e.data.type === 'push') pushGo(e.data); else if (e.data && e.data.type === 'fresh' && me && me.role === 'водій' && !document.hidden && /^trl-/.test(e.data.tag || '') && !document.querySelector('.ask-wrap')) { if (!$('home').hidden) loadStatus(); else if (!$('truck').hidden && !tkMode) openTruck(); } });   // програма відкрита, а логіст змінює причіп — показати одразу
   /**
    * 14.12 (пріоритет 5): «Логіст змінив рейс» — що змінено, хто й коли; «Зрозумів» прибирає смужку, логіст у картці рейсу бачить «побачив».
    * Дані — з «Моя машина» (planned[].chg), тож смужка є й без зв'язку; «Зрозумів» без зв'язку чекає в черзі.
@@ -2940,9 +2944,10 @@
   }
   function chgCard(p, line) {
     const c = p && p.chg; if (!c) return '';
-    const what = (c.what || []).join(', ') || 'дані рейсу', when = [c.by, c.at ? tkTime(c.at) : ''].filter(Boolean).join(', ');
-    if (line) return '<div class="chgline" role="status"><span>🔔 Логіст змінив' + (line === 'route' ? ' рейс ' + esc(p.from) + ' → ' + esc(p.to) : '') + ': ' + esc(what) + '</span><button type="button" class="btn small" data-chgok="' + esc(p.id) + '">Зрозумів</button></div>';
-    return '<section class="hintcard chgcard" role="status"><b>🔔 Логіст змінив рейс</b><span>Змінено: ' + esc(what) + '.' + (when ? ' <span class="chgwho">' + esc(when) + '</span>' : '') + '</span>' +
+    const what = (c.what || []).join(', ') || 'дані рейсу', src = /^(таблиця|бот)/.test(c.by || ''),   // Д9: адресу змінила таблиця «Маршрути» або бот, а не логіст у програмі
+      when = [src ? '' : c.by, c.at ? tkTime(c.at) : ''].filter(Boolean).join(', ');
+    if (line) return '<div class="chgline" role="status"><span>🔔 ' + (src ? 'Змінилась адреса' : 'Логіст змінив') + (line === 'route' ? (src ? ' рейсу ' : ' рейс ') + esc(p.from) + ' → ' + esc(p.to) : '') + ': ' + esc(what) + '</span><button type="button" class="btn small" data-chgok="' + esc(p.id) + '">Зрозумів</button></div>';
+    return '<section class="hintcard chgcard" role="status"><b>🔔 ' + (src ? 'Змінилась адреса рейсу' : 'Логіст змінив рейс') + '</b><span>Змінено: ' + esc(what) + '.' + (when ? ' <span class="chgwho">' + esc(when) + '</span>' : '') + '</span>' +
       '<div class="ask-btns"><button type="button" class="btn" data-chgok="' + esc(p.id) + '">Зрозумів</button></div></section>';
   }
   /** З-100: логіст видалив рейс — водій бачить це, доки не натисне «Зрозуміло» (і без зв'язку: дані з «Моя машина»). */
@@ -10950,7 +10955,7 @@
     $('tripRs').innerHTML = (not ? (todo ? '' : '<section class="card"><h2>Що зробити</h2>' + h + '</section>') : h);
   }
   /** 14.12: чи водій побачив останню зміну рейсу — логіст не дублює у Вайбер (trip.status → drvChg, лише офіс). */
-  const chgOffice = c => c && c.at ? '<p class="muted small trchg">🔔 Водію повідомлено про зміну ' + esc(tkTime(c.at)) + ((c.what || []).length ? ' (' + esc(c.what.join(', ')) + ')' : '') + ': ' + (c.seen ? '<b class="trchg-ok">✓ побачив ' + esc(tkTime(c.seen)) + '</b>' : '<b>ще не відкрив</b>') + '</p>' : '';
+  const chgOffice = c => c && c.at ? '<p class="muted small trchg">🔔 Водію повідомлено про зміну ' + esc(tkTime(c.at)) + ((c.what || []).length ? ' (' + esc(c.what.join(', ')) + (/^(таблиця|бот)/.test(c.by || '') ? '; джерело — ' + esc(c.by) : '') + ')' : '') + ': ' + (c.seen ? '<b class="trchg-ok">✓ побачив ' + esc(tkTime(c.seen)) + '</b>' : '<b>ще не відкрив</b>') + '</p>' : '';
   /** Після збереження рейсу: «не записано» — коротка підказка з переходом у рейс; відкрита картка цього рейсу — новий стан. */
   function rsSaved(row, w) {
     const st = w && (w.state || (w.error ? { s: 'wait', why: 'збій запису — допише нічна звірка о 03:00' } : null)); if (!st) return;
@@ -14150,13 +14155,6 @@
 
   /* ── Підказки при першому вході (UX P2): 3 короткі картки, один раз на пристрої для кожної ролі ── */
   const TOURS = {
-    'водій': [['Головна кнопка', 'Велика темна кнопка — це те, що сталося зараз: «Я на завантаженні», «Замитнився»… Натисніть, коли це сталося. Логіст побачить одразу.'],
-      ['Без інтернету — не страшно', 'Якщо немає зв\'язку, програма збереже натискання на телефоні й надішле сама. Помилились — кнопка «Скасувати» над великою кнопкою.'],
-      ['Моя машина і проблема', '«Моя машина» — коли сідаєте на машину або здаєте її. «Проблема» — якщо щось не так у дорозі. «📞 Логіст» угорі — дзвінок.'],
-      ['Гроші й документи', '«Гроші» — витрати з фото чека, обмін, гроші від клієнта і звіт за поїздку. «Документи» — сфотографуйте всі папери рейсу, логіст побачить одразу. Усе працює й без зв\'язку.'],
-      ['Мій час', 'Унизу головної — «Мій час»: «Почати день», режими, «Кінець дня». Підказує перерви; тахограф не замінює.'],
-      ['Рейси й зарплата', 'Ваші рейси, скільки нараховано і «до виплати». Незрозуміло — «Є питання».'],
-      ['Зручніше', 'Додайте програму на головний екран телефону (меню ⋮ → «Встановити»). «Аа» вгорі — більший шрифт.']],
     'логіст': [['Машини зараз', 'Головна — статуси всіх машин: хто, рейс і етап, де зараз, чого чекає і чого бракує. Червона смуга — потрібна дія зараз. Клік по машині — її рейс праворуч. Зверху — розгортки: RMPD, справи, причепи, документи, показники. «Мої машини» — ті, що ви ведете або закріпили за собою.'],
       ['Меню і пошук', 'Усі розділи — у меню ліворуч (на телефоні — ☰ угорі). Зірочкою закріпіть до 4 найпотрібніших. Пошук угорі (Ctrl+K, а поза головною — клавіша /) знайде машину, рейс, водія чи розділ.'],
       ['Головна і дошка', 'На головній — що потребує дії, хто звільняється за 72 год, конвеєр рейсів і цифри тижня. Натисніть машину — відкриється дошка з рейсом збоку.'],
@@ -14189,7 +14187,17 @@
     document.body.appendChild(w);
   }
   TOURS['керівник'] = TOURS['логіст'].slice(1); TOURS['адмін'] = TOURS['логіст'].slice(1);   // v51: крок «Машини зараз» — лише логісту
+  /** Водію замість карток — навчальний рейс зі справжніми кнопками (власниця 26.12). Питаємо раз на телефоні; потім — кнопка внизу «Мого рейсу». */
+  function trainAsk() {
+    if (TRAIN || me.viewAs || document.querySelector('.ask-wrap')) return; const key = 'tour1_водій'; if (store.get(key)) return news();
+    const w = document.createElement('div'); w.className = 'ask-wrap';
+    w.innerHTML = '<div class="ask tour" role="dialog" aria-modal="true" aria-labelledby="trQ"><h2 id="trQ">Спробуйте навчальний рейс</h2><p>5 хвилин: пройдете весь рейс справжніми кнопками, від завантаження до розвантаження. Рейс вигаданий, логіст нічого не побачить.</p><p class="muted">Можна й потім: кнопка «Навчальний рейс» унизу екрана «Мій рейс».</p><div class="ask-btns"><button class="btn" data-a="skip">Потім</button><button class="primary" data-a="go">Почати</button></div></div>';
+    const done = () => { store.set(key, '1'); store.set(NEWS.key, '1'); store.set(NEWS49.key, '1'); };
+    w.querySelector('[data-a="skip"]').onclick = () => { done(); w.remove(); }; w.querySelector('[data-a="go"]').onclick = () => { done(); location.href = './?train=1'; };
+    document.body.appendChild(w);
+  }
   function tour() {
+    if (me && me.role === 'водій') return trainAsk();
     const steps = me && TOURS[me.role]; if (!steps) return;
     const key = (me.role === 'бухгалтер' ? 'tour2_' : 'tour1_') + me.role; if (store.get(key)) return news();
     let i = 0; const w = document.createElement('div'); w.className = 'ask-wrap';
@@ -14294,7 +14302,7 @@
   /* 10.12: відкрита вкладка сама переходить на нову версію (раніше трималась старої, доки людина не перезавантажить сторінку).
      Раз на 10 хв і при поверненні на вкладку питаємо, чи є новий sw.js; коли новий воркер узяв керування — перезавантажуємо,
      але лише коли це безпечно (немає відкритої форми чи діалогу, курсор не в полі введення); інакше — чекаємо й пробуємо знову. */
-  if ('serviceWorker' in navigator) {
+  if ('serviceWorker' in navigator && !TRAIN) {   // у навчанні версію не міняємо: перезавантаження почало б рейс спочатку
     const hadCtl = !!navigator.serviceWorker.controller; let swNew = false, swToast = false;
     const swSafe = () => !pushWait && !bzCtD && $('tdoc').hidden && !Object.keys(pdDr).length && !document.querySelector('dialog[open], [role="dialog"]:not([hidden])') && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) && !($('busy') && !$('busy').hidden);
     const swTry = () => { if (!swNew) return; if (swSafe()) { swNew = false; location.reload(); }
@@ -14308,6 +14316,7 @@
   }
 
   (async () => {
+    if (TRAIN) TRAIN.bind({ toast, home: () => renderHome(), refresh: async () => { try { tk = await api('truck.state'); if ($('stBox') && !$('home').hidden) renderStatus(); } catch (e) {} } });
     if (!store.get('token')) { showLogin(); obLoad().then(() => { if (!$('login').hidden && !$('loginMsg').textContent && OB.length) $('loginMsg').textContent = 'На телефоні є записи, що ще не надіслані (' + OB.length + '). Увійдіть — вони надішлються.'; }); return; }   // критик У3
     // одразу показуємо збережений кабінет, потім уточнюємо в сервера
     try { const c = JSON.parse(store.get('me') || 'null'); if (c) { try { await syncDiskLoad(c.me); } catch (e) {} enter(c); } } catch (e) {}

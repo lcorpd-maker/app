@@ -8160,3 +8160,16 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 #bzTwB .bz-f3 { margin-top: 8px; } #bzTwB[hidden] { display: none; }
 @media (min-width: 761px) and (max-height: 640px) { #bzRc:has(#bzTwB:not([hidden])) :is(.bz-fl input, .bz-dtb) { height: 34px; } #bzRc:has(#bzTwB:not([hidden])) .bz-docs { margin-top: 8px; } #bzRc:has(#bzTwB:not([hidden])) .bz-docs .btn { height: 36px; } #bzTwB .bz-f3 { margin-top: 5px; } #bzTwB .bz-note { margin-top: 3px; } }
 #bzTn .linkbtn { min-height: 0; padding: 0; color: var(--ink); text-align: left; } #bzTwB input.bad { border-color: var(--bad-fg); } @media (max-width: 760px) { #bzTn .linkbtn { min-height: 44px; } } @media (min-width: 761px) { #table.zat .za-who small .za-edit { min-height: 0; padding: 0; } }
+
+/* п. 18 (26.12): навчальний рейс водія — підказка вгорі, поки триває навчання (train.js) */
+.trainbar { position: sticky; top: var(--train-top, 60px); z-index: 4; background: var(--card); color: var(--ink); border-bottom: 3px solid #8A4A00; box-shadow: 0 6px 16px rgba(0, 0, 0, .14); }
+.trainbar .tr-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 16px; background: #8A4A00; color: #FFF; font-size: 14px; font-weight: 700; }
+.trainbar .tr-top .link { min-height: 44px; min-width: 44px; padding: 0 4px; color: #FFF; font-weight: 700; }
+.trainbar .tr-say { display: grid; gap: 4px; padding: 10px 16px 12px; font-size: 16px; line-height: 1.35; }
+.trainbar .tr-say b { font-size: 18px; }
+.trainbar .tr-say .primary { justify-self: start; min-height: 48px; margin: 6px 0 0; padding: 0 20px; width: auto; }
+.train-on .tour .newsl { margin-bottom: 16px; }
+.train-hl { outline: 3px solid #E08A1E !important; outline-offset: 3px; animation: trainHl 1.6s ease-in-out infinite; }
+@media (max-height: 700px) { .trainbar .tr-say { padding: 6px 16px 8px; font-size: 15px; gap: 2px; } .trainbar .tr-say b { font-size: 16px; } }
+@keyframes trainHl { 50% { outline-color: rgba(224, 138, 30, .25); } }
+@media (prefers-reduced-motion: reduce) { .train-hl { animation: none; } }
