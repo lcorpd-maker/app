@@ -6470,7 +6470,7 @@ span.hz-b { cursor: default; }
 /* 14.12 З-039: два рядки міжнародного рахунку — суми до кордону й після */
 .bz-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 2px; align-items: end; } .bz-two label { display: block; font-size: 12px; color: var(--ink-2); min-width: 0; overflow-wrap: anywhere; }
 .bz-two input { display: block; width: 100%; margin-top: 2px; text-align: right; font-variant-numeric: tabular-nums; } .bz-two input.bad { border-color: var(--bad-fg); } .bz-note.bad { color: var(--bad-fg); }
-.bz-two + .bz-note { margin: 2px 0 0; }
+.bz-two + .bz-note { margin: 2px 0 0; } #bzTwH { margin: 0 0 8px; }
 .bz-two input { height: 34px; min-height: 0; padding: 4px 10px; font-size: 14px; }
 
 /* 14.12 (власниця: «нічого не згруповано»): групи Термінового й «Шукати вантаж» на головній логіста — той самий вигляд, що «Потребує мене» керівника */
