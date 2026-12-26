@@ -488,7 +488,7 @@
     const p = api(action, data).then(r => { try { if (o.done) o.done(r); } catch (e) { reportErr(e.message, e.stack, 'bgDo.done'); } return r; }, e => {
       try { if (o.undo) o.undo(e); } catch (e2) {}
       const lk = e && e.code === 'locked' && data && data.row && data.row['Рейс ID'];   // бракує документа — повтор не допоможе, веде в рейс
-      toast('Не збереглося' + (o.what ? ' — ' + o.what : '') + ': ' + esc(errT(e)) + '. Повернув як було.', 'err', lk ? { label: 'Відкрити рейс', run: () => { bPanelClose(); openTrip(String(lk)); } } : { label: 'Спробувати ще раз', run: () => bgDo(action, data, o) }); if ($('toast')) $('toast').dataset.bg = '1';
+      toast('Не збереглося' + (o.what ? ' — ' + o.what : '') + ': ' + esc(errT(e)) + (e && e.code === 'forbidden' ? '.' : '. Повернув як було.'), 'err', lk ? { label: 'Відкрити рейс', run: () => { bPanelClose(); openTrip(String(lk)); } } : e && e.code === 'forbidden' ? null : { label: 'Спробувати ще раз', run: () => bgDo(action, data, o) }); if ($('toast')) $('toast').dataset.bg = '1';
       return null; });
     p.then(r => { bgN--; bgMark(r !== null); });
     return p;
@@ -640,25 +640,25 @@
   const dnewOn = () => dnew && me && dnewWho === me.login && Array.isArray(dnew.list);
   const dnAct = x => x.k === 'problem' || x.k === 'hov' || x.k === 'trl' || (x.k === 'miss' && !x.wait && !x.soft);   // чекає дії офісу; решта — просто нове
   const dnFyi = x => x.k === 'problem' && !!x.boss && me.role === 'логіст';   // вирішує керівник — логісту до відома: ⚠ контуром
-  const dnConv = () => new Set(l2 && l2.conv ? (l2.conv.rows || []).flatMap(r => Object.keys(r.cells).flatMap(k => r.cells[k])).concat(l2.conv.free || []).map(c => c.truck) : []);
+  const dnConv = () => new Set(l2 && l2.conv ? lgcChips(lgcMine(l2) ? lgcMy(l2) : l2.conv).map(c => c.truck) : []);   // те, що зараз на екрані: «Усі» чи «Мої авто»
   // '*' — те, що не має плашки: рейс чи витрата без машини, машина без логіста, моя машина поза Конвеєром; чужі машини — у їхнього логіста
   const dnOf = id => dnewOn() ? (id === '*' ? (S => dnew.list.filter(x => (x.mine || x.free) && !S.has(x.truck)))(dnConv()) : dnew.list.filter(x => x.truck === id)).sort((a, b) => dnAct(b) - dnAct(a) || b.at - a.at) : [];
   const dnLit = x => !x.saw && !x.wait && !(x.k === 'exp' && Date.now() - x.at > 864e5);   // витрати чекають перевірки тижнями: знак — лише першу добу, далі рядок у віконці й «Витрати водіїв»
   /** Позначка машини: '!' — потрібна дія, 'b' — проблема, яку вирішує керівник, 'n' — нове, '' — нічого. c.prob — проблема водія з головної (сервер), лише доки фоновий запит не прийшов. */
-  const dnMark = c => { const L = dnOf(c.truck).filter(dnLit); return (c.prob && !dnewOn()) || L.some(x => dnAct(x) && !dnFyi(x)) ? '!' : L.some(dnAct) ? 'b' : L.length ? 'n' : ''; };
+  const dnMark = c => { if (c.oth) return dnOf(c.truck).filter(dnLit).some(dnAct) ? 'o' : ''; const L = dnOf(c.truck).filter(dnLit); return (c.prob && !dnewOn()) || L.some(x => dnAct(x) && !dnFyi(x)) ? '!' : L.some(dnAct) ? 'b' : L.length ? 'n' : ''; };
   const DN_ENV = '<svg viewBox="0 0 14 11" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" aria-hidden="true"><path d="M1 1h12v9H1z"/><path d="M1.4 1.6 7 6.2l5.6-4.6"/></svg>';
   const DN_BAD = '<svg viewBox="0 0 18 16" aria-hidden="true"><path class="dn-tri" d="M9 .8 17.4 15.2H.6z"/><path class="dn-ex" d="M9 5.4v4.8M9 12.2v1.3"/></svg>';   // ⚠ малюнком: однаковий на всіх пристроях і видно здалеку
   const dnSay = x => x.k === 'miss' ? (x.unsure ? 'Гляньте, чи є на фото: ' : 'На фото не знайдено: ') + x.kinds.join(', ') : x.k === 'docs' ? x.n + ' фото документів' : x.k === 'exp' ? x.n + ' ' + plural(x.n, 'нова витрата', 'нові витрати', 'нових витрат') : x.k === 'unloaded' ? 'Розвантажився' : x.k === 'report' ? 'Звіт кругорейсу' : x.k === 'problem' ? 'Проблема' : x.k === 'trl' ? 'Просить ' + trlName(x.plate) : x.say === 'bad' ? 'Помилка в передачі машини' : x.say === 'confirm' ? 'Підтвердьте передачу машини' : 'Передача машини без відповіді';
   const tdAcc = k => k === 'митна декларація' ? 'митну декларацію' : k;
   const dnSub = x => x.k === 'miss' ? (x.wait ? (x.called ? 'Дзвонили водієві ' : 'Попросили водія ') + tdWhen(x.asked) + ', чекаємо фото' + (x.next ? '. ' + (x.later ? 'Сповіщення піде о 7:00 ранку. ' : '') + 'Якщо до ' + tdHm(x.next) + ' не буде, знак ⚠ повернеться' : '') : (x.failed ? 'Сповіщення водієві не дійшло, подзвоніть' : x.some ? (x.called ? 'Дзвонили водієві ' : 'Попросили водія ') + tdWhen(x.asked) + ' про ' + x.some.map(tdAcc).join(', ') + ', чекаємо. ' : x.asked ? (x.called ? 'Дзвонили ' : 'Просили ') + tdWhen(x.asked) + ', нових фото немає. ' : '') + (x.unsure && !x.asked && !x.failed ? 'Програма не впевнена. ' : '') + (x.noPush && !x.failed ? 'Сповіщення в телефоні водія вимкнені, подзвоніть' : '')) : x.k === 'trl' ? (x.was ? 'замість ' + x.was + '. ' : '') + (x.held ? 'Зараз на ' + x.held + ', звідти зніметься. ' : '') + 'Доки не погоджено, RMPD не подавайте' : x.k === 'problem' ? (x.text || '') + (x.boss ? '. Вирішує керівник' + (dnFyi(x) ? ', вам до відома' : '') : '') : x.k === 'hov' ? (x.say === 'bad' ? x.who.join(', ') + ' пише: ' + x.note : x.say === 'confirm' ? (x.pair || x.who).filter(Boolean).join(' → ') + '. Перевірте, чи правильно: за цим ділиться зарплата між водіями' : (x.who.length > 1 ? 'не відповіли: ' : 'не відповідає: ') + x.who.join(', ')) : '';
   const dnTip = c => { const L = dnOf(c.truck).filter(dnLit), P = dnewOn() || !c.prob ? [] : ['⚠ ' + c.prob]; return P.concat(L.map(x => (dnAct(x) ? '⚠ ' : 'від водія: ') + dnSay(x) + ', ' + tkTime(new Date(x.at).toISOString()) + (dnSub(x) ? ': ' + dnSub(x) : ''))).join(' · '); };
-  const dnSign = m => m === '!' || m === 'b' ? '<span class="dn-bad' + (m === 'b' ? ' dn-fyi' : '') + '">' + DN_BAD + '</span>' : m ? '<span class="dn-env">' + DN_ENV + '</span>' : '';
+  const dnSign = m => m === '!' || m === 'b' || m === 'o' ? '<span class="dn-bad' + (m === 'b' ? ' dn-fyi' : m === 'o' ? ' dn-fyi dn-oth' : '') + '">' + DN_BAD + '</span>' : m ? '<span class="dn-env">' + DN_ENV + '</span>' : '';
   const dnIco = c => dnSign(dnMark(c));
-  const DN_ORD = ['!', 'b', 'n', ''];   // що важливіше
-  const dnLeg = (L, nar) => { const N = L.filter(Boolean).filter(c => dnMark(c) === 'n'), soft = N.length && N.every(c => (D => D.some(x => x.soft) && D.every(x => x.soft || (x.k === 'docs' && D.some(y => y.soft && y.trip === x.trip))))(dnOf(c.truck).filter(dnLit))), M = L.filter(Boolean).map(dnMark), W = L.filter(Boolean).filter(c => dnMark(c) === '!'), doc = W.length && W.every(c => !(c.prob && !dnewOn()) && dnOf(c.truck).filter(dnLit).filter(dnAct).every(x => x.k === 'miss')), T = { '!': doc ? 'бракує док.' : 'водій чекає', b: nar ? 'у керівника' : 'вирішує керівник', n: soft ? 'гляньте фото' : 'непрочитане' };
+  const DN_ORD = ['!', 'b', 'n', 'o', ''];   // що важливіше
+  const dnLeg = (L, nar) => { const N = L.filter(Boolean).filter(c => dnMark(c) === 'n'), soft = N.length && N.every(c => (D => D.some(x => x.soft) && D.every(x => x.soft || (x.k === 'docs' && D.some(y => y.soft && y.trip === x.trip))))(dnOf(c.truck).filter(dnLit))), M = L.filter(Boolean).map(dnMark), W = L.filter(Boolean).filter(c => dnMark(c) === '!'), doc = W.length && W.every(c => !(c.prob && !dnewOn()) && dnOf(c.truck).filter(dnLit).filter(dnAct).every(x => x.k === 'miss')), T = { '!': doc ? 'бракує док.' : 'водій чекає', b: nar ? 'у керівника' : 'вирішує керівник', o: 'в іншого логіста', n: soft ? 'гляньте фото' : 'непрочитане' };
     return DN_ORD.filter(m => m && M.indexOf(m) >= 0).map(m => dnSign(m) + ' ' + T[m]); };
   const dnRest = () => { const n = l2 && l2.conv ? dnOf('*').filter(dnLit).length : 0;
-    return (n ? '<button type="button" class="l2-hl dn-rest" data-l2truck="*" aria-haspopup="dialog" title="Водії надіслали, але плашки на Конвеєрі немає: рейс без машини або машина без логіста">' + dnIco({ truck: '*' }) + ' від водіїв: ще ' + n + ', не на Конвеєрі ›</button>' : '') + (dnewErr && Date.now() - dnewAt > 15 * 60000 ? '<span class="l2-s">нове від водіїв не оновилось</span>' : ''); };
+    return (n ? '<button type="button" class="l2-hl dn-rest" data-l2truck="*" aria-haspopup="dialog" title="Водії надіслали, але плашки на Конвеєрі немає: рейс без машини або машина без логіста">' + dnIco({ truck: '*' }) + ' від водіїв: ще ' + n + (l2Phone() ? '' : !lgcMine(l2) ? ', не на Конвеєрі' : l2.allMode ? ', в інших авто' : ', не у ваших авто') + ' ›</button>' : '') + (dnewErr && Date.now() - dnewAt > 15 * 60000 ? '<span class="l2-s">нове від водіїв не оновилось</span>' : ''); };
   const dnMore = L => { const m = DN_ORD.find(k => k && L.some(c => dnMark(c) === k)); return m ? ' ' + dnSign(m) : ''; };   // знак на «+N», якщо позначені сховані
   const dnSort = L => { const q = c => DN_ORD.indexOf(dnMark(c)); return L.slice().sort((a, b) => q(a) - q(b)); };   // позначені — першими, щоб не ховались за «+N»
   /** Розділ «Від водія» у віконці машини. */
@@ -720,14 +720,14 @@
   }
   function homeAgain() { if (!$('debts').hidden) dbLoad(true); else if (!$('clients2').hidden) c2Load(); else if ($('l2')) { if (!l2Busy) l2Load(); } else if ($('k3')) { if (!k3Busy) k3Load(); } else if ($('mechBox') && !mechBusy) mechLoad(); }
   let l2Busy = false, k3Busy = false;
-  async function l2Load(force) {
+  async function l2Load(force, soft) {   // soft — відкриту форму в «Терміновому» не стирати
     dnewLoad(force); npPendLoad(force); const nav = navSeq, login = me.login; l2Busy = true; l2Err = '';
     if (!l2) { try { const c = JSON.parse(store.get('l2_' + login) || 'null'); if (c && c.v === 2) l2 = c; } catch (e) {} }
-    if (force || !l2xBusy()) l2Draw();
+    if ((force && !soft) || !l2xBusy()) l2Draw();
     try { const r = await api('home.v2', force ? { force: true } : {}).finally(() => { l2Busy = false; }); if (nav !== navSeq || !me || me.login !== login) return; l2 = r; l2At = r._at = Date.now(); l2Err = '';
       try { store.set('l2_' + login, JSON.stringify(r)); } catch (e) {} }
     catch (e) { if (homeNoAction(e)) { homeOldForced = true; l2 = null; try { store.del('l2_' + login); } catch (x) {} if (nav === navSeq) renderHome(); return; } l2Err = !force && homeFresh(l2) ? '' : errT(e); }   // свіже вже принесла синхронізація — збій цього запиту нічого не міняє
-    if (nav === navSeq && $('l2')) { if (force || !l2xBusy()) l2Draw(); else { homeUpdAll(); l2Later(); } }   // 17.12: фонове оновлення не стирає відкриту форму в «Терміновому»; 23.12: закрили її — показуємо свіже
+    if (nav === navSeq && $('l2')) { if ((force && !soft) || !l2xBusy()) l2Draw(); else { homeUpdAll(); l2Later(); } }   // 17.12: фонове оновлення не стирає відкриту форму в «Терміновому»; 23.12: закрили її — показуємо свіже
   }
   let l2LaterT = 0; function l2Later() { clearTimeout(l2LaterT); l2LaterT = setTimeout(() => { if (!$('l2') || $('home').hidden) return; if (l2xBusy()) l2Later(); else l2Draw(); }, 1000); }
   // l2Busy: доки перший запит іде (буває й 40 с), другий такий самий не шлемо; повернулись на сторінку — оновлюємо одразу, а не за пів хвилини
@@ -739,6 +739,85 @@
   const l2Btn0 = (a, i, attrs) => a.link && i ? '<button type="button" class="l2-lk" data-l2a="' + esc(a.a) + '"' + (a.trip ? ' data-trip="' + esc(a.trip) + '"' : '') + (a.truck ? ' data-truck="' + esc(a.truck) + '"' : '') + '>' + esc(a.l) + ' ›</button>' : a.a === 'tel' ? '<a class="l2-b' + (i ? '' : ' pri') + '" href="tel:' + esc(a.tel) + '">' + esc(a.l) + '</a>' : a.a === 'url' ? '<a class="l2-b' + (i ? '' : ' pri') + '" href="' + esc(a.url) + '" target="_blank" rel="noopener">' + esc(a.l) + '</a>'
     : '<button type="button" class="l2-b' + (i ? '' : ' pri') + '" data-l2a="' + esc(a.a) + '"' + (a.trip ? ' data-trip="' + esc(a.trip) + '"' : '') + (a.truck ? ' data-truck="' + esc(a.truck) + '"' : '') + (attrs || '') + '>' + esc(a.l) + '</button>';
   const l2More = (k, n, what) => n > 0 ? '<button type="button" class="l2-more" data-l2more="' + k + '" aria-expanded="' + !!l2Open[k] + '">' + (l2Open[k] ? 'згорнути' : 'ще ' + n + ' ' + what + ' ›') + '</button>' : '';
+  /* ── 26.12 (власниця): «конвеєр логіст має бачити на всі машини … з перемикачем фільтру мої авто» і «не бачу як саме маю додати собі авто».
+     conv — уся фірма, convMy — свої (сервер, lh2ConvAll_); вибір — на пристрої, за логіном. «+ Додати собі авто» — одне вікно з усіма машинами (lgPick):
+     звідси, з віконця машини, з «Дошки» й «Рейсів». Запис — та сама дія truck.logist, що й «Закріпити за мною».
+     Адмін «як логіст» без вибору (allMode): convBy — «Мої авто» кожної логістки, чиї показати — lgcWho. ── */
+  const LGC_NO = { cols: [], rows: [], free: [], n: {} }, lgcKey = () => 'lgc_' + String(me && me.login || '');
+  const lgcL = () => lgcAny() ? '+ Закріпити авто' : '+ Додати собі авто';   // одна назва кнопки скрізь
+  const lgcAny = () => !!me && !!me.viewAs && !me.viewLabel;
+  const lgcNames = () => { const a = l2 && l2.convBy ? Object.keys(l2.convBy) : []; if (a.length) return a; const B = l2xBoard(); return ((B && B.logists) || []).filter(n => n && !/@| як /.test(n)); };
+  const lgcWho = () => { const L = lgcNames(), w = store.get(lgcKey() + '_who'); return L.indexOf(w) >= 0 ? w : L.find(n => l2 && l2.convBy && lgcN(l2.convBy[n])) || L[0] || ''; };
+  const lgcMy = h => (h.allMode ? (h.convBy || {})[lgcWho()] : h.convMy) || LGC_NO;
+  const lgcMine = h => !!me && me.role === 'логіст' && !!(h.convMy || h.convBy) && store.get(lgcKey()) === 'my';
+  const lgcChips = C => (C.rows || []).flatMap(r => Object.keys(r.cells).flatMap(k => r.cells[k])).concat(C.free || []), lgcN = C => lgcChips(C || LGC_NO).length;
+  let lgcWr = 0, lgcRun = false, lgcAgain = false, lgcDirty = false, lgcSeq = 0, lgcW = null; const lgcBusy = {};   // пишеться змін; іде оновлення; під час нього ще щось змінили; записано, а головна ще стара; відкрите вікно; машина → ім'я, яке пишеться (спільне для вікон: закрили й відкрили — рядок і далі «Зберігаю…»)
+  function lgcEmpty(h) { return '<div class="lgc-no"><p><b>' + (h.allMode ? 'За логісткою ' + esc(lgcWho()) + ' ще не закріплено жодного авто.' : 'За вами ще не закріплено жодного авто.') + '</b><br>Додайте, і тут будуть лише вони.</p><button type="button" class="l2-b pri" data-lgadd>' + lgcL() + '</button></div>'; }
+  /** Перемикач і «+ Додати собі авто» поруч із заголовком; у вигляді «Усі» свої плашки з позначкою, у підказці — чия машина. */
+  function lgcDress(h) {
+    const T = $('l2ConvT'); if (!T || !me || me.role !== 'логіст') return; const on = lgcMine(h), sw = !!(h.convMy || h.convBy), n = lgcN(lgcMy(h)), who = lgcWho();
+    const b = (k, t, tt) => '<button type="button" data-lgm="' + k + '" aria-pressed="' + (on === (k === 'my')) + '" title="' + tt + '">' + t + '</button>';
+    const html = '<span class="lgc">' + (sw ? '<span class="lgc-sw" role="group" aria-label="Які машини на Конвеєрі">' + b('all', 'Усі <b>' + lgcN(h.conv) + '</b>', 'Усі машини фірми') + b('my', 'Мої авто' + (h.allMode ? '' : ' <b>' + n + '</b>'), 'Лише закріплені за вами і ті, чий рейс ви ведете') + '</span>' : '') +
+      (h.allMode && on ? '<select class="lgc-who" data-lgwho aria-label="Чиї авто показати">' + lgcNames().map(x => '<option value="' + esc(x) + '"' + (x === who ? ' selected' : '') + '>' + esc(x) + ' · ' + lgcN((h.convBy || {})[x]) + '</option>').join('') + '</select>' : '') +
+      (on && !n ? '' : '<button type="button" class="lgc-add' + (n || h.allMode || !sw ? '' : ' pri') + '" data-lgadd aria-haspopup="dialog" title="Обрати, які машини ваші: додати чи прибрати">' + lgcL() + '</button>') + (lgcRun || lgcWr ? '<span class="lgc-w" role="status">оновлюю…</span>' : '') + '</span>';
+    if (l2Phone()) T.closest('.l2-wh').insertAdjacentHTML('afterend', html); else T.insertAdjacentHTML('afterend', html);
+    if (on || !h.convMy) return; const by = {}; lgcChips(h.conv).forEach(c => { by[c.truck] = c; });
+    document.querySelectorAll('#l2Conv [data-l2truck]').forEach(e => { const c = by[e.dataset.l2truck]; if (!c) return; if (c.my) e.classList.add('l2-my');
+      const t = c.my ? 'ваше авто' : c.lg ? 'логіст ' + c.lg : 'без логіста'; e.title += ' · ' + t; if (e.hasAttribute('aria-label')) e.setAttribute('aria-label', e.getAttribute('aria-label') + ' · ' + t); });
+    const m = T.parentElement.querySelector('.l2-m'); if (m && n) m.insertAdjacentHTML('afterbegin', '<span class="lgc-k"></span> ваше авто · ');
+  }
+  /** Вікно «Мої авто»: свої, без логіста, в інших логістів. Кнопка пише одразу, у фоні; рядки не стрибають, числа рахуються наживо. */
+  async function lgPick() {
+    const any = lgcAny(), w = document.createElement('div'); w.className = 'ask-wrap'; let who = any ? lgcWho() : me.name, B = l2xBoard(), foc = ''; const login = me.login;   // foc — машина, яку щойно міняли: до неї повертаємо фокус, а рядки під нею не стрибають
+    const box = h => { w.firstChild.querySelector('.lgp').innerHTML = h; };
+    w.innerHTML = '<div class="ask lgp-d" role="dialog" aria-modal="true" aria-labelledby="lgpT"><h2 id="lgpT">' + (any ? 'Закріпити авто за логістом' : 'Мої авто') + '</h2><p class="muted small">' + (any ? 'Оберіть логістку й позначте її машини.' : 'Додайте машини, які ведете ви: їх видно під кнопкою «Мої авто», про них нагадує «Термінове», а водії цих машин дзвонять вам.') + ' Зберігається одразу.</p><div class="lgp"><p class="muted">Завантажую машини…</p></div><div class="ask-btns one"><button type="button" class="primary" data-a="0">Закрити</button></div></div>';
+    const close = () => { w.remove(); if (lgcW && lgcW.w === w) lgcW = null; lgcSync(); if (!document.querySelector('.ask-wrap')) { const m = document.querySelector('main'); if (m) m.inert = false; } if (document.activeElement === document.body) { const b = dlgOpener && dlgOpener.isConnected ? dlgOpener : document.querySelector('[data-lgadd]'); if (b) b.focus({ preventScroll: true }); } };
+    const pinned = x => !!x.logist && (x.logist === who || (!any && x.logist === me.login)), leads = x => !!who && x.lead === who, grp = x => pinned(x) || leads(x) ? 0 : !x.logist ? 1 : 2;   // «свої» — те саме правило, що на Конвеєрі (сервер, lh2Scope_)
+    const row = x => { const own = pinned(x), d = (x.drivers || [])[0], t = x.trip, wr = x.id in lgcBusy, by = x.logist && !own ? '<span class="lgp-by">' + esc(/@/.test(x.logist) ? 'інший логіст' : x.logist) + '</span>' : '';
+      const sub = [d && d.name ? String(d.name).split(/\s+/)[0] : 'без водія', t ? [t.from, t.to].filter(Boolean).map(c => String(c).replace(/, [A-Z]{2}$/, '')).join(' → ') || 'у рейсі' : x.next ? 'далі рейс' + (x.next.load ? ' ' + dd(x.next.load) : '') : ((l2 && l2.conv && l2.conv.free || []).find(c => c.truck === x.id) || {}).why || 'без рейсу'].join(' · ');
+      const note = leads(x) ? (any ? (t ? 'веде рейс' : 'вела останній рейс') : (t ? 'рейс ведете ви' : 'останній рейс вели ви')) + (own ? '' : by && !any ? '; передати вам авто може керівник' : (by ? '. Передайте' : '. Закріпіть') + ', щоб авто лишилось ' + (any ? 'її' : 'вашим')) : lgcLead(x, who) ? (t ? 'рейс веде ' : 'останній рейс вела ') + esc(x.lead) : '';
+      const st = wr ? '<span class="lgp-by" role="status">Зберігаю…</span>' : own ? '<span class="lgp-ok">✔ ' + (any ? 'закріплено' : 'ваше') + '</span><button type="button" class="linkbtn" data-lgo="' + esc(x.id) + '" aria-label="Прибрати ' + esc(x.id) + '">Прибрати</button>'
+        : by + (who && (any || !x.logist) ? '<button type="button" class="btn small" data-lgi="' + esc(x.id) + '" aria-label="' + (x.logist ? 'Передати ' : 'Додати ') + esc(x.id) + '">' + (x.logist ? 'Передати' : leads(x) ? 'Закріпити' : 'Додати') + '</button>' : '');
+      return '<li data-lgr="' + esc(x.id) + '"><b>' + esc(x.id) + '</b><span class="lgp-s">' + esc(sub) + (note ? '<small>' + note + '</small>' : '') + '</span><span class="lgp-a">' + st + '</span></li>'; };
+    const draw = () => { if (!B || !w.isConnected) return; const T = B.trucks.slice().sort((a, b) => a.id.localeCompare(b.id)), f = document.activeElement, fk = (f && w.contains(f) && (f.dataset.lgi || f.dataset.lgo)) || (f === document.body || (f && f.matches('.lgp-l')) ? foc : '');
+      const l0 = w.querySelector('.lgp-l'), sc = l0 ? l0.scrollTop : 0, R0 = l0 ? [...l0.querySelectorAll('[data-lgr]')] : [], i0 = R0.findIndex(e => e.dataset.lgr === foc), an = i0 >= 0 && R0[i0 + 1] ? R0[i0 + 1].dataset.lgr : '', y0 = an ? R0[i0 + 1].offsetTop : 0;
+      const L = [any ? 'Її авто' : 'Ваші', 'Без логіста', 'В інших логістів'].map((h, g) => { const R = T.filter(x => grp(x) === g); return R.length || !g ? '<h3>' + h + ' <b>' + R.length + '</b></h3>' + (g === 2 && !any ? '<p class="muted small">Передати вам машину іншого логіста може керівник.</p>' : '') + (R.length ? '<ul>' + R.map(row).join('') + '</ul>' : '<p class="muted small lgp-0">Ще немає жодного. Додайте зі списку нижче.</p>') : ''; });
+      box((any ? '<div class="lgp-w" role="group" aria-label="Логістка">' + lgcNames().map(n => '<button type="button" class="btn small" data-lgn="' + esc(n) + '" aria-pressed="' + (n === who) + '">' + esc(n) + '</button>').join('') + '</div>' : '') + '<div class="lgp-l" tabindex="-1">' + L.join('') + '</div>');
+      const l = w.querySelector('.lgp-l'), a1 = an && [...l.querySelectorAll('[data-lgr]')].find(e => e.dataset.lgr === an); l.scrollTop = sc + (a1 ? a1.offsetTop - y0 : 0);   // рядок переходить у свою групу, а ті, що під ним, лишаються під рукою
+      if (fk) { const e = [...w.querySelectorAll('[data-lgi],[data-lgo]')].find(z => (z.dataset.lgi || z.dataset.lgo) === fk); (e || l).focus({ preventScroll: true }); } };
+    const fresh = async see => { const q = lgcSeq; try { const b = await boardGet(); if (!w.isConnected || !me || me.login !== login || !b || !b.trucks) return; if (B && (lgcWr || q !== lgcSeq)) { lgcW.want = see || lgcW.want || 1; if (!lgcWr) lgcW.again(); return; } rmpdNorm(b); B = b; if (board) { board = b; boardAt = Date.now(); } try { store.set('boardCache', JSON.stringify({ login, b, at: Date.now() })); } catch (e) {} draw(); const R = see && [...w.querySelectorAll('[data-lgr]')].find(z => z.dataset.lgr === see); if (R) R.scrollIntoView({ block: 'center' }); } catch (e) { if (!B && w.isConnected) box(errBox(e)); } };
+    lgcW = { w, draw, want: 0, again() { const s = this.want; this.want = 0; if (s) fresh(s === 1 ? '' : s); }, need(id) { this.want = id; if (!lgcWr) this.again(); }, set: (id, v) => { const x = B && B.trucks.find(z => z.id === id); if (x) x.logist = v; } };
+    const put = (id, name) => { if (id in lgcBusy) return; foc = id; lgcPut(login, id, name, B.trucks.find(z => z.id === id).logist || ''); };
+    w.onclick = e => { const t = e.target; let b; if (t === w || t.closest('[data-a="0"]') || t.closest('.dlg-x')) return close();
+      if ((b = t.closest('[data-lgn]'))) { who = b.dataset.lgn; store.set(lgcKey() + '_who', who); foc = ''; draw(); const z = [...w.querySelectorAll('[data-lgn]')].find(q => q.dataset.lgn === who); if (z) z.focus(); return; }
+      if ((b = t.closest('[data-lgi]'))) return put(b.dataset.lgi, who); if ((b = t.closest('[data-lgo]'))) return put(b.dataset.lgo, ''); };
+    w.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+    dlgOpener = document.activeElement; document.body.appendChild(w); w.querySelector('[data-a="0"]').focus(); draw();
+    fresh();   // копія на пристрої могла застаріти (машину вже взяла інша логістка) — свіжу беремо у фоні; поки щось пишеться, не підміняємо
+  }
+  /** Записати закріплення у фоні. Не залежить від вікна: його могли закрити й відкрити знову, поки пишеться; «Спробувати ще раз» — тим самим шляхом. */
+  function lgcPut(login, id, name, was) {
+    const set = v => { if (!me || me.login !== login) return; if (lgcW) lgcW.set(id, v); const x = board && board.trucks && board.trucks.find(z => z.id === id); if (x) x.logist = v;
+      try { const c = JSON.parse(store.get('boardCache') || 'null'), y = c && c.login === login && c.b && c.b.trucks && c.b.trucks.find(z => z.id === id); if (y) { y.logist = v; store.set('boardCache', JSON.stringify(c)); } } catch (e) {} };
+    const end = (v, e) => { lgcWr = Math.max(0, lgcWr - 1); lgcSeq++; delete lgcBusy[id]; set(v); if (!e) lgcDirty = true; if (!lgcW) return lgcSync(); lgcW.draw(); if (e && e.code === 'forbidden') lgcW.need(id); else if (!lgcWr) lgcW.again(); };   // відмовлено — машину вже взяли: показуємо, хто
+    bgDo('truck.logist', { truck: id, logist: name, opId: 'TL-' + newId().slice(0, 16) }, { what: 'авто ' + esc(id), apply: () => { lgcWr++; lgcSeq++; lgcBusy[id] = name; if (lgcW) lgcW.draw(); }, done: () => end(name), undo: e => end(was, e) });
+  }
+  const lgcLead = (x, who) => x.lead && x.lead !== who && (!x.logist || x.logist === who) && lgcNames().indexOf(x.lead) >= 0 ? x.lead : '';   // авто нічиє чи своє, а рейс веде інша логістка — сказати, хто
+  const lgcTodo = id => l2 && l2.conv ? ((lgcChips(l2.conv).find(c => c.truck === id) || {}).todo || []).join('; ') : '';
+  /** Зміни записано — головна, «Дошка» чи «Рейси» беруть свіже. Поки пишеться — чекаємо; змінили ще щось під час оновлення — оновлюємо ще раз. */
+  function lgcSync() {
+    if (!me) return;
+    const draw = () => { if (!$('l2') || !l2 || $('home').hidden) return; if (l2xBusy()) return l2Later(); l2Draw(); };
+    if (lgcWr > 0 || !lgcDirty) return draw(); if (lgcRun) { lgcAgain = true; return; }
+    lgcDirty = false; lgcRun = true; draw(); const end = () => { lgcRun = false; if (lgcAgain) { lgcAgain = false; lgcDirty = true; lgcSync(); } else draw(); };
+    document.querySelectorAll('.tb-note').forEach(p => { p.textContent = '✔ Закріплення змінено. Відкрийте «Рейси» ще раз, щоб побачити свої машини.'; });
+    let p; try { if ($('l2') && !$('home').hidden) { boardStale(); p = l2Load(true, true); } else p = boardBg(); } catch (e) {}   // «Дошку» boardBg бере свіжу й малює сам
+    Promise.resolve(p).then(end, end);
+  }
+  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-lgadd],[data-lgm]'); if (!t || !me) return;
+    if (t.dataset.lgm) { store.set(lgcKey(), t.dataset.lgm); l2xClose(); l2Draw(); const b = document.querySelector('#l2Conv [data-lgm="' + t.dataset.lgm + '"]'); if (b) b.focus({ preventScroll: true }); return; }
+    l2xClose(); lgPick(); });
+  document.addEventListener('change', e => { if (!e.target.matches || !e.target.matches('[data-lgwho]')) return; store.set(lgcKey() + '_who', e.target.value); l2Draw(); const b = document.querySelector('[data-lgwho]'); if (b) b.focus({ preventScroll: true }); });
   function l2Draw() {
     const box = $('l2'); if (!box) return;
     const h = l2, ph = l2Phone();
@@ -759,7 +838,9 @@
     $('l2Urg').hidden = urgOff; box.querySelector('.l2-top').classList.toggle('l2-one', urgOff);
     $('l2Urg').innerHTML = urgOff ? '' : l2UrgHtml(h, ph);
     $('l2Brd').innerHTML = l2BrdHtml(h); box.classList.toggle('l2-open', l2Any());   // l2BrdHtml може прибрати застарілі розгортання пунктів
-    $('l2Conv').innerHTML = ph && !l2Open.conv ? l2ConvMini(h) : l2SvOn(h, ph) ? l2SvHtml(h, $('l2Conv').clientWidth) : l2ConvHtml(h, ph, 'Конвеєр', true, !ph && window.innerHeight >= 700);   // 14.12: зверху й великий, як у керівника; на низькому екрані — компактні фішки
+    const hc = lgcMine(h) ? Object.assign({}, h, { conv: lgcMy(h) }) : h;   // 26.12: «Усі» чи «Мої авто» — обидва вигляди готові з сервера
+    const fc = document.activeElement && document.activeElement.matches('#l2Conv [data-lgadd]');
+    $('l2Conv').innerHTML = !lgcN(hc.conv) && hc !== h ? l2H('l2ConvT', 'Конвеєр', '', dnRest() + '<button type="button" class="l2-hl" data-l2go="board">Дошка машин ›</button>') + lgcEmpty(h) : ph && !l2Open.conv ? l2ConvMini(hc) : l2SvOn(hc, ph) ? l2SvHtml(hc, $('l2Conv').clientWidth) : l2ConvHtml(hc, ph, 'Конвеєр', true, !ph && window.innerHeight >= 700); lgcDress(h); if (fc) { const b = $('l2Conv').querySelector('[data-lgadd]'); if (b) b.focus({ preventScroll: true }); }   // фокус на «Мої авто» переживає оновлення; 14.12: зверху й великий, як у керівника; на низькому екрані — компактні фішки
     l2WkCap = 0;
     $('l2Week').hidden = !l2Open.week; $('l2Week').innerHTML = l2Open.week ? l2WeekHtml(h, ph, 'на 7 днів', 'Календар') : '';
     $('l2Note').hidden = !NC || !l2Open.note; $('l2Note').innerHTML = NC && l2Open.note ? l2NoteHtml(h, ph) : '';
@@ -908,7 +989,7 @@
       return '<div class="l2-bpr"><button type="button" class="l2-bpb" data-l2more="' + esc(k) + '" aria-expanded="' + open + '"' + (r.mine.length ? '' : ' disabled') + '><b>' + esc(r.name) + (bst(r) ? ' <small class="l2-best">' + bst(r) + '</small>' : '') + '</b><span class="tnum">' + (I ? '<small class="l2-s">виїзд</small> ' : '') + (r.out ? esc(r.out.txt) + ' ' + ar(r.out.trend) : '—') + (I ? '<span class="l2-bin" title="' + esc(inT(r)) + '"><small class="l2-s">в\'їзд</small> ' + innH(r) + '</span>' : '') + '</span>' +
         '<span class="l2-s">' + (r.mine.length ? r.mine.length + ' ' + plural(r.mine.length, 'моя', 'мої', 'моїх') + (open ? ' ⌃' : ' ›') : 'моїх немає') + '</span></button>' + (open ? '<div class="l2-bpm">' + mineH(r) + '</div>' : '') + '</div>'; }).join('') + '</div>';
     return l2H('l2BrdT', 'Кордон', meta, '<span class="l2-mf" data-fitm="brd"></span>' + link + src) +
-      '<table class="l2-bt" data-fit="brd"><thead><tr><th scope="col">пункт</th><th scope="col" class="tr">' + (I ? 'виїзд' + (inTh ? ' <span class="l2-s">' + esc(B.at) + '</span>' : '') : 'черга') + '</th><th scope="col"><span class="sr">за добу</span></th>' + (I ? '<th scope="col" class="l2-inn" title="Черга на в\'їзд в Україну, на польському боці, оцінка">в\'їзд <span class="l2-s">' + esc(I.at) + '</span></th>' : '') + '<th scope="col"><span title="пунктир — перетин за планом, машина ще не біля кордону">мої машини' + (I && window.innerWidth < 1700 ? '' : ' <span class="l2-s">(пунктир — план)</span>') + '</span></th></tr></thead><tbody>' +
+      '<table class="l2-bt" data-fit="brd"><thead><tr><th scope="col">пункт</th><th scope="col" class="tr">' + (I ? 'виїзд' + (inTh ? ' <span class="l2-s">' + esc(B.at) + '</span>' : '') : 'черга') + '</th><th scope="col"><span class="sr">за добу</span></th>' + (I ? '<th scope="col" class="l2-inn" title="Черга на в\'їзд в Україну, на польському боці, оцінка">в\'їзд <span class="l2-s">' + esc(I.at) + '</span></th>' : '') + '<th scope="col"><span title="пунктир — перетин за планом, машина ще не біля кордону">' + (lgcAny() ? 'машини' : 'мої машини') + (I && window.innerWidth < 1700 ? '' : ' <span class="l2-s">(пунктир — план)</span>') + '</span></th></tr></thead><tbody>' +
       R.map(r => '<tr data-fit-i><th scope="row">' + esc(r.name) + (bst(r) ? ' <small class="l2-best" title="' + bst(r) + ' серед пунктів">' + (I && window.innerWidth < 1400 ? bst(r).replace('найкоротший', 'швидший') : bst(r)) + '</small>' : '') + '</th><td class="tnum tr">' + (r.out ? '<b>' + esc(r.out.txt) + '</b>' : '—') + '</td><td class="l2-ar">' + (r.out ? ar(r.out.trend) : '') + '</td>' + (I ? '<td class="tnum l2-inn" title="' + esc(inT(r)) + '">' + innH(r) + '</td>' : '') + '<td class="l2-bm' + (opn(r) ? ' l2-bmo' : '') + '">' + mineH(r) + '</td></tr>').join('') + '</tbody></table>';
   }
   function l2DebtHtml(h, ph) {
@@ -1139,7 +1220,7 @@
   const l2SvOn = (h, ph) => !ph && !!(h.conv && h.conv.view) && window.innerWidth >= 1200 && window.innerHeight >= 700;
   // причина «Термінового» — у підказці плашки (логіст: «червона, а чому — сховано під „ще 2 рядки“»)
   // 24.12 (З-115): спершу справи на сьогодні; без обідка — ті самі слова, але «у „Терміновому“»
-  const l2SvWhy = (h, id) => (h.groups || []).flatMap(g => g.items || []).map(i => { const u = (h.urgent || [])[i.u]; return u && u.truck === id && u.items[i.i]; }).filter(Boolean).sort((a, b) => !!b.now - !!a.now).map(i => i.t);
+  const l2SvWhy = (h, id) => (h.groups || []).flatMap(g => g.items || []).map(i => { const u = (h.urgent || [])[i.u]; return u && u.truck === id && u.items[i.i]; }).filter(Boolean).sort((a, b) => !!b.now - !!a.now).map(i => i.t).concat((lgcChips(h.conv || LGC_NO).find(c => c.truck === id) || {}).todo || []);   // todo — справа на сьогодні машини без логіста (її немає в «Терміновому»)
   const l2SvWhyT = (hot, why) => hot ? (l2Today() ? 'Сьогодні' : 'Термінове') + (why.length ? ': ' + why.join('; ') : '') : why.length ? 'У «Терміновому»: ' + why.join('; ') : '';
   function l2SvChip(c, v, lane, stage, h, two, o) {   // o.t1 — причіп у першому рядку на всіх плашках (є етап «База» і вистачає ширини); o.nar — «сьог.» замість «сьогодні»
     const hot = l2Hot(c), why = l2SvWhy(h, c.truck), e = v.e, trl = String(c.trl || ''), dg = trl.replace(/\D/g, ''), rt = [c.from, c.to].filter(Boolean).join(' → ');
@@ -1567,6 +1648,7 @@
       '<div class="l2x-pb">' +
       l2xKv('Водій', drv && drv.name ? esc(drv.name) + (drv.phone ? ' · ' + esc(drv.phone) : '') : '<span class="muted">не вказано</span>') +
       l2xKv('Причіп', x.trailer ? esc(x.trailer) + (trlPhBtn(x) ? ' ' + trlPhBtn(x) : '') : '<button type="button" class="l2x-miss" data-l2xtrl title="Натисніть, щоб одразу вказати причіп">не вказано — вказати</button>') + (x.trlAsk && x.trlAsk.side === 'логіст' ? trlAskHtml(x) : '') +
+      (me.role === 'логіст' ? l2xKv('Логіст', (x.logist ? esc(x.logist) + (x.logist === me.name ? ' (ви)' : '') : '<span class="muted">не закріплено' + (lgcLead(x, me.name) ? ', рейс веде ' + esc(x.lead) : '') + '</span>') + (!x.logist || x.logist === me.name || lgcAny() ? ' <button type="button" class="l2x-miss" data-lgadd>' + (lgcAny() ? 'закріпити' : x.logist ? 'змінити мої авто' : '+ додати собі') + '</button>' : ' <span class="muted">· передати може керівник</span>')) + (lgcTodo(id) ? l2xKv('Сьогодні', '<b class="l2-wtw">' + esc(lgcTodo(id)) + '</b>') : '') : '') +
       (tr ? l2xKv('Рейс', esc(tr.id) + ' · ' + esc(tr.from || '?') + ' → ' + esc(tr.to || '?')) +
         l2xKv('Клієнт', esc(tr.client || '—')) +
         l2xKv('Дати', 'завант. ' + esc(l2xDay(tr.load)) + ' · розвант. ' + (tr.unload ? esc(l2xDay(tr.unload)) : '<span class="muted">не вказано</span>')) +
@@ -4043,7 +4125,7 @@
       const sum = (M ? M.n + ' ' + plural(M.n, 'рейс', 'рейси', 'рейсів') + frS(M.fr) + (M.nofr ? ' · фрахт не внесено: ' + M.nofr : '') : M0 && M0.n >= L.length ? L.length + ' з ' + M0.n + ' ' + plural(M0.n, 'рейсу', 'рейсів', 'рейсів') : L.length + ' ' + plural(L.length, 'рейс', 'рейси', 'рейсів')) + (top && up ? ' · ' + (M ? up + ' з них' : 'ще ' + up) + ' — вище' : '');
       return '<section class="tb-mon' + (open ? ' open' : '') + '"><button type="button" class="tb-mh" data-tbm="' + esc(g.m) + '" title="місяць — за датою завантаження рейсу" aria-expanded="' + !!open + '"><span class="garr">' + (open ? '▾' : '▸') + '</span><b>' + trMl(g.m) + '</b><span class="tb-ms">' + sum + '</span></button>' + (open ? tbRowsG(L) : '') + '</section>'; }).join('');
     tbBoss.rows = goR.concat(plR, rows.filter(r => !goR.includes(r) && !plR.includes(r)));   // порядок для ‹ › у картці — як на екрані
-    const noMine = tbLg() && B.me && logs.indexOf(B.me) < 0 ? '<p class="muted small tb-note">' + (lgMany() ? 'За вами не закріплено жодної машини — показано всі машини. Вільну машину можна закріпити за собою: відкрийте її на <button type="button" class="linkbtn" data-tbboard>«Дошці машин»</button> і натисніть у панелі машини «Закріпити за мною». Зайняту закріплює керівник.' : 'За вами не закріплено жодної машини — показано всі машини. Закріплювати машини потрібно, лише коли логістів кілька: тоді в панелі машини на «Дошці машин» з’явиться «Закріпити за мною».') + '</p>' : '';
+    const noMine = tbLg() && B.me && logs.indexOf(B.me) < 0 ? '<p class="muted small tb-note">За вами не закріплено жодної машини — показано всі машини. <button type="button" class="linkbtn" data-lgadd>' + (lgcAny() ? 'Закріпити авто за логістом' : 'Додати собі авто') + '</button></p>' : '';
     const REST = actRow + chips + noMine + '<div class="tq-l' + (tbLg() ? ' tq-lgv' : '') + '" role="table">' + (rows.length ? head + goB + plB + list : '<p class="hcalm">' + (q ? 'Нічого не знайдено — спробуйте номер машини, місто, клієнта, ТТН чи № заявки' : tbTag && (tbTruck || tbLog) ? 'За ' + esc(tbTruck || tbName(tbLog)) + ' таких рейсів немає; усього по фірмі — ' + (((current.boss || {}).counts || {})[tbTag] || 0) + '. <button type="button" class="linkbtn" data-tbclr2>Показати всі</button>' : 'Рейсів за цим відбором немає. <button type="button" class="linkbtn" data-tbclr>Скинути відбір</button>') + '</p>') + '</div>';
     const af = document.activeElement, ak = af && $('trips2').contains(af) ? (af.id ? '#' + af.id : (n => n ? '[' + n + '="' + CSS.escape(af.getAttribute(n)) + '"]' : '')([...af.attributes].map(x => x.name).find(n => /^data-tb/.test(n)))) : '';
     if (tbFOpen && $('tbFp') && $('tbFp').firstChild) { $('tbRest').innerHTML = REST; tbFSync(Y, yrOn); }
@@ -4073,7 +4155,6 @@
     const t = e.target.closest('[data-tbtag]'); if (t) { tbTag = tbTag === t.dataset.tbtag ? '' : t.dataset.tbtag; return renderTripsBoss(); }
     const gr = e.target.closest('[data-tbgrp]'); if (gr) { tOpen[gr.dataset.tbgrp] = !tOpen[gr.dataset.tbgrp]; return renderTripsBoss(); }
     if (e.target.closest('[data-tbwait]')) { navMark('board'); openBoard().then(() => { const w = $('bWait'); if (w && !w.hidden) w.scrollIntoView({ block: 'start' }); }); return; }
-    if (e.target.closest('[data-tbboard]')) return navGo('board');   // 16.12: з підказки про закріплення — на «Дошку машин»
     if (e.target.closest('[data-tbclr2]')) { tbTruck = ''; tbLog = ''; store.set('tbTruck', ''); store.set(tbLogKey(), ''); return renderTripsBoss(); }
     if (e.target.closest('[data-tbclr]')) { tbTag = ''; tbTruck = ''; tbF = {}; tbLog = tbLg() ? (current.boss.me || '') : ''; store.set('tbTruck', ''); store.set(tbLogKey(), tbLog); return renderTripsBoss(); }   // логіст: «скинути» — назад до своїх машин
     if (e.target.closest('[data-tbfopen]')) { tbFOpen = !tbFOpen; renderTripsBoss(); const f = document.querySelector('.tq-fp select, .tq-fp input'); if (tbFOpen && f) f.focus(); return; }
@@ -4615,6 +4696,9 @@
     const fbBtn = (k, inner, cls, tt) => '<button type="button" class="fb' + cls + '" data-bf="' + k + '" aria-pressed="' + (bFilter === k) + '"' + (tt ? ' title="' + esc(tt) + '"' : '') + '>' + inner + '</button>';
     const mineCan = me.role === 'логіст' && !!me.name && b.trucks.some(mIsMine) && b.trucks.some(x => !mIsMine(x));
     if (!mineCan) bMineOn = false;
+    { // 27.12 (власниця): «Додати авто має бути більш показово, може на дошці» — своїх немає: смуга на всю ширину над машинами; є — кнопка в шапці поруч із «+ Новий рейс»
+      const lg = me.role === 'логіст', none = lg && !lgcAny() && !b.trucks.some(mIsMine); $('bAddMy').hidden = !lg || none; $('bAddMy').textContent = lgcL();
+      $('bMyNote').hidden = !none; $('bMyNote').innerHTML = none ? '<div><b>Додайте свої авто</b><span>За вами ще не закріплено жодного. Додані авто будуть під кнопкою «Мої», про них нагадуватиме «Термінове», а їхні водії дзвонитимуть вам.</span></div><button type="button" class="btn primary" data-lgadd aria-haspopup="dialog">' + lgcL() + '</button>' : ''; }
     $('bSum').innerHTML = (mineCan ? '<button type="button" class="fb" data-bmine aria-pressed="' + bMineOn + '" title="Лише машини, закріплені за вами, і ті, чий рейс ви ведете">Мої <b>' + b.trucks.filter(mIsMine).length + '</b></button>' : '') +
       '<div class="bseg" role="group" aria-label="Стан машин">' + ['trip', 'free', 'exp', 'imp'].map(k => { const n = fbN(k); return fbBtn(k, esc(SEG[k]) + ' <b>' + n + '</b>', n ? '' : ' zero'); }).join('') + '</div>';
     $('bSum').querySelectorAll('[data-bf]').forEach(c => c.onclick = () => setF(c.dataset.bf));
@@ -7352,20 +7436,20 @@
   /* «Закріпити за мною / Відкріпити» (панель машини): логіст — за собою, керівник / адмін — за будь-ким; у «Подивитися як…» кнопок немає */
   const mLgCan = () => !!me && LKA.indexOf(me.role) >= 0;
   function bpLgHtml(x) {
-    const pin = x.logist || '', lead = x.lead || '', boss = KA.indexOf(me.role) >= 0, mine = pin && pin === me.name;
+    const pin = x.logist || '', lead = x.lead || '', boss = KA.indexOf(me.role) >= 0 || lgcAny(), mine = pin && pin === me.name;   // перегляд «як логіст» без вибору: закріплюють за названою логісткою
     const txt = pin ? 'Закріплено за <b>' + esc(pin) + '</b>' + (mine ? ' (ви)' : '') : 'Не закріплено';
     const by = lead && lead !== pin ? '<span class="muted"> · рейс веде ' + esc(lead) + (lead === me.name ? ' (ви)' : '') + '</span>' : '';
     let b = '';
     if (mLgCan()) {
       if (boss) b = '<button type="button" class="linkbtn" data-bplg="pick">' + (pin ? 'Змінити' : 'Закріпити за…') + '</button>' + (pin ? ' · <button type="button" class="linkbtn" data-bplg="">Відкріпити</button>' : '');
       else if (mine) b = '<button type="button" class="linkbtn" data-bplg="">Відкріпити</button>';
-      else if (!pin) b = '<button type="button" class="btn small" data-bplg="me">Закріпити за мною</button>';
+      else if (!pin) b = '<button type="button" class="btn small" data-bplg="me">+ Додати собі авто</button>';
     }
     return '<span class="bp-lgt">' + txt + by + '</span>' + (b ? '<span class="bp-lgb">' + b + '</span>' : '');
   }
   function pickLogist(x) {
     return new Promise(res => {
-      const names = ((board && board.logists) || []).slice(); if (me.role === 'логіст' && names.indexOf(me.name) < 0) names.unshift(me.name);
+      const names = lgcAny() ? lgcNames().slice() : ((board && board.logists) || []).slice(); if (me.role === 'логіст' && !lgcAny() && names.indexOf(me.name) < 0) names.unshift(me.name);
       const w = document.createElement('div'); w.className = 'ask-wrap';
       w.innerHTML = '<div class="ask" role="dialog" aria-modal="true" aria-labelledby="plgT"><h2 id="plgT">Закріпити ' + esc(x.id) + ' за логістом</h2><p class="muted small">Машина з\'явиться в нього у «Мої машини».</p>' +
         (names.length ? '<div class="plg-l">' + names.map(n => '<button type="button" class="btn" data-plg="' + esc(n) + '"' + (n === x.logist ? ' aria-current="true"' : '') + '>' + esc(n) + '</button>').join('') + '</div>' : '') +
@@ -14245,7 +14329,8 @@
 
   /* ── Підказки при першому вході (UX P2): 3 короткі картки, один раз на пристрої для кожної ролі ── */
   const TOURS = {
-    'логіст': [['Машини зараз', 'Головна — статуси всіх машин: хто, рейс і етап, де зараз, чого чекає і чого бракує. Червона смуга — потрібна дія зараз. Клік по машині — її рейс праворуч. Зверху — розгортки: RMPD, справи, причепи, документи, показники. «Мої машини» — ті, що ви ведете або закріпили за собою.'],
+    'логіст': [['Додайте свої авто', 'Позначте машини, які ведете ви: про них нагадуватиме «Термінове», а їхні водії дзвонитимуть вам. Потім ця ж кнопка є на «Дошці машин» і біля Конвеєра.', 'lg'],
+      ['Машини зараз', 'Головна — статуси всіх машин: хто, рейс і етап, де зараз, чого чекає і чого бракує. Червона смуга — потрібна дія зараз. Клік по машині — її рейс праворуч. Зверху — розгортки: RMPD, справи, причепи, документи, показники. «Мої машини» — ті, що ви ведете або закріпили за собою.'],
       ['Меню і пошук', 'Усі розділи — у меню ліворуч (на телефоні — ☰ угорі). Зірочкою закріпіть до 4 найпотрібніших. Пошук угорі (Ctrl+K, а поза головною — клавіша /) знайде машину, рейс, водія чи розділ.'],
       ['Головна і дошка', 'На головній — що потребує дії, хто звільняється за 72 год, конвеєр рейсів і цифри тижня. Натисніть машину — відкриється дошка з рейсом збоку.'],
       ['Картка рейсу', 'Натисніть номер рейсу — побачите маршрут, дати, оплату, кроки водія.'],
@@ -14267,16 +14352,22 @@
       'Головна й дошка оновлюються самі кожні 5 хв; угорі видно, коли оновлено. Пошук знаходить і заявки без машини.',
       'Меню — без повторів: закріплене зірочкою — у смузі значків. Керівник і адмін: під «Панеллю дня» — ті самі віджети парку. Бухгалтер: на головній — до виставлення, боржники, витрати на перевірку.'],
     admin: 'Адміну: меню імені ▾ → «Подивитися як…» — програма очима логіста, керівника, бухгалтера, механіка чи конкретного водія, без кодів. Змінювати можна — у журналі це буде від вас з позначкою «як …»; «Повернутись» — одним натиском.' };
+  const NEWSL = { key: 'news_mytrucks', roles: ['логіст'], title: 'Додайте свої авто', act: 'lg',
+    items: ['Позначте машини, які ведете ви: кнопка «+\u00a0Додати собі авто» є на «Дошці машин» і на головній біля Конвеєра.',
+      'Конвеєр тепер показує всі машини. Перемикач «Мої авто» лишає тільки ваші.',
+      'Про ваші авто нагадує «Термінове», а їхні водії дзвонять вам.'] };
+  const lgcTip = a => a === 'lg' ? '<button type="button" class="primary lgc-tip" data-lgadd aria-haspopup="dialog">' + lgcL() + '</button>' : '';   // кнопка просто в підказці: вікно відкривається поверх, підказка чекає під ним
   function news() {
     if (!me || document.querySelector('.ask-wrap')) return;
-    const N = [NEWS49, NEWS].find(n => n.roles.indexOf(me.role) >= 0 && !store.get(n.key)); if (!N) return;
-    const latest = N === NEWS49;   // офісу — лише найновіше; минулі «Що нового» позначаємо переглянутими
+    const N = [NEWSL, NEWS49, NEWS].find(n => n.roles.indexOf(me.role) >= 0 && !store.get(n.key)); if (!N) return;
+    const latest = N !== NEWS;   // офісу — лише найновіше; минулі «Що нового» позначаємо переглянутими
     const w = document.createElement('div'); w.className = 'ask-wrap';
-    w.innerHTML = '<div class="ask tour" role="dialog" aria-modal="true"><h2>' + esc(N.title) + '</h2><ul class="newsl">' + N.items.concat(me.role === 'адмін' && N.admin ? [N.admin] : []).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul><div class="ask-btns"><button class="primary" data-a="ok">Зрозуміло</button></div></div>';
-    w.querySelector('[data-a="ok"]').onclick = () => { store.set(N.key, '1'); if (latest) store.set(NEWS.key, '1'); w.remove(); };
-    document.body.appendChild(w);
+    w.innerHTML = '<div class="ask tour" role="dialog" aria-modal="true"><h2>' + esc(N.title) + '</h2><ul class="newsl">' + N.items.concat(me.role === 'адмін' && N.admin ? [N.admin] : []).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' + lgcTip(N.act) + '<div class="ask-btns' + (N.act ? ' one' : '') + '"><button class="' + (N.act ? 'btn' : 'primary') + '" data-a="ok">Зрозуміло</button></div></div>';
+    store.set(N.key, '1'); if (latest) store.set(NEWS.key, '1'); if (N === NEWSL) store.set(NEWS49.key, '1');   // показали — досить: закрили «×» чи Esc — удруге не з'являється
+    w.querySelector('[data-a="ok"]').onclick = () => w.remove();
+    document.body.appendChild(w); (w.querySelector('.lgc-tip') || w.querySelector('[data-a="ok"]')).focus();
   }
-  TOURS['керівник'] = TOURS['логіст'].slice(1); TOURS['адмін'] = TOURS['логіст'].slice(1);   // v51: крок «Машини зараз» — лише логісту
+  TOURS['керівник'] = TOURS['логіст'].slice(2); TOURS['адмін'] = TOURS['логіст'].slice(2);   // «Додайте свої авто» і «Машини зараз» — лише логісту
   /** Водію замість карток — навчальний рейс зі справжніми кнопками (власниця 26.12). Питаємо раз на телефоні; потім — кнопка внизу «Мого рейсу». */
   function trainAsk() {
     if (TRAIN || me.viewAs || document.querySelector('.ask-wrap')) return; const key = 'tour1_водій'; if (store.get(key)) return news();
@@ -14291,12 +14382,12 @@
     const steps = me && TOURS[me.role]; if (!steps) return;
     const key = (me.role === 'бухгалтер' ? 'tour2_' : 'tour1_') + me.role; if (store.get(key)) return news();
     let i = 0; const w = document.createElement('div'); w.className = 'ask-wrap';
-    const draw = () => { const [t, x] = steps[i];
-      w.innerHTML = '<div class="ask tour" role="dialog" aria-modal="true"><div class="tour-dots">' + steps.map((_, k) => '<i class="' + (k === i ? 'on' : '') + '"></i>').join('') + '</div><h2>' + esc(t) + '</h2><p>' + esc(x) + '</p><div class="ask-btns"><button class="btn" data-a="skip">Пропустити</button><button class="primary" data-a="next">' + (i < steps.length - 1 ? 'Далі' : 'Зрозуміло') + '</button></div></div>';
+    const draw = () => { const [t, x, act] = steps[i];
+      w.innerHTML = '<div class="ask tour" role="dialog" aria-modal="true"><div class="tour-dots">' + steps.map((_, k) => '<i class="' + (k === i ? 'on' : '') + '"></i>').join('') + '</div><h2>' + esc(t) + '</h2><p>' + esc(x) + '</p>' + lgcTip(act) + '<div class="ask-btns"><button class="btn" data-a="skip">Пропустити</button><button class="' + (act ? 'btn' : 'primary') + '" data-a="next">' + (i < steps.length - 1 ? 'Далі' : 'Зрозуміло') + '</button></div></div>';
       w.querySelector('[data-a="next"]').onclick = () => { if (++i >= steps.length) close(); else draw(); };
       w.querySelector('[data-a="skip"]').onclick = close; };
-    const close = () => { store.set(key, '1'); store.set(NEWS.key, '1'); store.set(NEWS49.key, '1'); w.remove(); };   // новачку «Що нового» не потрібне — підказки вже про все
-    draw(); document.body.appendChild(w);
+    const close = () => { store.set(key, '1'); [NEWS, NEWS49].concat(me && me.role === 'логіст' ? NEWSL : []).forEach(n => store.set(n.key, '1')); w.remove(); };   // новачку «Що нового» не потрібне — підказки вже про все
+    draw(); document.body.appendChild(w); (w.querySelector('.lgc-tip') || w.querySelector('[data-a="next"]')).focus();
   }
   /* ── «Подивитися як…» для адміна (v48): окрема тимчасова сесія лише для читання; токен адміна зберігається окремо, «Повернутись» — без коду ── */
   const VIEW_KEYS = /^(me|boardCache|homeDrv|homeL_.*|panel_.*|boss2_.*|buh_.*|tacho_.*)$/;   // v51.1: boss2_* — головна керівника (звіти, борги), кешована під час перегляду

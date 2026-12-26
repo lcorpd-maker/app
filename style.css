@@ -8203,3 +8203,39 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 .tv-asum { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px; font-size: 15px; border-bottom: 1px solid var(--line); }
 .tv-dm { display: none; } .tv-ask { row-gap: 4px; } .tv-askf label { margin-top: 0; }
 @media (max-width: 640px) { .tv-adv .tv-hm { display: none; } .tv-dm { display: block; font-weight: 400; color: var(--ink-2); font-size: 12.5px; margin-top: 2px; } .tv-adv td:nth-child(5) { overflow-wrap: normal; } }
+/* 26.12 (власниця): Конвеєр логіста — «Усі / Мої авто», «+ Додати собі авто», вікно «Мої авто» */
+.lgc { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.lgc-sw { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 9%, var(--card)); }
+.lgc-sw button { border: 0; background: transparent; color: var(--ink-2); border-radius: 6px; padding: 2px 9px; min-height: 0; width: auto; margin: 0; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; box-shadow: none; }
+.lgc-sw button[aria-pressed="true"] { background: var(--card); color: var(--ink); }
+.lgc-add { border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--accent-text); padding: 2px 9px; min-height: 0; width: auto; margin: 0; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; box-shadow: none; }
+.lgc-sw button:focus-visible, .lgc-add:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lgc-w { font-size: 12px; color: var(--ink-2); }
+.lgc-no { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 18px 0; text-align: center; } .lgc-no p { margin: 0; font-size: 15px; } .lgc-no .l2-b { padding: 7px 18px; font-size: 14px; }
+#l2Conv:has(.lgc-no) { display: flex; flex-direction: column; }
+.l2-top.l2-one > .l2-colL { display: none; }   /* «Термінового» немає — порожня колонка забирала рядок, і «Кордон» зникав за екраном */
+.ask.lgp-d { position: relative; } .ask.lgp-d > .dlg-x { position: absolute; top: 12px; right: 12px; margin: 0; } .ask.lgp-d > h2 { padding-right: 44px; }
+#l2Conv .l2-my, #l2Conv .l2-my.l2-ring { border-left: 4px solid var(--ink); }
+#l2Conv .l2-fr.l2-my { padding-left: 7px; }
+.lgc-k { display: inline-block; width: 3px; height: 11px; border-radius: 1px; background: var(--ink); vertical-align: -1px; }
+.ask.lgp-d { max-width: 560px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; } .ask.lgp-d > p { font-size: 14px; margin-bottom: 10px; }
+.lgp { min-height: 0; display: flex; flex-direction: column; margin-bottom: 12px; } .lgp-l { overflow-y: auto; min-height: 0; } .ask .lgp p { font-size: 13px; margin: 0 0 4px; }
+.lgp h3 { margin: 10px 0 2px; font-size: 13px; color: var(--ink-2); } .lgp-l > h3:first-child { margin-top: 0; }
+.lgp ul { list-style: none; margin: 0; padding: 0; } .lgp li { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 3px 6px; border-top: 1px solid var(--line); }
+.lgp li > b { flex: none; white-space: nowrap; font-size: 15px; font-variant-numeric: tabular-nums; } .lgp-s { flex: 1 1 auto; min-width: 0; font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+.lgp-a { flex: none; display: inline-flex; align-items: center; gap: 10px; font-size: 13px; } .lgp-ok { color: var(--ok-fg); font-weight: 700; white-space: nowrap; } .lgp-by { color: var(--ink-2); }
+.lgp-a .btn, .lgp-a .linkbtn { min-height: 30px; width: auto; margin: 0; font-size: 13px; } .lgp-w { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.lgp-w .btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+@media (max-width: 760px) { .lgc { display: flex; flex-wrap: wrap; } .lgc-sw button, .lgc-add, .lgp-a .btn, .lgp-a .linkbtn { min-height: 44px; } }
+.lgp-a .linkbtn { color: var(--accent-text); } .lgp-s small { display: block; font-size: 12px; } .dn-oth { opacity: .75; }
+.lgc-who { width: auto; min-height: 0; height: 28px; margin: 0; padding: 0 6px; font-size: 12.5px; } @media (max-width: 760px) { .lgc-who { height: 44px; } }
+.lgp-w [aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); } .lgp-0 { min-height: 32px; } .lgp-l { position: relative; }
+@media (max-width: 760px) { body:has(.lgp-d) #bgSave { display: none; } }   /* стан видно в самому рядку, а плашка накривала «Закрити» */
+/* 27.12 (власниця): «Додати авто має бути більш показово» — смуга на «Дошці», кнопка в шапці й у підказках */
+.lgc-tip, .lgc-add { border: 2px solid var(--accent); color: var(--accent-text); font-weight: 700; } .ask .lgc-tip { width: 100%; min-height: 48px; margin: 12px 0; font-size: 16px; }
+.lgc-add.pri { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); } .lgc-add.pri:hover { background: var(--primary-hover); }
+.bmynote { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 12px; padding: 12px 16px; border: 2px solid var(--accent); border-radius: 12px; background: var(--card); color: var(--ink); } .bmynote[hidden] { display: none; }
+.bmynote b { display: block; font-size: 17px; } .bmynote span { font-size: 14px; } .bmynote .btn { flex: none; width: auto; margin: 0; }
+@media (max-width: 760px) { .bmynote { flex-direction: column; align-items: stretch; gap: 10px; } .bmynote .btn { min-height: 48px; } }
+.ask .lgc-tip, #bMyNote .btn.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); text-align: center; justify-content: center; } .ask .lgc-tip:hover, #bMyNote .btn.primary:hover { background: var(--primary-hover); } #bMyNote .btn.primary { min-height: 44px; padding: 0 18px; font-size: 15px; }
+.ask.tour { max-width: min(520px, calc(100vw - 24px)); }
