@@ -45,9 +45,9 @@ for (const theme of themes) for (const w of widths) for (const st of pick) {
   await page.goto(srv.url + '/', { waitUntil: 'domcontentloaded' }); await page.fill('#code', '1234567890'); await page.press('#code', 'Enter');
   await page.waitForFunction(() => !!document.body.dataset.role); await page.waitForTimeout(800);
   await page.evaluate(id => { const a = document.createElement('a'); a.dataset.trip = id; a.href = '#'; document.body.appendChild(a); a.click(); a.remove(); }, trip);
-  await page.waitForSelector('#tripTrace', { timeout: 8000 }).catch(() => E.push('немає #tripTrace'));
+  await page.waitForSelector('#tripTrace', { timeout: 8000, state: 'attached' }).catch(() => E.push('немає #tripTrace'));
   if (process.env.CLICK && st === 'ask') { await page.click('[data-trc]'); await page.waitForTimeout(500); await page.click('.trc-more summary').catch(() => {}); }
-  await page.evaluate(() => { const t = document.getElementById('tripTrace'); if (t) t.scrollIntoView({ block: 'center' }); });
+  await page.evaluate(() => { document.querySelectorAll('#trip .tc-sec').forEach(d => { d.open = true; }); const t = document.getElementById('tripTrace'); if (t) t.scrollIntoView({ block: 'center' }); });
   if (process.env.OPEN) await page.evaluate(t => { const h = [...document.querySelectorAll('#trip summary, #trip [aria-expanded]')].find(e => e.textContent.trim().startsWith(t)); if (h) { h.click(); h.scrollIntoView({ block: 'start' }); window.scrollBy(0, -90); } }, process.env.OPEN);   // OPEN=Зарплата — розгорнути картку
   const hs = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth); if (hs) E.push('горизонтальна прокрутка');
   const f = join(out, ['trip', st, w, theme].join('_') + '.png'); await page.screenshot({ path: f });

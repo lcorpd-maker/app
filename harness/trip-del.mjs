@@ -64,7 +64,7 @@ for (const theme of themes) for (const w of widths) for (const cs of cases) {
       else { await page.evaluate(() => document.getElementById('tripBack').onclick()); await page.waitForTimeout(400); ok(!(await txt('.tg-h')) && await txt('.tq-l'), 'після повернення список лишився на «Видалених»'); }
     } else {
       if (cs === 'clear') await trips();
-      if (cs === 'clear') { await page.fill('#search', id); await page.waitForTimeout(400); await page.click('[data-tbid="' + id + '"]'); await page.waitForTimeout(700); } else await card(id); const btn = await page.$('#tripDel');
+      if (cs === 'clear') { await page.fill('#search', id); await page.waitForTimeout(400); await page.click('[data-tbid="' + id + '"]'); await page.waitForTimeout(700); } else await card(id); await page.evaluate(() => { const m = document.querySelector('#trip .tk-menu'); if (m) m.open = true; }); const btn = await page.$('#tripDel');
       if (cs === 'norights' || cs === 'old') ok(!btn, 'кнопка видна там, де не мусить'); else {
         ok(btn, 'немає кнопки'); await shot('картка'); await btn.click(); await page.waitForTimeout(100); ok(/Перевіряю/.test(await txt('.tdel')) && await page.isDisabled('.tdel [data-a="1"]'), 'поки перевіряє — «Видалити» активна'); await page.waitForTimeout(700); await shot('вікно'); const t = await txt('.tdel');
         if (cs === 'hold') { ok(/рахунок: питання до бухгалтера/.test(t) && !(await page.$('.tdel [data-a="1"]')), 'перешкоди: ' + t); await page.click('.tdel [data-a="0"]'); ok(n('trip.del') === 0 && !(await page.$('.tdel')), 'вікно не закрилось'); }

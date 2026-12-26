@@ -54,6 +54,7 @@ for (const s of shots) {
   { const S = { calls: [], pend: [], row: { 'Передано в бухгалтерію': day(-3), 'Акт і рахунок готові': day(-1), 'Пакет надіслано': '', 'Спосіб надсилання': '', 'ТТН НП': '', 'На перевірці в клієнта': '', 'Отримано клієнтом': '' } }, { page, ctx, shot, w } = await open(s, 'логіст', S);
     ok(await page.locator('#l2Md .np-g').count() === 0, 'немає накладних — немає рядка'); await shot('0-головна-без-накладних');
     await page.evaluate(() => { const a = document.createElement('button'); a.dataset.trip = '1808-100'; document.body.appendChild(a); a.click(); a.remove(); }); await page.waitForSelector('#trip:not([hidden]) .tc-sec'); await page.waitForTimeout(900);
+    await page.evaluate(() => { const d = document.querySelector('#tcCols [data-sec="pay"]'); if (d && !d.open) d.querySelector('summary').click(); });   // З-116: «Рахунок і оплата» може бути згорнуто
     await page.click('[data-tpa="send"]'); await page.waitForSelector('[data-npnew]'); await page.locator('[data-npnew]').scrollIntoViewIfNeeded(); await shot('4-картка-рейсу');
     await page.click('[data-npnew]'); await page.waitForSelector('#npn_city'); await shot('5-форма'); ok(await page.locator('#npnKeep').isHidden(), 'адресу не міняли — не питаємо, чи запам\'ятати');
     if (w === 390) { await page.locator('.npn [data-a="go"]').scrollIntoViewIfNeeded(); await page.evaluate(() => { const a = document.querySelector('.npn'); a.scrollTop = 9999; }); await shot('5-форма-низ'); }
