@@ -55,6 +55,12 @@ const STATES = {
   'рахунок-інший': (t, P, no, inv) => { STATES['у-логіста-з-pdf'](t, P, no, inv); no.v = '77'; },
   'два-pdf': (t, P, no, inv) => { STATES['у-логіста-з-pdf'](t, P, no, inv); t.files.push({ id: 'f2', name: 'Рахунок 9 і акт 10 від 20.12.2026.pdf' }); no.v = '7'; no.act = '8'; },
   'дата-інша': (t, P, no, inv) => { STATES['у-логіста-з-pdf'](t, P, no, inv); no.day = '2026-12-14'; },
+  // 26.12: «Не проведено в BAS» — свіжі дані, застарілі, розгорнуто
+  'непроведені': (t, P, no, inv) => { t.check = ''; inv.unposted.at = new Date().toISOString(); },
+  'непроведені-старі': (t, P, no, inv) => { t.check = ''; no.unS = 1; inv.unposted.at = new Date(Date.now() - 11 * 864e5).toISOString(); },
+  'непроведені-список': (t, P, no, inv) => { STATES['непроведені-старі'](t, P, no, inv); no.un = no.unS = 1; inv.unposted.list[0].opts = ['1606-080']; inv.unposted.list[0].alien = true; inv.unposted.list[1].like = true; },
+  'непроведені-варіанти': (t, P, no, inv) => { STATES['непроведені-список'](t, P, no, inv); inv.unposted.list[0].opts = ['1606-080', '1606-081']; delete inv.unposted.list[0].alien; },
+  'непроведені-нуль': (t, P, no, inv) => { STATES['непроведені-старі'](t, P, no, inv); Object.assign(inv.unposted, { inv: 0, act: 0, list: [] }); no.un = no.unS = 1; },
   'старий-сервер': (t, P, no, inv) => { delete inv.pdf; },   // сайт новий, сервер ще старий: як було, лише рівно
 };
 let bad = 0;
@@ -78,6 +84,8 @@ async function run(name, w, h, theme) {
     if (no.lg) { await page.waitForSelector('#bzTl', { timeout: 15000 }); await page.waitForTimeout(600); console.log('  перелік:', await page.evaluate(() => document.querySelector('#bzTl').innerText.slice(0, 200).replace(/\n/g, ' / '))); await page.evaluate(id => { const e = document.querySelector('#bzTl [data-bz="' + id + '"]'); if (e) e.click(); }, process.env.TRIP); }
     await page.waitForSelector('#bzRc #bzNo', { timeout: 15000 }); await page.waitForTimeout(500);
     if (process.env.TRIP) await page.evaluate(id => { const e = document.querySelector('#bzTl [data-bz="' + id + '"]'); if (e) e.click(); }, process.env.TRIP);
+    if (no.un) await page.click('#bzTl .bz-un > summary');
+    if (no.unS) await page.evaluate(() => document.querySelector('#bzTl .bz-un').scrollIntoView({ block: 'center' }));
     if (no.v) { await page.fill('#bzNo', no.v); } if (no.act) await page.fill('#bzAct', no.act); if (no.day) await page.evaluate(v => { const e = document.querySelector('#bzDt'); e.value = v; e.dispatchEvent(new Event('change')); }, no.day);
     for (const [i, v] of (no.two || []).entries()) { await page.click('#bzT' + (i + 1)); await page.fill('#bzT' + (i + 1), v); }
     if (no.gate) console.log('  готово вимкнено:', await page.evaluate(() => document.querySelector('#bzDone').disabled + ' · ' + document.querySelector('#bzWhy').textContent + ' | ' + document.querySelector('#bzGh').textContent));
@@ -86,11 +94,12 @@ async function run(name, w, h, theme) {
     if (no.hop) for (const k of ['2011-100', process.env.TRIP]) { await page.evaluate(id => document.querySelector('#bzTl [data-bz="' + id + '"]').click(), k); if (k !== process.env.TRIP) await page.fill('#bzT1', '111'); }
     if (no.back) await page.click('#bzTwBack');
     if (no.mk) { await page.click('#bzMk'); if (no.twice) { await page.fill('#bzT1', '900'); await page.click('#bzMk', { force: true, timeout: 500 }).catch(() => {}); } if (no.leave) await page.evaluate(() => { const e = document.querySelector('#bzTl [data-bzct]'); if (e) e.click(); else document.querySelector('#bzTl [data-bz="2314-100"]').click(); }); if (no.dlg) await page.waitForTimeout(1300); if (no.dlg) await page.click('.ask-wrap ' + no.dlg); await page.waitForTimeout(900); const tt = await page.evaluate(() => { const e = document.querySelector('#toast'); return e && !e.hidden ? e.textContent : ''; }); if (no.dlg || no.leave) console.log('  toast:', tt, '| поля:', await page.evaluate(() => ['bzT1', 'bzT2'].map(i => (document.getElementById(i) || {}).value).join('+'))); }
-    await page.evaluate(() => document.querySelector('#bzRc').scrollIntoView({ block: 'start' }));
+    if (!no.unS) await page.evaluate(() => document.querySelector('#bzRc').scrollIntoView({ block: 'start' }));
     const a = await page.evaluate(() => { const r = q => { const e = document.querySelector(q); if (!e || e.offsetParent === null) return null; const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; };
-      return { h: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth), no: r('#bzNo'), dt: r('#bzDtB'), pdf: r('#bzRc .bz-bas label'), done: r('#bzDone') }; });
+      return { v: document.documentElement.scrollHeight - document.documentElement.clientHeight, h: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth), no: r('#bzNo'), dt: r('#bzDtB'), pdf: r('#bzRc .bz-bas label'), done: r('#bzDone') }; });
     const f = join(out, name + '-' + w + '-' + theme + '.png');
     await (await page.$('#bzRc')).screenshot({ path: f });
+    if (no.unS) await page.evaluate(() => document.querySelector('#bzTl .bz-un').scrollIntoView({ block: 'center' }));
     if (process.env.FULL) await page.screenshot({ path: f.replace('.png', '-екран.png') });
     const same = a.no && a.dt && a.pdf && a.no[0] === a.dt[0] && a.dt[0] === a.pdf[0] && a.no[1] === a.dt[1] && a.dt[1] === a.pdf[1];
     const fail = a.h > 0 || errs.length; if (fail) bad++; console.log((fail ? '✗ ' : '✓ ') + f.split('/').pop(), JSON.stringify({ ...a, рівно: !!same, errs }));
