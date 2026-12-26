@@ -10317,9 +10317,9 @@
     return r;
   }
   /** Оригінал підтвердження PUESC (сторінка з листа) — у вікні програми: працює й без зв'язку. sandbox: сторінка не бачить ні програми, ні входу; CSP: нічого не надсилає в мережу. */
-  function rmpdOrig(r) {
+  function rmpdOrig(r, prev) {
     if (document.querySelector('.rmpdorig')) return;   // подвійний дотик
-    const w = document.createElement('div'); w.className = 'ask-wrap no-x'; w.innerHTML = '<div class="ask rmpdorig" role="dialog" aria-modal="true" aria-label="Підтвердження PUESC"><iframe title="Підтвердження PUESC" sandbox="allow-scripts"></iframe><div class="ask-btns"><button class="btn" data-pdf>PDF</button><button class="primary">Закрити</button></div></div>';
+    const w = document.createElement('div'); w.className = 'ask-wrap no-x'; w.innerHTML = '<div class="ask rmpdorig" role="dialog" aria-modal="true" aria-label="Підтвердження PUESC">' + (prev ? '<p class="cnote"><b>Попередній RMPD.</b> Є новіший, цей може вже не діяти.</p>' : '') + '<iframe title="Підтвердження PUESC" sandbox="allow-scripts"></iframe><div class="ask-btns"><button class="btn" data-pdf>PDF</button><button class="primary">Закрити</button></div></div>';
     w.querySelector('iframe').srcdoc = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:">' + r.orig + '<style>p,div{overflow-wrap:anywhere}</style>';
     dlgOpener = document.activeElement; document.body.appendChild(w); w.querySelector('[data-pdf]').onclick = () => openBlob(r, 'RMPD.pdf'); w.querySelector('.primary').onclick = () => w.remove(); w.querySelector('.primary').focus();
   }
@@ -10334,7 +10334,7 @@
       if (r.orig) return rmpdOrig(r); openBlob(r, 'RMPD.pdf');
     } catch (e) {
       const was = !num && me && me.role === 'водій' && RMPD_MEM && RMPD_MEM.trip === tripId && RMPD_MEM.ver !== ver ? RMPD_MEM : null; busy(false);   // новий не завантажився, а попередній є на телефоні
-      if (was && await ask('Новий RMPD не завантажився', 'На телефоні є попередній файл. Він може вже не діяти: спершу спробуйте ще раз, коли з\'явиться зв\'язок, або подзвоніть логісту.', 'Відкрити попередній')) { if (was.orig) rmpdOrig(was); else openBlob(was, 'RMPD.pdf'); return; }
+      if (was && await ask('Новий RMPD не завантажився', (navigator.onLine ? String(errT(e)).replace(/[.\s]*$/, '.') : 'Немає зв\'язку.') + ' На телефоні є попередній файл, але він може вже не діяти. Спробуйте ще раз або подзвоніть логісту.', 'Відкрити попередній', 'no')) { if (was.orig) rmpdOrig(was, true); else openBlob(was, 'RMPD.pdf'); return; }
       toast('<b>RMPD не відкрився</b>: ' + esc(errT(e)) + (navigator.onLine ? '' : ' Немає зв\'язку — відкрийте, коли з\'явиться інтернет.'), 'err'); }
     finally { busy(false); }
   }
