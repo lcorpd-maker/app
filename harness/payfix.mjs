@@ -8,6 +8,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { join, dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+process.env.TZ = 'Europe/Kyiv';   // «сьогодні» — як у браузері стенда й на сервері
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = resolve(process.env.OUT || join(root, 'harness', 'out')), SRV = resolve(root, process.env.SERVER || '../lcorp-server');
 const { fakeData, loadServer } = createRequire(import.meta.url)(join(SRV, 'tools', 'fake-server.js'));
