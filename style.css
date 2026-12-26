@@ -8176,3 +8176,5 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 @media (max-height: 700px) { .ask-wrap:has(> .tour) { padding: 10px; } .ask.tour { padding: 14px 16px 12px; } .ask.tour h2 { font-size: 22px; margin-bottom: 6px; } .train-on .tour .newsl { margin: 6px 0 10px; } .trainbar .tr-say { padding: 6px 16px 8px; font-size: 15px; gap: 2px; } .trainbar .tr-say b { font-size: 16px; } }
 @keyframes trainHl { 50% { outline-color: rgba(224, 138, 30, .25); } }
 @media (prefers-reduced-motion: reduce) { .train-hl { animation: none; } }
+.bz-un > summary .small, .bz-un .bz-lgn { font-size: 12.5px; line-height: 1.4; }
+.bz-un > summary .st-warn, .bz-un .bz-lgn .st-warn { color: var(--warn-fg); }   /* 26.12: дані BAS застарілі */
