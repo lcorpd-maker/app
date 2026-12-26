@@ -4957,7 +4957,8 @@
   /** Перехід у розділ з меню, пошуку чи #адреси. */
   /* ── Спільний фільтр вкладок (власниця 27.12: «Всюди треба фільтри») — вигляд і поведінка як у «Рейсах»:
      головні списки поруч із пошуком, кнопка «Фільтр · N», панель полів, збережені відбори, чипи «Відбір: … ✕», «скинути все».
-     const F = tabFilter({ key: 'dm', fields: () => [поля], paint: () => перемалювати вкладку, clear?: () => скинути й решту (пошук, позначки), count?: () => [скільки рядків видно, 'водія', 'водіїв', 'водіїв'], saved?: false });
+     const F = tabFilter({ key: 'dm', fields: () => [поля], paint: () => перемалювати вкладку, clear?: () => скинути й решту (пошук, позначки), count?: () => [скільки рядків видно, 'водія', 'водіїв', 'водіїв'], saved?: false,
+       extra?: () => [{ t, k }] — чинне поза полями (напр. «Чекають дії»): з k — чип, який прибирає off(k), без k — пояснення });
      поле: { k, lab, opts: [[значення, підпис]] | type: 'date' | 'num' | 'text', main?: список у рядку пошуку, id?, all?: підпис порожнього, chip?: v => текст чипа, nosave?: не зберігати, wide?: на телефоні на весь рядок, sort?: порядок рядків, а не відбір (перший варіант — звичайний) }.
      Перелік полів може залежати від ролі, місяця чи даних. Рядки відбирає сама вкладка за F.get(); текст, число й дату віддаємо після паузи.
      Вкладка може поставити відбір сама: F.put('поле', значення) — напр. з «Чекають дії».
@@ -4965,7 +4966,7 @@
   const FLT = {};
   function tabFilter(o) {
     const F = FLT[o.key] = { v: {}, open: false }, at = ' data-flt="' + o.key + '"', key = () => 'flt_' + o.key + '_' + String((me && me.login) || '');
-    const list = () => o.fields().filter(Boolean), num = v => { const n = apprNum(v); return n == null || isNaN(n) ? null : n; };
+    const list = () => o.fields().filter(Boolean), num = v => { let t = String(v).replace(/\s*(грн|uah|€|eur|zł|pln|\$|usd)\.?$/i, '').replace(/[\s\u00a0]/g, ''); if (/^\d{1,3}([.,]\d{3})+$/.test(t)) t = t.replace(/[.,]/g, ''); const n = apprNum(t); return !t || n == null || isNaN(n) ? null : n; }, ext = () => o.extra ? o.extra() : [];
     const opts = f => { const v = F.v[f.k], L = f.opts; return !v || L.some(x => x[0] === v) ? L : L.concat([[v, v]]); };   // вибраного вже немає в переліку — показуємо, а не ховаємо чинний відбір
     F.on = () => list().filter(f => F.v[f.k] && !f.sort);
     F.put = (k, v) => { if (v) F.v[k] = v; else delete F.v[k]; o.paint(); };
@@ -4973,26 +4974,27 @@
     F.reset = v => { F.v = Object.assign({}, v || {}); };
     F.saved = () => { try { return JSON.parse(store.get(key()) || '[]') || []; } catch (e) { return []; } };
     const selH = f => '<select data-flk="' + f.k + '"' + (f.id ? ' id="' + f.id + '"' : '') + '>' + (f.sort ? '' : '<option value="">' + (f.all || 'усі') + '</option>') + opts(f).map(x => '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>').join('') + '</select>';
-    const fldH = f => '<label class="tq-fl' + (f.wide ? ' tq-fw' : '') + '"><span>' + f.lab + '</span>' + (f.opts ? selH(f) : '<input data-flk="' + f.k + '"' + (f.type === 'date' ? ' type="date"' + (f.min ? ' min="' + f.min + '" max="' + f.max + '"' : '') : f.type === 'num' ? ' inputmode="decimal"' : '') + ' placeholder="' + esc(f.ph || '') + '" autocomplete="off">') + '</label>';
+    const fldH = f => '<label class="tq-fl' + (f.wide ? ' tq-fw' : '') + '"><span>' + f.lab + '</span>' + (f.opts ? selH(f) : '<input data-flk="' + f.k + '"' + (f.type === 'date' ? ' type="date"' + (f.min ? ' min="' + f.min + '" max="' + f.max + '"' : '') : f.type === 'num' ? ' inputmode="decimal"' : '') + ' placeholder="' + esc(f.ph || '') + '" autocomplete="off">' + (f.type === 'num' ? '<small class="tq-er" role="alert" hidden>лише число, напр. 5000</small>' : '')) + '</label>';
     const svH = () => { const L = o.saved === false ? [] : F.saved(); return L.length ? '<span class="muted small">Збережені:</span>' + L.map((s, i) => '<span class="tq-sv"><button type="button" class="linkbtn" data-flsv="' + i + '">' + esc(s.name) + '</button><button type="button" class="tq-svx" data-flsvx="' + i + '" aria-label="Прибрати відбір ' + esc(s.name) + '">✕</button></span>').join('') : ''; };
     F.bar = () => list().filter(f => f.main).map(f => '<label class="tb-sel"' + at + '><span>' + f.lab + '</span>' + selH(f) + '</label>').join('') + (list().some(f => !f.main) ? '<button type="button" class="btn small tq-fb"' + at + ' data-flop aria-expanded="false">Фільтр</button>' : '');
     const chipT = f => { const v = F.v[f.k]; return f.chip ? f.chip(v) : f.opts ? f.lab.toLowerCase() + ': ' + (opts(f).find(x => x[0] === v) || [v, v])[1] : f.lab.toLowerCase() + ' ' + (f.type === 'date' ? dd(v) : v); };
-    F.chips = t => F.on().length ? '<div class="tq-chips"' + at + '><span class="muted">Відбір:</span>' + F.on().map(f => '<button type="button" class="tq-chip" data-flx="' + f.k + '" title="Прибрати з відбору">' + esc(chipT(f)) + ' ✕</button>').join('') + '<button type="button" class="linkbtn" data-flclr>скинути все</button>' + (t ? '<span class="muted">' + t + '</span>' : '') + '</div>' : '';
+    F.chips = t => F.on().length || ext().length ? '<div class="tq-chips"' + at + '><span class="muted">Відбір:</span>' + F.on().map(f => '<button type="button" class="tq-chip" data-flx="' + f.k + '" title="Прибрати з відбору">' + esc(chipT(f)) + ' ✕</button>').join('') + ext().map(x => x.k ? '<button type="button" class="tq-chip" data-flxx="' + esc(x.k) + '" title="Прибрати з відбору">' + esc(x.t) + ' ✕</button>' : '<span class="muted">' + esc(x.t) + '</span>').join('') + '<button type="button" class="linkbtn" data-flclr>скинути все</button>' + (t ? '<span class="muted">' + t + '</span>' : '') + '</div>' : '';
+    const err = (e, on) => { if (on) e.setAttribute('aria-invalid', 'true'); else e.removeAttribute('aria-invalid'); const m = e.parentNode.querySelector('.tq-er'); if (m) m.hidden = !on; };
     /** Панель і значення полів: box — місце панелі, bar — рядок зі списками й кнопкою. */
     F.sync = (box, bar) => {
       const P = list().filter(f => !f.main), n = F.on().filter(f => !f.main).length, h = F.open && P.length ? '<div class="tq-fp" role="group" aria-label="Фільтр"' + at + '>' + P.map(fldH).join('') + '<div class="tq-fa" style="--fs:' + (P.length % 5 + 1) + '"><span class="tq-svs"></span>' + (o.saved === false ? '' : '<button type="button" class="btn small" data-flsave title="Зберегти відбір, щоб повертатись одним натиском">Зберегти…</button>') + '<button type="button" class="btn small primary" data-flclose>Готово</button></div></div>' : '';
       if (box._h !== h && !(h && box.firstChild && box.contains(document.activeElement) && box.firstChild.dataset.flt === o.key)) { box.innerHTML = h; box._h = h; }
-      [box, bar].forEach(b => b.querySelectorAll('[data-flt="' + o.key + '"] [data-flk]').forEach(e => { const f = list().find(x => x.k === e.dataset.flk), v = F.v[e.dataset.flk] || (f && f.sort ? f.opts[0][0] : ''); if (e.value !== v && (e !== document.activeElement || e.tagName === 'SELECT')) e.value = v; }));
-      const s = box.querySelector('.tq-svs'), sh = s ? svH() : ''; if (s && s._h !== sh) { s.innerHTML = sh; s._h = sh; } const sb = box.querySelector('[data-flsave]'); if (sb) sb.hidden = !F.on().length;
-      const db = box.querySelector('[data-flclose]'), c = o.count && F.on().length ? o.count() : null; if (db) db.textContent = c && c[0] ? 'Показати ' + c[0] + '\u00a0' + plural(c[0], c[1], c[2], c[3]) : 'Готово';
+      [box, bar].forEach(b => b.querySelectorAll('[data-flt="' + o.key + '"] [data-flk]').forEach(e => { const f = list().find(x => x.k === e.dataset.flk), v = F.v[e.dataset.flk] || (f && f.sort ? f.opts[0][0] : ''); const live = e === document.activeElement && e.tagName === 'INPUT'; if (e.value !== v && !live) e.value = v; if (e.tagName === 'SELECT') e.title = e.selectedIndex >= 0 ? e.options[e.selectedIndex].text : ''; else if (!live) err(e, false); }));
+      const s = box.querySelector('.tq-svs'), sh = s ? svH() : ''; if (s && s._h !== sh) { s.innerHTML = sh; s._h = sh; } const sb = box.querySelector('[data-flsave]'); if (sb) sb.hidden = !F.on().some(f => !f.nosave);
+      const db = box.querySelector('[data-flclose]'), c = o.count && F.on().length ? o.count() : null; if (db) db.textContent = !c ? 'Готово' : c[0] ? 'Показати ' + c[0] + '\u00a0' + plural(c[0], c[1], c[2], c[3]) : 'Нічого не знайдено';
       const fb = bar.querySelector('[data-flop]'); if (fb) { fb.textContent = 'Фільтр' + (n ? ' · ' + n : ''); fb.setAttribute('aria-expanded', !!F.open); }
     };
     const focus = q => { const e = [...document.querySelectorAll('[data-flt="' + o.key + '"]' + q)].find(x => x.offsetParent); if (e) e.focus({ preventScroll: true }); return !!e; };
     /** Поле → відбір. Недописана дата чи не число — ще не відбір. */
     F.set = e => {
-      const f = list().find(x => x.k === e.dataset.flk), v = String(e.value || '').trim(); if (!f) return;
+      const f = list().find(x => x.k === e.dataset.flk), raw = String(e.value || '').trim(); if (!f) return; let v = raw;
       if (f.type === 'date' && ((e.validity && e.validity.badInput) || (v && v < '2000'))) return;
-      const bad = f.type === 'num' && !!v && num(v) == null; if (f.type === 'num') e.setAttribute('aria-invalid', bad); if (bad) return;
+      if (f.type === 'num') { const bad = !!raw && num(raw) == null; err(e, bad); if (bad) return; v = raw ? String(num(raw)) : ''; }
       if ((F.v[f.k] || '') === v) return; if (v) F.v[f.k] = v; else delete F.v[f.k]; o.paint();
     };
     F.close = () => { F.open = false; o.paint(); focus('[data-flop]'); };
@@ -5001,14 +5003,15 @@
       if (h('[data-flop]')) { if (F.open) return F.close(); F.open = true; o.paint(); return focus(' .tq-fl :is(select, input)'); }
       if (h('[data-flclose]')) { F.close(); const c = document.querySelector('.tq-chips[data-flt="' + o.key + '"]'); if (c && window.innerWidth < 761) c.scrollIntoView({ block: 'start' }); return; }
       if ((b = h('[data-flx]'))) { delete F.v[b.dataset.flx]; o.paint(); return focus(' [data-flx]') || focus('[data-flop]'); }
+      if ((b = h('[data-flxx]'))) { o.off(b.dataset.flxx); o.paint(); return focus(' [data-flx]') || focus('[data-flop]'); }
       if (h('[data-flclr]')) { F.reset(); if (o.clear) o.clear(); o.paint(); return focus('[data-flop]'); }
-      if ((b = h('[data-flsv]'))) { const x = F.saved()[+b.dataset.flsv]; if (x) F.reset(x.v); return o.paint(); }
+      if ((b = h('[data-flsv]'))) { const x = F.saved()[+b.dataset.flsv]; if (x) { if (o.clear) o.clear(); F.reset(x.v); } return o.paint(); }
       if (h('[data-flsave]')) {
         const name = String(await askText('Назва відбору', 'напр. ' + (o.ph || 'мої'), 'Зберегти') || '').trim().slice(0, 40); if (!name) return;
-        const v = {}; F.on().forEach(f => { if (!f.nosave) v[f.k] = F.v[f.k]; }); if (!Object.keys(v).length) return toast('Дати в збережений відбір не входять. Додайте інше поле');
+        const v = {}; F.on().forEach(f => { if (!f.nosave) v[f.k] = F.v[f.k]; }); 
         const L = F.saved().filter(x => x.name !== name); L.unshift({ name, v }); store.set(key(), JSON.stringify(L.slice(0, 12))); toast('✔ Відбір «' + esc(name) + '» збережено'); return o.paint();
       }
-      if ((b = h('[data-flsvx]'))) { const L = F.saved(), i = +b.dataset.flsvx; if (!L[i] || !(await ask('Прибрати відбір «' + L[i].name + '»?', 'Записи це не змінює: зникне лише збережений відбір.', 'Прибрати'))) return; L.splice(i, 1); store.set(key(), JSON.stringify(L)); o.paint(); }
+      if ((b = h('[data-flsvx]'))) { const L = F.saved(), i = +b.dataset.flsvx; if (!L[i] || !(await ask('Прибрати відбір «' + L[i].name + '»?', 'Записи це не змінює: зникне лише збережений відбір.', 'Прибрати'))) return; L.splice(i, 1); store.set(key(), JSON.stringify(L)); o.paint(); focus('[data-flop]'); }
     };
     return F;
   }
@@ -5016,7 +5019,7 @@
     document.addEventListener('click', e => { const F = of(e); if (F) F.click(s => e.target.closest(s)); });
     document.addEventListener('change', e => { const F = fl(e) && of(e); if (F) { clearTimeout(T); F.set(e.target); } });
     document.addEventListener('input', e => { const F = fl(e) && e.target.tagName === 'INPUT' && of(e); if (F) { clearTimeout(T); T = setTimeout(() => F.set(e.target), 300); } });
-    document.addEventListener('keydown', e => { if (e.key !== 'Escape' || !e.target.closest || !e.target.closest('.tq-fp[data-flt]')) return; const F = of(e); if (F) F.close(); }); }
+    document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const F = of(e); if (F && F.open) F.close(); }); }
 
   /* ── «Гроші водіїв» (З-124; макет погоджено 26.12 14:14, логіст бачить під звіт — 14:15, вносить записи — 14:16, біля змін видно, хто й коли їх вніс — 14:16).
      Одна вкладка замість трьох таблиць «Нарахування», «Виплати й доплати», «Рухи коштів» (бухгалтеру вони лишаються). Керівник, адмін і логіст.
@@ -5173,20 +5176,23 @@
   const dmPt = () => { dmSt.more = 40; dmPaint(); }, dmQ0 = () => { dmSt.act = ''; $('dmSearch').value = ''; }, dmSumT = (a, v) => a + ' ' + (apprNum(v) == null || isNaN(apprNum(v)) ? v : dmK(apprNum(v)));
   const dmWhoL = D => [...new Set([].concat(...D.rows.map(r => [].concat(...r.recs.map(dmActor)))))].sort((a, b) => a.localeCompare(b, 'uk')).map(n => [n, n]);
   const dmCurL = [['UAH', 'гривня'], ['EUR', 'євро'], ['PLN', 'злотий'], ['USD', 'долар']];
-  const dmFD = tabFilter({ key: 'dm', paint: dmPt, clear: dmQ0, ph: 'видали наперед', count: () => [dmSt.n, 'водія', 'водіїв', 'водіїв'], fields: () => { const D = dmView(); if (!D) return []; const w = D.now ? '' : 'було ';
-    return [{ k: 'sal', lab: 'Зарплата', main: true, id: 'dmSal', all: 'усі водії', chip: v => ({ 1: 'треба виплатити', 2: 'видали наперед', 3: 'невідомо, скільки винні', 4: 'нічого не винні' })[v], opts: [['1', w + (w ? 'до виплати' : 'треба виплатити')], ['2', w ? 'було видано наперед' : 'видали наперед'], ['4', w ? 'нічого не були винні' : 'нічого не винні'], ['3', w ? 'невідомо, скільки були винні' : 'невідомо, скільки винні']] },
-      D.now && { k: 'cash', lab: 'Під звіт', main: true, id: 'dmCash', all: 'усі', opts: [['on', 'є на руках']].concat(dmCurL.filter(c => D.rows.some(r => r.cash && r.cash.left[c[0]] > 0.005)).map(c => [c[0], 'на руках ' + { UAH: 'гривні', EUR: 'євро', PLN: 'злоті', USD: 'долари' }[c[0]]]), [['neg', 'витратив свої'], ['early', 'є видане без звіту']]) },
+  const dmFD = tabFilter({ key: 'dm', paint: dmPt, clear: dmQ0, ph: 'видали наперед', count: () => [dmSt.n, 'водія', 'водіїв', 'водіїв'], off: () => { dmSt.act = ''; },
+    extra: () => { const D = dmView(); return !D ? [] : D.now ? (dmSt.act ? [{ k: 'act', t: DM_ACT[dmSt.act] }] : []) : dmFD.v.cash ? [{ t: 'відбір «Під звіт» діє лише в поточному місяці' }] : []; }, fields: () => { const D = dmView(); if (!D) return []; const w = D.now ? '' : 'було ';
+    const sal = [['1', w + (w ? 'до виплати' : 'треба виплатити')], ['2', w ? 'було видано наперед' : 'видали наперед'], ['4', w ? 'нічого не були винні' : 'нічого не винні'], ['3', w ? 'невідомо, скільки були винні' : 'невідомо, скільки винні']];
+    return [{ k: 'sal', lab: 'Зарплата', main: true, id: 'dmSal', all: 'усі водії', chip: v => (sal.find(x => x[0] === v) || [])[1] || v, opts: sal },
+      D.now && { k: 'cash', lab: 'Під звіт', main: true, id: 'dmCash', all: 'усі', opts: [['on', 'є на руках']].concat(dmCurL.filter(c => D.rows.some(r => r.cash && r.cash.left[c[0]] > 0.005)).map(c => [c[0], 'на руках ' + { UAH: 'гривні', EUR: 'євро', PLN: 'злоті', USD: 'долари' }[c[0]]]), [['neg', 'витратив свої'], ['early', 'видане раніше, без звіту']]) },
       { k: 's1', lab: 'До виплати від, грн', type: 'num', ph: 'напр. 10000', chip: v => dmSumT('до виплати від', v) }, { k: 's2', lab: 'До виплати до, грн', type: 'num', ph: 'напр. 30000', chip: v => dmSumT('до виплати до', v) },
-      { k: 'out', lab: 'Видано за ' + dmMonT(D.month), all: 'будь-що', chip: v => v === 'y' ? 'є аванс чи виплата' : 'ще нічого не видавали', opts: [['y', 'є аванс чи виплата'], ['n', 'нічого не видавали']] },
-      { k: 'cur', lab: 'Аванс у валюті', all: 'байдуже', chip: () => D.now ? 'аванс у валюті не віднято' : 'був аванс у валюті', opts: [['y', D.now ? 'ще не віднято' : 'був']] },
-      { k: 'fix', lab: 'Доплати й списання', all: 'байдуже', chip: v => v === 'p' ? 'є доплата чи допомога' : 'є списання', opts: [['p', 'є доплата чи допомога'], ['m', 'є списання']] },
+      { k: 'out', lab: 'Видано за ' + dmMonT(D.month), chip: v => v === 'y' ? 'є аванс чи виплата' : 'нічого не видавали', opts: [['y', 'є аванс чи виплата'], ['n', 'нічого не видавали']] },
+      { k: 'cur', lab: 'Аванс у валюті', chip: () => D.now ? 'аванс у валюті не віднято' : 'був аванс у валюті', opts: [['y', D.now ? 'ще не віднято від зарплати' : 'був']] },
+      { k: 'fix', lab: 'Окремі доплати', chip: v => v === 'p' ? 'є окрема доплата' : 'є списання', opts: [['p', 'є доплата'], ['m', 'є списання']] },
       { k: 'who', lab: 'Хто вносив записи', opts: dmWhoL(D), chip: v => 'записи вносив: ' + v }]; } });
   function dmFdOk(r, F) {
     const u = dmU(r), L = k => (r.cash && r.cash.left[k]) || 0;
-    if (F.sal && (r.err || String(dmGrp(r)) !== F.sal)) return false;
+    if (r.err && Object.keys(F).length) return false;   // не порахувалось — невідомо, чи підходить
+    if (F.sal && (String(dmGrp(r)) !== F.sal)) return false;
     if (F.cash && !(F.cash === 'early' ? r.cashEarly : F.cash === 'neg' ? dmCash(r.cash && r.cash.left).some(k => L(k) < 0) : F.cash === 'on' ? dmCash(r.cash && r.cash.left).some(k => L(k) > 0) : L(F.cash) > 0.005)) return false;
-    if (F.s1 != null && (u == null || u < F.s1)) return false; if (F.s2 != null && (u == null || u > F.s2)) return false;
-    const live = r.recs.filter(x => !x.x), given = live.some(x => x.k === 'adv' || x.k === 'pay');
+    if (F.s1 != null && (u == null || Math.round(u) < F.s1)) return false; if (F.s2 != null && (u == null || Math.round(u) > F.s2 || (F.s2 >= 0 && u <= 0))) return false;   // як у рядку, без копійок; «до 5 000» — кому ще винні
+    const live = r.recs.filter(x => !x.x), given = live.some(x => x.k === 'adv' || x.k === 'pay' || x.k === 'cred');
     if (F.out && given !== (F.out === 'y')) return false;
     if (F.cur && !(r.cur || (dmSt.month && r.adv))) return false;
     if (F.fix && !live.some(x => F.fix === 'p' ? x.k === 'plus' || (x.k === 'help' && x.s > 0) : x.k === 'hold' || (x.k === 'help' && x.s < 0))) return false;
@@ -5195,11 +5201,12 @@
   const DM_RK = { circ: r => r.k === 'circ' && !r.x, paid: r => (r.k === 'adv' || r.k === 'pay' || r.k === 'cred') && !r.x, fix: r => DM_FIX[r.k] && !r.x, cash: r => DM_CASHK[r.k] && !r.x, off: r => !!r.x };
   const dmFR = tabFilter({ key: 'dmrec', paint: dmPt, clear: dmQ0, ph: 'списання', count: () => [dmSt.n, 'запис', 'записи', 'записів'], fields: () => { const D = dmView(); if (!D) return []; const m = D.month, end = m + '-' + String(new Date(+m.slice(0, 4), +m.slice(5), 0).getDate()).padStart(2, '0');
     return [{ k: 'drv', lab: 'Водій', main: true, id: 'dmDrv', opts: D.rows.slice().sort((a, b) => a.name.localeCompare(b.name, 'uk')).map(r => [r.w, r.name]), chip: v => (D.rows.find(r => r.w === v) || { name: v }).name },
-      { k: 'kind', lab: 'Що', main: true, id: 'dmKind', all: 'усе', opts: [['circ', 'зарплата за кругорейси'], ['paid', 'аванси й виплати'], ['fix', 'доплати, списання, допомога'], ['cash', 'під звіт і витрати'], ['off', 'скасовані записи']], chip: v => ({ circ: 'зарплата за кругорейси', paid: 'аванси й виплати', fix: 'доплати, списання, допомога', cash: 'під звіт і витрати', off: 'скасовані записи' })[v] },
+      { k: 'kind', lab: 'Що', main: true, id: 'dmKind', all: 'усе', opts: [['circ', 'зарплата за кругорейси'], ['paid', 'аванси й виплати'], ['fix', 'доплати й списання'], ['cash', 'під звіт і витрати'], ['off', 'скасовані записи']], chip: v => ({ circ: 'зарплата за кругорейси', paid: 'аванси й виплати', fix: 'доплати й списання', cash: 'під звіт і витрати', off: 'скасовані записи' })[v] },
       { k: 'd1', lab: 'Дата з', type: 'date', min: m + '-01', max: end, nosave: true, chip: v => 'з ' + dd(v) }, { k: 'd2', lab: 'Дата по', type: 'date', min: m + '-01', max: end, nosave: true, chip: v => 'по ' + dd(v) },
-      { k: 's1', lab: 'Сума від', type: 'num', ph: 'напр. 1000', chip: v => dmSumT('сума від', v) }, { k: 's2', lab: 'Сума до', type: 'num', ph: 'напр. 5000', chip: v => dmSumT('сума до', v) }, { k: 'cur', lab: 'Валюта', opts: dmCurL },
-      { k: 'mark', lab: 'Перевірити', all: 'байдуже', opts: [['ed', 'виправлені записи'], ['dup', 'схожі на повтор']], chip: v => v === 'ed' ? 'виправлені записи' : 'схожі на повтор' }, { k: 'who', lab: 'Хто вніс', id: 'dmBy', wide: true, opts: dmWhoL(D) }]; } });
-  const dmFrOk = (p, r, F) => (!F.drv || p.w === F.drv) && (!F.kind || DM_RK[F.kind](r)) && (!F.who || dmActor(r).indexOf(F.who) >= 0) && (!F.d1 || r.d >= F.d1) && (!F.d2 || r.d <= F.d2) && (F.s1 == null || Math.abs(r.s) >= F.s1) && (F.s2 == null || Math.abs(r.s) <= F.s2) && (!F.cur || (r.cur || 'UAH') === F.cur) && (!F.mark || (F.mark === 'ed' ? (r.ed || []).length > 0 : !!r.dup));
+      { k: 's1', lab: 'Сума від', type: 'num', ph: 'у валюті запису', chip: v => dmSumT('сума від', v) }, { k: 's2', lab: 'Сума до', type: 'num', ph: 'у валюті запису', chip: v => dmSumT('сума до', v) }, { k: 'cur', lab: 'Валюта', opts: dmCurL },
+      { k: 'mark', lab: 'Позначки', opts: [['ed', 'виправлені записи'], ['dup', 'схожі на повтор']], chip: v => v === 'ed' ? 'виправлені записи' : 'схожі на повтор' }, { k: 'who', lab: 'Хто вніс', id: 'dmBy', wide: true, opts: dmWhoL(D) }]; } });
+  const dmFrOk = (p, r, F) => (!F.drv || p.w === F.drv) && (!F.kind || DM_RK[F.kind](r)) && (!F.who || dmActor(r).indexOf(F.who) >= 0) && (!F.d1 || r.d >= F.d1) && (!F.d2 || r.d <= F.d2) && (F.s1 == null || Math.abs(r.s) >= F.s1) && (F.s2 == null || Math.abs(r.s) <= F.s2) && (!F.cur || (r.cur || 'UAH') === F.cur || (r.k === 'xch' && r.g && (r.g.cur || 'UAH') === F.cur)) && (!F.mark || (F.mark === 'ed' ? (r.ed || []).length > 0 : !!r.dup));
+  const dmFlip = F => (F.s1 != null && F.s2 != null && F.s1 > F.s2) || (F.d1 && F.d2 && F.d1 > F.d2) ? ' «Від» більше за «до»: поміняйте їх місцями.' : '';
   function dmBar(D) {
     const cur = D && D.today ? D.today.slice(0, 7) : dmD ? dmD.month : '', ms = (dmD || D || {}).months || [];
     return ms.length ? '<span class="tb-bar"><label class="tb-sel"><span>Місяць</span><select id="dmMon">' + ms.map(m => '<option value="' + (m === cur ? '' : m) + '">' + cap(dmMonT(m)) + ' ' + m.slice(0, 4) + '</option>').join('') + '</select></label>' + (dmSt.tab === 'rec' ? dmFR : dmFD).bar() + '</span>' : '';
@@ -5208,11 +5215,14 @@
     const F = dmFR.get(); let L = [].concat(...D.rows.map(p => p.recs.filter(r => dmFrOk(p, r, F)).map(r => ({ p, r }))));
     if (q) L = L.filter(x => [x.p.name, x.r.c, dmKT(x.r), x.r.n].concat(dmActor(x.r)).join(' ').toLowerCase().indexOf(q) >= 0);
     L.sort((a, b) => b.r.d.localeCompare(a.r.d) || String(b.r.at || '').localeCompare(String(a.r.at || ''))); const n = dmSt.n = L.length, V = L.slice(0, dmSt.more), M = dmMonT(D.month);
-    if (!n) return dmFR.chips() + '<div class="tb-l"><div class="dm-none">' + (q || dmFR.on().length ? 'За цим відбором записів за ' + M + ' немає. <button type="button" class="linkbtn" data-dmclr>Скинути відбір</button>' : 'За ' + M + ' записів ще немає.') + '</div></div>';
-    return dmFR.chips() + '<div class="tb-l dm-rec"><div class="dm-rh" aria-hidden="true"><span>Дата</span><span>Водій</span><span>Що</span><span>Кругорейс</span><span class="r">Зарплата</span><span class="r">Під звіт</span><span>Примітка, хто вніс</span></div>' + V.map(({ p, r }) => { const ca = DM_CASHK[r.k], both = r.k === 'adv' && r.src === 'drv', v = dmVal(r) + (ca || r.cur ? '' : '\u00a0грн');
+    const tot = D.rows.reduce((a, p) => a + p.recs.length, 0), flt = !!(q || dmFR.on().length), bad = D.rows.filter(p => p.err && (!F.drv || p.w === F.drv)).map(p => esc(p.name));
+    const top = (bad.length ? '<p class="dm-back">Записи не завантажились: ' + bad.join(', ') + '. <button type="button" class="linkbtn" data-dmre>Повторити</button></p>' : '') + dmFR.chips('Показано ' + n + ' з ' + tot + '\u00a0' + plural(tot, 'запису', 'записів', 'записів'));
+    if (!n && bad.length && F.drv) return top;
+    if (!n) return top + '<div class="tb-l"><div class="dm-none">' + (q || dmFR.on().length ? 'За цим відбором записів за ' + M + ' немає.' + dmFlip(F) + ' <button type="button" class="linkbtn" data-dmclr>Скинути відбір</button>' : 'За ' + M + ' записів ще немає.') + '</div></div>';
+    return top + '<div class="tb-l dm-rec"><div class="dm-rh" aria-hidden="true"><span>Дата</span><span>Водій</span><span>Що</span><span>Кругорейс</span><span class="r">Зарплата</span><span class="r">Під звіт</span><span>Примітка, хто вніс</span></div>' + V.map(({ p, r }) => { const ca = DM_CASHK[r.k], both = r.k === 'adv' && r.src === 'drv', v = dmVal(r) + (ca || r.cur ? '' : '\u00a0грн');
       return '<div class="dm-rr' + (r.x ? ' dm-off' : '') + '" data-dmw="' + esc(p.w) + '"><span class="tnum">' + dd(r.d) + '</span><button type="button" class="dm-rd" title="Відкрити розрахунок водія"><b>' + esc(p.name) + '</b></button><span class="dm-rk">' + esc(dmKT(r)) + '</span>' + (r.c ? '<button type="button" class="linkbtn dm-go tnum" data-dmc="' + esc(r.c) + '" title="Відкрити кругорейс">' + esc(r.c) + '</button>' : '<span class="dm-e"></span>') +
         '<b class="r tnum dm-rs' + (ca ? ' dm-e' : '') + '" data-l="' + (DM_SET[r.k] ? 'до виплати' : 'зарплата') + '">' + (ca ? '' : v) + '</b><b class="r tnum dm-rs' + (ca || both ? '' : ' dm-e') + (both ? ' dm-bt' : '') + '" data-l="під звіт">' + (ca || both ? v : '') + '</b><span class="dm-rn">' + (r.n ? esc(r.n) + ' · ' : '') + '<span class="muted">' + dmWho(r).concat(r.cur && !ca && !r.x ? ['від гривень не віднято'] : []).join(' · ') + '</span>' + (r.dup ? ' · <span class="dm-w">можливо, те саме вже є в «Аналітиці»</span>' : '') + (dmUn(r) ? ' · ' + dmUn(r) : '') + '</span></div>'; }).join('') +
-      '<div class="dm-more"><span class="muted">' + (n > V.length ? 'Показано ' + V.length + ' з ' + n + ' ' + plural(n, 'запису', 'записів', 'записів') : n + ' ' + plural(n, 'запис', 'записи', 'записів')) + ' за ' + M + '</span>' + (n > V.length ? '<button type="button" class="linkbtn" data-dmmore>Показати ще</button>' : '') + '</div></div>';
+      '<div class="dm-more"><span class="muted">' + (n > V.length ? 'Показано ' + V.length + ' з ' + n + ' ' + plural(n, 'запису', 'записів', 'записів') : n + ' ' + plural(n, 'запис', 'записи', 'записів')) + (flt ? ' за відбором' : '') + ' за ' + M + '</span>' + (n > V.length ? '<button type="button" class="linkbtn" data-dmmore>Показати ще</button>' : '') + '</div></div>';
   }
   function dmPaint() {
     const D = dmView(), b = $('dmBody'); if (D && dmFR.v.drv && !D.rows.some(r => r.w === dmFR.v.drv)) delete dmFR.v.drv;   // цього місяця такого водія немає — показуємо всіх, а не порожньо
@@ -5220,23 +5230,22 @@
     const af = document.activeElement, box = af && b.contains(af) ? af : null, sel = box && (() => { const w = box.closest('[data-dmw]'), at = [...box.attributes].find(a => /^data-dm/.test(a.name)); return (w ? '[data-dmw="' + CSS.escape(w.dataset.dmw) + '"] ' : '') + (at ? '[' + at.name + '="' + CSS.escape(at.value) + '"]' : '.' + (box.classList[0] || 'x')); })();
     document.querySelectorAll('#dm [data-dmtab]').forEach(t => { const on = t.dataset.dmtab === dmSt.tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; });
     $('dmSearch').placeholder = rec ? 'Водій, кругорейс' : 'Прізвище водія'; $('dmNew').hidden = !(D && D.now && D.can.add);
-    const bar = dmBar(D); if ($('dmBar')._h !== bar) { $('dmBar').innerHTML = bar; $('dmBar')._h = bar; }
+    const bar = dmBar(D); if ($('dmBar')._h !== bar) { const id = af && $('dmBar').contains(af) ? af.id : ''; $('dmBar').innerHTML = bar; $('dmBar')._h = bar; if (id && $(id)) $(id).focus({ preventScroll: true }); }
     if ($('dmMon')) $('dmMon').value = dmSt.month;
     if (!D) { $('dmFp').innerHTML = $('dmFp')._h = ''; b.innerHTML = '<section class="card" aria-busy="true"><p class="muted">Рахую зарплату, аванси й гроші під звіт усіх водіїв…</p></section>'; return; }
     if (rec) b.innerHTML = dmRecs(D, q);
     else {
       if (D.now) dmSt.ord = dmOrder(D, dmSt.ord); const O = D.now ? dmSt.ord : dmOrder(D), G = dmGroups(D);
       let L = D.rows.slice().sort((x, y) => O[x.w][0] - O[y.w][0] || O[x.w][1] - O[y.w][1]);
-      if (D.now && dmSt.act) L = L.filter(r => dmHas(r, dmSt.act));
-      const F = dmFD.get(), fN = dmFD.on().length, fk = JSON.stringify([dmSt.month, F]); if (dmSt.fk !== fk) { dmSt.fk = fk; dmSt.fs = {}; }
-      if (fN) L = L.filter(r => dmFdOk(r, F) ? (dmSt.fs[r.w] = 1) : dmSt.fs[r.w] && (dmSt.done[r.w] || dmSt.wait[r.w]));   // щойно записане не зникає з відбору разом зі «скасувати»
+      const F = dmFD.get(), fN = dmFD.on().length, act = D.now && dmSt.act, fk = JSON.stringify([dmSt.month, F, act]); if (dmSt.fk !== fk) { dmSt.fk = fk; dmSt.fs = {}; }
+      if (fN || act) L = L.filter(r => (!act || dmHas(r, act)) && dmFdOk(r, F) ? (dmSt.fs[r.w] = 1) : dmSt.fs[r.w] && (dmSt.done[r.w] || dmSt.wait[r.w]));   // щойно записане не зникає з відбору разом зі «скасувати»
       if (q) L = L.filter(r => r.name.toLowerCase().indexOf(q) >= 0);
-      dmSt.n = L.length; const m1 = dmD1(D.month + '-01'), day = dmD1(D.asOf);
-      b.innerHTML = (D.circErr ? '<p class="dm-back">Кругорейси не порахувались, тому не видно, чию зарплату ще треба затвердити чи поділити. <button type="button" class="linkbtn" data-dmre>Повторити</button></p>' : '') + (D.now ? dmActs(D) : '') + dmFD.chips('Показано ' + L.length + ' з ' + D.rows.length + '\u00a0' + plural(D.rows.length, 'водія', 'водіїв', 'водіїв')) +
+      dmSt.n = L.length; const some = !!(q || fN || act), m1 = dmD1(D.month + '-01'), day = dmD1(D.asOf);
+      b.innerHTML = (D.circErr ? '<p class="dm-back">Кругорейси не порахувались, тому не видно, чию зарплату ще треба затвердити чи поділити. <button type="button" class="linkbtn" data-dmre>Повторити</button></p>' : '') + (D.now ? dmActs(D) : '') + (!D.rows.length ? '' : dmFD.chips('Показано ' + L.length + ' з ' + D.rows.length + '\u00a0' + plural(D.rows.length, 'водія', 'водіїв', 'водіїв'))) +
         '<div class="tb-l dm-tb' + (D.now ? '' : ' dm-past') + '"><div class="dm-h"' + (L.length ? '' : ' hidden') + ' aria-hidden="true"><span>Водій</span><span class="r">Винні <span class="nowrap">на ' + m1 + '</span></span><span class="r">Нараховано</span><span class="r">Видано</span><span class="r">До виплати на ' + day + '</span>' + (D.now ? '<span class="r" title="Гроші на дорогу, за які водій ще звітує витратами">Під звіт <span class="nowrap">на руках</span></span><span>Що далі</span>' : '') + '</div>' +
         G.map((g, i) => { const l = L.filter(r => O[r.w][0] === i), n = D.now ? L.filter(r => dmGrp(r) === i) : l, o = n.filter(r => O[r.w][0] !== i).map(r => esc(r.name));   // рядок після запису лишається на місці, а підсумки груп — за тим, скільки винні зараз
-          return l.length || (o.length && i) ? '<div class="dm-gh"><b>' + g[0] + '</b><span class="tnum">' + g[1](n, o.length ? ' <span class="dm-gn">· з ними ' + o.join(', ') + ' (рядок в іншій групі)</span>' : '') + '</span></div>' + l.map(r => dmRowHtml(r, D)).join('') : ''; }).join('') +
-        (L.length ? '' : '<div class="dm-none">' + (q ? (dmSt.act && D.now && D.rows.some(r => r.name.toLowerCase().indexOf(q) >= 0) ? 'Серед відібраних («' + (DM_ACT[dmSt.act] || 'порахувати ще раз') + '») немає «' + esc($('dmSearch').value.trim()) + '».' : 'За словом «' + esc($('dmSearch').value.trim()) + '» нікого не знайдено' + (fN ? ' у цьому відборі' : '') + '.') : fN ? 'За цим відбором водіїв немає.' : dmSt.act ? 'Тут уже нічого не чекає.' : 'За ' + dmMonT(D.month) + ' ні рейсів, ні записів немає.' + (D.now ? '' : ' <button type="button" class="linkbtn" data-dmcur>Показати ' + dmMonT((dmD || D).today.slice(0, 7)) + '</button>')) + (q || dmSt.act || fN ? ' <button type="button" class="linkbtn" data-dmclr>Показати всіх</button>' : '') + '</div>') + '</div>' +
+          return l.length || (o.length && i) ? '<div class="dm-gh"><b>' + g[0] + '</b><span class="tnum">' + (some && !n.length ? (o.length ? 'за відбором уже нікого' : '') : (some ? 'за відбором: ' : '') + g[1](n, o.length ? ' <span class="dm-gn">· з ними ' + o.join(', ') + ' (рядок в іншій групі)</span>' : '')) + '</span></div>' + l.map(r => dmRowHtml(r, D)).join('') : ''; }).join('') +
+        (L.length ? '' : '<div class="dm-none">' + (q && D.rows.length ? (dmSt.act && D.now && D.rows.some(r => r.name.toLowerCase().indexOf(q) >= 0) ? 'Серед відібраних («' + (DM_ACT[dmSt.act] || 'порахувати ще раз') + '») немає «' + esc($('dmSearch').value.trim()) + '».' : 'За словом «' + esc($('dmSearch').value.trim()) + '» нікого не знайдено' + (fN ? ' у цьому відборі' : '') + '.') : fN && D.rows.length ? 'За цим відбором водіїв немає.' + dmFlip(F) : dmSt.act ? 'Тут уже нічого не чекає.' : 'За ' + dmMonT(D.month) + ' ні рейсів, ні записів немає.' + (D.now ? '' : ' <button type="button" class="linkbtn" data-dmcur>Показати ' + dmMonT((dmD || D).today.slice(0, 7)) + '</button>')) + (D.rows.length && (q || dmSt.act || fN) ? ' <button type="button" class="linkbtn" data-dmclr>Показати всіх</button>' : '') + '</div>') + '</div>' +
         (D.rows.length ? '<p class="muted small dm-note">' + (D.now ? '' : 'Нові записи вносять у поточному місяці. ') + 'Зарплата в гривнях. «Винні на ' + m1 + '»: скільки зарплати ми були винні водієві на початок місяця; мінус означає, що видали наперед. «Нараховано»: затверджена зарплата з доплатами й списаннями. «Видано»: аванси й виплати зарплати.' + (D.now ? ' Гроші під звіт (на дорогу) рахуються окремо.' : ' «За записами»: скільки виходить, якщо скласти записи; діяла сума, яку порахував керівник.') + '</p>' : '');
     }
     (rec ? dmFR : dmFD).sync($('dmFp'), $('dmBar'));
@@ -5260,7 +5269,7 @@
   function dmLast(r, cash) { const x = r.recs.find(x => (cash ? x.k === 'cash' || x.k === 'got' : x.k === 'adv' || x.k === 'pay') && !x.x); return x ? dmKv(cash ? 'Остання видача під звіт' : 'Остання видача', (cash ? '' : x.k === 'adv' ? 'аванс ' : 'виплата ') + crC(Math.abs(x.s), x.cur || 'UAH') + ', ' + dd(x.d)) + (x.by ? '<small class="dm-lb">' + dmWho(x)[0] + '</small>' : '') : ''; }
   /** Таку саму суму того самого дня вже видано — попереджаємо. */
   const dmSame = (r, s, cur, d, k) => { const x = s && r && r.recs.find(x => (k ? x.k === k : x.k === 'adv' || x.k === 'pay' || x.k === 'cash') && !x.x && x.d === d && (x.cur || 'UAH') === cur && Math.abs(Math.abs(x.s) - s) < 0.01); return x ? 'Того дня вже записано ' + { adv: 'аванс ', pay: 'виплату ', cash: 'під звіт ', plus: 'доплату ', hold: 'списання ' }[x.k] + crC(s, cur) + (x.by ? ' (' + x.by + (x.at ? ', ' + dmAt(x.at) : '') + ')' : '') + '.' : ''; };
-  const DM_ACT = { pick: 'вибрати суму', ap: 'затвердити зарплату', sp: 'поділити зарплату', wait: 'поділ чекає згоди' };
+  const DM_ACT = { err: 'порахувати ще раз', debt: 'вказати, скільки винні', pick: 'вибрати суму', ap: 'затвердити зарплату', sp: 'поділити зарплату', wait: 'поділ чекає згоди' };
   /**
    * Вікно запису. o = { title, body(): html, live(v, q): змінне без перемальовки полів → { ok: текст кнопки, off }, save(v): Promise → true закрити | текст помилки, next: { t, run } }.
    * Поки записує, вікно не закривається; один номер операції на вікно — повтор після обриву не запише двічі.
@@ -5293,7 +5302,7 @@
     if (q('.dm-foc') && q('.dm-foc').select) q('.dm-foc').select(); return w;
   }
   /** Після запису: свіжі рядки, «✔ … записано · скасувати» у рядку, підтвердження вгорі. Суму беремо з самого запису: повтор після обриву повертає перший. */
-  function dmDone(r, out, done, msg) { dmMerge(out.rows); if (!me) return; if (r) { dmSt.done[r.w] = Object.assign({ id: out.added }, done); } if (!$('dm').hidden) dmPaint();
+  function dmDone(r, out, done, msg) { dmMerge(out.rows); if (!me) return; if (r) { dmSt.done[r.w] = Object.assign({ id: out.added }, done); (dmSt.fs = dmSt.fs || {})[r.w] = 1; } if (!$('dm').hidden) dmPaint();
     // підтвердження вже є в рядку водія: спливне повідомлення поверх нього не показуємо, лише коли рядка не видно
     const row = r && dmSt.tab === 'drv' && !$('dm').hidden && document.querySelector('#dm .dm-r[data-dmw="' + CSS.escape(r.w) + '"]'), el = row && row.querySelector('.dm-ok');
     if (el) { const wn = document.querySelector('.ask-wrap'); if (wn) dlgFocus.set(wn, row.querySelector('.dm-n'));   // вікно закриється — курсор у рядок водія, а не до кнопки вгорі
@@ -5429,13 +5438,14 @@
     $('dmSearch').addEventListener('input', () => { dmSt.more = 40; dmPaint(); });
     $('dmBar').addEventListener('change', e => { if (e.target.id !== 'dmMon') return; dmSt.month = e.target.value; dmSt.more = 40; dmSt.act = ''; dmSt.open = ''; delete dmFR.v.d1; delete dmFR.v.d2; openDm(); });
     $('dmNew').addEventListener('click', () => dmD && dmNew(''));
-    const tab = t => { dmSt.tab = t; dmSt.more = 40; $('dmSearch').value = ''; dmFD.open = dmFR.open = false; if (t === 'drv') delete dmFR.v.drv; dmPaint(); };
+    const tab = t => { dmSt.tab = t; dmSt.more = 40; $('dmSearch').value = ''; dmFD.open = dmFR.open = false; dmPaint(); };
     $('dm').addEventListener('keydown', e => { const t = e.target.closest('[data-dmtab]'); if (t && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); tab(t.dataset.dmtab === 'drv' ? 'rec' : 'drv'); $('dm').querySelector('[aria-selected="true"]').focus(); } });
     $('dm').addEventListener('click', e => {
       const t = e.target, h = s => t.closest(s), box = h('[data-dmw]'), w = box && box.dataset.dmw, r = w && ((dmView() || { rows: [] }).rows.find(x => x.w === w)); let b;
       if ((b = h('[data-dmtab]'))) return tab(b.dataset.dmtab);
       if (h('[data-dmre]')) return openDm(null, true);
-      if ((b = h('[data-dmact]'))) { dmSt.act = dmSt.act === b.dataset.dmact ? '' : b.dataset.dmact; dmSt.open = ''; return dmPaint(); }
+      if ((b = h('[data-dmact]'))) { const a = b.dataset.dmact; dmSt.act = dmSt.act === a && !dmFD.on().length && !$('dmSearch').value.trim() ? '' : a; dmFD.reset(); $('dmSearch').value = '';   // число пораховано без фільтра — показуємо саме стільки
+        dmSt.open = ''; return dmPaint(); }
       if (h('[data-dmclr]')) { dmSt.act = ''; (dmSt.tab === 'rec' ? dmFR : dmFD).reset(); $('dmSearch').value = ''; dmPaint(); return $('dmSearch').focus(); }
       if (h('[data-dmcur]')) { dmSt.month = ''; return openDm(); }
       if (h('[data-dmmore]')) { dmSt.more += 60; return dmPaint(); }
