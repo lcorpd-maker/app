@@ -4961,7 +4961,6 @@
   const dmAt = iso => { const t = iso ? +new Date(iso) : 0; return t ? dd(DRV.kDate(t)) + '\u00a0' + DRV.kHM(t) : ''; };
   const dmToday = () => DRV.kDate(Date.now());   // дата у вікнах — справжня, навіть коли дані відкрито вчора
   const dmRow = w => dmD && dmD.rows.find(r => r.w === w);
-  const dmPlate = t => t ? '<span class="plate ua">' + esc(t) + '</span>' : '';
   const dmSpl = r => (r.sp || []).filter(x => !x.wait);
   /** Що чекає дії в рядку водія: err | pick | ap | sp | wait | debt | ''. */
   const dmNeed = r => r.err ? 'err' : r.uns || r.calc != null ? 'pick' : r.ap ? 'ap' : dmU(r) == null ? 'debt' : dmSpl(r).length ? 'sp' : r.sp ? 'wait' : '';
@@ -5049,7 +5048,7 @@
     const now = D.now, on = dmSt.open === r.w, due = dmU(r), z = '<span class="muted">0</span>', m1 = dmD1(D.month + '-01'), left = r.cash ? dmCash(r.cash.left) : [];
     const cur = (r.cur || []).map(a => crC(a.sum, a.cur)).join(' і ') || (!now && r.adv ? Object.keys(r.adv).map(c => crC(r.adv[c], c)).join(' і ') : '');
     const c = (l, v, k) => '<span class="r tnum' + (k ? ' ' + k : '') + '" data-l="' + l + '">' + v + '</span>';
-    return '<div class="dm-r' + (on ? ' on' : '') + '" data-dmw="' + esc(r.w) + '"><button type="button" class="dm-n" aria-expanded="' + on + '" title="' + (on ? 'Згорнути' : 'Показати розрахунок') + '"><span class="dm-ch" aria-hidden="true">' + (on ? '▾' : '▸') + '</span><b>' + esc(r.name) + '</b>' + dmPlate(r.truck) + '</button>' +
+    return '<div class="dm-r' + (on ? ' on' : '') + '" data-dmw="' + esc(r.w) + '"><button type="button" class="dm-n" aria-expanded="' + on + '" title="' + (on ? 'Згорнути' : 'Показати розрахунок') + '"><span class="dm-ch" aria-hidden="true">' + (on ? '▾' : '▸') + '</span><b>' + esc(r.name) + '</b></button>' +
       (r.err ? c('винні на ' + m1, '<span class="muted">—</span>') + c('нараховано', '<span class="muted">—</span>') + c('видано', '<span class="muted">—</span>') :
         c('винні на ' + m1, r.was == null ? '<span class="muted">невідомо</span>' : dmN(r.was)) + c('нараховано', r.add ? (r.add < 0 ? '− ' : '+ ') + dmN(Math.abs(r.add)) : z) + c('видано', r.out ? '− ' + dmN(r.out) : z)) +
       c('до виплати, грн', (r.err ? '<small class="dm-w">не порахувалось</small>' : due == null ? '<b class="muted">—</b>' : '<b>' + dmN(due) + '</b>') +
@@ -5113,17 +5112,17 @@
     const q = $('dmSearch').value.trim().toLowerCase(), rec = dmSt.tab === 'rec';
     const af = document.activeElement, box = af && b.contains(af) ? af : null, sel = box && (() => { const w = box.closest('[data-dmw]'), at = [...box.attributes].find(a => /^data-dm/.test(a.name)); return (w ? '[data-dmw="' + CSS.escape(w.dataset.dmw) + '"] ' : '') + (at ? '[' + at.name + '="' + CSS.escape(at.value) + '"]' : '.' + (box.classList[0] || 'x')); })();
     document.querySelectorAll('#dm [data-dmtab]').forEach(t => { const on = t.dataset.dmtab === dmSt.tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; });
-    $('dmSearch').placeholder = rec ? 'Водій, кругорейс, примітка' : 'Прізвище або машина'; $('dmNew').hidden = !(D && D.now && D.can.add);
+    $('dmSearch').placeholder = rec ? 'Водій, кругорейс, примітка' : 'Прізвище водія'; $('dmNew').hidden = !(D && D.now && D.can.add);
     const bar = dmBar(D); if ($('dmBar')._h !== bar) { $('dmBar').innerHTML = bar; $('dmBar')._h = bar; } else ['Mon:month', 'Drv:drv', 'Kind:kind', 'By:who'].forEach(x => { const [i, k] = x.split(':'), e = $('dm' + i); if (e) e.value = dmSt[k]; });
     if (!D) { b.innerHTML = '<section class="card" aria-busy="true"><p class="muted">Рахую зарплату, аванси й гроші під звіт усіх водіїв…</p></section>'; return; }
     if (rec) b.innerHTML = dmRecs(D, q);
     else {
       if (D.now) dmSt.ord = dmOrder(D, dmSt.ord); const O = D.now ? dmSt.ord : dmOrder(D), G = dmGroups(D);
       let L = D.rows.slice().sort((x, y) => O[x.w][0] - O[y.w][0] || O[x.w][1] - O[y.w][1]);
-      if (D.now && dmSt.act) L = L.filter(r => dmHas(r, dmSt.act)); if (q) L = L.filter(r => (r.name + ' ' + (r.truck || '')).toLowerCase().indexOf(q) >= 0);
+      if (D.now && dmSt.act) L = L.filter(r => dmHas(r, dmSt.act)); if (q) L = L.filter(r => r.name.toLowerCase().indexOf(q) >= 0);
       const m1 = dmD1(D.month + '-01'), day = dmD1(D.asOf);
       b.innerHTML = (D.circErr ? '<p class="dm-back">Кругорейси не порахувались, тому не видно, чию зарплату ще треба затвердити чи поділити. <button type="button" class="linkbtn" data-dmre>Повторити</button></p>' : '') + (D.now ? dmActs(D) : '') +
-        '<div class="tb-l dm-tb' + (D.now ? '' : ' dm-past') + '"><div class="dm-h"' + (L.length ? '' : ' hidden') + ' aria-hidden="true"><span class="dm-hn"><span>Водій</span><span>Машина</span></span><span class="r">Винні <span class="nowrap">на ' + m1 + '</span></span><span class="r">Нараховано</span><span class="r">Видано</span><span class="r">До виплати на ' + day + '</span>' + (D.now ? '<span class="r">Під звіт <span class="nowrap">на руках</span></span><span>Що далі</span>' : '') + '</div>' +
+        '<div class="tb-l dm-tb' + (D.now ? '' : ' dm-past') + '"><div class="dm-h"' + (L.length ? '' : ' hidden') + ' aria-hidden="true"><span>Водій</span><span class="r">Винні <span class="nowrap">на ' + m1 + '</span></span><span class="r">Нараховано</span><span class="r">Видано</span><span class="r">До виплати на ' + day + '</span>' + (D.now ? '<span class="r">Під звіт <span class="nowrap">на руках</span></span><span>Що далі</span>' : '') + '</div>' +
         G.map((g, i) => { const l = L.filter(r => O[r.w][0] === i), n = D.now ? L.filter(r => dmGrp(r) === i) : l, o = n.filter(r => O[r.w][0] !== i).map(r => esc(r.name));   // рядок після запису лишається на місці, а підсумки груп — за тим, скільки винні зараз
           return l.length || (o.length && i) ? '<div class="dm-gh"><b>' + g[0] + '</b><span class="tnum">' + g[1](n, o.length ? ' <span class="dm-gn">· з ними ' + o.join(', ') + ' (рядок в іншій групі)</span>' : '') + '</span></div>' + l.map(r => dmRowHtml(r, D)).join('') : ''; }).join('') +
         (L.length ? '' : '<div class="dm-none">' + (q ? 'За словом «' + esc($('dmSearch').value.trim()) + '» нікого не знайдено.' : dmSt.act ? 'Тут уже нічого не чекає.' : 'За ' + dmMonT(D.month) + ' ні рейсів, ні записів немає.' + (D.now ? '' : ' <button type="button" class="linkbtn" data-dmcur>Показати ' + dmMonT((dmD || D).today.slice(0, 7)) + '</button>')) + (q || dmSt.act ? ' <button type="button" class="linkbtn" data-dmclr>Показати всіх</button>' : '') + '</div>') + '</div>' +
@@ -5223,7 +5222,7 @@
   /** «Новий запис…» — усе, що вписують вручну; одразу видно, скільки стане до виплати. */
   function dmNew(w, k0) {
     const P = dmD.rows.filter(r => !r.err).slice().sort((a, b) => a.name.localeCompare(b.name, 'uk')), T = dmD.trips || [], S = { k: k0 || 'adv', w: w || '', sum: '', cur: 'UAH', date: dmToday(), how: 'на картку', why: '', c: '', to: '', trip: '', note: '' }, seen = {}, lms = {}; dmD.rows.forEach(r => { lms[r.w] = r.lm || ''; });
-    const R = () => dmRow(S.w), po = L => [['', 'оберіть водія']].concat(L.map(r => [r.w, r.name + (r.truck ? ' · ' + r.truck : '')])), trips = () => T.filter(t => t.w === S.to), tr = () => T.find(t => t.id === S.trip);
+    const R = () => dmRow(S.w), po = L => [['', 'оберіть водія']].concat(L.map(r => [r.w, r.name])), trips = () => T.filter(t => t.w === S.to), tr = () => T.find(t => t.id === S.trip);
     const grab = v => { ['w', 'sum', 'cur', 'date', 'how', 'why', 'c', 'to', 'trip', 'note'].forEach(f => { if (v[f] != null) S[f] = v[f]; }); if (v.k) S.k = v.k; };
     const F = { sum: t => dmFl('sum', t, 'class="tnum' + (S.w ? ' dm-foc' : '') + '" inputmode="decimal" autocomplete="off" placeholder="напр. 1000" value="' + esc(S.sum) + '"'), date: () => dmFl('date', 'Дата', 'type="date" value="' + esc(S.date) + '" min="' + dmMinD() + '" max="' + dmToday() + '"'),
       cur: () => dmSl('cur', 'Валюта', [['UAH', 'грн'], ['EUR', '€'], ['PLN', 'zł'], ['USD', '$']], S.cur), how: () => dmSl('how', 'Як', DM_HOW, S.how), note: () => dmFl('note', 'Примітка (можна не писати)', 'maxlength="200" autocomplete="off" placeholder="напр. видав в офісі" value="' + esc(S.note) + '"') };
@@ -5293,7 +5292,7 @@
     const nm = w => (dmRow(w) || {}).name || 'водій рейсу';
     return dmDlg({ title: 'Поділити зарплату ' + x.c + ' · ' + r.name + (x.with ? ' і ' + x.with : ''),
       body: () => (x.s ? dmKv('Зарплата за ' + esc(x.c) + ' на двох', '≈ ' + dmG(x.s)) : '') + '<p class="dm-hint">Їхали двоє, а коли передали машину, не записано. Впишіть, і програма порахує частки.</p>' + (T.length > 1 ? dmSl('trip', 'У якому рейсі передали', [['', 'оберіть рейс']].concat(T.slice().reverse().map(t => [t.id, t.id + ' · ' + t.r + ' · ' + dd(t.d)])), S.trip) : '') +
-        dmSl('to', 'Хто прийняв машину' + (S.trip ? ' (передав: ' + esc(nm(main(S.trip))) + ')' : ''), [['', 'оберіть водія']].concat(P.filter(p => p.w !== main(S.trip)).map(p => [p.w, p.name + (p.truck ? ' · ' + p.truck : '')])), S.to) + dm2(dmFl('date', 'Передали машину', 'type="date" value="' + S.date + '" min="' + (T.find(t => t.id === S.trip) || T[T.length - 1]).d + '" max="' + dmToday() + '"'), dmFl('time', 'Час', 'type="time" value="' + S.time + '"')) + dmFl('place', 'Де (можна не писати)', 'maxlength="120" autocomplete="off" placeholder="місто або кордон"') +
+        dmSl('to', 'Хто прийняв машину' + (S.trip ? ' (передав: ' + esc(nm(main(S.trip))) + ')' : ''), [['', 'оберіть водія']].concat(P.filter(p => p.w !== main(S.trip)).map(p => [p.w, p.name])), S.to) + dm2(dmFl('date', 'Передали машину', 'type="date" value="' + S.date + '" min="' + (T.find(t => t.id === S.trip) || T[T.length - 1]).d + '" max="' + dmToday() + '"'), dmFl('time', 'Час', 'type="time" value="' + S.time + '"')) + dmFl('place', 'Де (можна не писати)', 'maxlength="120" autocomplete="off" placeholder="місто або кордон"') +
         '<p class="muted small">Половина ділиться за кілометри, половина за завантаження, митницю, кордон і розвантаження. Кожен водій побачить свою частку.</p>',
       change: (id, v) => { S.date = v.date; S.time = v.time; if (v.to != null) S.to = v.to; if (id === 'trip') { S.trip = v.trip; pickTo(); return true; } return false; },
       live: () => ({ ok: 'Записати передачу' }),
