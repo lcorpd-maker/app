@@ -58,7 +58,7 @@ const STATES = {
   // 26.12: «Не проведено в BAS» — свіжі дані, застарілі, розгорнуто
   'непроведені': (t, P, no, inv) => { t.check = ''; inv.unposted.at = new Date().toISOString(); },
   'непроведені-старі': (t, P, no, inv) => { t.check = ''; no.unS = 1; inv.unposted.at = new Date(Date.now() - 11 * 864e5).toISOString(); },
-  'непроведені-список': (t, P, no, inv) => { STATES['непроведені-старі'](t, P, no, inv); no.un = no.unS = 1; inv.unposted.list[0].opts = ['1606-080', '1606-081']; inv.unposted.list[1].like = true; },
+  'непроведені-список': (t, P, no, inv) => { STATES['непроведені-старі'](t, P, no, inv); no.un = no.unS = 1; inv.unposted.list[0].opts = ['1606-080']; inv.unposted.list[0].alien = true; inv.unposted.list[1].like = true; },
   'непроведені-нуль': (t, P, no, inv) => { STATES['непроведені-старі'](t, P, no, inv); Object.assign(inv.unposted, { inv: 0, act: 0, list: [] }); no.un = no.unS = 1; },
   'старий-сервер': (t, P, no, inv) => { delete inv.pdf; },   // сайт новий, сервер ще старий: як було, лише рівно
 };
