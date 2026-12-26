@@ -9286,7 +9286,7 @@
       const nf = T('[data-rcnf]'); if (nf) return rmpdOpen(tid, 'M:' + nf.dataset.rcnf + '@' + nf.dataset.v + 'n', nf.dataset.rcnf);
       if (T('[data-rcprep]')) { close(); return rmpdPrepOpen(tid); }
       if (T('[data-rcpull]')) return run('Дивлюсь пошту…', async () => { await load(true); if (p.rm) { dirty = true; photo(); } else note = 'Нового RMPD у пошті немає. Спробуйте за кілька хвилин.'; });
-      const lb = T('[data-rclink]'); if (lb) { if (lb.dataset.t && !await ask('Прив\'язати цей RMPD до рейсу ' + tid + '?', 'Зараз програма показує його в рейсі ' + lb.dataset.t + '. Його треба буде перевірити ще раз.', 'Прив\'язати')) return; return run('Прив\'язую…', async () => { await api('rmpd.link', { tripId: tid, num: lb.dataset.rclink, opId: 'RL-' + newId().slice(0, 16) }); dirty = true; await load(); photo(); }); }
+      const lb = T('[data-rclink]'); if (lb) { if (lb.dataset.t && !await ask('Прив\'язати цей RMPD до рейсу ' + tid + '?', 'Зараз програма показує його в рейсі ' + lb.dataset.t + '. Його треба буде перевірити ще раз.', 'Прив\'язати')) return; fix = false; fixTx = ''; draw(); fixTx = ''; return run('Прив\'язую…', async () => { await api('rmpd.link', { tripId: tid, num: lb.dataset.rclink, opId: 'RL-' + newId().slice(0, 16) }); dirty = true; await load(); photo(); }); }
     };
     draw(); document.body.appendChild(w); ob.observe(document.body, { childList: true }); photo();
   }
