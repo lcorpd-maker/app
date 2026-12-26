@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // П. 12 (26.12): вікно «RMPD рейсу» (готовий RMPD з пошти), плитка й екран водія — на вигаданих даних (fixtures.json → rmpdMail).
-// CHROME=/usr/bin/google-chrome WIDTHS=1536,390 THEMES=light STATES=wait,bad,ok,changed,okbad,fix,none,other,tile,driver,driverok,act,home,health node harness/rmpd-mail.mjs [папка]
+// CHROME=/usr/bin/google-chrome WIDTHS=1536,390 THEMES=light STATES=wait,bad,ok,changed,okbad,noted,fix,fixok,none,other,tile,driver,driverok,act,home,health node harness/rmpd-mail.mjs [папка]
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -11,8 +11,8 @@ const SIZES = { 390: 844, 1280: 600, 1440: 790, 1536: 730 }, T = { '.html': 'tex
 const srv = await new Promise(res => { const s = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]); try { const b = await readFile(join(root, p === '/' ? 'index.html' : p.slice(1))); r.writeHead(200, { 'content-type': T[extname(p)] || 'text/html' }); r.end(b); } catch { r.writeHead(404); r.end(); } }).listen(0, '127.0.0.1', () => res(s)); });
 await mkdir(out, { recursive: true }); const br = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}); let bad = 0;
 const pg0 = await br.newPage({ viewport: { width: 800, height: 1100 } }); await pg0.setContent('<body style="margin:0;background:#f4f1e8;font:22px serif"><div style="padding:40px;border:3px solid #a33;margin:20px;height:950px"><h1>CMR · ВИГАДАНИЙ ЗРАЗОК</h1><p>FEB 000111</p></div>'); const PHOTO = (await pg0.screenshot({ type: 'jpeg', quality: 50 })).toString('base64'); await pg0.close();
-for (const st of (process.env.STATES || 'wait,bad,ok,changed,okbad,fix,none,other,tile,driver,driverok,act,home,health').split(',')) for (const w of (process.env.WIDTHS || '1536').split(',').map(Number)) for (const th of (process.env.THEMES || 'light').split(',')) {
-  const drv = /^driver/.test(st), role = drv ? 'водій' : st === 'health' ? 'адмін' : process.env.ROLE || 'логіст', key = { tile: 'bad', fix: 'bad', tileok: 'okbad', driverdoc: 'ok', act: 'wait', home: 'wait', driver: 'wait', driverok: 'ok', health: 'wait' }[st] || st, F = M[key], R = FX.roles[role], sent = [], E = [];
+for (const st of (process.env.STATES || 'wait,bad,ok,changed,okbad,noted,fix,fixok,none,other,tile,driver,driverok,act,home,health').split(',')) for (const w of (process.env.WIDTHS || '1536').split(',').map(Number)) for (const th of (process.env.THEMES || 'light').split(',')) {
+  const drv = /^driver/.test(st), role = drv ? 'водій' : st === 'health' ? 'адмін' : process.env.ROLE || 'логіст', key = { tile: 'bad', fix: 'bad', fixok: 'ok', tileok: 'okbad', driverdoc: 'ok', act: 'wait', home: 'wait', driver: 'wait', driverok: 'ok', health: 'wait' }[st] || st, F = M[key], R = FX.roles[role], sent = [], E = [];
   if (drv && w !== 390) continue;
   const ctx = await br.newContext({ viewport: { width: w, height: SIZES[w] || 844 }, colorScheme: th, isMobile: w < 600, hasTouch: w < 600, serviceWorkers: 'block' });
   await ctx.addInitScript(t => { localStorage.setItem('theme', t); localStorage.setItem('navhint_v47', '1'); const o = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^news|^tour|intro|onb/i.test(k) ? '1' : o.call(this, k); }; }, th);
@@ -28,7 +28,7 @@ for (const st of (process.env.STATES || 'wait,bad,ok,changed,okbad,fix,none,othe
   else if (!drv) { await p.evaluate(id => { const a = document.createElement('a'); a.dataset.trip = id; a.href = '#'; document.body.appendChild(a); a.click(); a.remove(); }, id); await p.waitForSelector('#tripTk .tk-q[data-k="rmpd"]', { timeout: 8000 }).catch(() => E.push('немає плитки RMPD'));
     if (/^tile/.test(st)) await p.evaluate(() => document.querySelector('#tripTk').scrollIntoView({ block: 'center' }));
     else { const b = await p.evaluate(() => { const b = [...document.querySelectorAll('#tripTk .tk-q[data-k="rmpd"] [data-tk]')].find(x => /rmpdCheck/.test(x.dataset.tk)); if (b) b.click(); return !!b; }); if (!b) E.push('немає кнопки звірки'); await p.waitForSelector('.rcsheet', { timeout: 8000 }).catch(() => E.push('вікно не відкрилось')); await p.waitForTimeout(500); }
-    if (st === 'fix') { await p.click('[data-rcedit]'); await p.waitForTimeout(200); }
+    if (/^fix/.test(st)) { await p.click('[data-rcedit]'); await p.waitForTimeout(200); }
     if (st === 'act') { await p.click('[data-rcedit]'); await p.click('[data-rcfix]'); if (sent.length) E.push('порожнє зауваження пішло на сервер'); await p.click('[data-rcno]'); await p.click('[data-rcok]'); await p.waitForTimeout(500); if (sent.length !== 1 || sent[0].ok !== true || sent[0].ver !== 'v1') E.push('погодження: ' + JSON.stringify(sent)); if (await p.locator('.rcsheet').count()) E.push('вікно не закрилось'); }
     if (st === 'bad') { await p.click('[data-rcok]'); await p.waitForTimeout(300); if (sent.length || !await p.locator('.ask-wrap').nth(1).count()) E.push('з розбіжностями погодило без питання'); await p.keyboard.press('Escape'); await p.waitForTimeout(300); } }
   if (st === 'driverdoc') { await p.evaluate(() => { const b = document.querySelector('[data-rmpd]'); if (b) b.scrollIntoView({ block: 'center' }); }); if (!await p.locator('[data-rmpd]').count()) E.push('водій не бачить кнопки RMPD'); await p.waitForTimeout(200); }
