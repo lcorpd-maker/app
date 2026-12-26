@@ -26,9 +26,6 @@ const STATES = {
   'проба-черга': (t, P, no, inv) => { t.check = ''; inv.bas = inv.bas || { by: {} }; inv.bas.mode = 'test'; inv.bas.by[t.id] = { st: 'queued', can: false, checks: [], late: true }; },
   'проба-помилка-два-рядки': (t, P, no, inv) => { t.check = ''; t.sum = 2100; t.cur = 'EUR'; inv.bas = inv.bas || { by: {} }; inv.bas.mode = 'test'; inv.bas.by[t.id] = { st: 'error', err: 'BAS: 400', can: true, checks: [{ ok: true, t: 'сума' }], two: { parts: [1680, 420], how: 'std', note: '80 % до кордону і 20 % після', labels: ['до м/п Краківець', 'після м/п Краківець'] } }; },
   // 24.12: рахунок ділиться як довідка — два рядки, суми клієнта, розбіжність з довідкою, один рядок
-  'один-рядок': t => { t.check = ''; },
-  'один-рядок-минулий-двома': (t, P, no) => { t.check = ''; if (t.two) t.two.was2 = true; },
-  'один-рядок-просить': (t, P, no) => { t.check = ''; if (t.two) t.two.was2 = true; no.off = 1; },
   'поділ': (t, P) => { t.check = ''; },
   'поділ-клієнт': (t, P) => { t.check = ''; if (t.two) t.two = Object.assign({}, t.two, { parts: [t.sum * 0.7, t.sum - t.sum * 0.7], how: 'cert', src: 'як у довідці для митниці № 1 від 10.12.2026', cert: { no: '1', p: 70 } }); },
   'поділ-не-як-довідка': (t, P) => { t.check = ''; if (t.two) t.two = Object.assign({}, t.two, { cert: { no: '1', p: 70, parts: [t.sum * 0.7, t.sum - t.sum * 0.7] } }); },
@@ -64,7 +61,6 @@ let bad = 0;
 async function run(name, w, h, theme) {
   const inv = JSON.parse(JSON.stringify(inv0)), pk = JSON.parse(JSON.stringify(pk0)), no = {};
   if (inv.pdf && inv.pdf.act === '1') inv.pdf.act = 'ЛК-000088';   // у штучних даних актів немає
-  if (!/^один-рядок/.test(name)) inv.todo.forEach(t => { if (t.two) t.two.on = true; });   // 26.12: типово один рядок; решта станів — коли клієнт просить розбивку
   inv.todo.forEach(t => STATES[name](t, pk.list.find(x => x.id === t.id) || {}, no, inv));   // стан — кожному рейсу: сайт сам вибирає, який показати першим
   if (no.lg) pk.list = [];
   const answer = d => { if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me); if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(answer) };
