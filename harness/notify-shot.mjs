@@ -11,8 +11,9 @@ const FX = JSON.parse(await readFile(join(root, 'harness', 'fixtures.json'), 'ut
 const SIZES = { 390: 844, 1280: 600, 1440: 790, 1536: 730, 1920: 950 };
 const trip = '1101-101', M = 'https://maps.google.com/?q=';
 const CHG = { seen: { at: '2026-12-14T07:10:00Z', what: ['дата розвантаження', 'примітка'], by: 'Тест Логіст', worker: 'D01', seen: '2026-12-14T07:21:00Z' },
-  unseen: { at: '2026-12-14T07:10:00Z', what: ['адреса розвантаження'], by: 'Тест Логіст', worker: 'D01', seen: '' } };
-const RUNS = [['drv', 390, 'light', ''], ['drv', 390, 'dark', ''], ['drvok', 390, 'light', ''], ['trip', 1536, 'light', 'unseen'], ['trip', 1280, 'light', 'seen'], ['trip', 1536, 'dark', 'seen']];
+  unseen: { at: '2026-12-14T07:10:00Z', what: ['адреса розвантаження'], by: 'Тест Логіст', worker: 'D01', seen: '' },
+  src: { at: '2026-12-14T07:10:00Z', what: ['адреса розвантаження → Poznań · ul. Nowa 9'], by: 'таблиця «Маршрути»', worker: 'D01', tel: '+380500000001', seen: '' } };   // 26.12: адресу змінила таблиця, а не логіст
+const RUNS = [['drv', 390, 'light', ''], ['drv', 390, 'dark', ''], ['drvok', 390, 'light', ''], ['trip', 1536, 'light', 'unseen'], ['trip', 1280, 'light', 'seen'], ['trip', 1536, 'dark', 'seen'], ['drv', 390, 'light', 'src'], ['drv', 390, 'dark', 'src'], ['trip', 1536, 'light', 'src']].filter(x => !process.env.ST || x[3] === process.env.ST);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const srv = await new Promise(res => { const s = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]);
   try { const b = await readFile(join(root, p === '/' ? 'index.html' : p.slice(1))); r.writeHead(200, { 'content-type': TYPES[extname(p)] || 'text/html' }); r.end(b); } catch { r.writeHead(404); r.end(); } })
@@ -34,6 +35,7 @@ for (const [kind, w, theme, st] of RUNS) {
     if (d.action === 'trip.seen') return { ok: true, n: 1 };
     if (d.action === 'list' && d.sheet === 'Рейси' && d.filter) return { ok: true, columns: cols, rows: rows.filter(x => String(x['Рейс ID']) === trip) };
     if (d.action === 'list' && d.filter) return { ok: true, columns: [], rows: [] };
+    if (st === 'src' && d.action === 'truck.state') { const v = JSON.parse(JSON.stringify(R[d.action])); if (v.planned && v.planned[0]) v.planned[0].chg = Object.assign({ id: 'TC-1' }, CHG.src); return v; }
     return R[d.action === 'list' ? 'list:' + d.sheet : d.action] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
   await ctx.route(/script\.google\.com/, rt => { let d = {}; try { d = JSON.parse(rt.request().postData() || '{}'); } catch (e) {} rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ans(d)) }); });
   const page = await ctx.newPage(); const E = []; page.on('pageerror', e => E.push(e.message)); page.on('console', m => { if (m.type() === 'error') E.push('console: ' + m.text().slice(0, 300)); });
@@ -41,6 +43,7 @@ for (const [kind, w, theme, st] of RUNS) {
   await page.waitForFunction(() => !!document.body.dataset.role); await page.waitForTimeout(800);
   if (kind === 'trip') {
     await page.evaluate(id => { const a = document.createElement('a'); a.dataset.trip = id; a.href = '#'; document.body.appendChild(a); a.click(); a.remove(); }, trip);
+    await page.waitForSelector('#trip .trchg', { state: 'attached', timeout: 8000 }).catch(() => {}); await page.evaluate(() => { const e = document.querySelector('#trip .trchg'); if (!e) return; for (let d = e.parentElement; d; d = d.parentElement) if (d.tagName === 'DETAILS') d.open = true; e.scrollIntoView({ block: 'center' }); });   // з 26.12 відмітки водія у згорнутому розділі
     await page.waitForSelector('#trip .trchg', { timeout: 8000 }).catch(() => E.push('немає рядка «Водію повідомлено»'));
   } else {
     await page.waitForSelector('.chgcard', { timeout: 8000 }).catch(() => E.push('немає смужки «Логіст змінив рейс»'));
