@@ -12,7 +12,7 @@ const SIZES = { 390: 844, 1280: 600, 1440: 790, 1536: 730, 1920: 950 };
 const trip = '1101-101', M = 'https://maps.google.com/?q=';
 const CHG = { seen: { at: '2026-12-14T07:10:00Z', what: ['дата розвантаження', 'примітка'], by: 'Тест Логіст', worker: 'D01', seen: '2026-12-14T07:21:00Z' },
   unseen: { at: '2026-12-14T07:10:00Z', what: ['адреса розвантаження'], by: 'Тест Логіст', worker: 'D01', seen: '' },
-  src: { at: '2026-12-14T07:10:00Z', what: ['адреса розвантаження → Poznań · ul. Nowa 9'], by: 'таблиця «Маршрути»', worker: 'D01', seen: '' } };   // 26.12: адресу змінила таблиця, а не логіст
+  src: { at: '2026-12-14T07:10:00Z', what: ['адреса розвантаження → Poznań · ul. Nowa 9'], by: 'таблиця «Маршрути»', worker: 'D01', tel: '+380500000001', seen: '' } };   // 26.12: адресу змінила таблиця, а не логіст
 const RUNS = [['drv', 390, 'light', ''], ['drv', 390, 'dark', ''], ['drvok', 390, 'light', ''], ['trip', 1536, 'light', 'unseen'], ['trip', 1280, 'light', 'seen'], ['trip', 1536, 'dark', 'seen'], ['drv', 390, 'light', 'src'], ['drv', 390, 'dark', 'src'], ['trip', 1536, 'light', 'src']].filter(x => !process.env.ST || x[3] === process.env.ST);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const srv = await new Promise(res => { const s = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]);

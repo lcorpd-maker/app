@@ -8169,6 +8169,7 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 .trainbar .tr-say b { font-size: 18px; }
 .trainbar .tr-say .primary { justify-self: start; min-height: 48px; margin: 6px 0 0; padding: 0 20px; width: auto; }
 .train-on .tour .newsl { margin-bottom: 16px; }
+.trchg .tcall { color: var(--ink); font-weight: 600; text-decoration-color: var(--accent); text-underline-offset: 3px; }
 .train-chg .next-action, .train-chg .next-action > .stgo, .train-chg .next-action > .cugo { position: static !important; }   /* зміну рейсу читають і підтверджують першою — велика кнопка її не накриває */
 .ask-wrap:has(> .tour) { overflow-y: auto; }
 .train-hl { outline: 3px solid #E08A1E !important; outline-offset: 3px; animation: trainHl 1.6s ease-in-out infinite; }
