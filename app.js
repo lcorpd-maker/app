@@ -3915,7 +3915,7 @@
   function tbPayCol(r) {
     const tg = tbTags(r), p = trPay(r), P = trPack(r);
     if (tg.indexOf('go') >= 0 || tg.indexOf('plan') >= 0) return ['', ''];
-    if (tbIsum(r) && (tbTag === 'isum' || tg.indexOf('late') < 0)) return ['warn', cap(tbIsum(r))];
+    if (tbIsum(r) && (tbTag === 'isum' || tg.indexOf('late') < 0)) return ['warn', cap(tbIsum(r)), ((current.boss || {}).isumV || {})[String(r['Рейс ID'])]];
     if (tg.indexOf('late') >= 0) return ['bad', p[1] || 'оплата прострочена'];
     if (tg.indexOf('old') >= 0) return ['warn', 'борг понад 60 днів — звірити'];
     if (tg.indexOf('hand') >= 0) return ['warn', 'не передано в бухгалтерію'];
@@ -3936,7 +3936,7 @@
       '<span class="tq-f tnum">' + (trFr(r) || '<span class="muted">—</span>') + '</span>' +
       '<span class="tq-k tnum">' + (km || (tg.indexOf('go') >= 0 || tg.indexOf('plan') >= 0) && '<span title="з’явиться після розвантаження"></span>' || '<span class="muted" title="ціна за км — після розвантаження (за останні ' + ((current.boss || {}).kmDays || 30) + ' днів)">—</span>') + '</span>' +
       '<span class="tq-s' + (sg[3] ? ' tq-say' : '') + '"><span class="tq-st ' + sg[0] + '"' + (sg[3] ? ' title="' + esc(sg[3]) + '"' : '') + '>' + esc(sg[1]) + '</span>' + tbMd(r) + (sg[2] ? '<small>' + esc(sg[2]) + '</small>' : '') + '</span>' +
-      '<span class="tq-p">' + (hand ? '<button type="button" class="btn small tq-hand" data-trhand="' + esc(id) + '" title="Рейс розвантажено — передати в бухгалтерію">Передати в бухгалтерію</button>' : pc[1] ? '<span class="tq-st ' + pc[0] + '">' + esc(pc[1]) + '</span>' : '') + '</span></div>';
+      '<span class="tq-p">' + (hand ? '<button type="button" class="btn small tq-hand" data-trhand="' + esc(id) + '" title="Рейс розвантажено — передати в бухгалтерію">Передати в бухгалтерію</button>' : pc[2] ? '<span class="tq-sw">' + sumWas(pc[2], true) + '</span>' : pc[1] ? '<span class="tq-st ' + pc[0] + '">' + esc(pc[1]) + '</span>' : '') + '</span></div>';
   }
   /* Звичайний фільтр (власниця 21.12): поля списку + «Зберегти відбір…»; збережені відбори — на пристрої цього входу. */
   let tbF = {}, tbFOpen = false;
@@ -7835,7 +7835,7 @@
     // створена, але ще без підписаного скана (14 днів) — робота не закінчена, у згорнуте не ховаємо
     const unsig = bz.cert.make ? bz.cert.done.filter(t => t.no && (t.chg || !t.scan) && Date.now() - new Date(t.done) < (t.chg ? 60 : 14) * 864e5) : [], signd = bz.cert.done.filter(t => !unsig.includes(t));
     // 26.12: рахунок уже був, а його треба виправити, — першими: клієнт чекає або має стару суму
-    const rt = t => { const R = t.ret, y = cap(R.why || R.diff || 'причину не вказано'); return '<div class="bz-it' + (t.id === bzSel && !bzCt ? ' on' : '') + '" title="' + esc((t.client || '') + ': ' + y) + '" data-bz="' + esc(t.id) + '" data-bzbk="1" role="button" tabindex="0"><span><b>' + esc(t.id) + '</b> · ' + esc(t.client || '— без клієнта —') + '<small>' + esc(y) + '</small></span><span class="tag warn">' + (R.auto ? 'суму змінено' : 'повернуто ' + esc(ddmm(R.at).slice(0, 5))) + '</span></div>'; };
+    const rt = t => { const R = t.ret, y = cap(R.why || R.diff || 'причину не вказано'); return '<div class="bz-it' + (t.id === bzSel && !bzCt ? ' on' : '') + '" title="' + esc((t.client || '') + ': ' + y) + '" data-bz="' + esc(t.id) + '" data-bzbk="1" role="button" tabindex="0"><span><b>' + esc(t.id) + '</b> · ' + esc(t.client || '— без клієнта —') + '<small>' + (R.dv ? sumWas(R.dv) : '') + (R.dv && (!R.why || new RegExp('^' + FIX_SUM + '(:|$)').test(R.why)) ? '' : (R.dv ? ' · ' : '') + esc(y)) + '</small></span><span class="tag warn">' + (R.auto ? 'суму змінено' : 'повернуто ' + esc(ddmm(R.at).slice(0, 5))) + '</span></div>'; };
     $('bzTl').innerHTML =
       (bz.back.length ? '<h3>Повернуто на правки <span class="bz-c">' + bz.back.length + '</span></h3>' + bz.back.map(rt).join('') : '') +
       '<h3 id="bzNeedH">Потребують рахунку й акта <span class="bz-c">' + H.length + '</span>' + fromT + '</h3>' + (H.length ? H.slice(0, 60).map(t => it(t, bzTag(t))).join('') : '<p class="hcalm">' + (O.length ? 'Від логістів нових рейсів немає.' : 'Нових рейсів без рахунку немає.') + '</p>') +
@@ -8090,7 +8090,8 @@
   const bzNv = x => typeof x === 'number' && x > 0 ? x.toLocaleString('uk-UA', { maximumFractionDigits: 2, minimumFractionDigits: x % 1 ? 2 : 0 }) : '';
   const bzTwOk = W => !!W.parts && W.parts.every(v => v > 0) && Math.round(W.parts[0] * 100) + Math.round(W.parts[1] * 100) === Math.round(W.base * 100);
   const bzTwOff = (t, W) => W.on && bzTwOk(W) && t.two.cert && Math.abs(W.parts[0] / W.base * 100 - t.two.cert.p) >= 0.5 ? 'У довідці № ' + t.two.cert.no + ' поділ інший: ' + String(t.two.cert.p).replace('.', ',') + ' % до кордону' : '';
-  function bzTxHtml(t) { const W = bzTwo(t); return !W.on ? esc(t.text || '') : t.two.texts.map((x, i) => esc(x) + ' <b class="bz-ln">' + esc((bzNv(W.parts[i]) || '—') + ' ' + (CUR_S[t.cur] || t.cur)) + '</b>').join('<br>'); }
+  const bzLn = (x, s) => '<span class="bz-l2"><span>' + esc(x) + '</span><b class="tnum">' + esc(s) + '</b></span>';   // рядок рахунку: текст ліворуч, сума праворуч
+  function bzTxHtml(t) { const W = bzTwo(t); return !W.on ? (t.idle > 0 && !t.idleOnly ? bzLn(t.text || '', money(t.base) + ' ' + (CUR_S[t.cur] || t.cur)) : esc(t.text || '')) : t.two.texts.map((x, i) => bzLn(x, (bzNv(W.parts[i]) || '—') + ' ' + (CUR_S[t.cur] || t.cur))).join(''); }
   function bzTwInit(t, gate) {
     const cb = $('bzTw'); bzTwShow = null; if (!cb) return; const p = [$('bzT1'), $('bzT2')], cs = CUR_S[t.cur] || t.cur;
     const put = D => { const T = t.two; if (!D.hand && !D.std && D.on === !!T.on && String(D.parts) === String(T.parts)) delete bzTwD[t.id]; else bzTwD[t.id] = D; }, set = o => { put(Object.assign({}, bzTwo(t), o)); show(); }, fill = () => { const W = bzTwo(t); p.forEach((e, i) => { e.value = bzNv(W.parts[i]); }); show(); p[0].focus(); };
@@ -8103,8 +8104,9 @@
   }
   /** 26.12: чому рейс повернувся — над карткою: слова людини, інша сума, і чи клієнт уже має старі документи. */
   function bzRetHtml(t) {
-    const R = t.ret; if (!R) return ''; const sp = s => String(s || '').replace(/\s+/g, ' '), nr = s => cap(s).replace(/\.?$/, '.');
-    return '<p class="bz-nh small">' + (R.auto ? '<b>Суму рейсу змінили після рахунку.</b> Якщо сумніваєтесь, уточніть у логіста. ' : '<b>Повернув ' + esc(R.by || 'логіст') + ', ' + esc(ddmm(R.at).slice(0, 5)) + '.</b> ' + esc(R.why ? nr(R.why) : 'Причину не вказано, спитайте логіста.') + ' ') + (R.diff && !sp(R.why).includes(sp(R.diff)) ? esc(nr(R.diff)) + ' ' : '') + (R.sent ? 'Клієнт уже має старі документи, логіст надішле нові.' : '') + '</p>';
+    const R = t.ret; if (!R) return ''; const nr = s => cap(s).replace(/\.?$/, '.');
+    const why = R.why && !(R.dv && new RegExp('^' + FIX_SUM + '(:|$)').test(R.why)) ? nr(R.why) : '';
+    return '<div class="bz-rt"><p><span>' + (R.auto ? 'Суму рейсу змінили після рахунку' : 'Повернув ' + esc(R.by || 'логіст') + ', ' + esc(ddmm(R.at).slice(0, 5))) + '</span>' + (R.sent ? '<span class="tag warn" title="Логіст надішле клієнту нові документи">клієнт має старі документи</span>' : '') + '</p>' + (why || !R.dv && !R.auto ? '<b class="bz-ry">' + esc(why || 'Причину не вказано, спитайте логіста.') + '</b>' : '') + (R.dv ? sumBox(R.dv) : '') + '</div>';
   }
   /** Знову готово: якщо клієнт уже мав старі документи — логіст надсилає пакет ще раз. */
   const bzReady = t => Object.assign({ 'Рейс ID': t.trip || t.id }, t.ret && t.ret.sent ? { 'На перевірці в клієнта': '', 'Пакет надіслано': '', 'Спосіб надсилання': '', 'ТТН НП': '', 'Статус ТТН': '', 'Отримано клієнтом': '' } : {}, { 'Акт і рахунок готові': new Date().toISOString(), 'Затвердив акт': me.name });
@@ -8129,9 +8131,9 @@
     box.innerHTML = '<div class="hw-h"><h2>' + esc(tid) + ' · ' + esc((t.from || '?') + ' → ' + (t.to || '?')) + '</h2><a href="#" class="small" id="bzTrip">картка рейсу ›</a></div>' + (P || t.idleOnly ? '' : '<p class="bz-nh small">Ще в логіста: рейс не передано в бухгалтерію.' + (t.ret ? '' : ' Рахунок можна підготувати заздалегідь.') + '</p>') + bzRetHtml(t) +
       (t.check ? '<div class="bz-red">' + esc(t.check) + '</div>' : '') +
       '<div class="bz-sec"><h3>Клієнт <button type="button" class="btn small" id="bzReq">Виправити реквізити</button></h3><dl class="bz-kv"><dt>Назва</dt><dd>' + esc(t.full || t.client || '—') + '</dd><dt>Код</dt><dd>' + (t.code ? esc(t.code) + (/з назви/.test(t.note || '') ? ' <span class="muted small">· узято з назви, допишіть у реквізити</span>' : '') : '<b class="bad-t">немає — рахунок не виставити</b>') + '</dd></dl></div>' +
-      '<div class="bz-sec"><h3>Послуга <button type="button" class="btn small" id="bzCopy">Копіювати</button></h3><div class="bz-tx"><span id="bzTx">' + bzTxHtml(t) + '</span>' + (idl ? (bzTwo(t).on ? '' : ' <b class="bz-ln">' + esc(money(t.base) + ' ' + (CUR_S[t.cur] || t.cur)) + '</b>') + '<br>' + esc(t.idleText) + ' <b class="bz-ln">' + esc(money(t.idle) + ' ' + (CUR_S[t.cur] || t.cur)) + '</b>' : '') + '</div>' +
+      '<div class="bz-sec"><h3>Послуга <button type="button" class="btn small" id="bzCopy">Копіювати</button></h3><div class="bz-tx"><span id="bzTx">' + bzTxHtml(t) + '</span>' + (idl ? bzLn(t.idleText, money(t.idle) + ' ' + (CUR_S[t.cur] || t.cur)) : '') + '</div>' +
       (/ще не вирішив|окремий рахунок|лише за простій/.test(t.note || '') ? '<p class="small bz-idn' + (/не вирішив/.test(t.note) ? ' st-warn' : ' muted') + '">' + esc(cap(t.note.split('; ').find(x => /ще не вирішив|окремий рахунок|лише за простій/.test(x)) || '')) + '</p>' : '') +
-      '<p class="bz-sum">' + esc(ddmm(t.day)) + (t.rate ? ' · ПДВ ' + esc(String(t.rate).replace(/(\d)%/, '$1 %')) : '') + (typeof t.net === 'number' ? ' · ' + esc(money(t.net)) + ' + ' + esc(money(t.vat || 0)) + ' = ' : ' · ') + '<b>' + esc(bzSum(t)) + '</b></p></div>' +
+      '<p class="bz-sum">' + esc(ddmm(t.day)) + (t.rate ? ' · ПДВ ' + esc(String(t.rate).replace(/(\d)%/, '$1 %')) : '') + (typeof t.net === 'number' && t.vat ? ' · ' + esc(money(t.net)) + ' + ' + esc(money(t.vat || 0)) + ' = ' : ' · ') + '<b>' + esc(bzSum(t)) + '</b></p></div>' +
       bzBasHtml(t) +
       '<div id="bzMan"' + (bzManHide(t) ? ' hidden' : '') + '><div class="bz-sec"><h3>Рахунок і акт' + (t.two && mk ? ' <label class="bc-one"><input type="checkbox" id="bzTw"' + (bzTwo(t).on ? ' checked' : '') + (bz.canMark ? '' : ' disabled') + '> двома рядками</label>' : '') + '</h3>' + bzManNote(t) +
       // 15.12 (власниця): документи створює сама програма (PDF), передача в BAS — пізніше; № — наступний після BAS, можна змінити
@@ -10278,10 +10280,10 @@
     dlgOpener = document.activeElement; document.body.appendChild(w); (w.querySelector('[data-blok]') || w.querySelector('[data-a]')).focus();
   }
   /** Віконце з кількома полями: fields — [{id, label, type, value, ph, req}]. Повертає {id: значення} або null. */
-  function askForm(title, fields, okText, note) {
+  function askForm(title, fields, okText, note, top) {   // top — готовий HTML над полями
     return new Promise(res => {
       const w = document.createElement('div'); w.className = 'ask-wrap';
-      w.innerHTML = '<div class="ask ask-f" role="dialog" aria-modal="true"><h2></h2>' + (note ? '<p class="muted small">' + esc(note) + '</p>' : '') + fields.map(f => '<label for="af_' + f.id + '">' + esc(f.label) + '</label>' + (f.opts ? '<select id="af_' + f.id + '">' + f.opts.map(o => '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(f.value || '') ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>' : f.area ? '<textarea id="af_' + f.id + '" rows="3" placeholder="' + esc(f.ph || '') + '">' + esc(f.value || '') + '</textarea>' : '<input id="af_' + f.id + '" type="' + (f.type || 'text') + '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.ph || '') + '"' + (f.mode ? ' inputmode="' + f.mode + '"' : '') + '>')).join('') +
+      w.innerHTML = '<div class="ask ask-f" role="dialog" aria-modal="true"><h2></h2>' + (note ? '<p class="muted small">' + esc(note) + '</p>' : '') + (top || '') + fields.map(f => '<label for="af_' + f.id + '">' + esc(f.label) + '</label>' + (f.opts ? '<select id="af_' + f.id + '">' + f.opts.map(o => '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(f.value || '') ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>' : f.area ? '<textarea id="af_' + f.id + '" rows="3" placeholder="' + esc(f.ph || '') + '">' + esc(f.value || '') + '</textarea>' : '<input id="af_' + f.id + '" type="' + (f.type || 'text') + '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.ph || '') + '"' + (f.mode ? ' inputmode="' + f.mode + '"' : '') + '>')).join('') +
         '<p class="msg" id="afMsg"></p><div class="ask-btns"><button class="btn" data-a="0">Скасувати</button><button class="primary" data-a="1"></button></div></div>';
       w.querySelector('h2').textContent = title; w.querySelector('[data-a="1"]').textContent = okText || 'Зберегти';
       const val = () => fields.reduce((o, f) => (o[f.id] = w.querySelector('#af_' + f.id).value.trim(), o), {});
@@ -10306,13 +10308,14 @@
       '<div class="ask-btns"><button type="button" class="btn" data-a="0">Скасувати</button><button type="button" class="primary" data-a="1" disabled>Відмітити оплачено</button></div></div>';
     const q = s => w.querySelector(s), sel = () => S.list.filter(x => S.on[key(x)]), m = (v, c) => (Number.isInteger(v) ? money0(v) : v.toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + '\u00a0' + (CUR_S[c] || c), msg = t => { q('#pmM').textContent = t || ''; };
     const foot = () => { const L = sel(), T = {}; L.forEach(x => { T[x.cur] = Math.round(((T[x.cur] || 0) + x.sum) * 100) / 100; }); const n = new Set(L.map(x => x.trip)).size, over = n > S.max;
-      q('#pmS').innerHTML = L.length ? 'Обрано ' + n + ' ' + plural(n, 'рейс', 'рейси', 'рейсів') + ': <b class="tnum">' + Object.keys(T).map(c => esc(m(T[c], c))).join(' і ') + '</b>' + (L.some(x => x.warn) ? '<br><span class="st-warn">' + L.filter(x => x.warn).length + ' ' + plural(L.filter(x => x.warn).length, 'рейс має', 'рейси мають', 'рейсів мають') + ' у рахунку іншу суму</span>' : '') : S.list.length ? 'Позначте рейси, які оплатив клієнт' : '';
+      q('#pmS').innerHTML = L.length ? '<small>Обрано ' + n + ' ' + plural(n, 'рейс', 'рейси', 'рейсів') + '</small><b class="tnum">' + Object.keys(T).map(c => esc(m(T[c], c))).join(' + ') + '</b>' + (L.some(x => x.warn) ? '<span class="st-warn">' + L.filter(x => x.warn).length + ' ' + plural(L.filter(x => x.warn).length, 'рейс має', 'рейси мають', 'рейсів мають') + ' у рахунку іншу суму</span>' : '') : S.list.length ? 'Позначте рейси, які оплатив клієнт' : '';
       msg(over ? 'За один раз не більше ' + S.max + ' рейсів.' : ''); q('[data-a="1"]').disabled = !L.length || over || S.busy; };
-    const row = x => '<label class="pm-r' + (x.stop ? ' off' : '') + '"><input type="checkbox" data-pm="' + esc(key(x)) + '"' + (S.on[key(x)] ? ' checked' : '') + (x.stop ? ' disabled' : '') + '><span class="pm-t"><b>' + esc(x.trip) + '</b> ' + esc(x.route) +
-      '<small>' + [x.part ? 'за простій' : '', x.inv ? 'рахунок № ' + esc(x.inv) : 'рахунку ще немає', x.unload ? 'розвантажено ' + esc(dd(x.unload)) : ''].filter(Boolean).join(', ') + '</small>' + (x.stop ? '<small>' + esc(x.stop) + '</small>' : (x.warn ? '<small class="st-warn">сума змінилась: ' + esc(x.warn) + '</small>' : '') + (x.bas && x.part ? (x.bas.sum ? '<small>у BAS за весь рейс оплачено ' + esc(m(x.bas.sum, x.bas.cur)) + '</small>' : '') : x.bas ? '<small' + (x.bas.part ? ' class="st-warn"' : '') + '>у BAS ' + (x.bas.sum ? 'оплачено ' + esc(m(x.bas.sum, x.bas.cur)) + (x.bas.part ? ', це не вся сума' : '') : 'оплата в іншій валюті') + (x.bas.date ? ', ' + esc(dd(x.bas.date)) : '') + '</small>' : '')) + '</span>' +
-      '<span class="pm-v"><b class="tnum">' + esc(m(x.sum, x.cur)) + '</b><small' + (x.late > 0 ? ' class="bad-t"' : '') + '>' + (x.late > 0 ? 'прострочено ' + x.late + ' ' + plural(x.late, 'день', 'дні', 'днів') : 'строк ' + (x.est ? '≈\u00a0' : '') + esc(dd(x.due))) + '</small></span></label>';
+    const pmBas = x => !x.bas ? '' : x.part ? (x.bas.sum ? '<span class="pmr-g">у BAS за весь рейс ' + esc(m(x.bas.sum, x.bas.cur)) + '</span>' : '') : '<span class="pmr-g ' + (x.bas.sum && !x.bas.part ? 'ok' : 'w') + '">' + (x.bas.sum ? (x.bas.part ? 'у BAS лише ' + esc(m(x.bas.sum, x.bas.cur)) : 'оплачено в BAS') : 'у BAS оплата в іншій валюті') + (x.bas.date ? ' ' + esc(dd(x.bas.date)) : '') + '</span>';
+    const pmNote = x => x.stop ? '<span class="pmr-g">' + esc(x.stop) + '</span>' : (x.warnV ? '<span class="pmr-g w">сума змінилась</span>' + sumWas(x.warnV) : '') + pmBas(x);
+    const row = x => { const n = pmNote(x); return '<label class="pm-r' + (x.stop ? ' off' : '') + '"><input type="checkbox" data-pm="' + esc(key(x)) + '"' + (S.on[key(x)] ? ' checked' : '') + (x.stop ? ' disabled' : '') + '><span class="pm-t"><b>' + esc(x.route) + '</b><small>' + esc(x.trip) + (x.part ? ' · за простій' : '') + '</small></span>' +
+      '<span class="pmr-i">' + (x.inv ? '<small class="pmr-k">рахунок </small>' + esc(x.inv) : '<span class="muted">без рахунку</span>') + '</span><span class="pmr-d tnum">' + (x.late > 0 ? '<b class="bad-t">прострочено ' + x.late + '\u00a0' + plural(x.late, 'день', 'дні', 'днів') + '</b>' : '<small class="pmr-k">строк </small>' + (x.est ? '≈\u00a0' : '') + esc(dd(x.due))) + '</span><b class="pm-v tnum">' + esc(m(x.sum, x.cur)) + '</b>' + (n ? '<span class="pmr-n">' + n + '</span>' : '') + '</label>'; };
     const draw = () => { const free = S.list.filter(x => !x.stop), all = free.every(x => S.on[key(x)]);
-      q('#pmL').innerHTML = !S.list.length ? '<p class="hcalm">Неоплачених рейсів у цього клієнта немає.</p>' : (free.length > 1 ? '<label class="pm-r pm-all"><input type="checkbox" data-pmall' + (all ? ' checked' : '') + '><span>Усі ' + free.length + '</span></label>' : '') + S.list.map(row).join(''); foot(); };
+      q('#pmL').innerHTML = !S.list.length ? '<p class="hcalm">Неоплачених рейсів у цього клієнта немає.</p>' : (free.length > 1 ? '<label class="pm-r pm-all"><input type="checkbox" data-pmall' + (all ? ' checked' : '') + '><span>Усі ' + free.length + '</span><span class="pmr-i">Рахунок</span><span class="pmr-d">Строк</span><span class="pm-v">Сума</span></label>' : '') + S.list.map(row).join(''); foot(); };
     const load = async id => { const n = ++S.seq; S.list = []; S.on = {}; if (!id) { q('#pmL').innerHTML = '<p class="muted">Оберіть клієнта, і програма покаже його неоплачені рейси.</p>'; return foot(); }
       q('#pmL').innerHTML = '<p class="muted">Завантажую рейси клієнта…</p>'; foot();
       try { const r = await api('debt.trips', { tripId: id }); if (n !== S.seq || !w.isConnected) return; S.list = (r.list || []).filter(x => x.trip === trip).concat((r.list || []).filter(x => x.trip !== trip));   // рейс, з якого відкрили, — першим
@@ -11106,12 +11109,13 @@
   /** Повернути рахунок бухгалтеру: що знімаємо з рейсу. Дату й хто повернув ставить сервер (InvDiff.js). */
   const FIX_ROW = { 'Акт і рахунок готові': '', 'Затвердив акт': '', 'На перевірці в клієнта': '', 'Пакет надіслано': '', 'Спосіб надсилання': '', 'ТТН НП': '', 'Статус ТТН': '', 'Отримано клієнтом': '' };
   /** 26.12: бухгалтер має знати, що виправляти, — без причини не повертаємо. → текст або '' (передумали). */
-  async function fixAsk(id, pre) {
-    const v = await askForm('Повернути рахунок на правки, рейс ' + id, [{ id: 'w', label: 'Що виправити?', ph: 'напр. інша дата акта', value: pre || '', req: true, area: true }], 'Повернути', 'Бухгалтер побачить рейс угорі «Зробити» разом із цим текстом.');
-    return v ? String(v.w || '').slice(0, 300) : '';
+  const FIX_SUM = 'сума змінилась';
+  async function fixAsk(id, dv) {   // сума змінилась (dv) — бухгалтер і так бачить обидві цифри, коментар за бажанням
+    const v = await askForm('Повернути на правки', [{ id: 'w', label: dv ? 'Коментар бухгалтеру' : 'Що виправити?', ph: dv ? 'за бажанням, напр. клієнт доплатив' : 'напр. інша дата акта', req: !dv, area: true }], 'Повернути', '', '<p class="fx-id">Рейс <b>' + esc(id) + '</b></p>' + (dv ? sumBox(dv) : ''));
+    return v ? String(v.w || (dv ? FIX_SUM : '')).slice(0, 300) : '';
   }
-  /** Що підставити в причину, коли сума рейсу вже не та, що в рахунку: текст плитки «Рахунок» від сервера. */
-  const tkSumDiff = () => { const T = tripD && tripD.docs && tripD.docs.tiles, t = T && T.items.find(x => x.act && x.act.a === 'fixInv'); return t ? 'сума змінилась: ' + t.act.t : ''; };
+  /** Суми для вікна, коли сума рейсу вже не та, що в рахунку: з плитки «Рахунок» від сервера. */
+  const tkSumDiff = () => { const T = tripD && tripD.docs && tripD.docs.tiles, t = T && T.items.find(x => x.act && x.act.a === 'fixInv'); return t && t.act.v || null; };
   async function trPackDo(r, a, unl) {   // unl — день розвантаження зі слів водія, коли в рейсі дати ще немає
     const id = String(r['Рейс ID']), now = new Date().toISOString(), F = {
       hand: { 'Передано в бухгалтерію': now, 'Передав у бухгалтерію': me.name }, unhand: { 'Передано в бухгалтерію': '', 'Передав у бухгалтерію': '' },
@@ -11148,11 +11152,15 @@
   const tkBtn = (a, cls, inner) => '<button type="button" class="' + cls + '" data-tk="' + esc(JSON.stringify(a)) + '">' + (inner || '') + esc(a.l) + '</button>';
   /** Число й одиниця не розриваються між рядками: «22 000 кг», «28.12». */
   const tkNb = t => String(t).replace(/(\d) (?=\d{3}(?!\d))/g, '$1\u00a0').replace(/(\d) (?=(кг|т|км|дн|год|грн|€)(?![\p{L}]))/gu, '$1\u00a0').replace(/ (на|до|з|від|≈) (?=[≈\d])/g, ' $1\u00a0');
+  /** 26.12: «сума змінилась після рахунку» цифрами, а не реченням. v — готові підписи сервера (invDiff_.v); no — показати № рахунку. */
+  const sumWas = (v, no) => '<span class="sw" role="img" aria-label="у рахунку' + (v.no ? ' № ' + esc(v.no) : '') + ' ' + esc(v.was) + ', зараз ' + esc(v.now) + '"><s>' + esc(v.was) + '</s><i aria-hidden="true">→</i><b>' + esc(v.now) + '</b></span>' + (no && v.no ? '<small class="sw-n">рахунок № ' + esc(v.no) + '</small>' : '');
+  /** Те саме великим: два стовпчики з підписами й різниця. */
+  const sumBox = v => '<div class="sb"><span><small>У рахунку' + (v.no ? '<span class="sb-n"> № ' + esc(v.no) + '</span>' : '') + '</small><b class="was">' + esc(v.was) + '</b></span><i aria-hidden="true">→</i><span><small>Зараз у рейсі</small><b>' + esc(v.now) + '</b></span>' + (v.d ? '<em>' + esc(v.d) + '</em>' : '') + '</div>';
   function tkTile(t, fg) {
-    const due = t.due ? '<em>' + esc(t.due) + '</em>' : '', h = (t.h || []).filter(Boolean).map(q => esc(tkNb(q))), first = [due, h[0]].filter(Boolean).join(/^\p{Lu}/u.test(h[0] || '') ? '<br>' : ', ');
+    const due = t.due ? '<em>' + esc(t.due) + '</em>' : '', h = (t.h || []).filter(q => q && !(t.dv && /^у рахунку.*, зараз /.test(q))).map(q => esc(tkNb(q))), first = [due, h[0]].filter(Boolean).join(/^\p{Lu}/u.test(h[0] || '') ? '<br>' : ', ');
     const act = t.act ? (t.off ? '<button type="button" class="btn" disabled>' + svgI(TK_I.lock) + esc(t.act.l) + '</button>' : tkBtn(t.act, t.pri ? 'primary' : 'btn')) : '', more = (t.more ? tkBtn(t.more, 'linkbtn') : '') + (t.alt ? tkBtn(t.alt, 'linkbtn') : '');
     return '<section class="tk-q ' + (t.st === 'ok' ? 'ok' : t.st === 'no' && !t.off ? 'no' : 'off') + (t.pri ? ' pri' : '') + '" data-k="' + esc(t.k) + '"><h4><i>' + svgI(TK_I[t.k] || TK_I.md) + '</i>' + (TK_TT[t.k] ? '<span title="' + esc(TK_TT[t.k]) + '">' + esc(t.n) + '</span>' : esc(t.n)) + (t.st === 'ok' ? '<u title="готово" aria-label="готово">✓</u>' : fg ? '<button type="button" class="linkbtn tk-fg" data-tkfg="' + esc(fg.tx) + '" data-lv="' + esc(fg.lv) + '" title="Сховати цю справу з головної й Дошки; повернеться, якщо стане гірше">забути</button>' : '') + '</h4>' +
-      '<p class="' + (t.st === 'no' ? 'no' : t.st === 'wait' ? 'wt' : '') + '">' + esc(t.v) + '</p><small>' + [first].concat(h.slice(1)).filter(Boolean).join('<br>') + '</small>' + (act || more ? '<div class="tk-bt">' + act + more + '</div>' : '') + '</section>';
+      '<p class="' + (t.st === 'no' ? 'no' : t.st === 'wait' ? 'wt' : '') + '">' + esc(t.v) + '</p>' + (t.dv ? '<div class="tk-sw">' + sumWas(t.dv, true) + '</div>' : '') + '<small>' + [first].concat(h.slice(1)).filter(Boolean).join('<br>') + '</small>' + (act || more ? '<div class="tk-bt">' + act + more + '</div>' : '') + '</section>';
   }
   /** Червоний рядок (лише те, без чого машина не поїде), «дописати», плитки. x — машина Дошки: тоді біля справ є «забути»; extra — готові рядки до червоного. */
   function tkHtml(T, x, extra) {
@@ -11244,7 +11252,7 @@
       case 'contBack': a = Object.assign({}, a, { t: a.t.replace(/повернуто \d\d\.\d\d\.\d{4}$/, 'повернуто ' + isoDay(new Date()).split('-').reverse().join('.')) });   // картка могла бути відкрита з учора
         if (!await ask('Порожній контейнер повернуто?', 'Запишемо в рейс ' + id + ': ' + a.t + '. Нагадування про повернення зникне.', 'Повернуто')) return;
         return run('Зберігаю…', async () => { await api('save', { sheet: 'Рейси', row: { 'Рейс ID': id, 'Повернення порожнього': a.t } }); if (c.r) c.r['Повернення порожнього'] = a.t; toast('✔ Контейнер повернуто', 'ok'); });
-      case 'fixInv': { const w = await fixAsk(id, 'сума змінилась: ' + a.t); if (!w) return; const row = Object.assign({}, FIX_ROW, { 'Що виправити': w }), x = Object.assign({}, row, { 'Повернуто на правки': isoDay(new Date()), 'Повернув на правки': me.name });
+      case 'fixInv': { const w = await fixAsk(id, a.v); if (!w) return; const row = Object.assign({}, FIX_ROW, { 'Що виправити': w }), x = Object.assign({}, row, { 'Повернуто на правки': isoDay(new Date()), 'Повернув на правки': me.name });
         return run('Повертаю…', async () => { await api('save', { sheet: 'Рейси', row: Object.assign({ 'Рейс ID': id }, row) }); if (c.r) Object.assign(c.r, x); tripRowSync(id, x); tbUntag(id, 'isum'); boardStale(); toast(PK_OK.fix(), 'ok'); }); }
       case 'paid': return paidMany(id, c.done);
       case 'accNo': return tkInvNo(a, b, c);
