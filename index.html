@@ -100,9 +100,10 @@
       <button class="link back" data-back>← Назад</button>
       <div class="bhead">
         <div><h1>Дошка машин</h1><p class="muted small" id="bSub"></p></div>
-        <div class="row"><button class="btn" id="bRefresh" title="Оновити дошку">↻ Оновити</button><button class="btn primary" id="bNewTrip" hidden>+ Новий рейс</button></div>
+        <div class="row"><button class="btn" id="bRefresh" title="Оновити дошку">↻ Оновити</button><button type="button" class="btn lgc-tip" id="bAddMy" data-lgadd aria-haspopup="dialog" hidden>+ Додати собі авто</button><button class="btn primary" id="bNewTrip" hidden>+ Новий рейс</button></div>
       </div>
       <div class="bwork"><div class="bmain">
+      <div class="bmynote" id="bMyNote" hidden></div>
       <div class="bfilters"><div class="bsum" id="bSum" role="group" aria-label="Зведення — натисніть, щоб відфільтрувати"></div>
         <input id="bSearch" type="search" placeholder="Номер машини або водій" aria-label="Пошук на дошці: номер машини або водій">
         <details class="bfilt" id="bFilt"><summary class="fb" id="bFiltS">Ще</summary><div class="bfilt-pop" id="bFiltPop" role="group" aria-label="Інші фільтри: справи, кордон, тип причепа, логіст, час водія"></div></details></div>

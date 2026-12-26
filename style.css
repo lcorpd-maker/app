@@ -8231,3 +8231,11 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 .lgc-who { width: auto; min-height: 0; height: 28px; margin: 0; padding: 0 6px; font-size: 12.5px; } @media (max-width: 760px) { .lgc-who { height: 44px; } }
 .lgp-w [aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); } .lgp-0 { min-height: 32px; } .lgp-l { position: relative; }
 @media (max-width: 760px) { body:has(.lgp-d) #bgSave { display: none; } }   /* стан видно в самому рядку, а плашка накривала «Закрити» */
+/* 27.12 (власниця): «Додати авто має бути більш показово» — смуга на «Дошці», кнопка в шапці й у підказках */
+.lgc-tip, .lgc-add { border: 2px solid var(--accent); color: var(--accent-text); font-weight: 700; } .ask .lgc-tip { width: 100%; min-height: 48px; margin: 12px 0; font-size: 16px; }
+.lgc-add.pri { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); } .lgc-add.pri:hover { background: var(--primary-hover); }
+.bmynote { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 12px; padding: 12px 16px; border: 2px solid var(--accent); border-radius: 12px; background: var(--card); color: var(--ink); } .bmynote[hidden] { display: none; }
+.bmynote b { display: block; font-size: 17px; } .bmynote span { font-size: 14px; } .bmynote .btn { flex: none; width: auto; margin: 0; }
+@media (max-width: 760px) { .bmynote { flex-direction: column; align-items: stretch; gap: 10px; } .bmynote .btn { min-height: 48px; } }
+.ask .lgc-tip, #bMyNote .btn.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); text-align: center; justify-content: center; } .ask .lgc-tip:hover, #bMyNote .btn.primary:hover { background: var(--primary-hover); } #bMyNote .btn.primary { min-height: 44px; padding: 0 18px; font-size: 15px; }
+.ask.tour { max-width: min(520px, calc(100vw - 24px)); }
