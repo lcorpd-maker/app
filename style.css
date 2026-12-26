@@ -8203,3 +8203,43 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 .tv-asum { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px; font-size: 15px; border-bottom: 1px solid var(--line); }
 .tv-dm { display: none; } .tv-ask { row-gap: 4px; } .tv-askf label { margin-top: 0; }
 @media (max-width: 640px) { .tv-adv .tv-hm { display: none; } .tv-dm { display: block; font-weight: 400; color: var(--ink-2); font-size: 12.5px; margin-top: 2px; } .tv-adv td:nth-child(5) { overflow-wrap: normal; } }
+/* 26.12, п. 12: «RMPD рейсу» — готовий RMPD поруч із рейсом і CMR */
+.rcsheet { max-width: 760px; }
+.rcsheet.rp-wide { grid-template-columns: minmax(0, 760px) minmax(0, min(520px, calc((92vh - 48px) * .72))); max-width: min(1320px, calc(100vw - 24px)); }
+.rcsheet .rp-main > p { margin: 0; }
+.rcsheet h2, .rcsheet .rp-main > p { margin: 0; } .rcsheet .rp-main { gap: 6px; }
+.rcsheet .rp-main > p.rc-st { padding: 8px 12px; border: 1px solid var(--ok-fg); border-radius: var(--r); background: var(--ok-bg); color: var(--ok-fg); font-size: 14px; line-height: 1.4; }
+.rcsheet .rp-main > p.rc-st.rc-bad { border-color: var(--bad-fg); background: var(--bad-bg); color: var(--bad-fg); } .rcsheet .rp-main > p.rc-st.rc-look { border-color: var(--warn-bd); background: var(--warn-bg); color: var(--warn-fg); }
+.rcsheet .rp-main > p.ec-warn { padding: 8px 12px; font-size: 14px; line-height: 1.4; }
+.rcsheet .rc-lk { display: flex; flex-wrap: wrap; gap: 8px; } .rcsheet .rc-lk .btn { min-height: 36px; }
+.rcsheet .rc-no { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); color: var(--ink-2); font-size: 14px; line-height: 1.45; }
+.rcsheet .rc-t { border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.rcsheet .rc-r { display: grid; grid-template-columns: 20px minmax(0, 150px) minmax(0, 1fr) minmax(0, 1fr); gap: 2px 10px; align-items: baseline; padding: 3px 10px; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.rcsheet .rc-r:last-child { border-bottom: 0; }
+.rcsheet .rc-h { font-size: 12.5px; font-weight: 600; color: var(--muted); background: var(--surface-2); }
+.rcsheet .rc-m i { font-style: normal; font-weight: 800; color: var(--muted); }
+.rcsheet .rc-ok .rc-m i { color: var(--ok-fg); } .rcsheet .rc-look .rc-m i { color: var(--warn-fg); } .rcsheet .rc-bad .rc-m i { color: var(--bad-fg); }
+.rcsheet .rc-r.rc-bad { background: var(--bad-bg); } .rcsheet .rc-r.rc-look { background: var(--warn-bg); }
+.rcsheet .rc-l { color: var(--ink-2); } .rcsheet .rc-r small { margin-left: 6px; font-size: 12px; font-weight: 500; color: var(--ink-2); } .rcsheet .rc-l small { display: block; margin: 0; }
+.rcsheet .rc-b em { font-style: normal; color: var(--muted); }
+.rcsheet .rc-n { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; } .rcsheet .rc-n:last-child { border-bottom: 0; }
+.rcsheet .rc-n > span { flex: 1 1 260px; min-width: 0; } .rcsheet .rc-n small { display: block; color: var(--ink-2); font-size: 13px; overflow-wrap: anywhere; } .rcsheet .rc-n .btn { min-height: 40px; }
+.rcsheet .rc-foot { position: sticky; bottom: calc(-1 * 18px); z-index: 2; display: flex; margin-bottom: calc(-1 * 18px); padding: 10px 0 14px; background: var(--card); box-shadow: none; border-top: 1px solid var(--line); }
+.rcsheet .rc-fix { flex: 1; } .rcsheet .rc-fix label { display: block; margin: 0 0 4px; font-size: 14px; } .rcsheet .rc-fix textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; margin-bottom: 8px; }
+@media (max-width: 700px) {
+  .rcsheet .rc-r { grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr); padding: 6px 8px; } .rcsheet .rc-h { display: none; }
+  .rcsheet .rc-l { grid-column: 2 / -1; font-size: 13px; } .rcsheet .rc-l small { display: inline; margin-left: 6px; }
+  .rcsheet .rc-r > b { grid-column: 2; } .rcsheet .rc-r > b::before, .rcsheet .rc-b::before { content: attr(data-h); display: block; font-size: 11.5px; font-weight: 500; color: var(--muted); } .rcsheet .rc-b small { display: none; }
+  .rcsheet .rc-r.rc-ok { grid-template-columns: 20px minmax(0, 104px) minmax(0, 1fr); } .rcsheet .rc-r.rc-ok .rc-l { grid-column: 2; } .rcsheet .rc-r.rc-ok > b { grid-column: 3; } .rcsheet .rc-r.rc-ok > b::before, .rcsheet .rc-r.rc-ok .rc-b { display: none; }   /* збігається — досить одного значення */
+  .rcsheet .rp-main { padding-right: 0; } .rcsheet h2 { padding-right: 44px; } .rcsheet .rc-lk .btn { min-height: 44px; }
+  .rcsheet .rc-foot > .btn, .rcsheet .rc-foot > .primary { flex: 1 1 40%; justify-content: center; } .rcsheet .rc-foot > .primary { flex-basis: 100%; }
+}
+/* 26.12: «копіювати» й номер RMPD — контраст ≥ 4,5 */
+.rcsheet p .linkbtn, .rcsheet .rc-n .linkbtn { color: var(--accent-text); }
+.rcsheet .rc-fix p { margin: 0 0 6px; font-size: 14px; line-height: 1.4; }
+.rcsheet .rc-fix textarea { display: block; width: 100%; box-sizing: border-box; min-height: 60px; margin: 4px 0 8px; padding: 8px 10px; border: 1px solid var(--field-bd, var(--ink-2)); border-radius: var(--r); background: var(--card); color: var(--ink); font: inherit; font-size: 16px; resize: vertical; }
+.rcsheet .rc-fix p.rc-stop { color: var(--bad-fg); }
+@media (max-width: 599px) { .rcsheet .rc-fix .ec-top button { flex: 1 1 100%; } }
+/* оригінал підтвердження PUESC: сторінка завжди світла, як у листі */
+.ask.rmpdorig { display: flex; flex-direction: column; width: 100%; max-width: 900px; height: calc(100dvh - 24px); max-height: none; padding: 8px; box-sizing: border-box; } .rmpdorig iframe { flex: 1; min-height: 0; width: 100%; border: 0; border-radius: 8px; background: #fff; }
+.ask.rmpdorig .ask-btns { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .rmpdorig .ask-btns button { margin: 0; min-height: 44px; }
