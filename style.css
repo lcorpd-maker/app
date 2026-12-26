@@ -8192,3 +8192,7 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
   .rcsheet .rp-main { padding-right: 0; } .rcsheet h2 { padding-right: 44px; } .rcsheet .rc-lk .btn { min-height: 44px; }
   .rcsheet .rc-foot > .btn, .rcsheet .rc-foot > .primary { flex: 1 1 40%; justify-content: center; } .rcsheet .rc-foot > .primary { flex-basis: 100%; }
 }
+/* 26.12: «копіювати» й номер RMPD — контраст ≥ 4,5 */
+.rcsheet p .linkbtn, .rcsheet .rc-n .linkbtn { color: var(--accent-text); }
+.rcsheet .rc-fix p { margin: 0 0 6px; font-size: 14px; line-height: 1.4; }
+.rcsheet .rc-fix textarea { display: block; width: 100%; box-sizing: border-box; min-height: 60px; margin: 4px 0 8px; padding: 8px 10px; border: 1px solid var(--field-bd, var(--ink-2)); border-radius: var(--r); background: var(--card); color: var(--ink); font: inherit; font-size: 16px; resize: vertical; }
