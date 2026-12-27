@@ -56,7 +56,7 @@ async function open(role, w, h, theme, S, E) {
 
 
 const flat = s => String(s || '').replace(/\s+/g, ' '), see = async (p, s) => flat(await p.locator(s).first().innerText().catch(() => ''));
-const ID = k => FX.roles['керівник']['unit:' + k].id;
+const ID = k => k === 'driver' ? 'D01' : FX.roles['керівник']['unit:' + k].id;
 /* [назва, роль, ширина, висота, тема, дії(p, ok, S, shot)] */
 const C = [
   ['парк', 'логіст', 1536, 730, 'light', async (p, ok, S, shot) => {
@@ -85,7 +85,7 @@ const C = [
   ['водій-деталі', 'керівник', 1440, 790, 'light', async (p, ok, S, shot) => { await p.unit('driver', ID('driver')); await p.click('[data-uxshow]'); await p.click('[data-dc="open"]'); await p.waitForTimeout(400); await shot('', true); }],
   ['пошук', 'логіст', 1536, 730, 'light', async (p, ok, S, shot) => { await p.fill('#gsIn', 'крав'); await p.waitForTimeout(400); await shot(); await p.locator('#gsList [data-gs]').first().click(); await p.waitForTimeout(700); ok(await p.isVisible('#dcard'), 'водій з пошуку — на свою сторінку'); }],
 ];
-const PG = [['керівник', 1440, 790], ['логіст', 1536, 730], ['механік', 1280, 600], ['бухгалтер', 1440, 790], ['керівник', 390, 844], ['логіст', 390, 844]];
+const PG = [['керівник', 1280, 600], ['керівник', 1536, 730], ['логіст', 1536, 730], ['механік', 1280, 600], ['бухгалтер', 1440, 790], ['керівник', 390, 844], ['логіст', 390, 844], ['механік', 390, 844]];
 if (process.env.PAGES) PG.forEach(([role, w, h]) => ['truck', 'trailer', 'driver', 'client'].forEach(k => { if (FX.roles[role]['unit:' + k]) (process.env.THEMES || 'light').split(',').forEach(t => C.push(['стор-' + k + '-' + role + '-' + w + '-' + t, role, w, h, t, async (p, ok, S, shot) => { await p.unit(k, ID(k)); await shot('', true); }])); }));
 for (const [n, role, w, h, th, act] of C.filter(c => only.test(c[0]))) {
   const S = server(), E = [], ok = (c, t, x) => { if (!c) { bad++; console.log('  ✗ ' + n + ': ' + t + (x ? '\n      ' + x : '')); } }; let p;

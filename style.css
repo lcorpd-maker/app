@@ -8525,3 +8525,4 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 @media (max-width: 760px) { .hx-t:is(.cl, .mo) .hx-r.g { grid-template-columns: minmax(0, 1fr); gap: 2px; } .hx-t:is(.cl, .mo) .hx-r.g .r { text-align: left; } }
 .hx-rf .nt { margin: 12px 0 0; }
 .bz-kv .linkbtn { font: inherit; font-weight: 600; min-height: 0; padding: 0; text-align: left; }
+.hx-eq > span.wr { white-space: normal; }
