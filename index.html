@@ -164,8 +164,9 @@
     </section>
     <section id="inv" hidden>
       <button class="link back" data-back>← Назад</button>
-      <div class="bhead"><div><h1>До виставлення</h1><p class="muted small" id="invSub"></p></div><div class="row"><button class="primary" id="invCsv" hidden>Завантажити файл для BAS</button><button class="btn" id="invRefresh">↻ Оновити</button></div></div>
-      <div class="toolbar"><input id="invSearch" type="search" placeholder="Клієнт, ЄДРПОУ, рейс, машина"><div class="chips" id="invChips"></div></div>
+      <div class="bhead"><div><h1>До виставлення</h1><p class="muted small" id="invSub"></p><p class="muted small fresh" id="ivFresh" hidden></p></div><div class="row"><button class="primary" id="invCsv" hidden>Завантажити файл для BAS</button><button class="btn" id="invRefresh">↻ Оновити</button></div></div>
+      <div class="toolbar"><input id="invSearch" type="search" placeholder="Клієнт, ЄДРПОУ, рейс, машина"><div class="chips" id="invChips"></div><span id="ivBar" class="cr-bar"></span></div>
+      <div id="ivFp"></div>
       <div id="invList"></div>
       <details class="muted small cfoot" id="invNote"><summary>Як це працює</summary>Безготівкові розвантажені рейси без рахунку, з 1 числа минулого місяця. Сума — на рахунок клієнту («Сума для рахунку», якщо порожня — фрахт; для змішаної оплати — лише безготівкова частина). ПДВ 20% — для рейсів по Україні; міжнародні — 0%, уточнюйте. Рахунок створюється в BAS, тут — лише позначка з № і датою. «Файл для BAS» — CSV усіх ще не виставлених.</details>
     </section>
@@ -278,6 +279,22 @@
       <div class="toolbar"><input id="dmSearch" type="search" placeholder="Прізвище водія" aria-label="Пошук у «Грошах водіїв»"><span id="dmBar" class="cr-bar"></span></div>
       <div id="dmFp"></div>
       <div id="dmBody" role="tabpanel"></div>
+    </section>
+
+    <!-- З-134: «Клієнти» керівника й «Спідометр і пальне» механіка -->
+    <section id="cltab" class="ls-scr" hidden>
+      <button class="link back" data-back>← Назад</button>
+      <div class="bhead"><div><h1>Клієнти</h1><p class="muted small" id="clSub"></p><p class="muted small fresh" id="clFresh" hidden></p></div></div>
+      <div class="toolbar"><input id="clSearch" type="search" placeholder="Клієнт, код або телефон" aria-label="Пошук клієнта"><span id="clBar" class="cr-bar"></span></div>
+      <div id="clFp"></div>
+      <div id="clBody"></div>
+    </section>
+    <section id="fuel" class="ls-scr" hidden>
+      <button class="link back" data-back>← Назад</button>
+      <div class="bhead"><div><h1>Спідометр і пальне</h1><p class="muted small" id="fuSub"></p><p class="muted small fresh" id="fuFresh" hidden></p></div></div>
+      <div class="toolbar"><input id="fuSearch" type="search" placeholder="Машина або водій" aria-label="Пошук машини"><span id="fuBar" class="cr-bar"></span></div>
+      <div id="fuFp"></div>
+      <div id="fuBody"></div>
     </section>
 
     <!-- З-099: картка водія -->
