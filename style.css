@@ -8545,10 +8545,15 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 @media (max-width: 760px) { .hx-t.cl .hx-r.p { grid-template-columns: minmax(108px, 1fr) minmax(0, auto); } }
 :is(#unit, #dcBody).hx .hx-ch button[aria-pressed="true"], :is(#unit, #dcBody).hx .hx-ch button[aria-pressed="true"] .bad { color: var(--primary-ink); }
 .dc-map .mh { flex-wrap: wrap; }
-.hx-r .in .b { white-space: nowrap; } @media (max-width: 1360px) { .hx-t.cl .in small { display: block; } }
+.hx-r .in .b { white-space: nowrap; } .hx-t.cl .in small { display: block; }
 @media (max-width: 760px) {
   .hx-own .btn { flex: 1 1 100%; }
   .hx-rf .seg button { min-height: 44px; }
   :is(#unit, #dcBody).hx .hx-now .lk, :is(#unit, #dcBody).hx .hx-ln .lk, :is(#unit, #dcBody).hx .hx-hd .sub .lk, #dcSub .lk, :is(#unit, #dcBody).hx .hx-sum .lk, :is(#unit, #dcBody).hx .hx-r.g .lk, :is(#unit, #dcBody).hx .hx-t.pay .lk { display: inline-block; padding: 11px 0; margin: -11px 0; }
   :is(#unit, #dcBody).hx .hx-r .r4 .lk { margin: -8px 0; }
 }
+.ask p.hx-er { color: var(--bad-fg); margin: 6px 0; }
+.dbhead h2 .lk { font: inherit; color: inherit; padding: 0; margin: 0; min-height: 0; background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; }
+.hx-rf ::placeholder { color: var(--muted); font-weight: 400; opacity: 1; }
+.hx-rf .nt:empty { display: none; }
+#unit .dc-map .ov .dc-a { border: 0; background: none; padding: 0; margin: 0; min-height: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
