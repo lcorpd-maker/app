@@ -93,7 +93,7 @@ async function mockRoute(ctx, role) {
     if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me, VIEWAS && R.me.me ? { me: Object.assign({}, R.me.me, { viewAs: true, name: 'Власниця як ' + role }) } : {});   // VIEWAS=1 — «Подивитися як…»
     if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(c => answer(c)) };
     if (d.action === 'list' && d.filter && R['list1:' + d.sheet + ':' + d.filter['Рейс ID']]) return R['list1:' + d.sheet + ':' + d.filter['Рейс ID']];   // 21.12: картка рейсу
-    const key = d.action === 'list' ? 'list:' + d.sheet : d.action === 'hist' ? 'hist:' + (d.kind || 'truck') : d.action;
+    const key = d.action === 'list' ? 'list:' + d.sheet : d.action === 'unit' ? 'unit:' + (d.kind || 'truck') : d.action;
     if (R[key]) return R[key];
     miss.add(key); return d.action === 'list' ? { ok: true, rows: [] } : { ok: true };
   };
@@ -114,6 +114,8 @@ function serve() {
   });
 }
 
+// сторінка машини, причепа, водія, клієнта — як із посилання (data-hsgo)
+const openUnit = ([kind, id]) => { const b = document.createElement('button'); b.dataset.hsgo = kind; b.dataset.hsid = id; document.querySelector('main').appendChild(b); b.click(); b.remove(); };
 // --- перевірки, що виконуються в сторінці
 function audit(redact) {
   const res = { hScroll: 0, vScroll: false, overflow: [], contrast: [], voids: [] };
@@ -208,10 +210,12 @@ const main = async () => {
             await page.goto(srv.url + '/?stage=' + stage, { waitUntil: 'domcontentloaded' });
           }
           if (FX && FX.roles[role] && FX.roles[role]['driver.card'] && !codes.length) sections.push('dcard');   // З-099: картка водія — не пункт меню, відкриваємо як із посилання
+          if (FX && FX.roles[role] && !codes.length) sections.push(...['truck', 'trailer', 'client'].filter(k => FX.roles[role]['unit:' + k]).map(k => 'unit-' + k));   // З-135: сторінки машини, причепа, клієнта
           if (only) sections = sections.filter(s => only.includes(s));
           for (const sec of sections) {
-            if (sec === 'dcard') { await page.evaluate(id => { const b = document.createElement('button'); b.dataset.hsgo = 'driver'; b.dataset.hsid = id; document.querySelector('main').appendChild(b); b.click(); b.remove(); }, FX.roles[role]['driver.card'].id);
-              const more = await page.waitForSelector('#dcBody .dc-tr', { timeout: 8000 }).then(() => page.$('#dcBody [data-dc="open"]')); if (more) await more.click(); }
+            if (/^unit-/.test(sec)) { const k = sec.slice(5); await page.evaluate(openUnit, [k, FX.roles[role]['unit:' + k].id]); await page.waitForSelector('#unit .hx-t', { timeout: 8000 }).catch(() => {}); }
+            else if (sec === 'dcard') { await page.evaluate(openUnit, ['driver', FX.roles[role]['driver.card'].id]);
+              const more = await page.waitForSelector('#dcBody .hx-t', { timeout: 8000 }).then(() => page.$('#dcBody [data-dc="open"]')); if (more) await more.click(); }
             else if (code) { await page.evaluate(id => { location.hash = '#' + id; }, sec); }
             await settle(page);
             // 08.12: вкладка не має висіти на «Завантаження…» і не має показувати людині сиру помилку програміста

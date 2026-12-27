@@ -16,7 +16,7 @@ const srv = await new Promise(res => { const s = createServer(async (q, r) => { 
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
 const answer = d => { if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me); if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(answer) };
-  const k = d.action === 'list' ? 'list:' + d.sheet : d.action === 'hist' ? 'hist:' + (d.kind || 'truck') : d.action; return R[k] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
+  const k = d.action === 'list' ? 'list:' + d.sheet : d.action === 'unit' ? 'unit:' + (d.kind || 'truck') : d.action; return R[k] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
 const shots = (process.env.SHOTS || '1536x730:light:full,1280x600:light:x,1440x790:dark:full,1920x950:light:x,390x844:light:full').split(',');
 let bad = 0;
 for (const s of shots) {
@@ -31,12 +31,8 @@ for (const s of shots) {
   await page.waitForFunction(() => !!document.body.dataset.role, null, { timeout: 30000 });
   await page.waitForTimeout(800);
   const id = process.env.ID || 'D06';
-  if (ROLE === 'механік') { await page.evaluate(() => document.querySelector('[data-nav="hist"]').click()); await page.waitForSelector('[data-hzk="driver"]'); await page.click('[data-hzk="driver"]'); }
-  else { await page.evaluate(() => document.querySelector('[data-nav="drivers"]').click());
-  await page.waitForSelector('.pk-i', { timeout: 20000 });
-  await page.click('.pk-i[data-pko="' + id + '"]');
-  await page.waitForSelector('#park [data-hsgo="driver"]'); await page.click('#park [data-hsgo="driver"]'); }
-  await page.waitForSelector('#dcBody .dc-tr', { timeout: 20000 });
+  await page.evaluate(id => { const b = document.createElement('button'); b.dataset.hsgo = 'driver'; b.dataset.hsid = id; document.querySelector('main').appendChild(b); b.click(); b.remove(); }, id);
+  await page.waitForSelector('#dcBody .hx-t', { timeout: 20000 });
   const check = async name => { await page.waitForTimeout(300);
     const a = await page.evaluate(() => { const de = document.documentElement, o = [];
       document.querySelectorAll('#dcard .card').forEach(c => { const cr = c.getBoundingClientRect();
@@ -50,8 +46,7 @@ for (const s of shots) {
   if (kind === 'full' && await page.$('[data-dc="open"]')) { await page.click('[data-dc="open"]'); await check('час'); 
     if (await page.$('[data-dc="marks"]')) { await page.click('[data-dc="marks"]'); await page.waitForTimeout(500); await check('відмітки'); await page.click('[data-dc="marks"]'); }
     if (await page.$('[data-dc="add"]')) { await page.click('[data-dc="add"]'); await page.waitForTimeout(500); const ok = await page.$('.tsheet'); console.log('  внести режим:', !!ok); await check('внести'); await page.keyboard.press('Escape'); await page.evaluate(() => { const t = document.querySelector('.tsheet'); if (t) t.remove(); }); }
-    if (await page.$('[data-dc="send"]')) { await page.click('[data-dc="send"]'); await check('надіслати'); await page.click('.dc-send [data-a="0"]'); }
-    if (await page.$('[data-dc="pay"]')) { await page.click('[data-dc="pay"]'); const v = await page.$('[data-dcpays]'); if (v) await v.click(); await check('нарахування'); } }
+    if (await page.$('[data-dc="send"]')) { await page.click('[data-dc="send"]'); await check('надіслати'); await page.click('.dc-send [data-a="0"]'); } }
   await ctx.close();
 }
 await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
