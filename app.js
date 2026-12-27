@@ -6163,10 +6163,11 @@
   /** Календар рейсів — той самий, що в картці водія: рядок — машина, відрізок — дні. Для машини й причепа нижче — ремонти. */
   const uxHistM = () => { const M = {}, H = dcD && dcD.hist; if (!H) return M; (H.circles || []).forEach(c => c.trips.forEach(t => { M[t.id] = Object.assign({ truck: c.truck }, t); })); (H.nocircle || []).forEach(t => { M[t.id] = t; }); return M; };
   function uxCal() {
-    const D = ux.d, T = D.trips, L = T.list, emp = '<div class="hx-emp"><p>' + (T.on ? 'Рейсів за цим відбором немає.' : 'За цей період рейсів немає.') + '</p>' + (T.on ? uxBt('data-uxclr', 'Скинути відбір') : '') + '</div>', nt = '<p class="hx-ft">Натисніть рейс, щоб відкрити його картку. Порожнє місце між рейсами: ' + ({ truck: 'машина', trailer: 'причіп' }[ux.kind] || 'водій') + ' без рейсу. Рейси у два ряди: їхні дати перетинаються.</p>'; if (!L.length) return emp;
+    const D = ux.d, T = D.trips, L = T.list, emp = '<div class="hx-emp"><p>' + (T.on ? 'Рейсів за цим відбором немає.' : 'За цей період рейсів немає.') + '</p>' + (T.on ? uxBt('data-uxclr', 'Скинути відбір') : '') + '</div>', nt = '<p class="hx-ft">Натисніть рейс, щоб відкрити його картку. Порожнє місце між рейсами: ' + ({ truck: 'машина', trailer: 'причіп' }[ux.kind] || 'водій') + ' без рейсу.'; if (!L.length) return emp;
     const M = {}, tk = ux.kind === 'truck' ? D.id : ''; L.forEach(t => { M[t.id] = { id: t.id, truck: tk || t.truck, from: t.from, to: t.to, L: t.L, U: t.U, hov: t.hov }; });
     const C = D.cal || { off: (D.off || []).map(o => ({ f: o.f, to: o.to, t: o.t })), trips: L.map(t => ({ id: t.id, f: t.L, to: t.U || D.today, open: !t.U })), over: [] };
-    return (dcMap({ hist: { today: D.today, off: C.off, per: { q: { from: D.from } }, cal: C, lab: ux.kind === 'driver' ? '' : 'Ремонт, ТО', fix: ux.kind === 'driver' ? '' : 'Перевірте дати.' } }, M) || emp) + nt;
+    const m = dcMap({ hist: { today: D.today, off: C.off, per: { q: { from: D.from } }, cal: C, lab: ux.kind === 'driver' ? '' : 'Ремонт, ТО', fix: ux.kind === 'driver' ? '' : 'Перевірте дати.' } }, M);
+    return (m || emp) + nt + (m.includes('--i:1') ? ' Рейси у два ряди: їхні дати перетинаються.' : '') + '</p>';   // пояснення лише до того, що намальовано
   }
 
   /* ── ТО, ремонти, поломки ── */
@@ -13947,7 +13948,7 @@
   function pkDraw() {
     if ($('park').hidden) return;
     pkTabs(); $('park').classList.toggle('pd-on', pdOn()); if (!pdOn()) $('park').classList.remove('pd-open'); if (pdOn() && pk) { $('pkFoot').innerHTML = ''; $('pkPush').hidden = true; pkFresh(); return pdDraw(); }
-    $('pkSearch').placeholder = pkMode === 'drivers' ? 'Прізвище, машина, документ' : pkKind === 'tir' ? 'Номер карнета, водій, машина' : 'Машина, держномер, водій, документ';
+    $('pkSearch').placeholder = pkMode === 'drivers' ? 'Прізвище, машина, документ' : pkKind === 'tir' ? 'Номер карнета, водій, машина' : 'Номер, водій, документ';
     const mech = me && me.role === 'механік';   // 11.12 (власниця): механіку з документів — лише техпаспорти; «Дозволи» й групування за строками йому не потрібні
     if (mech && pkKind === 'tir') pkKind = 'trucks';
     const seg = pkMode === 'park' ? [['trucks', 'Тягачі'], ['trailers', 'Причепи']].concat(mech ? [] : [['tir', 'Дозволи']]) : [];
