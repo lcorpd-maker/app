@@ -8321,6 +8321,7 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 .dm-l { list-style: none; margin: 0; padding: 0; } .dm-m { border-top: 1px solid var(--line); margin-top: 6px; }
 .dm-li { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14.5px; } .dm-l > .dm-li:first-child { border-top: 0; } .dm-m .dm-li { font-size: 14px; padding: 5px 0; } .dm-m .dm-li b { font-weight: 600; }
 .dm-li small { display: block; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; } #dm .dm-tg { color: var(--ink); font-size: 14.5px; font-weight: 700; padding: 0; min-height: 0; text-align: left; }
+.dm-l.dm-bas { margin-top: 14px; } .dm-bas .dm-bs { color: var(--ink-2); font-size: 13.5px; }
 .dm-l .dm-sum { border-top: 2px solid var(--ink); font-size: 16px; } .dm-l .dm-sum b { font-weight: 800; }
 .dm-off b, .dm-off .dm-rk, .dm-off .dm-rs { text-decoration: line-through; font-weight: 500; color: var(--muted); }
 .dm-tr { padding: 2px 0 8px 56px; } .ap-dlg .dm-tr { padding-left: 0; } .dm-tr div { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 10px; font-size: 13.5px; padding: 3px 0; color: var(--ink-2); } .dm-tr small { display: inline-block; font-size: 13px; color: var(--ink-2); margin-left: 6px; }

@@ -57,6 +57,8 @@ for (const s of shots) {
   const STEPS = {
     list: async () => { await shot('список', w < 760); if (w >= 760) { await page.locator('#dm .dm-acts [data-dmact]').first().click(); await shot('фільтр'); } },
     open: async () => { await row('Іваненко').locator('.dm-n').click(); await page.locator('#dm .dm-tg').first().click(); await shot('розрахунок', true); await row('Іваненко').locator('.dm-n').click(); await row('Коваленко').locator('.dm-n').click(); await shot('розрахунок-різниця', true); await row('Коваленко').locator('.dm-n').click(); await row('Петренко').locator('.dm-n').click(); await shot('розрахунок-чекає', true); },
+    bas: async () => { const ex = page.locator('#dm .dm-x'); for (const [n, re, k] of [['Іваненко', /зарплата 9\s400 грн.*під звіт.*зараховано звітом, не видано/, 1], ['Петренко', /≈ .*виплату повернуто − 500/], ['Ткаченко', /таким прізвищем/], ['Кравченко', /не знайдено/], ['Бондаренко', /не видно/]]) {
+      await row(n).locator('.dm-n').click(); const t = (await ex.locator('.dm-bas').innerText()).replace(/\u00a0/g, ' '); ok(re.test(t) && /не впливає/.test(t), 'за BAS, ' + n + ': ' + t); if (k) { await ex.locator('.dm-bas .dm-tg').click(); ok(await ex.locator('.dm-bas .dm-tr div').count() === 4, 'за BAS: записи не розкрились'); } await shot('bas-' + n, true); await row(n).locator('.dm-n').click(); } },
     rec: async () => { await page.click('[data-dmtab="rec"]'); await shot('усі-записи', w < 760); await page.selectOption('#dmKind', 'off'); await shot('скасовані'); },
     flt: async () => {
       const names = () => page.locator('#dm .dm-n b').allInnerTexts(), all = (await names()).length, btn = () => page.locator('#dmBar [data-flop]').innerText();
