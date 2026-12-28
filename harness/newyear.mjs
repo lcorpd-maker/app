@@ -13,7 +13,7 @@ if (!process.env.FX) { console.error('Вкажіть FX=… — відповід
 const FX = JSON.parse(await readFile(process.env.FX, 'utf8')), now = new Date(FX.today + 'T09:00:00Z');
 // описка в році, як у справжній таблиці: один завершений рейс «розвантажено» через рік
 const odd = L => { const D = JSON.parse(JSON.stringify(L)), r = D.rows.find(x => (D.boss.tags[x['Рейс ID']] || []).every(k => k !== 'go' && k !== 'plan') && /^2026-12/.test(String(x['Дата завантаження'] || '')) && x['Дата розвантаження']); if (!r) return D;
-  const id = r['Рейс ID']; r['Дата розвантаження'] = '2027-12-' + String(r['Дата розвантаження']).slice(8, 10); (D.boss.tags[id] = D.boss.tags[id] || []).push('date'); D.boss.counts.date = (D.boss.counts.date || 0) + 1; D.odd = Object.keys(D.boss.tags).filter(k => D.boss.tags[k].indexOf('date') >= 0).sort(); return D; };
+  const id = r['Рейс ID']; r['Дата розвантаження'] = '2027-12-' + String(r['Дата розвантаження']).slice(8, 10); (D.boss.tags[id] = D.boss.tags[id] || []).push('date'); D.boss.counts.date = (D.boss.counts.date || 0) + 1; (D.boss.dates = D.boss.dates || {})[id] = '370 дн. у дорозі'; D.odd = Object.keys(D.boss.tags).filter(k => D.boss.tags[k].indexOf('date') >= 0).sort(); return D; };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
 const srv = createServer(async (q, r) => { const p = decodeURIComponent(q.url.split('?')[0]);
   try { const b = await readFile(join(root, p === '/' ? 'index.html' : p.slice(1))); r.writeHead(200, { 'content-type': TYPES[extname(p)] || 'text/html' }); r.end(b); } catch { r.writeHead(404); r.end(); } });
@@ -50,10 +50,17 @@ for (const [role, s] of [['логіст', '1536x730:light'], ['керівник'
   ok(await p.$eval('#tbYr', e => e.value) === '' && all.some(x => /2027/.test(x)) && all.some(x => /2026/.test(x)), n + 'без вибору року видно січень 2027 і грудень 2026', all);
   await w.shot('рейси-усі');
   ok(await p.$eval('[data-tbtag="date"]', e => e.textContent) === L.odd.length + ' перевірити ' + (L.odd.length === 1 ? 'дату' : 'дати'), n + 'описка в даті — у «Чекають дії»');
-  await p.click('[data-tbtag="date"]'); { const ids = await p.$$eval('#trips2 .tq-r[data-tbid]', a => a.map(x => x.dataset.tbid)); ok(ids.sort().join() === L.odd.join(), n + 'натиск показує саме цей рейс', [ids, L.odd]); } await w.shot('дата'); await p.click('.tq-chip[data-tbtag="date"]');
+  await p.click('[data-tbtag="date"]'); { const ids = await p.$$eval('#trips2 .tq-r[data-tbid]', a => a.map(x => x.dataset.tbid)); ok(ids.sort().join() === L.odd.join(), n + 'натиск показує саме цей рейс', [ids, L.odd]); } await w.shot('дата');
+  const over = await p.$$eval('.tq-r > .tq-d', a => a.filter(e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().right > e.getBoundingClientRect().right + 1; }).map(e => e.textContent));
+  ok(!over.length && /\d\d\.\d\d\.26 →\d\d\.\d\d\.27/.test(await p.textContent('.tq-r[data-tbid="1101-100"] .tq-d')) && /у дорозі/.test(await p.textContent('.tq-r[data-tbid="1101-100"] .tq-rt')), n + 'обидві дати з роком у межах колонки, причина видна', over);
+  await p.click('.tq-chip[data-tbtag="date"]');
   await p.selectOption('#tbYr', '2026'); const y = await mon(); ok(!y.some(x => /2027/.test(x)) && await go() === g0, n + 'рік 2026 — лише його місяці, «В дорозі» й «Заплановано» ті самі', [y, g0]);
   await p.selectOption('#tbYr', '2027'); const z = await mon(); ok(!z.some(x => /2026/.test(x)) && await go() === g0, n + 'рік 2027 — теж', z);
-  ok(await w.side() <= 0, n + 'гортання вбік немає'); await w.ctx.close();
+  { const m = await p.$$eval('.tb-mon:not(.tq-go)', a => a.map(x => x.classList.contains('open'))); ok(s.startsWith('390') || m[0], n + 'перший видимий місяць розгорнуто', m); }
+  ok(await w.side() <= 0, n + 'гортання вбік немає');
+  await p.selectOption('#tbYr', ''); await p.click('[data-tbtag="date"]'); await p.click('.tq-r[data-tbid="1101-100"]'); await p.waitForSelector('.tc-dup h3');
+  ok(/Перевірте дати: .*\.26 → .*\.27 — 370 дн\. у дорозі/.test(await p.textContent('.tc-dup h3')) && !!(await p.$('.tc-dup [data-tcf]')), n + 'картка пояснює, що не так, і має кнопку', await p.textContent('.tc-dup')); await w.shot('картка');
+  await w.ctx.close();
 }
 
 /* бухгалтер: № на рік дати */
@@ -65,7 +72,7 @@ for (const s of ['1280x600:light', '390x844:light']) {
   await day('2027-01-08'); ok(await val() === P.inv + ',' + P.act, n + 'дату перенесли в січень — № з ряду 2027 року', await val());
   await p.fill('#bzNo', 'ВР-7'); await day('2026-12-30'); ok(await val() === 'ВР-7,' + P.prev.act, n + 'вписаний № лишається, підказаний акт — свого року', await val());
   await day('2025-12-30'); ok(/^ВР-7,$/.test(await val()) && /2025 рік програма не підказує/.test(await p.textContent('#bzNoY')), n + 'рік без підказки — порожньо й пояснення', [await val(), await p.textContent('#bzNoY')]);
-  await pick(jan); ok(await val() === P.inv + ',' + P.act, n + 'січневий рейс — № 1', await val());
+  await pick(jan); ok(await val() === P.inv + ',' + P.act, n + 'січневий рейс — № 1', await val()); ok(/перший № 2027 року/.test(await p.textContent('#bzNoY')), n + 'пояснення: перший № року'); await w.shot('січень');
   ok(await w.side() <= 0, n + 'гортання вбік немає'); await w.ctx.close();
 }
 { // стара версія сервера (без prev): як було — порожньо й пояснення
