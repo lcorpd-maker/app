@@ -8194,6 +8194,9 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 #trips2 .tq-pb { margin: 0; min-height: 34px; justify-content: center; text-align: center; } @media (max-width: 700px) { #trips2 .tq-pb { min-height: 44px; align-self: end; } }
 .ask-f textarea { display: block; width: 100%; box-sizing: border-box; min-height: 92px; margin: 0; padding: 10px 12px; font: 400 16px/1.4 var(--font); color: var(--ink); background: var(--card); border: 1px solid var(--line-strong); border-radius: 10px; resize: vertical; }
 @media (min-width: 1100px) and (max-width: 1340px) { #view.trv #trips2 .tb-bar { gap: 8px; } }
+/* 28.12 (З-138): у «Рейсах» два роки — поле «Рік» видно завжди; панель лишається в один ряд, на телефоні без порожньої клітинки */
+@media (min-width: 1100px) and (max-width: 1340px) { #view.trv:has(.tb-sel:not([hidden]) > #tbYr) .toolbar, #view.trv:has(.tb-sel:not([hidden]) > #tbYr) .toolbar input[type=search] { max-width: 280px; } }
+@media (max-width: 700px) { #trips2 .tb-bar:has(.tb-sel:not([hidden]) > #tbYr) .tq-pb { grid-column: 1 / -1; } }
 #bzMan > .bz-sec { display: flex; flex-direction: column; } #bzMan .bz-docs { order: 9; }   /* чого бракує — над кнопками */
 /* 26.12 (власниця: «виглядає як суцільний текст»): сума «було → стало» цифрами; рядки рахунку — текст ліворуч, сума праворуч */
 .sw { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; white-space: nowrap; font-variant-numeric: tabular-nums; } .sw s { color: var(--muted); } .sw i { font-style: normal; color: var(--muted); } .sw b { font-weight: 800; color: var(--warn-fg); } .sw-n { display: block; color: var(--muted); }
