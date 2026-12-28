@@ -72,7 +72,7 @@ for (const s of ['1280x600:light', '390x844:light']) {
   await day('2027-01-08'); ok(await val() === P.inv + ',' + P.act, n + 'дату перенесли в січень — № з ряду 2027 року', await val());
   await p.fill('#bzNo', 'ВР-7'); await day('2026-12-30'); ok(await val() === 'ВР-7,' + P.prev.act, n + 'вписаний № лишається, підказаний акт — свого року', await val());
   await day('2025-12-30'); ok(/^ВР-7,$/.test(await val()) && /2025 рік програма не підказує/.test(await p.textContent('#bzNoY')), n + 'рік без підказки — порожньо й пояснення', [await val(), await p.textContent('#bzNoY')]);
-  await pick(jan); ok(await val() === P.inv + ',' + P.act, n + 'січневий рейс — № 1', await val()); ok(/перший № 2027 року/.test(await p.textContent('#bzNoY')), n + 'пояснення: перший № року'); await w.shot('січень');
+  await pick(jan); ok(await val() === P.inv + ',' + P.act, n + 'січневий рейс — № 1', await val()); ok(/№ — перший за 2027 рік/.test(await p.textContent('#bzNoY')), n + 'пояснення: № — перший за рік'); await w.shot('січень');
   ok(await w.side() <= 0, n + 'гортання вбік немає'); await w.ctx.close();
 }
 { // стара версія сервера (без prev): як було — порожньо й пояснення
