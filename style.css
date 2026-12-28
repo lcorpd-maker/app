@@ -6644,6 +6644,7 @@ span.hz-b { cursor: default; }
 .bz-docs #bzDone { width: auto; min-width: 170px; margin-left: auto; padding: 0 20px; flex: none; }
 .bz-soon { margin: 6px 0 0; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
 .bz-miss { color: var(--ink); font-weight: 600; }
+.bz-ny { display: block; margin-top: 2px; } .bz-ny:empty { display: none; }
 @media (max-width: 600px) {
   .bz-f3 { grid-template-columns: 1fr 1fr; } .bz-f3:not(.two) .bz-fl:last-child { grid-column: 1 / -1; }
   .bz-docs .btn { flex: 1 1 auto; } .bz-docs #bzDone { width: 100%; margin-left: 0; }
