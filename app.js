@@ -12824,7 +12824,7 @@
   }
   /** «Перевірити ще раз» читає підключення у фоні (hlNow). Поки відповідь летіла, картку торкались, у ній щось пишуть чи вже зберегли — відповідь стара, відкидаємо; дія людини перемальовує завжди. */
   const hlTyped = c => (c.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) || [...c.querySelectorAll('input:not([type=checkbox]), textarea')].some(x => x.value !== x.defaultValue);
-  let hlNow = false, hlSeq = 0, hlLost = 0; const hlSoft = c => hlNow ? { h: c._hit || 0 } : null, hlOld = (c, soft) => !!soft && ((c._hit || 0) !== soft.h || hlTyped(c));
+  let hlNow = false, hlSeq = 0, hlLost = 0; const hlSoft = c => { if (hlNow) return { h: c._hit || 0 }; c._hit = (c._hit || 0) + 1; return null; }, hlOld = (c, soft) => !!soft && ((c._hit || 0) !== soft.h || hlTyped(c));
   ['input', 'change', 'click', 'focusin'].forEach(t => $('hlBody').addEventListener(t, e => { const c = e.target.closest && e.target.closest('.hl-keys .hl-group'); if (c) c._hit = (c._hit || 0) + 1; }, true));
   let hlW = 0; window.addEventListener('resize', () => { clearTimeout(hlW); hlW = setTimeout(() => { if (!$('health').hidden) document.querySelectorAll('#hlBody .hl-cols').forEach(x => { const n = hlN(x); if (n && x._keep && n !== x._keep.n) hlCols(x); }); }, 150); });
   function hlDraw(r, nav, re, hits) {
@@ -12881,7 +12881,7 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
       }
       hlCols(B.querySelector('.hl-top'), keepT); B.querySelectorAll('.hl-top details > summary').forEach(x => { if (opened.includes(x.textContent)) x.parentNode.open = true; });
       if (see) { const c = [...B.querySelectorAll('.hl-group')].find(x => hlKey(x) === seeK); if (c) scrollBy(0, c.getBoundingClientRect().top - seeY); }
-      $('hlAgain').onclick = () => openHealth(true); [['hlEq', () => hlEqDraw(r.eqin)], ['hlDs', () => hlDsDraw(r.docsBot)]].forEach(([id, f]) => { const c = $(id); if (c && !hlTyped(c) && (!hits || hits[id] === undefined || hits[id] === (c._hit || 0))) f(); });
+      $('hlAgain').onclick = () => openHealth(true); [['hlEq', () => hlEqDraw(r.eqin)], ['hlDs', () => hlDsDraw(r.docsBot)]].forEach(([id, f]) => { const c = $(id); if (c && !hlTyped(c) && (!hits || (hits[id] || 0) === (c._hit || 0))) { hlNow = true; f(); hlNow = false; } });
       const all = [['hlNp', hlNpDraw], ['hlAi', hlAiDraw], ['hlInb', hlInbDraw], ['hlSw', hlSwDraw], ['hlTg', hlTgDraw], ['hlLog', hlLogDraw], ['hlPay', hlPayDraw], ['hlBk', hlBkDraw]].filter(x => $(x[0]) && (!K || re || fresh.includes(x[0]))).map(([id, f]) => { hlNow = !!K && !fresh.includes(id); const q = f(); hlNow = false; return Promise.resolve(q).catch(() => {}); });
       if (!K) { const k = B.querySelector('.hl-keys'); Promise.race([Promise.all(all), new Promise(z => setTimeout(z, 15000))]).then(() => { if (!k.isConnected) return; k.hidden = false; $('hlWait').hidden = true; hlCols(k); }); }   // усі підключення разом, один раз
       return Promise.all(all);
@@ -12891,7 +12891,7 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
   /* ── 04.12: ключ Нової пошти задається тут (сервер тримає його у властивостях бази, назад не віддає) + перегляд, що є в кабінеті НП ── */
   /** П. 11 (24.12): черги на в'їзд в Україну — ключ nakordoni.eu. i — стан від сервера (сам ключ не приходить). */
   function hlEqDraw(i) {
-    const box = $('hlEq'); if (!box || !i) return; const ok = i.set && !i.err;
+    const box = $('hlEq'); if (!box || !i) return; hlSoft(box); const ok = i.set && !i.err;
     box.innerHTML = '<h2>Черги на в\'їзд в Україну</h2><div class="hl-row lv-' + (ok ? 'ok' : 'warn') + '"><span class="hl-dot">' + (ok ? '●' : '▲') + '</span><div><b>' + (!i.set ? 'Ключ nakordoni.eu не вказано' : i.err ? 'Черги не прочитано: ' + esc(i.err) : 'Ключ nakordoni.eu вказано') + '</b><small>' + (i.set ? 'оновлюємо раз на годину' + (i.last ? ' · востаннє ' + esc(tkTime(i.last)) : '') + (i.on ? ' · логісти бачать' : i.rows && i.rows.length ? ' · логісти ще не бачать' : '') : 'без ключа логіст не бачить черг на польському боці · <a class="tbrd-a" href="https://nakordoni.eu/en/developers/signup" target="_blank" rel="noopener">отримати безкоштовно ↗</a>') + '</small></div></div>' +
       (i.rows && i.rows.length ? '<table class="hl-tab hl-eq"><thead><tr><th>Пункт</th><th>Чекати</th><th>Станом на</th></tr></thead><tbody>' + i.rows.map(q => '<tr><td title="' + esc(q.name) + '">' + esc(q.name.split(' – ')[0]) + '</td><td class="tnum">' + esc(q.txt) + (q.min >= 60 ? ' <span class="muted nw">(' + Math.round(q.min / 60) + '\u00a0год)</span>' : '') + '</td><td title="' + esc(tkTime(q.at)) + '">' + (dayT(Date.parse(q.at)) ? esc(dayT(Date.parse(q.at))) + ', ' : '') + esc(hhmm(q.at)) + (q.stale ? ' <b class="tw">давні</b>' : '') + '</td></tr>').join('') + '</tbody></table><p class="muted small">Чекання на польському боці, оцінка. <a class="tbrd-a" href="https://nakordoni.eu" target="_blank" rel="noopener">Data by nakordoni.eu</a>' + (i.on ? '' : '<br>Перш ніж показати, звірте два-три пункти з водієм, який стоїть на кордоні.') + '</p>' : '') +
       ((i.miss || []).length || (i.dup || []).length ? '<p class="tw small">' + [(i.miss || []).length ? 'Невідомі пункти: ' + esc(i.miss.join(', ')) : '', (i.dup || []).length ? 'Два рядки на пункт, взято довшу чергу: ' + esc(i.dup.join(', ')) : ''].filter(Boolean).join('. ') + '</p>' : '') +
@@ -12967,7 +12967,7 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
   /* ── 11.12 (З-054): щоденна копія бази листом на пошту ІНШОГО акаунта Google — лише адмін; адресу сервер назад віддає скорочено ── */
   /** Чи дописує програма вночі строки документів у «зелену карту», звідки їх бере бот нагадувань. Вмикає лише адмін. */
   function hlDsDraw(s) {
-    const box = $('hlDs'); if (!box || !s) return; const on = s.mode === 'усі', H = s.health || {}, ill = on && !s.first && H.level && H.level !== 'ok', dat = n => n + ' ' + plural(n, 'дату', 'дати', 'дат');
+    const box = $('hlDs'); if (!box || !s) return; hlSoft(box); const on = s.mode === 'усі', H = s.health || {}, ill = on && !s.first && H.level && H.level !== 'ok', dat = n => n + ' ' + plural(n, 'дату', 'дати', 'дат');
     const at = s.when ? ' (перевірено ' + esc(s.when) + ')' : '', dif = '', more = !ill && s.diff ? '<i class="hl-p">Є що перевірити в таблиці:</i>' + (H.parts || []).slice(1).map(x => '<i class="hl-p">' + esc(x) + '</i>').join('') : '', cap = s.max && s.plan > s.max ? ' (до ' + s.max + ' за ніч)' : '', Z = s.done, P = s.plan || 0;   // P — що зміниться цієї ночі; Z — останні зміни в таблиці
     const T = ill ? ['Запис дозволено, але є що перевірити', (s.when ? '<i class="hl-p">Перевірено ' + esc(s.when) + '. Виправлене перевіримо наступної ночі</i>' : '') + (H.parts || [H.text]).map(x => '<i class="hl-p">' + esc(x) + '</i>').join('')]
       : on && s.first ? ['Дозволено: перший запис цієї ночі', (P ? 'програма змінить у таблиці бота ' + dat(P) + cap : 'змінювати поки нічого') + at + dif]
