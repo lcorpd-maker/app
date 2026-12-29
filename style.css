@@ -8373,6 +8373,11 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 @media (max-width: 760px) { .bmynote { flex-direction: column; align-items: stretch; gap: 10px; } .bmynote .btn { min-height: 48px; } }
 .ask .lgc-tip, #bMyNote .btn.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); text-align: center; justify-content: center; } .ask .lgc-tip:hover, #bMyNote .btn.primary:hover { background: var(--primary-hover); } #bMyNote .btn.primary { min-height: 44px; padding: 0 18px; font-size: 15px; }
 .ask.tour { max-width: min(520px, calc(100vw - 24px)); }
+/* 29.12 (З-096): «Здоров'я програми» → чати Telegram, з яких беремо заявки */
+.tg-li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 0; border-bottom: 1px solid var(--line); } .tg-li small { display: block; color: var(--muted); } .tg-li .linkbtn { min-height: 32px; } #hlInb > .btn { margin: 8px 0 12px; }
+.ord-list > .bad { margin: 6px 0; color: var(--bad-fg); }
+@media (max-width: 760px) { .tg-li .linkbtn, .tg-li .btn { min-height: 44px; } }
+.hl-inb summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
 
 /* ── З-135: сторінки машини, причепа, водія, клієнта ── */
 :is(#unit, #dcBody).hx { padding-bottom: 8px; }

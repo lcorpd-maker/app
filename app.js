@@ -77,7 +77,7 @@
      а читання, що почались до запису, більше ні з ким не діляться (інакше нове відкриття отримало б дані до запису). */
   const NOT_WRITE = ['tg.check', 'routes.flush', 'sync', 'client.err', 'logout', 'login.code', 'login.google', 'push.sub', 'push.unsub', 'push.test', 'trailer.photos', 'ees.prep', 'bank.match'];   // останні три лише читають (24.12)
   /** Чи може дія змінити дані. Після такої дії копії вкладок скидаються, а перегляд 2 хв іде зі старого сервера, тож читання сюди потрапляти не має (24.12: через «Здоров'я» так було щоразу). */
-  const READ_IF_NO = { 'order.measure': 'run', 'cfg.logist': 'tel', 'cfg.drvpay': 'hide', 'uta.import': 'save' };   // без цього поля дія лише питає, з ним — змінює
+  const READ_IF_NO = { 'order.measure': 'run', 'cfg.logist': 'tel', 'cfg.drvpay': 'hide', 'uta.import': 'save', 'order.tg': 'set' };   // без цього поля дія лише питає, з ним — змінює
   const isWrite = (a, d) => !isRead(a) && NOT_WRITE.indexOf(a) < 0 && !(READ_IF_NO[a] && (d || {})[READ_IF_NO[a]] === undefined);
   async function apiRaw(action, data = {}) {
     if (!isWrite(action, data)) return apiSend(action, data);
@@ -627,7 +627,7 @@
   function l2Skel() {
     return '<div id="l2" class="l2 l2-a2"><header class="l2-hd"><h1 id="l2H">Головна</h1><span class="l2-upd" id="l2Upd" role="status" hidden></span><p class="l2-sum" id="l2Sum"></p><span class="l2-eur" id="l2Eur"></span></header>' +
       '<section class="l2-w l2-week" id="l2Week" aria-labelledby="l2WeekT" hidden></section><section class="l2-w l2-note" id="l2Note" aria-labelledby="l2NoteT" hidden></section>' +   // 22.12: календар і нотатки відкриваються одразу під рядком, що його відкрив (раніше — в самому низу)
-      '<section class="l2-md" id="l2Md" aria-label="МД на експорт і накладні Нової пошти" hidden></section>' +   // 23.12: чи готова МД — над Конвеєром
+      '<section class="l2-md" id="l2Md" aria-label="Нові заявки, МД на експорт і накладні Нової пошти" hidden></section>' +   // 23.12: чи готова МД — над Конвеєром
       '<section class="l2-w l2-conv l2-convtop" id="l2Conv" aria-labelledby="l2ConvT"></section>' +
       '<div class="l2-top"><div class="l2-col l2-colL"><section class="l2-w l2-urg" id="l2Urg" aria-labelledby="l2UrgT"></section></div>' +
       '<div class="l2-col l2-colR"><section class="l2-w l2-brd" id="l2Brd" aria-labelledby="l2BrdT"></section></div></div></div>';
@@ -846,7 +846,7 @@
     const box = $('l2'); if (!box) return;
     const h = l2, ph = l2Phone();
     box.classList.toggle('l2-open', l2Any()); l2Shown = h; homeUpdAll();
-    { const m = $('l2Md'), t = (h ? mdStrip(h.md) : '') + npStrip(); m.hidden = !t; m.innerHTML = t; }
+    { const m = $('l2Md'), t = (h ? ordStrip(h.orders) + mdStrip(h.md) : '') + npStrip(); m.hidden = !t; m.innerHTML = t; }
     if (!h) { ['l2Week', 'l2Note'].forEach(id => { if ($(id)) $(id).hidden = true; }); ['l2Urg', 'l2Brd', 'l2Conv'].forEach(id => { $(id).hidden = false; $(id).innerHTML = l2Err ? '<p class="msg">' + esc(l2Err) + '</p>' : hSk(2); }); $('l2Sum').textContent = l2Err ? '' : 'Завантажую дані…'; return; }
     const H = h.head, NC = h.notes && h.notes.ok !== false ? h.notes.count || {} : null;
     const tdy = (h.week.find(d => d.today) || { items: [] }).items.filter(i => !i.late).length;   // прострочені — окремо поруч, двічі не рахуємо
@@ -878,6 +878,12 @@
   const mdTag = (t, next) => { const m = t && t.md; if (!m || !m.show) return ''; return '<span class="mdt ' + m.st + (next ? ' nx' : '') + '" title="' + esc((next ? 'Наступний рейс ' + t.id + ': ' : '') + mdTip(m)) + '">' + (next ? 'далі: ' : '') + (m.st === 'ready' ? '✓ ' + esc(mdDoc(m)) : m.st === 'pick' ? 'МД: оберіть рейс' : 'чекаємо МД') + '</span>'; };
   /** Мітка машини: її поточний рейс, а як про нього сказати нічого — наступний. */
   const mdTruck = x => mdTag(x.trip) || mdTag(x.next, !!x.trip);
+  /** 29.12 (З-096): «Нові заявки без рейсу: 3» — перше в рядку над Конвеєром. Число — те саме, що в списку «Рейс із заявки» (сервер orderCount_). Немає заявок — нічого. */
+  function ordStrip(o) {
+    if (!o || !o.n) return '';
+    const when = !o.load ? '' : o.st === 'today' ? '<span class="md-now">завантаження сьогодні</span>' : o.st === 'late' ? '<span class="md-now">завантаження було ' + dd(o.load) + '</span>' : 'завантаження з ' + dd(o.load);
+    return '<div class="md-g pick ord-g"><span class="md-l">' + (o.n === 1 ? 'Нова заявка' : 'Нові заявки') + ' без рейсу:</span><button type="button" class="md-b" data-ordopen title="Відкрити «Рейс із заявки»"><b>' + o.n + '</b>' + (when ? ' · ' + when : '') + (o.fail ? ' · <span class="md-now">не прочитано ' + o.fail + '</span>' : '') + '\u00a0›</button></div>';
+  }
   /** Рядок «МД на експорт» угорі головної: готові (натиск — реєстрація в єЧергу) · без рейсу (вибір рейсу) · чекаємо (рейс). */
   function mdStrip(M) {
     if (!M) return ''; const R = M.ready || [], W = M.wait || [], Pk = [...new Set((M.pick || []).concat(M.loose || []).map(p => p.truck))], Fr = M.free || [], office = echOffice();
@@ -1574,8 +1580,9 @@
     const box = $('l2'); if (!box) return;
     box.onclick = e => {
       if (l2xClick(e)) return;   // 17.12: віконце машини й дії на місці
-      const t = e.target.closest('[data-l2a],[data-l2g],[data-mdech],[data-mdpick],[data-mdall],[data-l2truck],[data-l2trip],[data-l2plan],[data-l2calc],[data-l2new],[data-l2rem],[data-l2more],[data-l2go],[data-l2cl],[data-l2nt],[data-l2nc],[data-l2dc],[data-l2nadd],[data-l2nopen],[data-l2ndel],[data-l2ntrip],[data-l2note],[data-l2day],[data-l2park],[data-l2docs],[data-l2cal],[data-l2co],[data-l2chk]'); if (!t) return;
+      const t = e.target.closest('[data-l2a],[data-l2g],[data-mdech],[data-ordopen],[data-mdpick],[data-mdall],[data-l2truck],[data-l2trip],[data-l2plan],[data-l2calc],[data-l2new],[data-l2rem],[data-l2more],[data-l2go],[data-l2cl],[data-l2nt],[data-l2nc],[data-l2dc],[data-l2nadd],[data-l2nopen],[data-l2ndel],[data-l2ntrip],[data-l2note],[data-l2day],[data-l2park],[data-l2docs],[data-l2cal],[data-l2co],[data-l2chk]'); if (!t) return;
       const d = t.dataset; if (t.tagName === 'A' && !d.l2go) return;
+      if (d.ordopen !== undefined) { e.preventDefault(); return ordOpen(); }
       if (d.l2nt) { e.preventDefault(); l2NTab = d.l2nt; return l2Draw(); }
       if (d.l2nc) { e.preventDefault(); store.set(l2NColK, l2NCol() ? '0' : '1'); return l2Draw(); }
       if (d.l2dc) { e.preventDefault(); store.set(l2DColK, store.get(l2DColK) !== '0' ? '0' : '1'); return l2Draw(); }
@@ -10604,7 +10611,7 @@
     return JSON.stringify({ p: P.map(x => { if (!x.date) return x; const d = new Date(x.date + 'T00:00:00'); d.setDate(d.getDate() + n); return Object.assign({}, x, { date: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }); }) }); };
   /* ── Рейс із заявки (З-096, 22.12): файл, фото або текст заявки → поля форми. Рейс створює людина; звідси нічого саме не записується.
      Читає сервер (OrderRead.js), сайт лише показує: поля, позначки «перевірте», схожий рейс і різницю. ── */
-  const ORD_ACC = '.pdf,.docx,image/*', ordPay = x => ({ 'безготівка': 'безгот' })[x] || x;
+  const ORD_ACC = '.pdf,.doc,.docx,image/*', ordPay = x => ({ 'безготівка': 'безгот' })[x] || x;
   const ordMoney = o => o.freight === '' || o.freight == null ? '' : money(+o.freight) + ' ' + (o.cur || '');
   /** Відповідь сервера → те, що розуміє форма. */
   function ordApp(o) {
@@ -10664,19 +10671,20 @@
     return p;
   }
   let ordW = null, ordL = null, ordT = 0;
+  const ordWhere = (L, cap) => { const m = L.mail && L.mail.on, g = L.tg && L.tg.on, t = m && g ? 'пошту й Telegram' : g ? 'Telegram' : 'пошту'; return cap ? t[0].toUpperCase() + t.slice(1) : t; };
   /** Вікно «Рейс із заявки»: додати заявку і список тих, з яких рейсу ще немає. */
   function ordOpen() {
-    if (ordW && ordW.isConnected) return; const w = ordW = document.createElement('div'); w.className = 'ask-wrap'; let reading = '', nfId = '';   // nfId — запис листа, для якого обирають файл: прочитали файл — порожній запис прибираємо
+    if (ordW && ordW.isConnected) return; const w = ordW = document.createElement('div'); w.className = 'ask-wrap'; let reading = '', nfId = '', ordChk = false;   // nfId — запис листа, для якого обирають файл: прочитали файл — порожній запис прибираємо
     w.innerHTML = '<div class="ask tsheet tfsheet ordsheet" role="dialog" aria-modal="true" aria-label="Рейс із заявки"><div class="tfhd"><h2>Рейс із заявки</h2></div><div class="tform"><section class="tfr ord-add"><div><h3>Додати заявку</h3><p class="muted">PDF, Word, фото (можна кілька сторінок) або текст. <span class="ord-pc">Файл можна перетягнути сюди, скопійоване — вставити (Ctrl+V).</span></p></div><p class="ord-ab"><button type="button" class="btn" data-ot>Вставити текст</button><label class="btn primary" tabindex="0" role="button">Обрати файл<input type="file" accept="' + ORD_ACC + '" multiple hidden></label></p><div class="ord-tx" hidden><label for="ordTx">Текст заявки</label><textarea id="ordTx" rows="6" placeholder="вставте повідомлення клієнта"></textarea><button type="button" class="primary" data-or>Прочитати</button></div><p class="ord-st" role="status"></p></section><section class="tfr ord-list" aria-label="Нові заявки"></section></div><div class="ask-btns"><p class="tfhint muted">Рейс з’явиться лише після того, як ви перевірите заявку й натиснете «Створити рейс».</p><button class="btn" data-a="0">Закрити</button></div></div>';
     document.body.appendChild(w); document.body.classList.add('tf-wide'); const q = x => w.querySelector(x), st = (t, bad) => { const e = q('.ord-st'); e.innerHTML = t; e.classList.toggle('bad', !!bad); };
-    const close = () => { w._guard = null; w.remove(); ordW = null; document.body.classList.remove('tf-wide'); return true; }; w._guard = close; q('[data-a="0"]').onclick = close;
+    const close = () => { w._guard = null; w.remove(); ordW = null; document.body.classList.remove('tf-wide'); if (ordL && l2 && $('l2') && ordL.rows.length !== ((l2.orders || {}).n || 0)) l2Load(); return true; }; w._guard = close; q('[data-a="0"]').onclick = close;
     const open = o => { if (!w.isConnected) { toast('Заявку прочитано — вона в «Рейс із заявки».'); return; } if (!o.values) { st(esc(o.why || 'Заявку не прочитано'), true); load(); return; } close(); if (o.state === 'не заявка') toast('Схоже, це не заявка — перевірте файл.', 'err'); if (o.open) toast('Цю заявку зараз перевіряє ' + esc(o.open) + '.'); if (o.trip) { toast('З цієї заявки вже є рейс ' + esc(o.trip) + '.'); return openTrip(o.trip); } if (o.like && o.like.length) ordDiff(o); else ordForm(o); };
     const read = async (d, name) => { if (reading) { toast('Зачекайте: ще читаю ' + esc(reading)); return; } reading = name || 'текст'; st('<span class="spin-s" aria-hidden="true"></span>Читаю «' + esc(reading) + '»… зазвичай 10–20 секунд. Вікно можна закрити, заявка не загубиться.');
       try { const o = await api('order.read', d); reading = ''; st(''); if (nfId && d.file && o.values) { api('order.set', { id: nfId, state: 'не беремо' }).catch(() => {}); } nfId = ''; open(o); } catch (e) { reading = ''; const long = e.code === 'busy' || /довго не відповідає/.test(e.message || ''); if (long) { if (w.isConnected) { st('Читання триває довше, ніж звичайно. Заявка з’явиться в списку нижче, щойно дочитається.'); load(); } else toast('Заявка ще читається — буде в «Рейс із заявки».'); }
         else if (w.isConnected) { st('Не вийшло: ' + esc(errT(e)), true); load(); } else toast('Заявку не прочитано: ' + esc(errT(e)), 'err'); } };
     const isImg = f => /^image\//.test(f.type) || /\.(heic|jpe?g|png|webp)$/i.test(f.name);
     const file = async list => { const F = [...(list || [])], f = F[0]; if (!f) return; if (F.length > 1 && !F.every(isImg)) return st('Оберіть один файл. Кілька разом можна лише фото — сторінки однієї заявки.', true); if (F.length > 10) return st('Не більше 10 фото на одну заявку.', true);
-      if (/\.doc$/i.test(f.name)) return st('Старий формат Word (.doc) — збережіть як PDF або .docx.', true); if (F.reduce((a, x) => a + x.size, 0) > 150e6 || (!isImg(f) && f.size > 19e6)) return st('Файл понад 19 МБ — завеликий.', true);
+      if (F.reduce((a, x) => a + x.size, 0) > 150e6 || (!isImg(f) && f.size > 19e6)) return st('Файл понад 19 МБ — завеликий.', true);
       let u; try { const im = []; if (isImg(f)) for (const x of F) im.push(await ordImg(x)); u = im.length > 1 ? await ordPdf(im) : new Uint8Array(await (im.length ? im[0].b : f).arrayBuffer()); } catch (e) { return st('Файл не відкривається — збережіть як PDF або JPG.', true); }
       if (u.length > 19e6) return st('Разом фото завеликі — додайте менше.', true); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); const nm = F.length > 1 ? 'Заявка, ' + F.length + ' фото.pdf' : f.name || 'фото'; await read({ file: btoa(s), name: nm }, nm); };
     q('input[type=file]').onchange = e => { file([...e.target.files]); e.target.value = ''; }; q('.ord-ab label').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); q('input[type=file]').click(); } };
@@ -10687,13 +10695,19 @@
     const ago = o => o.days > 0 ? o.days + ' ' + plural(o.days, 'день', 'дні', 'днів') + ' тому' : (new Date(o.at).toDateString() !== new Date().toDateString() ? 'вчора ' : '') + new Date(o.at).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
     const row = (o, hid) => { const fail = o.state === 'не прочитано', sub = [o.load ? 'завантаження ' + dd(o.load) : '', o.client, ordMoney(o)].filter(Boolean).join(' · ');
       const t = o.reading ? '<span class="spin-s" aria-hidden="true"></span>ще читається…' : fail ? '<span class="bad">' + esc(o.why || 'не прочитано') + '</span>' : o.open && o.open !== (me.name || me.login) ? 'перевіряє ' + esc(o.open) : hid ? esc(o.state) : !o.truck ? '<span class="ord-w">немає машини</span>' : o.marks ? '<span class="ord-w">перевірити: ' + o.marks + ' ' + plural(o.marks, 'поле', 'поля', 'полів') + '</span>' : 'усе прочитано';
-      return '<div class="ord-r" role="listitem"><div class="ord-m"><b>' + esc([o.from, o.to].filter(Boolean).join(' → ') || o.file || 'Заявка') + (o.truck ? ' · ' + esc(o.truck) : '') + '</b><small>' + esc(sub) + '</small></div><div class="ord-s">' + esc(o.src || 'програма') + (o.by && !/^пошта/.test(o.src) ? ', ' + esc(o.by) : '') + '<small' + (o.days > 1 ? ' class="ord-w"' : '') + '>' + esc(ago(o)) + '</small></div><div class="ord-t">' + t + '</div><div class="ord-b">' +
+      return '<div class="ord-r" role="listitem"><div class="ord-m"><b>' + esc([o.from, o.to].filter(Boolean).join(' → ') || o.file || 'Заявка') + (o.truck ? ' · ' + esc(o.truck) : '') + '</b><small>' + esc(sub) + '</small></div><div class="ord-s">' + esc(o.src || 'програма') + (o.by && !/^(пошта|Telegram)/.test(o.src) ? ', ' + esc(o.by) : '') + '<small' + (o.days > 1 ? ' class="ord-w"' : '') + '>' + esc(ago(o)) + '</small></div><div class="ord-t">' + t + '</div><div class="ord-b">' +
         (hid ? '<button type="button" class="btn small" data-ob="' + esc(o.id) + '">Повернути</button>' : '<button type="button" class="btn small" data-ox="' + esc(o.id) + '">Прибрати</button><button type="button" class="primary small" data-oo="' + esc(o.id) + '"' + (o.reading ? ' disabled' : '') + (o.nofile ? ' data-nf="1"' : fail ? ' data-re="1"' : '') + '>' + (o.nofile ? 'Додати файл' : fail ? 'Прочитати ще раз' : 'Перевірити') + '</button>') + '</div></div>'; };
-    const draw = () => { const L = ordL, el = q('.ord-list'); if (!L || !el) return; const m = L.mail && L.mail.on ? L.mail : null;
+    const draw = () => { const L = ordL, el = q('.ord-list'); if (!L || !el) return; const m = L.mail && L.mail.on ? L.mail : null, g = L.tg && L.tg.on ? L.tg : null, at = [m, g].filter(x => x && x.last).map(x => x.last.at).sort()[0], er = [m && m.last && m.last.why, g && g.last && (g.last.err || g.last.why)].filter(Boolean)[0];   // at — давніша з двох перевірок
       q('.ord-add').hidden = false; if (!L.on) st('Читання заявок вимкнено: керівник або адмін має вписати ключ у «Здоров’ї програми».', true);
-      el.innerHTML = '<header><h3>Нові заявки' + (L.rows.length ? ': ' + L.rows.length : '') + '</h3>' + (m ? '<span class="muted">' + (m.last ? 'Пошту перевірено о ' + new Date(m.last.at).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : 'Пошту ще не перевіряли') + '</span><button type="button" class="btn small" data-om>Перевірити пошту</button>' : '') + '</header>' +
+      el.innerHTML = '<header><h3>Нові заявки' + (L.rows.length ? ': ' + L.rows.length : '') + '</h3>' + (m || g ? '<span class="muted" role="status">' + (ordChk ? '<span class="spin-s" aria-hidden="true"></span>Перевіряю ' + ordWhere(L) + '…' : at ? ordWhere(L, 1) + ' перевірено о ' + new Date(at).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : 'Ще не перевіряли') + '</span><button type="button" class="btn small" data-om' + (ordChk ? ' disabled' : '') + '>Перевірити зараз</button>' : '') + '</header>' + (er ? '<p class="bad">' + esc(er) + '</p>' : '') +
         (L.rows.length ? '<div role="list">' + L.rows.map(o => row(o)).join('') + '</div>' : '<p class="muted">Заявок без рейсу немає.</p>') + (L.hidden.length ? '<details><summary>Прибрані за тиждень: ' + L.hidden.length + '</summary><div role="list">' + L.hidden.map(o => row(o, true)).join('') + '</div></details>' : '') +
-        (m && m.addr ? '<p class="muted ord-ad">Заявку з телефона надішліть листом на <b>' + esc(m.addr) + '</b>, вона з’явиться тут до 15 хвилин. <button type="button" class="linkbtn" data-oc>Копіювати</button></p>' : ''); };
+        (m && m.addr ? '<p class="muted ord-ad">Заявку з телефона надішліть листом на <b>' + esc(m.addr) + '</b>' + (g ? ' або перешліть боту в Telegram' : '') + ', вона з’явиться тут до 15 хвилин. <button type="button" class="linkbtn" data-oc>Копіювати</button></p>' : g ? '<p class="muted ord-ad">Заявку з телефона перешліть боту в Telegram, вона з’явиться тут до 15 хвилин.</p>' : ''); };
+    // відкрили список, а перевіряли давно — програма перевіряє сама, список тим часом видно
+    const check = async quiet => { if (ordChk) return; ordChk = true; draw(); let r = null, er = null; try { r = await api('order.mail', { run: true }); } catch (e) { er = e; } ordChk = false; if (!w.isConnected) return;
+      const x = (r && r.res) || {}, n = x.fresh || 0;
+      if (er && er.code === 'busy') setTimeout(() => { if (w.isConnected) load(); }, 15000);   // перевірку вже веде інше вікно або тригер
+      if (er) { if (!quiet) toast(esc(errT(er)), 'err'); } else if (!quiet || n || x.bad) toast([n ? '✔ Нових заявок: ' + n : '', x.bad ? 'не вдалося прочитати: ' + x.bad : '', x.left ? 'ще чекають: ' + x.left + (x.why ? '' : ', натисніть ще раз') : ''].filter(Boolean).join(', ') || 'Нових заявок немає', x.bad || x.why ? 'err' : ''); await load(); };
+    const stale = L => [L.mail, L.tg].some(x => x && x.on && !(x.last && Date.now() - Date.parse(x.last.at) < 3 * 60000));
     const load = async () => { if (!ordL) q('.ord-list').innerHTML = '<p class="muted" role="status"><span class="spin-s" aria-hidden="true"></span>Шукаю нові заявки…</p>'; else draw();
       try { ordL = await api('order.list'); if (w.isConnected) { draw(); clearTimeout(ordT); if (ordL.rows.some(o => o.reading)) ordT = setTimeout(() => { if (w.isConnected) load(); }, 15000); } } catch (e) { if (w.isConnected) { q('.ord-list').innerHTML = '<p>Список не завантажився: ' + esc(errT(e)) + '</p><button type="button" class="btn small" data-ol>Спробувати ще раз</button>'; } } };
     q('.ord-list').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
@@ -10701,10 +10715,9 @@
       b.disabled = true; try {
         if (D.nf) { nfId = D.oo; q('input[type=file]').click(); } else if (D.oo) { if (D.re) { const o = ordL.rows.find(x => x.id === D.oo); await read({ id: D.oo }, o && o.file || 'заявку'); } else open(await api('order.get', { id: D.oo })); }
         else if (D.ox || D.ob) { const id = D.ox || D.ob; await api('order.set', { id, state: D.ox ? 'не беремо' : 'нова' }); toast(D.ox ? 'Заявку прибрано. Повернути можна протягом 7 днів унизу списку.' : '✔ Заявку повернуто'); await load(); }
-        else if ('om' in D) { b.textContent = 'Перевіряю…'; const r = await api('order.mail', { run: true }), x = r.res || {}, n = (x.read || 0) - (x.bad || 0);
-          toast([n ? '✔ Прочитано з пошти: ' + n : '', x.bad ? 'не вдалося прочитати: ' + x.bad : '', x.left ? 'ще чекають: ' + x.left + (x.why ? ' (' + esc(x.why) + ')' : ', натисніть ще раз') : ''].filter(Boolean).join(', ') || 'Нових заявок у пошті немає', x.bad || x.why ? 'err' : ''); await load(); }
+        else if ('om' in D) await check(false);
       } catch (x) { toast(esc(errT(x)), 'err'); } finally { b.disabled = false; } });
-    load();
+    load().then(() => { if (w.isConnected && ordL && ordL.on && stale(ordL)) check(true); });
   }
   /** Фото з телефона зменшуємо до 2400 px: читається так само, іде швидше. */
   async function ordImg(f) { const b = await createImageBitmap(f), k = Math.min(1, 2400 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); const x = c.getContext('2d'); x.fillStyle = 'white'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); return new Promise((ok, no) => c.toBlob(z => z ? ok({ b: z, w: c.width, h: c.height }) : no(new Error('фото')), 'image/jpeg', 0.88)); }
@@ -12827,13 +12840,14 @@
       h += '</div><h2 class="hl-sec">Підключення</h2><div class="hl-grid hl-keys"><section class="card hl-group" id="hlNp"><h2>Нова пошта</h2><p class="muted small">Перевіряю ключ…</p></section>';
       if (r.eqin && !me.viewAs) h += '<section class="card hl-group" id="hlEq"></section>';   // п. 11: ключ черг на в'їзд
       if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlAi"><h2>RMPD · читання CMR і пошта</h2><p class="muted small">Перевіряю ключ…</p></section>';
+      if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlInb"><h2>Заявки з пошти й Telegram</h2><p class="muted small">Перевіряю…</p></section>';
       if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlSw"><h2>Митниця · Єдине вікно</h2><p class="muted small">Перевіряю…</p></section><section class="card hl-group" id="hlTg"><h2>Бот митниці в Telegram · проба</h2><p class="muted small">Перевіряю…</p></section>';
       if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlLog"><h2>Кнопка «Логіст» у водіїв</h2><p class="muted small">Перевіряю…</p></section>' +   // 11.12 (пілот)
         '<section class="card hl-group" id="hlPay"><h2>Зарплата в кабінеті водія</h2><p class="muted small">Перевіряю…</p></section>';
       if (me.role === 'адмін' && !me.viewAs) h += '<section class="card hl-group" id="hlBk"><h2>Копія бази в інший акаунт</h2><p class="muted small">Перевіряю…</p></section>';
       if (r.docsBot && me.role === 'адмін' && !me.viewAs) h += '<section class="card hl-group" id="hlDs"></section>';
       h += '</div><button class="btn" id="hlAgain">Перевірити ще раз</button>';
-      $('hlBody').classList.remove('narrow'); $('hlBody').classList.add('hl-wide'); $('hlBody').innerHTML = h; $('hlAgain').onclick = openHealth; hlNpDraw(); hlEqDraw(r.eqin); hlAiDraw(); hlSwDraw(); hlTgDraw(); hlLogDraw(); hlPayDraw(); hlBkDraw(); hlDsDraw(r.docsBot);
+      $('hlBody').classList.remove('narrow'); $('hlBody').classList.add('hl-wide'); $('hlBody').innerHTML = h; $('hlAgain').onclick = openHealth; hlNpDraw(); hlEqDraw(r.eqin); hlAiDraw(); hlInbDraw(); hlSwDraw(); hlTgDraw(); hlLogDraw(); hlPayDraw(); hlBkDraw(); hlDsDraw(r.docsBot);
     } catch (e) { if (nav === navSeq) $('hlBody').innerHTML = errBox(e); }
   }
 
@@ -13014,6 +13028,27 @@
     box.querySelectorAll('[data-tgg]').forEach(b => { b.onclick = () => go('tg.group', { id: b.dataset.tgg }, q => ['✔ Читаємо групу «' + esc(q.chat) + '»']); });
     if ($('hlTgUn')) $('hlTgUn').onclick = async () => { if (await ask('Вибрати іншу групу?', 'Бот перестане читати «' + esc(i.chat) + '». Прочитане лишиться.', 'Вибрати іншу')) go('tg.group', { id: '' }, () => ['✔ Групу від\'єднано']); };
     if ($('hlTgDel')) $('hlTgDel').onclick = async () => { if (await ask('Прибрати ключ бота?', 'Програма перестане читати повідомлення митниці. Прочитане лишиться.', 'Прибрати')) go('tg.key', { key: '' }, () => ['✔ Ключ прибрано']); };
+  }
+  /* 29.12 (З-096): звідки програма сама бере нові заявки. Усе вимкнено, доки керівник не ввімкне; ключ бота назад не приходить. */
+  async function hlInbDraw(got) {
+    const box = $('hlInb'), T = '<h2>Заявки з пошти й Telegram</h2>'; if (!box) return;
+    let i = got || null; if (!i) try { i = await api('order.tg', {}); } catch (e) { box.innerHTML = T + '<p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    const m = i.mail || {}, at = x => x && x.at ? ' · перевірено ' + esc(tkTime(x.at)) : '', why = x => x && (x.err || x.why) ? ' · <span class="tw">' + esc(x.err || x.why) + '</span>' : '';
+    const row = (on, lv, b, sm, id, act) => '<div class="hl-row lv-' + lv + '"><span class="hl-dot">' + (lv === 'warn' ? '▲' : on ? '●' : '○') + '</span><div><b>' + b + '</b><small>' + sm + '</small></div></div>' + (act ? '<button type="button" class="btn" id="' + id + '">' + act + '</button>' : '');
+    box.innerHTML = T + (i.ai ? '' : '<p class="tw small">Спершу вкажіть ключ Claude: без нього заявки не читаються.</p>') +
+      row(m.on, m.on ? (m.last && m.last.why ? 'warn' : 'ok') : '', 'Листи з мітками: ' + (m.on ? 'читаються' : 'вимкнено'), m.on ? 'раз на 15 хвилин' + at(m.last) + why(m.last) : 'зараз «Рейси — авто — …» і «Рейси до внесення» читає бот заявок', 'hlInbM', m.on ? 'Вимкнути' : 'Увімкнути') +
+      (m.on ? row(m.all, m.all ? 'ok' : '', 'Листи без мітки: ' + (m.all ? 'читаються' : 'вимкнено'), m.all ? 'нові листи з файлом у «Вхідних»; те, що не заявка, не зберігається' : 'програма сама шукатиме заявки серед нових листів із файлом', 'hlInbA', m.all ? 'Вимкнути' : 'Увімкнути') : '') +
+      row(i.on, i.err || (i.on && i.last && (i.last.err || i.last.why)) ? 'warn' : i.on ? 'ok' : '', 'Telegram: ' + (!i.set ? 'ключ бота не вказано' : (i.on ? 'читається' : 'вимкнено') + (i.bot ? ' · ' + esc(i.bot) : '')), i.err ? esc(i.err) : i.on ? 'раз на 15 хвилин' + at(i.last) + why(i.last) : 'вмикайте лише після зупинки бота: слухати Telegram може хтось один', 'hlInbT', i.set ? (i.on ? 'Вимкнути' : 'Увімкнути') : '') +
+      '<details class="hl-inb"' + (i.ask.length || got ? ' open' : '') + '><summary>Ключ бота й чати' + (i.set ? ': ' + i.chats.length + (i.ask.length ? ', просять дозволу: ' + i.ask.length : '') : '') + '</summary>' + (i.set ? '<p class="muted small">Бот приймає заявки лише з дозволених чатів. Нехай логіст напише боту, і чат з\'явиться тут.</p><div class="hl-tgc">' + i.chats.map(c => '<div class="tg-li"><b>' + esc(c.name) + '</b> <button type="button" class="linkbtn" data-tgd="' + esc(c.id) + '">Прибрати</button></div>').join('') + i.ask.map(c => '<div class="tg-li"><span><b>' + esc(c.name) + '</b><small>просить дозволу</small></span> <button type="button" class="btn small" data-tga="' + esc(c.id) + '">Дозволити</button> <button type="button" class="linkbtn" data-tgd="' + esc(c.id) + '">Відхилити</button></div>').join('') + (i.chats.length || i.ask.length ? '' : '<p class="muted small">Жодного чату ще не дозволено: бот нічого не прийме.</p>') + '</div>' +
+        '<div class="hl-npf"><input id="hlInbC" autocomplete="off" placeholder="або номери чатів через кому" aria-label="Номери чатів"><button type="button" class="btn" id="hlInbCs">Дозволити</button></div>' : '') +
+      '<p class="muted small">Ключ бота дає @BotFather у Telegram.</p><div class="hl-npf"><input id="hlInbK" type="password" autocomplete="off" placeholder="' + (i.set ? 'новий ключ бота' : 'вставте ключ бота') + '" aria-label="Ключ бота Telegram"><button type="button" class="btn" id="hlInbKs">Зберегти ключ</button></div></details>';
+    const go = async (a, d, ok) => { busy(true); try { await api(a, d); toast(ok); hlInbDraw(await api('order.tg', {})); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
+    $('hlInbM').onclick = async () => { if (m.on || await ask('Читати листи з мітками?', 'Програма складатиме заявки в «Рейс із заявки». Поштову частину бота на цей час треба зупинити, інакше він сам запише рейс у «Маршрути».', 'Увімкнути')) go('order.mail', { on: !m.on }, m.on ? '✔ Пошту вимкнено' : '✔ Пошту ввімкнено'); };
+    if ($('hlInbA')) $('hlInbA').onclick = async () => { if (m.all || await ask('Шукати заявки серед листів без мітки?', 'Кожен новий лист із файлом PDF, Word чи фото у «Вхідних» піде на читання в Claude. Те, що не заявка, не зберігається і логістам не показується.', 'Увімкнути')) go('order.mail', { all: !m.all }, '✔ Збережено'); };
+    if ($('hlInbT')) $('hlInbT').onclick = async () => { if (i.on || await ask('Читати заявки з Telegram?', 'Якщо це ключ нинішнього бота заявок, спершу зупиніть його. Інакше частина повідомлень піде боту, а частина в програму.', 'Увімкнути')) go('order.tg', { set: 1, on: !i.on }, i.on ? '✔ Telegram вимкнено' : '✔ Telegram увімкнено'); };
+    $('hlInbKs').onclick = () => { const k = $('hlInbK').value.trim(); if (!k) return toast('Вставте ключ', 'err'); go('order.tg', { set: 1, token: k }, '✔ Ключ збережено'); };
+    if ($('hlInbCs')) $('hlInbCs').onclick = () => { const k = $('hlInbC').value.trim(); if (!k) return toast('Впишіть номер чату', 'err'); go('order.tg', { set: 1, allow: k }, '✔ Дозволено'); };
+    box.querySelectorAll('[data-tga]').forEach(b => b.onclick = () => go('order.tg', { set: 1, allow: b.dataset.tga }, '✔ Дозволено')); box.querySelectorAll('[data-tgd]').forEach(b => b.onclick = () => go('order.tg', { set: 1, deny: b.dataset.tgd }, '✔ Прибрано'));
   }
   async function hlSwDraw() {
     const box = $('hlSw'); if (!box) return;
