@@ -7462,7 +7462,10 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 #dcSel[hidden] { display: none; }
 .dc-hd { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 12px; }
 #dcard .dc-hd h1 { position: static; width: auto; height: auto; clip: auto; margin: 0; font-size: 26px; line-height: 32px; }
-#dcBtns { display: inline-flex; gap: 8px; }
+#dcBtns { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.ask.dc-pct p { margin: 0 0 12px; font-size: 15px; } .ask.dc-pct h3 { margin: 4px 0 6px; font-size: 15px; }
+.dc-pf { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; margin-bottom: 10px; align-items: end; } .dc-pf input { width: 100%; margin: 0; height: 46px; min-height: 46px; box-sizing: border-box; } .dc-pf label { display: block; margin: 0 0 6px; line-height: 20px; }
+.dc-pf input[aria-invalid] { border-color: var(--bad-fg); } .dc-pu { display: flex; align-items: center; gap: 8px; font-weight: 700; } .dc-ph2 { list-style: none; margin: 0 0 8px; padding: 0; font-size: 15px; line-height: 24px; }
 #dcBtns .btn { margin: 0; white-space: nowrap; text-decoration: none; }
 .dc-r { display: grid; gap: var(--g); margin-bottom: var(--g); align-items: stretch; }
 .dc-r1 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.62fr) minmax(0, 1.08fr); }
@@ -8413,6 +8416,11 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 /* оригінал підтвердження PUESC: сторінка завжди світла, як у листі */
 .ask.rmpdorig { display: flex; flex-direction: column; width: 100%; max-width: 900px; height: calc(100dvh - 24px); max-height: none; padding: 8px; box-sizing: border-box; } .rmpdorig iframe { flex: 1; min-height: 0; width: 100%; border: 0; border-radius: 8px; background: #fff; }
 .ask.rmpdorig .ask-btns { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .rmpdorig .ask-btns button { margin: 0; min-height: 44px; }
+/* 29.12 (З-096): «Здоров'я програми» → чати Telegram, з яких беремо заявки */
+.tg-li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 0; border-bottom: 1px solid var(--line); } .tg-li small { display: block; color: var(--muted); } .tg-li .linkbtn { min-height: 32px; } #hlInb > .btn { margin: 8px 0 12px; }
+.ord-list > .bad { margin: 6px 0; color: var(--bad-fg); }
+@media (max-width: 760px) { .tg-li .linkbtn, .tg-li .btn { min-height: 44px; } }
+.hl-inb summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
 
 /* ── З-135: сторінки машини, причепа, водія, клієнта ── */
 :is(#unit, #dcBody).hx { padding-bottom: 8px; }
@@ -8658,3 +8666,31 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 .rcsheet .rc-tel { min-height: 44px; margin-top: 6px; }
 @media (max-width: 599px) { .rcsheet .rc-own .linkbtn { min-height: 44px; } }
 @media (max-width: 700px) { .rcsheet .rp-err, .rcsheet .rp-note { padding-right: 48px; } }
+/* З-139: питання в картці рейсу — вид рейсу по Україні й сума за скасований; вікно «Відсоток водія» */
+.tc-ask { margin: 0 0 12px; padding: 12px 18px; background: var(--warn-bg); color: var(--warn-fg); border-radius: 12px; display: grid; gap: 4px; font-size: 15px; } .tc-ask[hidden] { display: none; }
+.tc-askb { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; } .tc-askb .btn { display: grid; gap: 0; min-height: 52px; text-align: left; justify-content: start; align-content: center; } .tc-askb .btn small { font-weight: 400; font-size: 13px; }
+.tc-askb input { width: 130px; margin: 0; min-height: 44px; } .tc-askb .primary { min-height: 44px; width: auto; margin: 0; } body .tc-askb .btn[data-ask] { min-height: 56px; padding: 8px 16px; } .tc-ask { border: 1px solid var(--warn-bd); } .tc-ask.tc-aset { background: var(--card); color: var(--ink); border-color: var(--line); } .tc-ask .linkbtn { color: inherit; font-size: 15px; } .tc-ask .linkbtn { min-height: 0; }
+.dc-ph2 .linkbtn { color: var(--accent-text, var(--ink)); font-size: 14px; } .tc-ask .msg:empty { display: none; }
+.cr-why { margin: 4px 0; padding: 8px 12px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-fg); font-size: 14px; } .dc-pw { margin: 0 0 6px !important; font-weight: 600; }
+@media (max-width: 700px) { #dcBtns { display: grid; grid-template-columns: 1fr 1fr; } #dcBtns .btn { width: 100%; min-width: 0; white-space: normal; line-height: 17px; } .tc-askb .btn { flex: 1 1 100%; } .dc-ph2 .linkbtn, .tc-ask .linkbtn { min-height: 44px; } }
+#tripAsg.tc-quiet { background: transparent; color: var(--ink); border: 1px solid var(--line-strong, var(--muted)); }
+.tq-ic.n { background: var(--line); color: var(--ink); } @media (max-width: 700px) { .tc-askb [data-askno] { flex: 0 0 auto; margin: 0; padding-left: 0; } }
+.tc-ask [data-askfix] { padding-left: 0; }
+#rpOdoT { display: grid; gap: 8px; margin: 6px 0 14px; } #rpOdoT .odo-live { justify-self: start; min-height: 48px; }   /* звіт кругорейсу: спідометр з трекера (29.12) */
+
+/* 29.12: «Здоров'я програми» — бот митниці в Telegram */
+#hlTg h2:focus { outline: 0; } #hlTg .hl-row { border-bottom: 0; } #hlTgNow { margin: 14px 0 4px; } #hlTg .hl-npf { margin: 14px 0 4px; } #hlTg .hl-npf button { margin: 0; } #hlTgErr { margin: 0; } #hlTgErr:empty { display: none; } #hlTg .hl-tgbad { border-color: var(--bad-fg); }
+.hl-tgs { margin: 8px 0; padding-left: 22px; font-size: 14.5px; line-height: 1.45; } .hl-tgs li + li { margin-top: 6px; } .hl-tgx1 { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+.hl-tgg { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 10px 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; } .hl-tgg small { display: block; color: var(--muted); } .hl-tgg button { margin: 0; width: auto; min-height: 40px; padding: 8px 14px; font-size: 14.5px; }
+.hl-tgq { margin: 0 0 4px; font-size: 15px; line-height: 1.45; }
+.hl-tgm { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; } .hl-tgm small { color: var(--muted); font-size: 14px; } #hlTg summary { cursor: pointer; padding: 5px 0; margin: 0; min-height: 32px; box-sizing: border-box; } #hlTg .hl-sub { margin-top: 14px; } #hlTg details { margin: 0; min-height: 0; } #hlTg .hl-tgo { margin-top: 4px; } #hlTg .hl-tgk { margin-top: 8px; }
+.hl-tgh { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-variant-numeric: tabular-nums; } .hl-tgh span { font-size: 14px; } .hl-tgt { margin: 2px 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.hl-tgx { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; } .hl-tgx .btn { margin: 0; } .hl-tgx .linkbtn { font-size: 14px; padding: 6px 0; color: var(--bad-fg); }
+@media (max-width: 760px) { #hlTg button, #hlTg input, #hlTg summary { min-height: 44px; } #hlTg summary { line-height: 36px; } }
+/* 29.12: нагадування про документи, які не дійшли до водія («Водії», угорі) */
+.np-rem { border: 1px solid var(--line); border-left: 4px solid var(--warn-fg); border-radius: 10px; background: var(--card); padding: 10px 12px; margin: 0 0 8px; font-size: 14px; }
+.np-r { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 0 0; margin-top: 6px; border-top: 1px solid var(--line); } .np-w a { color: var(--accent-text); white-space: nowrap; margin-left: 6px; } .np-d { flex: 1 1 220px; overflow-wrap: anywhere; } .np-r .btn { flex: none; width: auto; margin: 0; }
+@media (max-width: 760px) { .np-r .btn { min-height: 44px; } .np-w a { display: inline-flex; align-items: center; min-height: 44px; } }
+.np-r .link { width: auto; margin: 0; text-align: left; } .np-w .link { font-weight: 700; } .np-d { display: flex; flex-wrap: wrap; gap: 2px 14px; } .np-d .np-x { color: var(--bad-fg); font-weight: 600; } .np-cl { margin: 0 0 8px; } .np-rem .np-rest summary { min-height: 36px; }
+@media (max-width: 760px) { .np-r .link { min-height: 44px; } }
+.np-w small { margin-left: 6px; } @media (min-width: 761px) { .hl-row small .link { min-height: 0; padding: 0; } }
