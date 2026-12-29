@@ -8616,3 +8616,4 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 #tripAsg.tc-quiet { background: transparent; color: var(--ink); border: 1px solid var(--line-strong, var(--muted)); }
 .tq-ic.n { background: var(--line); color: var(--ink); } @media (max-width: 700px) { .tc-askb [data-askno] { flex: 0 0 auto; margin: 0; padding-left: 0; } }
 .tc-ask [data-askfix] { padding-left: 0; }
+#rpOdoT { display: grid; gap: 8px; margin: 6px 0 14px; } #rpOdoT .odo-live { justify-self: start; min-height: 48px; }   /* звіт кругорейсу: спідометр з трекера (29.12) */

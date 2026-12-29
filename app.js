@@ -53,10 +53,10 @@
   /* ── Сервер ── */
   const perfQ = [];
   // скільки чекати відповіді (ADR-019, Водій.md §9): довше — вважаємо, що зв'язку немає, і запис лишається в черзі на телефоні
-  const WAIT = { 'cert.pdf': 90000, 'cert.scan': 90000, 'cert.file': 60000, 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'np.new.form': 60000, 'np.new.create': 150000, 'np.new.del': 60000, 'uta.import': 180000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'rmpd.prep': 90000, 'sent.prep': 90000, 'rmpd.read': 150000, 'order.measure': 330000, 'order.read': 180000, 'order.mail': 330000, 'order.file': 60000, 'order.get': 45000, 'order.list': 45000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'trip.delcheck': 45000, 'trip.del': 60000, 'trip.undel': 60000, 'trip.gone': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000, 'circles.boss': 150000, 'drvmoney': 150000, 'unit': 120000, 'repair.save': 90000, 'drvmoney.add': 90000, 'drvmoney.cancel': 90000, 'drvmoney.debt': 90000, 'money.give': 90000, 'routes.flush': 90000 };   // 11.12: перерахунок «Кругорейсів» після зміни рейсів — до 80 с, раніше обривався на 20 с
+  const WAIT = { 'report.odo': 45000, 'cert.pdf': 90000, 'cert.scan': 90000, 'cert.file': 60000, 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'np.new.form': 60000, 'np.new.create': 150000, 'np.new.del': 60000, 'uta.import': 180000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'rmpd.prep': 90000, 'sent.prep': 90000, 'rmpd.read': 150000, 'order.measure': 330000, 'order.read': 180000, 'order.mail': 330000, 'order.file': 60000, 'order.get': 45000, 'order.list': 45000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'trip.delcheck': 45000, 'trip.del': 60000, 'trip.undel': 60000, 'trip.gone': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000, 'circles.boss': 150000, 'drvmoney': 150000, 'unit': 120000, 'repair.save': 90000, 'drvmoney.add': 90000, 'drvmoney.cancel': 90000, 'drvmoney.debt': 90000, 'money.give': 90000, 'routes.flush': 90000 };   // 11.12: перерахунок «Кругорейсів» після зміни рейсів — до 80 с, раніше обривався на 20 с
   /* Дії читання (той самий список, що VIEW.READ сервера): однакові одночасні запити склеюються, після них пам'ять синхронізації не скидається */
   const VIEW_RO = ['unit', 'clients.tab', 'fuel.tab', 'debt.trips', 'cert.form', 'cert.file', 'driver.card', 'ft.trip', 'trv.list', 'trv.cfg', 'np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
-    'tripdoc', 'tripdoc.photo', 'rmpd.file', 'rmpd.prep', 'sent.prep', 'ai.info', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'km.price', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra', 'notes', 'sync',
+    'tripdoc', 'tripdoc.photo', 'rmpd.file', 'rmpd.prep', 'sent.prep', 'ai.info', 'debts', 'my.pay', 'report', 'report.odo', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'km.price', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra', 'notes', 'sync',
     'trip.next', 'np.pending', 'np.recent', 'clients.req', 'calc.market', 'codes.people', 'dist.exact', 'nbu', 'handover.list', 'circles.boss', 'drvmoney', 'circ.opts', 'pack.list', 'pack.file', 'trip.order', 'order.list', 'order.get', 'order.file'];   // 11.12 (цілісність): доповнено до VIEW.READ сервера — інакше «Кругорейси», «Видати код» тощо в «Подивитися як…» показували «Режим перегляду — зміни вимкнено»
   function viewErr() { const e = new Error('Це в перегляді недоступне: так робить лише сама людина на своєму пристрої.'); e.code = 'viewonly'; return e; }
   /* 15.12 (власниця): у «Подивитися як…» можна змінювати — сервер записує зміну від імені адміна з позначкою «як бухгалтер» тощо. Заблоковано лише те, що робить сама людина зі свого пристрою (сервер: VIEW.BLOCK). */
@@ -13573,6 +13573,31 @@
   const sums = m => { const k = Object.keys(m || {}).filter(c => m[c]); return k.length ? k.map(c => fmtSum(m[c], c)).join(' · ') : '—'; };
   const neg = m => Object.fromEntries(Object.keys(m || {}).map(k => [k, -m[k]]));   // узяв собі — мінус
   const sumsL = m => { const k = Object.keys(m || {}).filter(c => m[c]); return k.length ? k.map(c => '<span class="nw">' + fmtSum(m[c], c) + '</span>').join('<br>') : '—'; };   // у звіті — кожна валюта своїм рядком
+  let rpOd = null;   // спідометр звіту з Freetrack: { k, t, r } — щоб перемальовування не питало трекер ще раз
+  /* Спідометр у звіті кругорейсу: щойно відкрито — беремо свіже показання самі; вписане водієм не чіпаємо. ask(ще раз) → { odo, busy }, changed — зберегти чернетку */
+  function rptOdoField(input, info, ask, changed, fixed) {   // fixed — доповнення: показання на кінець того звіту, а не «зараз»
+    let typed = false, last = null, load = true, fail = false, tm = 0, full = null;
+    const live = () => input.isConnected && info.isConnected, clock = iso => new Date(iso).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }), day = iso => new Date(iso).toDateString() === new Date().toDateString() ? '' : dmy(new Date(iso).toLocaleDateString('sv')).slice(0, 5) + ' ';
+    const num = v => (+v).toLocaleString('uk-UA').replace(/\s/g, '\u00a0'), stale = o => !fixed && Date.now() - Date.parse(o.at) > 36e5;   // давнє показання в поле не ставимо: легко надіслати, не глянувши
+    const draw = () => {
+      const o = last && last.r.odo, left = last && last.r.busy ? Math.ceil((last.t + last.r.busy * 1000 - Date.now()) / 60000) : 0, old = o && stale(o), from = o ? num(o.odo) + '\u00a0км</b>, ' + day(o.at) + clock(o.at) + '.' : '', has = full = !!input.value;
+      const t = load ? 'Беремо показання з GPS-трекера машини…' : (fail ? '<b>Не вдалося взяти з трекера: немає зв\'язку.</b> ' : '') + (o && !old ? 'З GPS-трекера: <b>' + from : left > 0 ? typed ? 'Трекер ще рахує, ваше число лишиться.' : 'Трекер підставить число сам, ще до ' + left + ' хв.' : fail || (fixed && has) ? '' : 'Свіжих показань трекера немає.') + (old && !(left > 0) ? ' Останнє: <b>' + from : '');
+      info.innerHTML = '<span>' + t + (load ? '' : fixed === 'gave' ? has ? o ? ' Пам\'ятаєте інше — виправте.' : '' : ' Впишіть, яке було, коли здавали.' : has ? ' Звірте зі спідометром. Інше число — виправте.' : (left > 0 ? ' Або впишіть самі' : ' Впишіть') + ' зі спідометра в кабіні.') + '</span>' + (load || left > 0 || (fixed && has && !fail) ? '' : '<button class="btn odo-live" type="button">' + (o && !fail ? typed ? 'Взяти число трекера' : 'Оновити з трекера' : 'Запитати трекер ще раз') + '</button>');
+      clearTimeout(tm); if (fail && !typed) tm = setTimeout(() => { if (live() && input.offsetParent && !typed) go('timer'); }, 60000); else if (left > 0) tm = setTimeout(() => { if (!live() || !input.offsetParent) return; if (!typed && Date.now() >= last.t + last.r.busy * 1000 - 500) go('timer'); else draw(); }, 15000);
+      const b = info.querySelector('.odo-live'); if (b) b.onclick = () => go(true);
+    };
+    async function go(again) {
+      const was = input.value; load = true; fail = false; draw();
+      try { last = await ask(again); } catch (e) { fail = true; last = e && e.last || last; }
+      if (!live()) return; load = false;
+      const o = last && last.r.odo; if (o && !stale(o) && input.value === was && (!typed || (again === true && !fail && !last.r.busy))) { input.value = num(o.odo); typed = false; if (again) changed(); }
+      draw();
+    }
+    input.addEventListener('input', () => { typed = true; const k = !!input.value; if (k !== full) { full = k; if (!load) draw(); } });
+    input.addEventListener('change', () => { const v = input.value.replace(/\s/g, ''); if (/^\d{4,}$/.test(v)) input.value = num(v); });
+    go(false);
+    return { typed: () => typed, set: v => { input.value = /^\d{4,}$/.test(v) ? num(v) : v; typed = true; if (!load) draw(); } };
+  }
   let rpFix = '';   // З-085: доповнюємо вже надісланий звіт (його номер)
   async function openRpt(fix) {
     show('rpt'); const nav = navSeq; rpSent = false; rpFix = fix || '';
@@ -13622,8 +13647,8 @@
     if (rpSent) { h += '<section class="card"><p><b>' + (sentQ ? '📶 Звіт збережено на телефоні — чекає зв\'язку, потім перевірки офісу.' : '✔ Звіт надіслано — чекає перевірки офісу.') + '</b></p><p class="muted small">Наступний звіт почнеться з цього залишку. Якщо офіс матиме питання — побачите тут.</p><p class="muted small">Google-форму не заповнюйте.</p></section>'; }
     else h += '<p><button class="btn rptlink" id="rpAdd">+ ' + (d.fixes ? 'Забута витрата' : 'Додати витрату') + '</button></p><section class="card exform"><h2>' + (d.fixes ? 'Скільки готівки було на кінець звіту' : 'Скільки готівки у вас зараз') + '</h2><p class="muted small">' + (d.fixes ? 'Стоїть те, що ви вписали минулого разу. Було інакше — виправте.' : 'Порахуйте гроші на руках і впишіть по кожній валюті (0 — якщо немає). Не сходиться — впишіть як є, офіс розбереться.') + '</p>' +
       curs.map(c => '<label for="rpF_' + c + '">' + esc(({ UAH: 'Гривні', EUR: 'Євро', PLN: 'Злоті', USD: 'Долари' })[c] || c) + '</label><input id="rpF_' + c + '" class="exsum" inputmode="decimal" placeholder="порахуйте" value="' + (old && old.fact && old.fact[c] != null ? Math.round((old.fact[c] + ((d.client || {})[c] || 0)) * 100) / 100 : '') + '" aria-describedby="rpH_' + c + '"><p class="muted small" id="rpH_' + c + '">За розрахунком: ' + fmtSum(Math.round(((d.calc[c] || 0) + ((d.client || {})[c] || 0)) * 100) / 100, c) + '<b class="rpdf" id="rpD_' + c + '"></b></p>').join('') +
-      '<h2 style="margin-top:14px">Спідометр</h2><p class="muted small">На початку: <b>' + (d.odoA ? Number(d.odoA).toLocaleString('uk-UA') + ' км' : 'немає даних') + '</b></p>' +
-      '<label for="rpOdo">' + (d.fixes ? 'На кінець звіту' : 'Зараз') + ', км (обов\'язково)</label><input id="rpOdo" inputmode="numeric" value="' + (old && old.odoB || d.odoB || '') + '">' +
+      '<h2 style="margin-top:14px">Спідометр</h2><p class="muted small">На початку, ' + dt(d.from) + ': <span id="rpOdoA"></span></p>' +
+      '<label for="rpOdo">' + (d.fixes ? 'На кінець звіту' : d.odoEnd ? 'Коли здали машину, ' + dt(d.odoEnd) : 'Зараз') + ', км (обов\'язково)</label><input id="rpOdo" class="exsum" inputmode="numeric" placeholder="зі спідометра" value="' + ((old && old.odoB || d.odoB) ? (+(old && old.odoB || d.odoB)).toLocaleString('uk-UA').replace(/\s/g, '\u00a0') : '') + '"><p class="muted small" id="rpOdoT"></p>' +
       '<label for="rpNote">Коментар (можна не писати)</label><input id="rpNote" placeholder="напр. допомагав вантажити">' +
       '<p class="msg" role="alert" id="rpMsg"></p><button class="primary" id="rpSend">' + (d.fixes ? 'Надіслати доповнений звіт' : 'Підтвердити й надіслати звіт') + '</button></section>';
     if (!L0) h += '<details class="card" open><summary>Що увійшло у звіт (' + d.items.filter(x => !x.dup).length + ')</summary>' + (() => { const row = x => '<div class="kv' + (x.dup ? ' rp-dup' : '') + '"><span>' + dt(x.at) + ' · ' + esc(x.kind === 'обмін' ? String(x.text).replace(/^Обмін валюти/, 'обмін') : x.kind + ' · ' + x.text) + '</span><b>' + (exGave(x) ? exSumT(x) : fmtSum(x.kind === 'аванс' ? -x.sum : x.sum, x.cur)) + '</b></div>', L = d.items.filter(x => !x.dup), T = d.items.filter(x => x.dup);
@@ -13635,10 +13660,22 @@
     dfDraw(); curs.forEach(c => { if ($('rpF_' + c)) $('rpF_' + c).addEventListener('input', dfDraw); });
     if ($('rpFixGo')) $('rpFixGo').onclick = () => openRpt(rp.fixable);
     if ($('rpAdd')) $('rpAdd').onclick = () => openExp('', d.fixes || '', true);
+    let ow = null, saveDraft = () => {}; const kmT = v => (+v).toLocaleString('uk-UA').replace(/\s/g, '\u00a0') + '\u00a0км';
+    if ($('rpOdo')) {   // 29.12 (власниця: «має підтягувати із Freetrack»): обидва показання; водій лише звіряє з приладом
+      const k = [d.truck, d.from, d.fixes || ''].join('|'), el = $('rpOdoA'), mem = () => rpOd && rpOd.k === k ? rpOd : null; let st = d.truck && !(old && old.odoB && d.odoA) ? 'ask' : '';
+      const startT = () => { el.innerHTML = d.odoA ? '<b>' + kmT(d.odoA) + '</b>' + (d.odoSrc ? ' (з трекера)' : '') : mem() && mem().r.wait ? 'це число трекер допише пізніше' : st === 'ask' ? 'беремо з трекера…' : st === 'fail' ? 'це число трекер допише пізніше' : 'показань немає'; };
+      const use = m => { st = ''; if (m.r.a && (!d.odoA || m.r.a.src)) { d.odoA = m.r.a.odo; d.odoSrc = m.r.a.src; } startT(); return m; };
+      const get = async again => { if (!again && mem() && Date.now() - mem().t < (mem().r.busy ? Math.min(240, mem().r.busy) * 1000 : 240000)) return use(mem());
+        try { const r = await api('report.odo', d.fixes ? { fix: d.fixes } : {}); return use(rpOd = { k, t: Date.now(), r }); } catch (e) { st = 'fail'; if (mem()) { use(mem()); e.last = mem(); } else startT(); throw e; } };
+      startT();
+      if (!d.truck) $('rpOdoT').textContent = 'Впишіть число зі спідометра в кабіні.';
+      else if (!(old && old.odoB)) ow = rptOdoField($('rpOdo'), $('rpOdoT'), get, () => saveDraft(), d.odoEnd ? 'gave' : !!d.fixes); else { $('rpOdoT').textContent = 'Стоїть число з минулого звіту. Було інше — виправте.'; if (!d.odoA) get().catch(() => {}); }
+    }
     if ($('rpSend')) {   // чернетка звіту переживає перезавантаження (QA r3)
       const ids = curs.map(c => 'rpF_' + c).concat(['rpOdo', 'rpNote']);
-      draftGet(d.fixes ? 'rptfix' : 'rpt').then(dr => { if (!dr || !$('rpSend')) return; ids.forEach(i => { if ($(i) && dr[i] != null && dr[i] !== '' && (d.fixes || !$(i).value)) $(i).value = dr[i]; }); dfDraw(); });
-      ids.forEach(i => $(i) && $(i).addEventListener('input', () => { const v = {}; ids.forEach(k => { if ($(k)) v[k] = $(k).value; }); draftSave(d.fixes ? 'rptfix' : 'rpt', v); }));
+      draftGet(d.fixes ? 'rptfix' : 'rpt').then(dr => { if (!dr || !$('rpSend')) return; ids.forEach(i => { if ($(i) && dr[i] != null && dr[i] !== '' && (d.fixes || !$(i).value || i === 'rpOdo')) { if (i === 'rpOdo' && ow) ow.set(dr[i]); else $(i).value = dr[i]; } }); dfDraw(); });
+      saveDraft = () => { const v = {}; ids.forEach(k => { if ($(k)) v[k] = k === 'rpOdo' && ow && !ow.typed() ? '' : $(k).value; }); draftSave(d.fixes ? 'rptfix' : 'rpt', v); };
+      ids.forEach(i => $(i) && $(i).addEventListener('input', () => saveDraft()));
     }
     if ($('rpSend')) $('rpSend').onclick = async () => {
       const fact = {};
@@ -13646,7 +13683,8 @@
         if (!/^\d+(\.\d{1,2})?$/.test(v)) { $('rpMsg').textContent = 'Залишок ' + c + ' — лише цифри'; return; } fact[c] = +v; }
       const odo = String($('rpOdo').value).replace(/\s/g, '');
       if (!/^\d+$/.test(odo)) { $('rpMsg').textContent = 'Впишіть спідометр — лише цифри, км'; $('rpOdo').focus(); return; }
-      if (d.odoA && +odo < d.odoA) { $('rpMsg').textContent = 'Спідометр менший, ніж на початку (' + d.odoA + ') — перевірте. Якщо помилились минулого разу — подзвоніть логісту.'; $('rpOdo').focus(); return; }
+      if (d.odoA && +odo < d.odoA && d.odoSrc) { if (!await ask('Спідометр менший, ніж на початку?', 'За трекером на початку було ' + kmT(d.odoA) + ', а ви вписали ' + kmT(odo) + '. Якщо на спідометрі справді так, надсилайте: офіс перевірить.', 'Так, число правильне', 'no', 'Виправити')) { $('rpOdo').focus(); return; } }
+      else if (d.odoA && +odo < d.odoA) { $('rpMsg').textContent = 'Спідометр менший, ніж на початку (' + d.odoA + ') — перевірте. Якщо помилились минулого разу — подзвоніть логісту.'; $('rpOdo').focus(); return; }
       if (d.odoA && +odo - d.odoA > 10000 && !await ask('Проїхали ' + (+odo - d.odoA).toLocaleString('uk-UA') + ' км?', 'На початку було ' + (+d.odoA).toLocaleString('uk-UA') + '. Перевірте, чи немає зайвої цифри.', 'Так, правильно')) { $('rpOdo').focus(); return; }
       const pend = outbox().filter(x => x.action !== 'report.submit').length;
       const df0 = {}; curs.forEach(c => { const x = Math.round((fact[c] - (d.calc[c] || 0) - ((d.client || {})[c] || 0)) * 100) / 100; if (x) df0[c] = x; }); const dfT = rptDiff(df0);   // про різницю кажемо ДО надсилання
@@ -13703,8 +13741,8 @@
       const truck = truckFn(); if (!truck) { last = null; render(); return; }
       if (live) render('Запитую…');
       try {
-        const r = await api('tacho.odo', { truck, live: live ? 1 : '' }); last = r;
-        if (r.odo && (live || (!typed && !input.value))) { input.value = r.odo.odo; src = 'ft'; typed = false; }
+        const was = input.value, r = await api('tacho.odo', { truck, live: live ? 1 : '' }); last = r;
+        if (r.odo && input.value === was && (live || (!typed && !input.value))) { input.value = r.odo.odo; src = 'ft'; typed = false; }
         render(r.busy ? 'Трекер зайнятий — спробуйте через ' + Math.max(1, Math.ceil(r.busy / 60)) + ' хв або впишіть з приладу.' : live && r.odo ? 'Оновлено.' : '');
       } catch (e) { render(live ? 'Немає зв\'язку — впишіть з приладу.' : ''); }
     }
