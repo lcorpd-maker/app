@@ -8477,3 +8477,4 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 .dc-ph2 .linkbtn { color: var(--accent-text, var(--ink)); font-size: 14px; } .tc-ask .msg:empty { display: none; }
 .cr-why { margin: 4px 0; padding: 8px 12px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-fg); font-size: 14px; } .dc-pw { margin: 0 0 6px !important; font-weight: 600; }
 @media (max-width: 700px) { #dcBtns { display: grid; grid-template-columns: 1fr 1fr; } #dcBtns .btn { width: 100%; min-width: 0; white-space: normal; line-height: 17px; } .tc-askb .btn { flex: 1 1 100%; } .dc-ph2 .linkbtn, .tc-ask .linkbtn { min-height: 44px; } }
+#tripAsg.tc-quiet { background: transparent; color: var(--ink); border: 1px solid var(--line-strong, var(--muted)); }
