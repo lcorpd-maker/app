@@ -8650,3 +8650,5 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 .rcsheet .rc-at { font-weight: 500; }
 .rcsheet .rc-st .linkbtn { display: block; margin: 0 0 0 -6px; color: inherit; text-decoration: underline; }
 @media (max-width: 599px) { .rcsheet .rc-st .linkbtn { min-height: 44px; } }
+.rcsheet .rc-own.rc-todo { flex: 1 1 100%; }
+.rcsheet .rc-own .linkbtn { min-height: 0; padding: 0; }
