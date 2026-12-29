@@ -2843,7 +2843,7 @@
     const has = st && st.planned && st.planned.length;
     const prof = TRAIN ? '<div hidden><button id="pushBtn"></button><button id="drvOut"></button></div>' : '<div class="profile"><span>' + esc(me.name) + '</span><button class="btn" id="pushBtn">🔔 Сповіщення</button><a class="btn" href="./?train=1">Навчальний рейс</a><button class="link" id="drvOut">Вийти з програми</button></div>';
     if ($('drvOutBox')) $('drvOutBox').innerHTML = '';
-    const top = goneCard(st) + '<div id="tdLeft"></div><div id="pushBox"></div><div id="cmrBox"></div>', top2 = () => { tdLeft(); pushCard(); cmrCard(); };   // З-085: «Увімкніть сповіщення» і «Надішліть підписану CMR»
+    const top = goneCard(st) + '<div id="tdLeft"></div><div id="pushBox"></div><div id="cmrBox"></div><div id="rptBox"></div>', top2 = () => { tdLeft(); pushCard(); cmrCard(); rptCard(); };   // З-085: «Увімкніть сповіщення» і «Надішліть підписану CMR»
     if (has && sv && sv.trip && !sv.noTrip) { $('homeWork').innerHTML = top + '<div id="stBox"></div><div id="timeBox"></div>' + prof; renderTimeBox(); $('tiles').hidden = true; renderStatus(); top2(); $('drvOut').onclick = askLogout; $('pushBtn').onclick = () => openPush(); return; }
     // немає поточного рейсу — коротка картка роботи (або «поки немає») і звичайні плитки
     $('homeWork').innerHTML = top + '<div id="timeBox"></div>' + (has ? '<div id="homeWorkCard">' + workHtml(st.planned, true) + '</div>' : noWorkHtml(st));
@@ -2990,6 +2990,15 @@
     b.innerHTML = '<section class="hintcard" role="status"><b>📄 Надішліть підписану CMR</b><span>Рейс ' + esc(x.from) + ' → ' + esc(x.to) + ' розвантажено.</span><div class="ask-btns"><button class="btn" id="cmrNo">Не потрібно</button><button class="primary" id="cmrGo">Надіслати</button></div></section>';
     $('cmrNo').onclick = () => { store.del('cmrAsk'); b.innerHTML = ''; }; $('cmrGo').onclick = () => openTdoc(x.id);
   }
+  /** 29.12 (власниця): залишки грошей — після завершення рейсу. Стан рахує сервер (rptFin_); «Розвантажився», що ще в телефоні, теж рахуємо. */
+  const rptFin = f => !f ? null : f.st === 'go' && stCur && stCur.trip && stCur.trip.id === (f.trip || {}).id && !stCur.next ? { st: f.then || 'ok', trip: f.next || f.trip } : f;
+  function rptCard() {
+    const b = $('rptBox'); if (!b) return; const f = rptFin(tk && tk.rpt), id = f && f.st === 'ok' && f.trip && f.trip.id;
+    if (!id || me.role !== 'водій' || TRAIN || outbox().some(x => x.action === 'report.submit')) { b.innerHTML = ''; return; }
+    if ($('stBox') && stCur && stCur.next && b.previousElementSibling !== $('stBox')) $('stBox').after(b);   // уже їде наступним рейсом — його кроки й RMPD важливіші
+    b.innerHTML = '<section class="hintcard rptdue" role="status"><b>' + (stCur && stCur.next ? 'Впишіть залишки грошей за минулий рейс' : 'Рейс завершено. Впишіть залишки грошей') + '</b><span>' + esc(f.trip.from) + ' → ' + esc(f.trip.to) + ': скільки готівки лишилось у вас.</span><div class="ask-btns one"><button class="primary" id="rptGo">Вписати залишки</button></div></section>';
+    $('rptGo').onclick = () => openRpt();
+  }
   /** З-085: велика картка «Увімкніть сповіщення» — один дотик; «Пізніше» ховає на добу. Лише коли сервер сповіщення вже має (ключ запам'ятовуємо). */
   const pushCan = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const pushIos = () => /iPhone|iPad/.test(navigator.userAgent) && !(window.matchMedia('(display-mode: standalone)').matches || navigator.standalone);
@@ -3097,7 +3106,7 @@
   const stgW = (ev, v) => { const W = ['завантажено', 'замитнення', 'кордон пройдено', 'розмитнення', 'розвантажено']; return W.indexOf(ev) < 0 ? 0 : 50 / Math.max(1, v.steps.filter(x => W.indexOf(x.step) >= 0).length); };
   function renderStatus(msg, noUndo) {   // noUndo — повідомлення не про крок: «Скасувати» під ним скасувало б не те
     try { if (logTel()) $('hdrCall').href = 'tel:' + logTel(); } catch (e) {}   // 11.12: номер логіста з сервера (є в копії «Моя машина»)
-    const box = $('stBox'); if (!box) return;
+    rptCard(); const box = $('stBox'); if (!box) return;
     const v = stN(stCur); if (!v || !v.trip) { box.innerHTML = ''; return; }
     const p = ((tk && tk.planned) || []).find(x => x.id === v.trip.id) || {};
     const doneN = v.steps.filter(x => x.at).length, loaded = stepDoneF(v)('завантажено');   // крок 3: пропущене «завантажено» перед «на кордоні» — уже розвантаження
@@ -13020,7 +13029,7 @@
     const types = (ex.types || []).concat(ex.typesMore || []).filter((t, i, A) => A.indexOf(t) === i), ord = t => { const i = EX_ORD.indexOf(t); return t === 'Інше' ? 999 : i < 0 ? 99 : i; }, kinds = types.concat(types.indexOf('Інше') < 0 ? ['Інше'] : []).sort((a, b) => ord(a) - ord(b));
     const curs = (ex.cur || ['UAH', 'EUR', 'PLN']).concat(ex.curMore || []);
     const T3 = [['exp', 'Витрата'], ['got', 'Дали гроші'], ['xch', 'Обмін'], ['cli', 'Від клієнта']], sum = l => '<label for="exSum" class="mnq">' + l + '</label><input id="exSum" class="exsum" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(d.sum) + '">';
-    let h = '<div class="mnh"><h1>' + (d.report ? 'Забута витрата' : 'Гроші') + '</h1><button class="btn" id="exRpt">' + svgI('M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h4') + (d.back ? 'Назад у звіт' : 'Здати звіт') + '</button></div>' + (d.report ? '<p class="muted">Додасться до вже надісланого звіту.</p>' : '');
+    let h = '<div class="mnh"><h1>' + (d.report ? 'Забута витрата' : 'Гроші') + '</h1><button class="btn" id="exRpt">' + svgI('M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h4') + (d.back ? 'Назад у звіт' : (rptFin(tk && tk.rpt) || { st: 'ok' }).st === 'ok' ? 'Здати звіт' : 'Мій звіт') + '</button></div>' + (d.report ? '<p class="muted">Додасться до вже надісланого звіту.</p>' : '');
     h += '<div class="mnseg" role="tablist" aria-label="Що записати">' + T3.map(m => '<button role="tab" data-em="' + m[0] + '" aria-selected="' + (d.mode === m[0]) + '">' + m[1] + '</button>').join('') + '</div>';
     if (d.mode === 'exp' && !d.type) return h + '<section class="card mnc"><h2>На що витратили?</h2><div class="mnk">' + kinds.map(t => '<button data-et="' + esc(t) + '">' + svgI(EX_ICO[t] || EX_ICO['Інше']) + '<span>' + esc(EX_SH[t] || t) + '</span></button>').join('') + '</div><button class="btn mnav" data-exav>Взяв собі аванс</button></section>';
     const note = d.noteOn || d.note || d.mode === 'got' || d.mode === 'cli';
@@ -13533,13 +13542,23 @@
     go(false);
     return { typed: () => typed, set: v => { input.value = /^\d{4,}$/.test(v) ? num(v) : v; typed = true; if (!load) draw(); } };
   }
+  let rpNow = 0;   // водій сказав, що рейсів більше немає, — залишки відкрито (для цього самого періоду)
+  /** Звіт відкрито до завершення рейсу: лише витрати й пояснення, коли вписувати залишки. */
+  function rptWait(d) {
+    const f = d.fixes || rpNow === d.from ? null : rptFin(d.fin); if (!f || f.st === 'ok') return null;
+    const t = f.trip, w = t ? esc(t.from) + ' → ' + esc(t.to) : '';
+    return f.st === 'go' ? { t: t.lead ? 'Рейс ' + w + ' веде ' + esc(t.lead) + '. Залишки впишете, коли рейс розвантажать.' : 'Триває рейс ' + w + '. Коли розвантажитесь і натиснете «Розвантажився», тут з\'явиться місце для залишків.', go: t.lead ? '' : 'До рейсу' }
+      : f.st === 'next' ? { t: 'Попереду ще рейс ' + w + '. Залишки впишете після нього.', no: 'Рейсу не буде, вписати залишки' }
+      : f.st === 'abroad' ? { t: 'Рейс ' + w + ' розвантажено. Залишки впишете після зворотного рейсу.', no: 'Рейсу не буде, вписати залишки' }
+      : { t: 'Нового завершеного рейсу ще немає. Залишки впишете, коли розвантажитесь.', no: 'Рейс завершено, вписати залишки' };
+  }
   let rpFix = '';   // З-085: доповнюємо вже надісланий звіт (його номер)
   async function openRpt(fix) {
     show('rpt'); const nav = navSeq; rpSent = false; rpFix = fix || '';
     if (SCR.rpt && !rpFix) { rp = SCR.rpt; renderRpt(); } else $('rpBody').innerHTML = '<p class="muted">Завантажую звіт…</p>';
     try { const x = await api('report', rpFix ? { fix: rpFix } : {}); if (nav !== navSeq) return; rp = x; if (!rpFix) scrSet('rpt', rp); else if (!(rp.draft && rp.draft.fixes)) { rpFix = ''; toast('Цей звіт уже не доповнити — офіс його перевірив. Подзвоніть логісту.', 'err'); } if (nav === navSeq) renderRpt(); }
     catch (e) { if (nav !== navSeq) return; if (rpFix) { $('rpBody').innerHTML = '<div class="cinfo"><b>' + (isNet(e) ? 'Немає зв\'язку.' : 'Звіт не відкрився.') + '</b> Доповнити звіт можна, коли з\'явиться зв\'язок. Надісланий звіт на місці.</div><button class="btn" id="rpFixRe">Спробувати ще раз</button>'; const f = rpFix; $('rpFixRe').onclick = () => openRpt(f); return; }   // не підсовуємо замість нього новий звіт
-      if (rp && rp.draft) renderRpt(isNet(e) ? '<b>Немає зв\'язку.</b> Показано звіт, збережений на телефоні' + (rp.draft.to ? ' (на ' + new Date(rp.draft.to).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ')' : '') + '. Надіслати можна — звіт піде, щойно з\'явиться зв\'язок, після всіх записів, що чекають.' : esc(errT(e))); else $('rpBody').innerHTML = errBox(e); }
+      if (rp && rp.draft) renderRpt(isNet(e) ? '<b>Немає зв\'язку.</b> Показано звіт, збережений на телефоні' + (rp.draft.to ? ' (на ' + new Date(rp.draft.to).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ')' : '') + '. ' + (rptWait(rp.draft) ? 'Витрати можна додавати: вони надішлються самі.' : 'Надіслати можна — звіт піде, щойно з\'явиться зв\'язок, після всіх записів, що чекають.') : esc(errT(e))); else $('rpBody').innerHTML = errBox(e); }
   }
   /** До чернетки звіту додати витрати, що ще чекають зв'язку (сервер їх ще не бачив) — та сама логіка, що Report.gs. */
   function rptPending(d0) {
@@ -13559,7 +13578,7 @@
   /** Різниця людськими словами: мінус — «не вистачає», плюс — «більше, ніж за розрахунком». */
   const rptDiff = df => { const k = Object.keys(df || {}).filter(c => Math.abs(df[c]) >= 0.01), part = (t, L) => L.length ? t + ' ' + L.map(c => fmtSum(Math.abs(df[c]), c)).join(' і ') : ''; return [part('не вистачає', k.filter(c => df[c] < 0)), part('на руках більше на', k.filter(c => df[c] > 0))].filter(Boolean).join(', '); };
   function renderRpt(msg) {
-    const d = rp && rp.draft && rptPending(rp.draft); if (!d) return;
+    const d = rp && rp.draft && rptPending(rp.draft); if (!d) return; const WT = rptWait(d);
     const dt = t => new Date(t).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' }), old = d.fixes && (rp.list || []).find(x => x.id === d.fixes);   // доповнюємо — показуємо вже вписані залишки
     const curs = Array.from(new Set(['UAH'].concat(Object.keys(d.calc), Object.keys(d.open), Object.keys(d.client || {})))).filter(c => c === 'UAH' || d.calc[c] || d.open[c] || (d.client && d.client[c]));   // і валюти грошей клієнта (критик Н1)
     let h = msg ? '<div class="cinfo">' + msg + '</div>' : '';
@@ -13580,6 +13599,7 @@
       (Object.keys(d.client).length ? (() => { const all = Object.assign({}, d.calc); Object.keys(d.client).forEach(c => all[c] = Math.round(((all[c] || 0) + d.client[c]) * 100) / 100);
         return '<div class="kv"><span>+ гроші від клієнта (передати в офіс)</span><b>' + sumsL(d.client) + '</b></div><div class="kv big"><span>Разом на руках має бути</span><b>' + sumsL(all) + '</b></div>'; })() : '') + '</section>';
     if (rpSent) { h += '<section class="card"><p><b>' + (sentQ ? '📶 Звіт збережено на телефоні — чекає зв\'язку, потім перевірки офісу.' : '✔ Звіт надіслано — чекає перевірки офісу.') + '</b></p><p class="muted small">Наступний звіт почнеться з цього залишку. Якщо офіс матиме питання — побачите тут.</p><p class="muted small">Google-форму не заповнюйте.</p></section>'; }
+    else if (WT) h += '<p><button class="btn rptlink" id="rpAdd">+ Додати витрату</button></p><section class="card rpwait"><h2>Залишки готівки — після рейсу</h2><p>' + WT.t + '</p><p class="muted small">Витрати додавайте одразу, під час рейсу.</p>' + (WT.go ? '<button class="btn" id="rpTrip">' + WT.go + '</button>' : '') + (WT.no ? '<button class="btn" id="rpNow">' + WT.no + '</button>' : '') + '</section>';
     else h += '<p><button class="btn rptlink" id="rpAdd">+ ' + (d.fixes ? 'Забута витрата' : 'Додати витрату') + '</button></p><section class="card exform"><h2>' + (d.fixes ? 'Скільки готівки було на кінець звіту' : 'Скільки готівки у вас зараз') + '</h2><p class="muted small">' + (d.fixes ? 'Стоїть те, що ви вписали минулого разу. Було інакше — виправте.' : 'Порахуйте гроші на руках і впишіть по кожній валюті (0 — якщо немає). Не сходиться — впишіть як є, офіс розбереться.') + '</p>' +
       curs.map(c => '<label for="rpF_' + c + '">' + esc(({ UAH: 'Гривні', EUR: 'Євро', PLN: 'Злоті', USD: 'Долари' })[c] || c) + '</label><input id="rpF_' + c + '" class="exsum" inputmode="decimal" placeholder="порахуйте" value="' + (old && old.fact && old.fact[c] != null ? Math.round((old.fact[c] + ((d.client || {})[c] || 0)) * 100) / 100 : '') + '" aria-describedby="rpH_' + c + '"><p class="muted small" id="rpH_' + c + '">За розрахунком: ' + fmtSum(Math.round(((d.calc[c] || 0) + ((d.client || {})[c] || 0)) * 100) / 100, c) + '<b class="rpdf" id="rpD_' + c + '"></b></p>').join('') +
       '<h2 style="margin-top:14px">Спідометр</h2><p class="muted small">На початку, ' + dt(d.from) + ': <span id="rpOdoA"></span></p>' +
@@ -13594,6 +13614,7 @@
     const dfDraw = () => curs.forEach(c => { const e = $('rpD_' + c), i = $('rpF_' + c); if (!e || !i) return; const v = i.value.replace(/\s/g, '').replace(',', '.'), t = v !== '' && !isNaN(+v) ? rptDiff({ [c]: Math.round((+v - (d.calc[c] || 0) - ((d.client || {})[c] || 0)) * 100) / 100 }) : ''; e.textContent = v === '' || isNaN(+v) ? '' : t ? ' · ' + t : ' · ✓ сходиться'; e.classList.toggle('bad', !!t); });
     dfDraw(); curs.forEach(c => { if ($('rpF_' + c)) $('rpF_' + c).addEventListener('input', dfDraw); });
     if ($('rpFixGo')) $('rpFixGo').onclick = () => openRpt(rp.fixable);
+    if ($('rpTrip')) $('rpTrip').onclick = () => renderHome(); if ($('rpNow')) $('rpNow').onclick = () => { rpNow = d.from; renderRpt(); };
     if ($('rpAdd')) $('rpAdd').onclick = () => openExp('', d.fixes || '', true);
     let ow = null, saveDraft = () => {}; const kmT = v => (+v).toLocaleString('uk-UA').replace(/\s/g, '\u00a0') + '\u00a0км';
     if ($('rpOdo')) {   // 29.12 (власниця: «має підтягувати із Freetrack»): обидва показання; водій лише звіряє з приладом
@@ -13626,7 +13647,7 @@
       if (!await ask(dfT ? 'Гроші не сходяться' : d.fixes ? 'Надіслати доповнений звіт?' : 'Надіслати звіт?', (dfT ? 'За записами ' + dfT + '. Можливо, забули витрату або помилились у сумі — перевірте. Якщо все правильно, надсилайте: офіс перевірить разом з вами. ' : '') + (pend ? 'На телефоні ще ' + pend + ' записів чекають зв\'язку — звіт піде після них і врахує їх. ' : '') + (d.fixes ? 'Офіс побачить доповнений звіт замість попереднього.' : 'Після цього новий звіт почнеться з цих залишків.'), 'Так, надіслати')) return;
       const b = $('rpSend'); b.disabled = true;
       try { const r = await apiQ('report.submit', { fact, odoB: odo, note: $('rpNote').value.trim(), fix: d.fixes || undefined, opId: 'RP-' + newId().slice(0, 16) }, 'звіт кругорейсу');
-        rpSent = true; draftSave(d.fixes ? 'rptfix' : 'rpt', null);
+        rpSent = true; rpNow = 0; if (tk && tk.rpt && !d.fixes) tk.rpt = { st: 'none' }; draftSave(d.fixes ? 'rptfix' : 'rpt', null);
         if (r.queued) renderRpt('✔ Звіт збережено на телефоні — <b>надішлеться сам</b>, щойно з\'явиться зв\'язок.');
         else { rp = r; const df = r.diff || {}; renderRpt(r.already ? 'Звіт уже надіслано щойно.' : '✔ Звіт надіслано.' + (Object.keys(df).length ? ' За записами ' + rptDiff(df) + ' — офіс перевірить разом з вами.' : ' Усе зійшлося.') + (/^надіслано у форму/.test(r.form || '') ? ' Копію надіслано в Google-форму — заповнювати її не треба.' : r.form === 'офіс виправить у таблиці' ? ' Попередній звіт уже в таблиці — офіс виправить його там.' : '')); }
         window.scrollTo(0, 0); }

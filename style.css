@@ -7040,6 +7040,7 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 .tdkind { margin: 10px 0; }
 .tdkind summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 .rpfix { display: grid; gap: 10px; }
+.rpwait { display: grid; gap: 10px; margin: 14px 0; } .rpwait h2, .rpwait p { margin: 0; } .rpwait .btn { justify-content: center; min-height: 48px; height: auto; white-space: normal; text-align: center; }
 .rpfix { margin-bottom: 14px; } .rpfix .btn { justify-content: center; }
 #rpt .kv b { overflow-wrap: normal; word-break: keep-all; flex: 0 1 auto; }
 #tdBody .exact .btn { min-width: 48px; justify-content: center; } #tdBody .exact { flex-wrap: wrap; }
