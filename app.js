@@ -400,13 +400,13 @@
           }
           await obDel(it.id);
           if (waiters[it.id]) settle(it.id, null, e);                   // людина ще на екрані — покаже помилку там
-          else if (isTk && mineNow() && !$('truck').hidden) { rejNow = true; tkBad = '<b>' + (it.action === 'truck.give' ? 'Здачу машини' : it.data.truck === tkWas ? 'Зміну причепа' : 'Прийом машини') + ' не прийнято.</b> ' + esc(e.message); }   // причина й кнопки — на цьому ж екрані, другої плашки не треба
+          else if (isTk && mineNow() && !$('truck').hidden) { rejNow = true; if (it.action === 'truck.give') tkGone = tkWas + '|' + me.login; tkBad = '<b>' + (it.action === 'truck.give' ? 'Здачу машини' : it.data.truck === tkWas ? 'Зміну причепа' : 'Прийом машини') + ' не прийнято.</b> ' + esc(String(e.message || '').replace(/[.\s]+$/, '')) + '. ' + 'Якщо це помилка, подзвоніть логісту.'; }   // причина й кнопки — на цьому ж екрані, другої плашки не треба
           else { REJ.push({ id: it.id, action: it.action, data: it.data, label: it.label, at: it.at, login: it.login, error: e.message, when: Date.now() }); await kvSet('rej', REJ); rejNow = true; }
           flushLane(1 - k);
         }
       }
     } finally { if (L.run === my) { L.run = 0; L.cur = ''; } renderOutbox(); if (!$('truck').hidden && tk && !tpBusy && me && me.login === who) {   // картку «ще не надіслано» міняємо на результат; відкриту форму не чіпаємо — у ній можуть бути вписані дані
-        const card = !!$('tkQx'); if (tkBad) { toast(tkBad, 'err'); if (card) openTruck(); } else if (tkMsg && card) { renderTruck(tkMsg); window.scrollTo(0, 0); } else if (tkMsg) toast(tkMsg); } if (sent) { if (!$('exp').hidden) renderExp(null, true); if (!$('tdoc').hidden && !tdBusy) renderTdoc(); if (!$('truck').hidden && !tpBusy) tpDraw(); if (!$('tacho').hidden && !document.querySelector('.tsheet')) renderTacho(); } }
+        const card = !!$('tkQx'); if (tkBad) { toast(tkBad, 'err', logTel() ? { label: 'Подзвонити логісту', run: callLog } : null); if (card) openTruck(); } else if (tkMsg && card) { renderTruck(tkMsg); window.scrollTo(0, 0); } else if (tkMsg) toast(tkMsg); } if (sent) { if (!$('exp').hidden) renderExp(null, true); if (!$('tdoc').hidden && !tdBusy) renderTdoc(); if (!$('truck').hidden && !tpBusy) tpDraw(); if (!$('tacho').hidden && !document.querySelector('.tsheet')) renderTacho(); } }
     if (rejNow && me && me.role === 'водій') { stCur = stripQ(stCur); if (!$('home').hidden) renderHome(); }   // відхилений крок не лишається «виконаним» на головній (критик Н6)
     if (obBg && !outbox().length) { toast('✔ Надіслано все, що чекало зв\'язку (' + obBg + ').'); obBg = 0; if (me && me.role === 'водій' && !$('home').hidden) renderHome(); }
   }
@@ -2946,6 +2946,7 @@
   // ADR-065: на головній — лише 4 кнопки (за звітами водіїв-тестувальників і побажанням власниці): заправки йдуть картками UTA, «Спідометр» — у «Моя машина»
   // «Подзвонити логісту»: номер задають адмін або керівник у «Здоров'ї програми» (приходить з «Моя машина», є на телефоні й без зв'язку); немає — з config.js (11.12, пілот)
   const logTel = () => (tk && tk.logistTel) || CFG.LOGIST_TEL || '';
+  const callLog = () => { location.href = 'tel:' + String(logTel()).replace(/[^+\d]/g, ''); };
   /** 11.12 (власниця): зарплату водію показуємо; сервер скаже sums: false, коли адмін або керівник сховав її перемикачем у «Здоров'ї». */
   const drvSums = () => !(SCR.pay && SCR.pay.sums === false);
   const QUICK = [['Машина', 'truck', 'M3 16V7a1 1 0 011-1h10v10M14 9h4l3 3v4h-7M6.5 18.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm11 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z'],
@@ -3205,7 +3206,7 @@
     if (!fTop) h += rmpdF;
     if (rmpdW && !rmpdUp && !entry) h += rmpdW;   // З-085: без RMPD у Польщу не в'їжджаємо
     const left = v.last && v.last.canUndo && me.role === 'водій' && !String(v.last.id).startsWith('q:') ? Math.max(1, 15 - Math.floor((Date.now() - new Date(v.last.at)) / 60000)) : 0;
-    const probOpen = v.next ? (v.problems || []).filter(x => x.state !== 'вирішено') : [], note = '<div class="stnote">' + (msg ? '<div class="stmsg" role="status">' + msg + '</div>' : v.last && v.last.canUndo ? '<div class="stmsg">✔ Відмічено: <b>' + esc(lastT) + '</b></div>' : '') + (v.last && v.last.canUndo && !noUndo ? '<div class="undo-line"><button class="link" id="stUndo">' + svgI('M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3') + '<span>Скасувати' + (left ? '<i> · ' + left + '\u00a0хв</i>' : '') + '<small>«' + esc(lastT) + '»</small></span></button></div>' : '') + '</div>';   // З-085: над кнопкою кроку — її видно одразу
+    const probOpen = v.next ? (v.problems || []).filter(x => x.state !== 'вирішено') : [], note = '<div class="stnote">' + (msg ? '<div class="stmsg" role="status">' + msg + '</div>' : v.last && v.last.canUndo ? '<div class="stmsg">✔ Відмічено: <b>' + esc(lastT) + '</b></div>' : '') + (v.last && v.last.canUndo && !noUndo ? '<div class="undo-line"><button class="link" id="stUndo">' + svgI('M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3') + '<span>Скасувати' + (left ? '<i> · ' + left + '\u00a0хв</i>' : '') + '<small>' + (left ? 'ще ' + left + '\u00a0хв<br>' : '') + '«' + esc(lastT) + '»</small></span></button></div>' : '') + '</div>';   // З-085: над кнопкою кроку — її видно одразу
     const aheadH = (ahead.length ? '<p><button class="link" id="stAhead">Пропустити крок</button></p><div id="stAheadBox" class="stahead" hidden><p class="muted small">Попередні кроки лишаться невідміченими — їх можна дописати потім.</p>' + ahead.map(x => '<button class="btn" data-st="' + esc(x.step) + '" data-pt="' + esc(x.pt || '') + '">' + esc(stLab(x)) + '</button>').join('') + '</div>' : '');
     // 24.12 (власниця): машина стала на митниці (GPS, сервер — v.cust) — не питаємо «чи ви на замитненні»; головна кнопка — документи, надіслав — замитнений
     h += '<div id="tbPre"></div><div class="next-action' + (CU ? ' custgo' : '') + '">' + note + (CU ? '<div class="cugo' + (cuSent ? '' : ' one') + '">' + (cuSent ? '<button type="button" class="primary stgo" data-st="замитнення" data-pt="">' + svgI('M5 12l5 5L20 7') + '<span>Замитнився</span></button><button type="button" class="btn" id="cuDocs">Додати ще фото</button>' : '<button type="button" class="primary stgo" id="cuDocs">' + svgI('M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 100-8 4 4 0 000 8z') + '<span>Додати документи</span></button>') + '</div>' + aheadH : v.next ? '<button class="primary stgo" data-st="' + esc(v.next) + '" data-pt="' + esc(v.nextPt || '') + '"' + (stPending ? ' disabled' : '') + '>' + svgI('M5 12l5 5L20 7') + esc(nx ? stLab(nx) : ST_LABEL[v.next] || v.next) + '</button><p>' + esc(ST_HINT[v.next] || '') + '</p>' + aheadH
@@ -3244,7 +3245,7 @@
             if ($('stBox')) renderStatus('✔ Відмічено: <b>' + esc(evT) + '</b> · <b>надішлеться само</b>'); return; }
           stCur = stN(r); if ($('stBox')) renderStatus(r.already ? 'Цей крок уже був відмічений.' : TRAIN ? '✔ Відмічено' : '✔ Логіст бачить'); })
         .catch(e => { stPending = false; stCur = prev; if (all) store.del('cmrAsk'); if ($('stBox')) renderStatus();
-          toast('<b>Не надіслано</b> «' + esc(evT) + '»: ' + esc(errT(e)), 'err', !isTemp(e) && logTel() ? { label: 'Подзвонити логісту', run: () => { location.href = 'tel:' + String(logTel()).replace(/[^+\d]/g, ''); } } : { label: 'Спробувати ще раз', run: () => { stLock = 0; send(event, text, fromHint, when, pt); } }); });   // відмова сервера («рейс закрито») повтором не мине
+          toast('<b>Не надіслано</b> «' + esc(evT) + '»: ' + esc(errT(e)), 'err', !isTemp(e) && logTel() ? { label: 'Подзвонити логісту', run: callLog } : { label: 'Спробувати ще раз', run: () => { stLock = 0; send(event, text, fromHint, when, pt); } }); });   // відмова сервера («рейс закрито») повтором не мине
     };
     box.querySelectorAll('[data-st]').forEach(b => b.onclick = e => { e.stopPropagation(); send(b.dataset.st, undefined, false, undefined, b.dataset.pt || ''); });
     box.querySelectorAll('[data-miss]').forEach(b => b.onclick = async e => { e.stopPropagation(); const i = +b.dataset.miss, x0 = v.steps[i], [lo, hi] = stLoHi(v, i);
@@ -15428,7 +15429,7 @@
           (b.approved === false ? '<p class="muted small">Орієнтовно: керівник ще не затвердив останній кругорейс — сума може змінитись.</p>' : '') +
           (b.sum < 0 ? '<p class="muted small">Мінус — аванси й виплати були більші за нараховане; закриється наступними рейсами.</p>' : '') : '<p class="muted">Розрахунку «до виплати» ще немає в програмі.</p>') +
         (S.fresh.sum ? '<div class="kv"><span>Нараховано за рейси ' + (S.fresh.since ? 'після ' + esc(pyD(S.fresh.since)) : '') + ' (' + pyN(S.fresh.trips) + ')</span><b>' + esc(pyUah(S.fresh.sum)) + '</b></div><p class="muted small">Увійде в наступний розрахунок керівника.</p>' : '') +
-        '<div class="kv"><span>Нараховано за ' + esc(S.year) + ' рік</span><b>' + esc(pyUah(S.yearSum)) + '</b></div>' + ($('pySum') && tk && (tk.hov || []).some(x => x.needMe) ? '<button type="button" class="btn" id="pyAsk">Відповісти на питання логіста</button>' : '') + '</section>';
+        '<div class="kv"><span>Нараховано за ' + esc(S.year) + ' рік</span><b>' + esc(pyUah(S.yearSum)) + '</b></div>' + ($('pySum') && tk && (tk.hov || []).some(x => x.needMe) ? '<button type="button" class="btn" id="pyAsk">Перевірити поділ на двох</button>' : '') + '</section>';
       if ($('pySum')) { $('pySum').innerHTML = sumH; if ($('pyAsk')) $('pyAsk').onclick = () => $('pyHov').scrollIntoView({ block: 'start', behavior: smooth() }); } else h += sumH;   // З-138: «До виплати» — перше, що видно; питання («Чи все правильно?», дата кордону) — під ним
       if (d.circles.length) h += '<h2 class="pyh">Кругорейси</h2>' + d.circles.map((c, i) => {
         const ts = d.trips.filter(t => c.trips.indexOf(t.id) >= 0);

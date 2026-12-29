@@ -7454,7 +7454,7 @@ html[data-zoom] body[data-role="водій"] #stBox > .trlno { order: 0; margin-
   html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(> .stgo) > .stnote:has(#stUndo) .stmsg { display: none; }
   html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(> .stgo) #stUndo { flex-direction: column; gap: 2px; width: 92px; min-height: 64px !important; justify-content: center; font-size: 13px; line-height: 1.2; white-space: normal; text-align: center; }
   html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(> .stgo) #stUndo i, html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(> .stgo) #stUndo .ico { display: none; }
-  html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(> .stgo) #stUndo small { display: block; }
+  html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(> .stgo) #stUndo small { display: inline-block; width: 100%; color: var(--muted); }
 }
 #stUndo small { display: none; font-size: 12px; } #stUndo i { font-style: normal; } #tkBody > .tkcur + .card, #tkBody > .tkcur + section { margin-top: 12px; } .tkcur #tkQx { margin-bottom: 0; } .tkcur p + p > #tkSwitch { margin: 12px 0 0; } #pyAsk { margin-top: 10px; min-height: 44px; }
 @media (max-width: 340px) { #drvBar button { font-size: 11px; letter-spacing: -.02em; } .hero .ends { font-size: 13px; gap: 6px; } .hero .ends > span:last-child { flex: none; } }
