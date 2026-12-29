@@ -1366,7 +1366,7 @@
   function calItem(i, tip, due) {   // due — дописати строк простроченого завдання (головна логіста)
     const ev = due && i.late && l2 && (l2.calEvents || []).find(n => n.id === i.id), ld = ev ? String(ev.to || ev.from || '') : '';
     const cls = 'l2-wi l2-wl l2-cal ' + i.k + (i.done ? ' l2-wdn' : '') + (i.late ? ' late' : '') + (i.ask ? ' cask' : '');
-    const btn = '<button type="button" class="' + cls + '" data-l2co="' + esc(i.id) + '" title="' + esc(tip) + '">' + esc(i.t) + (ld ? ' <span class="l2-due">(до ' + esc(dd(ld)) + ')</span>' : '') + '</button>';
+    const btn = '<button type="button" class="' + cls + '" data-l2co="' + esc(i.id) + '" title="' + esc(tip) + '">' + (i.ask ? '<b class="cask-f">від керівника:</b> ' : '') + esc(i.t) + (ld ? ' <span class="l2-due">(до ' + esc(dd(ld)) + ')</span>' : '') + '</button>';
     if (i.k !== 'task') return btn;
     return '<span class="l2-wt"><button type="button" class="l2-tck' + (i.done ? ' on' : '') + '" data-l2chk="' + esc(i.id) + '" data-done="' + (i.done ? 1 : 0) + '" aria-pressed="' + !!i.done + '" aria-label="Зроблено: ' + esc(i.t) + '" title="' + (i.done ? 'Зроблено. Натисніть, щоб повернути в невиконані' : 'Позначити «Зроблено»') + '">' + (i.done ? '✓' : '') + '</button>' + btn + '</span>';
   }
@@ -1397,9 +1397,9 @@
     const sh = (n && n.share) || { all: false, boss: false, acc: false }, type = (n && n.type) || 'подія', boss = ['керівник', 'адмін'].indexOf(me.role) >= 0;
     const dd2 = v => v ? v.slice(8, 10) + '.' + v.slice(5, 7) : '';
     const w = document.createElement('div'); w.className = 'ask-wrap';
-    const ro = () => '<p class="cf-ro"><b>' + esc(n.text) + '</b></p><p class="nf-hint">' + esc((CAL_N[n.type] || 'Подія') + ' · ' + dd2(n.from) + (n.to && n.to !== n.from ? '–' + dd2(n.to) : '') + ' · автор: ' + (n.mine ? 'ви' : n.author) + (n.asg && n.seenBy ? ' · бачать: ' + n.seenBy : '') +
+    const ro = () => '<p class="cf-ro"><b>' + esc(n.text) + '</b></p><p class="nf-hint">' + esc(n.ask ? 'від: ' + n.author + ' · ' + dd2(n.from) : (CAL_N[n.type] || 'Подія') + ' · ' + dd2(n.from) + (n.to && n.to !== n.from ? '–' + dd2(n.to) : '') + ' · автор: ' + (n.mine ? 'ви' : n.author) + (n.asg && n.seenBy ? ' · бачать: ' + n.seenBy : '') +
       (n.type === 'завдання' ? ' · ' + (n.done ? 'зроблено' + (n.doneBy ? ': ' + n.doneBy : '') : n.late ? 'прострочене' : 'ще не зроблено') : '')) + '</p>';
-    w.innerHTML = '<form class="ask l2-nform cf" role="dialog" aria-modal="true" aria-labelledby="cfT" novalidate><h2 id="cfT">' + (isNew ? 'Новий запис у календар' : edit ? 'Запис у календарі' : n.ask ? 'Доручення від керівника' : esc(CAL_N[type] || 'Запис')) + '</h2>' +
+    w.innerHTML = '<form class="ask l2-nform cf' + (n && n.ask ? ' cf-ask' : '') + '" role="dialog" aria-modal="true" aria-labelledby="cfT" novalidate><h2 id="cfT">' + (isNew ? 'Новий запис у календар' : edit ? 'Запис у календарі' : n.ask ? 'Доручення від керівника' : esc(CAL_N[type] || 'Запис')) + '</h2>' +
       (edit ? '<fieldset class="cf-type"><legend>Що це</legend>' + CAL_T.map(([v, l, hint]) => '<label class="nf-ck"><input type="radio" name="cfK" value="' + v + '"' + (v === type ? ' checked' : '') + '> <b>' + l + '</b> <span class="nf-hint">' + hint + '</span></label>').join('') + '</fieldset>' +
         '<label>Текст<textarea id="cfTx" rows="2" maxlength="1000" placeholder="Що саме, для кого, що треба">' + esc(n ? n.text : '') + '</textarea></label>' +
         '<div class="nf-g"><label>Дата<input id="cfF" type="date" min="' + esc(isNew ? today : '') + '" value="' + esc((n && n.from) || iso || today) + '"></label><label>по (необов\'язково)<input id="cfTo" type="date" value="' + esc((n && n.to) || '') + '"></label></div>' +
@@ -1963,12 +1963,11 @@
     const N = h.need || [], G = Array.isArray(h.groups) ? h.groups : null;
     if (!N.length) return l2H('k3NeedT', 'Потребує мене', 'нічого — логісти, бухгалтер і механік справляються самі');
     if (G && k3G && !G.some(g => g.k === k3G)) { k3G = ''; l2Open.need = false; }
-    const r = (n, i, cls, fit) => { const tip = n.t + (n.s ? ' · ' + n.s : '') + (n.assigned ? ' · доручено ' + n.assigned.dd + (n.assigned.text ? ': ' + n.assigned.text : '') : '') + ' — відкрити';
-      const as = n.assigned ? '<span class="k3-as" title="' + esc('Доручено ' + n.assigned.dd + (n.assigned.by ? ' (' + n.assigned.by + ')' : '') + ': ' + n.assigned.text) + '">доручено ' + esc(n.assigned.dd) + '</span> · ' : '';
+    const r = (n, i, cls, fit) => { const tip = n.t + (n.s ? ' · ' + n.s : '') + (n.assigned ? ' · ' + k3As(n.assigned) : '') + ' — відкрити';
       return '<div class="k3-r ' + (cls || (n.lvl === 'bad' ? 'k3-bad' : 'k3-warn')) + '"' + (fit === false ? '' : ' data-fit-i') + '>' +
-        '<button type="button" class="k3-rt" data-k3act="' + i + '" title="' + esc(tip) + '">' + k3Tag(n.act) + '<span class="k3-tx"><b class="l2-t1">' + esc(n.t) + '</b>' + (as || n.s ? '<span class="l2-s l2-t2">' + as + esc(n.s || '') + '</span>' : '') + '</span></button>' +
+        '<button type="button" class="k3-rt" data-k3act="' + i + '" title="' + esc(tip) + '">' + k3Tag(n.act) + '<span class="k3-tx"><b class="l2-t1">' + esc(n.t) + '</b>' + (n.s ? '<span class="l2-s l2-t2">' + esc(n.s) + '</span>' : '') + '</span></button>' +
         '<button type="button" class="l2-b pri k3-op" data-k3act="' + i + '" tabindex="-1" aria-hidden="true" title="' + esc(tip) + '">' + esc(k3Op(n.act)) + '</button>' +
-        ('<button type="button" class="k3-asb" data-k3as="' + i + '" title="Доручити справу логісту з коментарем">Доручити</button>') + '</div>'; };
+        ('<button type="button" class="k3-asb' + (n.assigned ? ' k3-as' : '') + '" data-k3as="' + i + '" title="' + esc(n.assigned ? k3As(n.assigned) + '. Натисніть, щоб доручити ще раз' : 'Доручити справу логісту з коментарем') + '">' + (!n.assigned ? 'Доручити' : n.assigned.done ? '✓ Зроблено' : 'Доручено') + '</button>') + '</div>'; };
     if (!G) return l2H('k3NeedT', 'Потребує мене', 'що інші не вирішать самі · найтерміновіше вгорі', '<span class="l2-mf" data-fitm="need"></span>') + '<div class="k3-rs" data-fit="need">' + N.map((n, i) => r(n, i)).join('') + '</div>';
     let pvN = 0;
     const grow = g => { const top = N[g.top] || {}, open = k3G === g.k, cls = g.lvl === 'bad' ? 'k3-bad' : 'k3-calm';
@@ -1979,7 +1978,7 @@
       // 10.12 (власниця: «без сірих зон»): під рядком групи — наступні справи групи меншими рядками; показуються, лише коли є місце (k3Fit, data-fit-p — черга)
       if (!open) return head + g.idx.slice(1, 4).map((i, j) => { const n = N[i]; if (!n) return ''; pvN++;
         return '<button type="button" class="k3-pv" data-k3act="' + i + '" data-fit-p="' + (j * 10 + G.indexOf(g)) + '" hidden title="' + esc(n.t + (n.s ? ' · ' + n.s : '') + ' — відкрити') + '"><span class="k3-pvt">' + esc(n.t) + '</span>' + (n.s ? '<span class="l2-s">&nbsp;· ' + esc(n.s) + '</span>' : '') + '</button>'; }).join('');
-      const withLg = g.lg != null ? g.lg : g.n - (g.noLg || 0);   // число — від сервера (правило 1)
+      const withLg = g.idx.filter(i => k3Free(N[i])).length;   // лише ще не доручені
       const foot = '<div class="k3-gf">' + (withLg ? '<button type="button" class="k3-asb k3-asall" data-k3ga="' + esc(g.k) + '" title="Кожен логіст отримає сповіщення й завдання зі своїми справами цієї групи">Доручити все логістам' + (withLg < g.n ? ' (' + withLg + ')' : '') + '</button>' : '') +
         (g.noLg ? '<span class="l2-s">' + (g.noLg === g.n ? 'логіста не визначено — справи лишаються у вас' : g.noLg + ' без логіста — лишаються у вас') + '</span>' : '') + '</div>';
       return head + '<div class="k3-gl" role="group" aria-label="' + esc(g.t) + '">' + g.idx.map(i => r(N[i], i, cls, false)).join('') + foot + '</div>'; };
@@ -2111,6 +2110,8 @@
     const L = { go: 'у рейсі', trip: 'міжнародні', dom: 'по Україні', free: 'не в рейсі', ech: 'в єЧерзі', base: 'на базі' }; bIds = new Set(k === 'go' ? [].concat((H.ids && H.ids.trip) || [], (H.ids && H.ids.dom) || []) : (H.ids && H.ids[k]) || []); BF.ids[0] = L[k] || 'вибрані'; bFilter = 'ids'; $('bSearch').value = ''; openBoard();
   }
   /* 29.12 (З-138): доручення — завдання на головній логіста й сповіщення на телефон. Кому й чи дійшло, каже сервер (told). */
+  const k3As = a => (a.done ? 'зроблено ' + a.done + (a.doneBy ? ' (' + a.doneBy + ')' : '') : 'доручено ' + a.dd + (a.by ? ' (' + a.by + ')' : '')) + (a.text ? ': ' + a.text : '');
+  const k3Free = n => !!n && !!n.lg && !n.assigned;   // є кому доручити й ще не доручено; зроблене доручають знову лише по одному
   const k3Tell = n => ({ key: n.key, lg: n.lg || '', truck: n.truck || (n.act && n.act.truck) || '', t: n.t });
   function k3Told(T) {
     if (!T || !T.length) return '✔ Доручено — записано в «Журнал змін»';
@@ -2120,21 +2121,23 @@
       mute.length ? (one ? 'Сповіщення на телефоні не ввімкнено' : 'Без сповіщень на телефоні: ' + nm(mute)) + ', завдання чекає на головній' : '', lost.length ? 'Сповіщення не дійшло' + (one ? '' : ': ' + nm(lost)) + ', завдання чекає на головній' : ''].filter(Boolean);
     return '✔ Доручено: ' + esc(nm(fresh)) + '. ' + esc(P.join('. ')) + '.';
   }
+  const k3Hid = n => /^p:/.test(n.key) && /ДТП|Поломка|Гроші|Зарплата/i.test(n.t), K3_HID = ' Подробиць проблеми логіст не побачить: напишіть нижче те, що йому треба знати.';   // сервер віддає логістові лише причину (власниця 22.12)
   const k3Who = t => '<p class="k3-who">' + t + '</p>';
   /** «Доручити все логістам» у розгорнутій групі: те саме доручення кожній справі з відомим логістом (сервер 'boss.assignAll'). */
-  async function k3AssignAll(k) {
+  async function k3AssignAll(k, txt, op) {   // txt, op — повтор після збою: текст не губиться, сервер упізнає той самий запит
     const g = k3 && (k3.groups || []).find(x => x.k === k); if (!g) return;
-    const L = g.idx.map(i => k3.need[i]).filter(n => n && n.lg), who = [...new Set(L.map(n => n.lg))];
+    const L = g.idx.map(i => k3.need[i]).filter(k3Free), who = [...new Set(L.map(n => n.lg))];
     if (!L.length) return;
-    const v = await askForm('Доручити все логістам', [{ id: 't', label: 'Що зробити', value: '', req: true }], 'Доручити', g.t + ': ' + L.length + ' ' + plural(L.length, 'справа', 'справи', 'справ'), k3Who((who.length > 1 ? 'Отримають' : 'Отримає') + ' <b>' + esc(who.join(', ')) + '</b>: сповіщення й одне завдання зі своїми справами.'));
+    const v = await askForm('Доручити все логістам', [{ id: 't', label: 'Що зробити', value: txt || '', req: true }], 'Доручити', g.t + ': ' + L.length + ' ' + plural(L.length, 'справа', 'справи', 'справ'), k3Who((who.length > 1 ? 'Отримають' : 'Отримає') + ' <b>' + esc(who.join(', ')) + '</b>: сповіщення й одне завдання зі своїми справами.' + (L.some(k3Hid) ? K3_HID : '')));
     if (!v || !v.t) return;
-    busy(true); try { const r = await api('boss.assignAll', { keys: L.map(n => n.key), items: L.map(k3Tell), text: v.t, opId: newId() }); L.forEach(n => n.assigned = { dd: r.dd, by: r.by, text: v.t }); try { store.set('k3_' + me.login, JSON.stringify(k3)); } catch (e) {} k3Draw();
+    const opId = op && v.t === txt ? op : newId();
+    busy(true); try { const r = await api('boss.assignAll', { keys: L.map(n => n.key), items: L.map(k3Tell), text: v.t, opId }); L.forEach(n => n.assigned = { dd: r.dd, by: r.by, text: v.t }); try { store.set('k3_' + me.login, JSON.stringify(k3)); } catch (e) {} k3Draw();
       toast(k3Told(r.told)); }
-    catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
+    catch (e) { toast(esc(errT(e)), 'err', me && e.code !== 'forbidden' ? { label: 'Спробувати ще раз', run: () => k3AssignAll(k, v.t, opId) } : null); } finally { busy(false); }
   }
   async function k3Assign(i) {
     const n = k3 && k3.need[i]; if (!n) return;
-    const v = await askForm('Доручити логісту', [{ id: 't', label: 'Що зробити', value: '', req: true }], 'Доручити', n.t + (n.s ? ' · ' + n.s : ''), k3Who(n.lg ? 'Отримає <b>' + esc(n.lg) + '</b>: сповіщення й завдання на головній.' : 'Логіста справи не визначено, тож завдання отримають <b>усі логісти</b>.'));
+    const v = await askForm('Доручити логісту', [{ id: 't', label: 'Що зробити', value: '', req: true }], 'Доручити', n.t + (n.s ? ' · ' + n.s : ''), k3Who((n.assigned && !n.assigned.done ? 'Уже ' + esc(k3As(n.assigned)) + '. Логіст отримає ще одне завдання.<br>' : '') + (n.lg ? 'Отримає <b>' + esc(n.lg) + '</b>: сповіщення й завдання на головній.' : 'Логіста справи не визначено, тож завдання отримають <b>усі логісти</b>.') + (k3Hid(n) ? K3_HID : '')));
     if (!v || !v.t) return;
     const was = n.assigned, put = a => { n.assigned = a; try { store.set('k3_' + me.login, JSON.stringify(k3)); } catch (e) {} k3Draw(); };   // 10.12 (швидкість): одразу, у фоні
     bgDo('boss.assign', { key: n.key, items: [k3Tell(n)], text: v.t, opId: newId() }, { what: 'доручення',
@@ -2524,7 +2527,7 @@
       const f = await P; if (neu) return svcAdd(t, after);
       if (!f) return; was = f; busy(true); let r = null;
       const q = JSON.stringify(f); if (q !== sent) { sent = q; op = 'SV-' + newId().slice(0, 16); }   // той самий запис удруге сервер впізнає й не подвоїть
-      const put = sure => api('svc.add', pre ? { truck: t.id, date: pre.date, km: pre.km, what: pre.what, every: num(f.every), fix: true, opId: op } : { truck: t.id, date: f.date, km: num(f.km), what: f.what, every: num(f.every), sure, opId: op });
+      const put = sure => api('svc.add', pre ? { truck: t.id, date: pre.date, km: pre.km, what: pre.what, every: num(f.every), fix: true, opId: op } : { truck: t.id, date: f.date, km: num(f.km), what: f.what, every: num(f.every), sure: !!sure, opId: op });
       try { r = await put(); }
       catch (er) { let x = er; if (er.code === 'odd') { busy(false); x = null; if (await svcOddAsk(er)) { busy(true); try { r = await put(true); } catch (e2) { x = e2; } } } if (x) toast(esc(errT(x)), 'err'); if (!me) return; } finally { busy(false); }
       if (r) { t.svc = r.svc || t.svc; toast(pre ? '✔ Строк наступного ТО записано · ' + esc(t.id) : '✔ ТО внесено · ' + esc(t.id)); if (after) after(r); return; }
@@ -6269,7 +6272,7 @@
     w.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); w.querySelector('[data-a="1"]').click(); } });
     w.onclick = async e => { const rk = e.target.closest('[data-rk]'); if (rk) { take(); kind = rk.dataset.rk; return draw(); } const b = e.target.closest('[data-a]'); if (!b || busy1) return; if (b.dataset.a !== '1') return close(); take();
       const bad = [...w.querySelectorAll('input[type="date"]')].find(i => i.validity && i.validity.badInput); if (bad) { const i = er(bad.dataset.k, 'Перевірте дату'); if (i) i.focus(); return; } if (need && !V[need]) { const i = er(need, need === 'to' ? 'Вкажіть, коли ' + (tr ? 'готовий' : 'готова') : 'Вкажіть, через скільки км'); if (i) { i.focus(); return; } } if (!need && !sent && !got && (x.id || x.abs) && sig() === was && !(brkBad && V.to)) return close();
-      const q = { opId, kind, what: V.what }; q[tr ? 'trailer' : 'truck'] = D.id; if (x.id) q.id = x.id; if (x.abs) q.abs = x.abs; if (x.ver) q.ver = x.ver; if (kind === 'ТО') Object.assign(q, { date: V.date, cost: V.cost }, tr ? {} : { km: V.km, every: V.every }, sure && sure === V.date + '|' + V.km ? { sure: true } : {}); else Object.assign(q, { from: V.from, to: V.to }, full ? { cost: V.cost } : {}, full && !tr ? { km: V.km } : {}, full && open.length ? { brk: V.brk } : {});
+      const q = { opId, kind, what: V.what }; q[tr ? 'trailer' : 'truck'] = D.id; if (x.id) q.id = x.id; if (x.abs) q.abs = x.abs; if (x.ver) q.ver = x.ver; if (kind === 'ТО') Object.assign(q, { date: V.date, cost: V.cost }, tr ? {} : { km: V.km, every: V.every }, { sure: !!sure && sure === V.date + '|' + V.km }); else Object.assign(q, { from: V.from, to: V.to }, full ? { cost: V.cost } : {}, full && !tr ? { km: V.km } : {}, full && open.length ? { brk: V.brk } : {});
       const m = w.querySelector('.msg'); m.textContent = ''; busy1 = true; b.disabled = true; b.textContent = 'Зберігаю…';
       const sg = sig(); try { if (sent && sent.sg !== sg) { let r0 = null; try { r0 = await api('repair.save', Object.assign({}, sent.q, { probe: true })); if (r0.none) r0 = null; } catch (z) { if (z.net || z.code === 'server') throw z; } if (r0) got = { id: r0.id, abs: r0.abs, k: sent.q.kind }; sent = null; opId = q.opId = newId(); }   // минулого разу відповідь не дійшла: дізнаємось, чи записалось, і виправляємо той самий запис
         if (got && got.k !== kind) throw new Error('Попередній запис усе ж дійшов: збережено ' + (got.k === 'ТО' ? 'ТО' : 'ремонт') + '. Закрийте вікно й виправте його в списку.');
