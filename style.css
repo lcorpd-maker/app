@@ -8673,3 +8673,16 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
   .hx-nc > div, .hx-nc > div:first-child, .hx-nc > div:last-child { display: grid; grid-template-columns: 100px minmax(0, 1fr); column-gap: 12px; max-width: none; padding: 9px 0; border-left: 0; } .hx-nc > div + div { border-top: 1px solid var(--line); }
   .hx-nc > div > .mu { font-size: 14px; line-height: 21px; margin: 0; }
 }
+
+/* 30.12: менше блоків — числа всередині «Рейсів», період у заголовку */
+.hx-trs .hx-sum { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding: 6px 8px 12px; }
+.hx-hd .hx-bar { margin: 0; }
+.hx-ft .hx-psw { margin-right: 10px; }
+.hx-old { font-size: 14px; }
+@media (min-width: 761px) { :is(#unit, #dcBody).hx .hx-nc { flex-wrap: nowrap; } }
+@media (max-width: 760px) {
+  .hx-trs .hx-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; padding: 4px 0 10px; }
+  .hx-hd .hx-bar { flex: 1 1 100%; } .hx-old .lk { padding: 9px 0; } .hx-ft .hx-psw { margin: 0 0 6px; }
+  :is(#unit, #dcBody).hx .hx-trs .hx-bh > .seg { flex: 1 1 calc(100% - 110px) !important; width: auto !important; min-width: 0; }
+  :is(#unit, #dcBody).hx .hx-trs .hx-bh > .seg ~ .btn { flex: 0 0 auto !important; width: auto !important; align-self: center; margin: 0 !important; }
+}
