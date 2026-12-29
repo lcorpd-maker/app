@@ -8690,3 +8690,5 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 #dcPer { margin-left: auto; } #dcPer .hx-bar { margin: 0; } #dcard .dc-hd:has(#dcPer .hx-bar) .sp { display: none; } #dcard .dc-hd:has(#dcPer .hx-bar) #dcBtns { flex: 1 1 100%; }
 @media (max-width: 760px) { #dcPer { flex: 1 1 100%; } }
 #dcPer .seg button[aria-pressed="true"] { background: var(--primary) !important; color: var(--primary-ink) !important; box-shadow: none; } #dcPer .seg button { font-weight: 600; }
+
+.hx-nt { margin: 0; padding: 0 8px 10px; font-size: 13px; line-height: 18px; color: var(--muted); } .hx-trs .hx-sum:has(+ .hx-nt) { padding-bottom: 4px; } @media (max-width: 760px) { .hx-nt { padding: 0 0 10px; } }
