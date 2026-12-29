@@ -13046,6 +13046,7 @@
   async function hlInbDraw(got) {
     const box = $('hlInb'), T = '<h2>Заявки з пошти й Telegram</h2>'; if (!box) return;
     let i = got || null; if (!i) try { i = await api('order.tg', {}); } catch (e) { box.innerHTML = T + '<p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    if ($('hlInb') !== box) return;   // сторінку перемалювали, поки чекали відповідь
     const m = i.mail || {}, at = x => x && x.at ? ' · перевірено ' + esc(tkTime(x.at)) : '', why = x => x && (x.err || x.why) ? ' · <span class="tw">' + esc(x.err || x.why) + '</span>' : '';
     const row = (on, lv, b, sm, id, act) => '<div class="hl-row lv-' + lv + '"><span class="hl-dot">' + (lv === 'warn' ? '▲' : on ? '●' : '○') + '</span><div><b>' + b + '</b><small>' + sm + '</small></div></div>' + (act ? '<button type="button" class="btn" id="' + id + '">' + act + '</button>' : '');
     box.innerHTML = T + (i.ai ? '' : '<p class="tw small">Спершу вкажіть ключ Claude: без нього заявки не читаються.</p>') +
