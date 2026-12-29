@@ -495,15 +495,15 @@
   /* «Передати в бухгалтерію» у списку: чого бракує — лишається в рядку (кнопкою в рейс), а переданий рядок не зникає з-під руки. До нового відбору чи свіжого списку. */
   let handNo = {}, handOk = {}; const handAt = {};   // handAt — коли стало «Невідомо»
   const handClr = () => { Object.keys(handNo).forEach(k => { if (handNo[k] !== '?') delete handNo[k]; }); handOk = {}; };   // «Невідомо» відбір і копія не знімають — лише свіжа відповідь сервера
-  /** Свіжий рейс чи список, запитаний уже після «Невідомо» (t0): тепер відомо. has(id) — передачу записано; тоді й «Не знаю, чи рейс передано» на екрані вже зайве. */
-  const handTold = (t0, has) => { let n = 0; Object.keys(handNo).forEach(id => { if (handNo[id] !== '?' || !(t0 > (handAt[id] || 0))) return; n++; delete handNo[id]; const t = $('toast'); if (has(id) && t && t.dataset.hk === 'hand:' + id) { t.hidden = true; t.dataset.hk = t.dataset.bg = ''; } }); return n; };
+  /** Свіжий рейс чи список, запитаний уже після «Невідомо» (t0): тепер відомо, і «Не знаю, чи рейс передано» на екрані вже зайве. only — лише цей рейс. */
+  const handTold = (t0, only) => { let n = 0; Object.keys(handNo).forEach(id => { if (only && id !== only || handNo[id] !== '?' || !(t0 > (handAt[id] || 0))) return; n++; delete handNo[id]; const t = $('toast'); if (t && t.dataset.hk === 'hand:' + id) { t.hidden = true; t.dataset.hk = t.dataset.bg = ''; } }); return n; };
   const handBtn = (id, cls, t) => handOk[id] ? '<span class="tq-hok">✔ передано</span>' : handNo[id] && handNo[id] !== '?' ? '<button type="button" class="' + cls + ' tq-hno" data-handno="' + esc(id) + '" title="' + esc('Рейс ще не передано: ' + handNo[id] + '. Відкрити рейс') + '">' + esc(cap(handNo[id])) + ' ›</button>'
     : heldBtn('hand:' + id, 'class="' + cls + '" data-trhand="' + esc(id) + '" title="' + (handNo[id] ? 'Невідомо, чи рейс передано. Повторити безпечно: двічі не передасться' : 'Рейс розвантажено — передати в бухгалтерію') + '"', handNo[id] ? 'Невідомо, повторити' : t);
   const handDraw = () => { if (current && current.sheet === 'Рейси' && current.rows && $('trips2') && $('trips2').innerHTML) renderTrips2(); };
   /** Передали чи скасували передачу деінде (картка, панель машини) — рядок і лічильник списку кажуть те саме. Лише з самих цих дій, не з tripRowSync: форма рейсу віддає туди весь рядок. */
   const handSync = (id, row, ok) => { if (!('Передано в бухгалтерію' in row)) return; delete handNo[id]; if (row['Передано в бухгалтерію'] && ok !== false) handOk[id] = 1; else delete handOk[id]; tbUnhand(id, row['Передано в бухгалтерію'] ? -1 : 1); handDraw(); };
   /** Відмова чи «не знаю» — у рядок списку. seen — людина ще на цьому рейсі й причину вже бачить; «не знаю» лишаємо завжди. */
-  const handFail = (id, w, seen) => { if (seen && w !== '?') delete handNo[id]; else { handNo[id] = w; handAt[id] = Date.now(); } handDraw(); };
+  const handFail = (id, w, seen) => { if (!w || seen && w !== '?') delete handNo[id]; else { handNo[id] = w; handAt[id] = Date.now(); } handDraw(); };
   /** Картка й панель: плитка «Бухгалтерія» перемальована, поки сервер думає, — далі «Перевіряю…». */
   const heldTiles = (box, id) => { const hk = 'hand:' + id; if (bgHeld[hk]) box.querySelectorAll('button[data-tk]').forEach(b => { if (/"a":"hand"/.test(b.dataset.tk)) heldOn(b, hk); }); };
   const heldOn = (b, hk) => { if (b.dataset.h1) return; b.dataset.held = hk; b.dataset.h1 = b.textContent; if (b.offsetWidth) b.style.minWidth = b.offsetWidth + 'px'; b.disabled = true; b.setAttribute('aria-busy', 'true'); b.innerHTML = heldIn; };
@@ -522,7 +522,7 @@
       free(); try { if (o.undo && !hk) o.undo(e); } catch (e2) {}
       const lk = e && e.code === 'locked' && data && data.row && data.row['Рейс ID'];   // бракує документа — повтор не допоможе, веде в рейс
       if (hk) {   // сервер не встиг відповісти — він міг і записати: не кажемо «не передано»; повторна передача лише поставить ту саму позначку
-        const w = errT(e).replace(/^Щоб передати рейс у бухгалтерію, /, '').replace(/\.$/, ''), cut = e && e.net && !e.timeout && net0, dim = e && (e.timeout || e.code === 'server' || cut); if ((lk || dim) && o.no) o.no(lk ? w : '?');
+        const w = errT(e).replace(/^Щоб передати рейс у бухгалтерію, /, '').replace(/\.$/, ''), cut = e && e.net && !e.timeout && net0, dim = e && (e.timeout || e.code === 'server' || cut); if (o.no && (lk || dim || !(e && e.net))) o.no(lk ? w : dim ? '?' : '');
         toast(dim ? 'Не знаю, чи ' + esc(o.what || 'рейс') + ' передано: ' + (cut ? 'зник зв\'язок. Коли він з\'явиться, спробуйте' : 'сервер не відповів. Спробуйте') + ' ще раз: двічі не передасться.' : esc(cap(o.what || 'рейс')) + ' ще не передано: ' + esc(/^[А-ЯІЇЄҐ][а-яіїєґ']/.test(w) ? w.charAt(0).toLowerCase() + w.slice(1) : w) + '.', 'err', lk ? (o.here && o.here() ? null : { label: 'Відкрити рейс', run: () => { const v = current && current.sheet === 'Рейси' && !$('view').hidden; if (v) tbY = window.scrollY; bPanelClose(); openTrip(String(lk), v ? 'view' : undefined); } }) : e && e.code === 'forbidden' ? null : { label: 'Спробувати ще раз', run: () => bgDo(action, data, o) }); if ($('toast')) { $('toast').dataset.bg = '1'; $('toast').dataset.hk = hk; } return null; }
       toast('Не збереглося' + (o.what ? ' — ' + o.what : '') + ': ' + esc(errT(e)) + (e && e.code === 'forbidden' ? '.' : '. Повернув як було.'), 'err', lk ? { label: 'Відкрити рейс', run: () => { bPanelClose(); openTrip(String(lk)); } } : e && e.code === 'forbidden' ? null : { label: 'Спробувати ще раз', run: () => bgDo(action, data, o) }); if ($('toast')) $('toast').dataset.bg = '1';
       return null; });
@@ -3732,7 +3732,7 @@
     try {
       const { out, t0 } = await apiAfter('list', { sheet: t.sheet });
       if (!me || me.login !== login) return;
-      shcPut(t.sheet, out, t0); const told = t.sheet === 'Рейси' && handTold(t0, id => (out.rows || []).some(x => String(x['Рейс ID']) === id && x['Передано в бухгалтерію']));
+      shcPut(t.sheet, out, t0); const told = t.sheet === 'Рейси' && handTold(t0);
       if (c) { if (run !== shRun || !current || current.sheet !== t.sheet) return;
         if ($('view').hidden) { put(out, true); freshLine($('viewFresh'), t0, false, again); return; }   // людина в картці рейсу — «Назад» покаже вже свіже
         const ch = Object.assign(rowsChanged(c, out), { root: $('view'), noun: t.sheet === 'Рейси' ? ['рейс', 'рейси', 'рейсів'] : ['запис', 'записи', 'записів'] });
@@ -12004,7 +12004,7 @@
     const got = {}; keys.forEach((k, i) => { got[k] = res[i] instanceof Error ? null : res[i]; });
     const tr = got.tr, r = tr && tr.rows && tr.rows[0];
     if (!r) { $('tripBody').innerHTML = '<p class="msg">Рейс ' + esc(id) + ' не знайдено.</p>'; return; }
-    if (handNo[id] === '?' && r['Передано в бухгалтерію']) { const h = { 'Передано в бухгалтерію': r['Передано в бухгалтерію'], 'Передав у бухгалтерію': r['Передав у бухгалтерію'] }; handTold(Infinity, x => x === id); tripRowSync(id, h); handSync(id, h); }   // відповідь загубилась, а сервер записав
+    if (handNo[id] === '?' && r['Передано в бухгалтерію']) { const h = { 'Передано в бухгалтерію': r['Передано в бухгалтерію'], 'Передав у бухгалтерію': r['Передав у бухгалтерію'] }; handTold(Infinity, id); tripRowSync(id, h); handSync(id, h); }   // відповідь загубилась, а сервер записав
     const own = (x, k) => x && x.rows ? x.rows.filter(z => String(z[k] == null ? '' : z[k]).trim() === id) : null;
     const wasCp = !!tripD.fromCp, had = !!tripD.r, jrKeep = tripD.jr;
     Object.assign(tripD, { part: false, main: true, fromCp: false, r, cols: tr.columns, trailers: tr.trailers || null, drivers: tr.drivers || null, dups: tr.dups || null, dupDrop: !!tr.dupDrop, tripDel: !!tr.tripDel, who: tr.who || null, remind: tr.remind || null, km: tr.km || null, prof: tr.prof || null, bill: tr.bill || null, gone: tr.gone || null, pay: tr.pay || null, unl: tr.unl || null, zv: own(got.zv, 'Рейс ID'), mv: own(got.mv, 'Рейс ID'), jr: tripD.jr0 !== undefined ? tripD.jr0 : wasCp ? jrKeep : null, st: got.st && got.st.trip ? got.st : null, docs: got.docs || null, hv: tripD.hv || null });
