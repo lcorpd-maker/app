@@ -345,9 +345,12 @@
      Раніше була одна: фото на слабкому зв'язку тримало «Перетнув кордон», і логіст його не бачив. Збій одного запису не зупиняє решту. */
   const obPic = x => x.action === 'tripdoc.add' || !!(x.data && (x.data.photo || (x.data.op && x.data.op.photo)));
   const obLane = x => obPic(x) || x.action === 'expense.add' ? 1 : 0;
+  /** Запис, що понад 15 хв не проходить, хоча зв'язок є, більше нікого не тримає (сам лишається в черзі): інакше один чек зупинив би звіт, здачу машини й кроки наступного рейсу. */
+  const obStuck = x => (x.soft || 0) >= 6 && Date.now() - (x.fail0 || Infinity) > 9e5;
   /** Чи мусить пізніший запис a чекати на раніший b: сервер сам бере машину водія й рахує звіт із витрат, що вже дійшли. */
   function obHolds(a, b) {
     const truck = x => /^truck\./.test(x.action), rpt = x => x.action === 'report.submit';
+    if (obStuck(b)) return false;
     if (truck(b)) return true;
     if (truck(a)) return !(obLane(b) && (b.soft || 0) >= 3);              // здача чи прийом — після всього, що водій зробив раніше на своїй машині; фото, що тричі не пройшло, машину більше не тримає
     if (rpt(a)) return b.action === 'expense.add' || rpt(b);
@@ -355,7 +358,7 @@
     return a.action === b.action && !obLane(a) && !obLane(b);             // кроки, час, вибір дороги — у тому порядку, як відмічено
   }
   function obNext(k, skip) {
-    const q = outbox(), now = Date.now(), L = q.filter((x, i) => obLane(x) === k && !skip[x.id] && !(x.wait > now) && !q.slice(0, i).some(y => obHolds(x, y))).sort((a, b) => (a.soft || 0) - (b.soft || 0));   // те, що вже не проходило, — після решти
+    const q = outbox(), now = Date.now(), L = q.filter((x, i) => obLane(x) === k && !skip[x.id] && !(x.wait > now && x.wait < now + 6e4) && !q.slice(0, i).some(y => obHolds(x, y))).sort((a, b) => (a.soft || 0) - (b.soft || 0));   // те, що вже не проходило, — після решти
     return L.find(x => !obPic(x) && x.action !== 'trip.road') || L.find(x => x.action !== 'tripdoc.add') || L[0];   // спершу записи без фото, тоді чеки, тоді папери рейсу
   }
   /** Фото обірвалось: зв'язку немає зовсім чи не проходить лише це фото? Коротке питання серверу; відповів — решту надсилаємо далі. */
@@ -368,23 +371,26 @@
     if (L.run && Date.now() - L.at < 150000) return;                      // завислий запит не блокує чергу назавжди (QA-7); at — початок ПОТОЧНОГО запису, тож довга черга фото не запускає другу паралельну
     if (!obReady) return;
     if (!store.get('token')) { outbox().forEach(it => settle(it.id, { queued: true, opId: it.id })); return; }
-    const my = L.run = ++obRun, skip = {}; let sent = 0, rejNow = false, slow = 0, tkMsg = ''; L.at = Date.now(); if (obNext(k, skip)) renderOutbox();
+    const my = L.run = ++obRun, skip = {}; let sent = 0, rejNow = false, slow = 0, tkMsg = '', tkBad = ''; L.at = Date.now(); if (obNext(k, skip)) renderOutbox();
     try {
       for (;;) {
         if (L.run !== my) return;                                         // цей прохід завис, і його вже замінив новий
         const it = obNext(k, skip); if (!it) break;
         L.cur = it.id; L.at = Date.now();
+        const own = me && me.login === it.login, isTk = /^truck\./.test(it.action), tkWas = own && tk && tk.current ? tk.current.truck : '', mineNow = () => own && me && me.login === it.login;   // відповідь прийшла, а на телефоні вже інший водій — його екран не чіпаємо
+        if (isTk && !it.sent && navigator.onLine !== false) { it.sent = 1; try { if (obIdb) await IDB.put('ob', it); } catch (er) {} }   // міг дійти, навіть якщо відповідь загубиться: «Скасувати здачу» спершу спитає сервер
         try {
           const r = await api(it.action, it.data); sent++; slow = 0; if (!waiters[it.id]) obBg++;   // фонові — ті, на які людина вже не чекає на екрані
           if (it.action === 'tacho.add' && r && r.log) { tc = r; saveHomeTc(); } if (it.action === 'expense.add' && r && r.list) ex = r; if (it.action === 'trip.road' && r) roadPut(r.tripId, r.road); if (it.action === 'tripdoc.add' && r && r.list && td && td.trip && r.trip && td.trip.id === r.trip.id) td = r; if (it.action === 'tripdoc.add' && r && r.list && r.trip && SCR.tdoc && SCR.tdoc.trip && SCR.tdoc.trip.id === r.trip.id && me && me.role === 'водій') scrSet('tdoc', r);
           if (it.action === 'tripdoc.add' && it.data.op.kind === 'Причіп') tpGot(it.data.op.note);
-          if (/^truck\./.test(it.action) && r && r.state && !waiters[it.id]) { tk = Object.assign({ trlPh: tk && tk.trlPh }, r.state); tkMsg = it.action === 'truck.give' ? '✔ Машину здано, логіст бачить.' : '✔ Надіслано логісту: машина <b>' + esc(it.data.truck) + '</b>.'; }   // екран «Моя машина» більше не показує «чекає зв'язку»
+          if (isTk && r && r.state && !waiters[it.id] && mineNow()) { tk = Object.assign({ trlPh: tk && tk.trlPh }, r.state); tkMsg = it.action === 'truck.give' ? '✔ Машину <b>' + esc(tkWas) + '</b> здано, логіст бачить.' : '✔ Надіслано логісту: машина <b>' + esc(it.data.truck) + '</b>.'; }   // екран «Моя машина» більше не показує «чекає зв'язку»
           await obDel(it.id); settle(it.id, r); flushLane(1 - k);         // на цей запис могла чекати інша черга
         } catch (e) {
-          const hard = e.code === 'error' && (it.tries = (it.tries || 0) + 1) >= 6;   // HTML 500 від Google (server) — завжди повторюємо (критик Д1)   // збій сервера 6 разів поспіль — у «Не прийнято», щоб не блокував чергу (критик Н5)
+          const off = e.code === 'auth' || (isNet(e) && !e.timeout); if (!off && !it.fail0) it.fail0 = Date.now();   // перший збій за наявного зв'язку
+          const hard = e.code === 'error' && (it.tries = (it.tries || 0) + 1) >= 6 && Date.now() - it.fail0 > 12e4;   // HTML 500 від Google (server) — завжди повторюємо (критик Д1)   // збій сервера 6 разів поспіль — у «Не прийнято», щоб не блокував чергу (критик Н5)
           if (isTemp(e) && !hard) {                                       // спробуємо пізніше, запис лишається
             const stop = e.code === 'auth' || (isNet(e) && !e.timeout && !(obPic(it) && await obAlive()));   // зв'язку чи сесії немає — далі не пробуємо; інакше пропускаємо лише цей запис
-            if (!stop) { it.soft = (it.soft || 0) + 1; it.wait = Date.now() + 25000; if (it.soft === 3) setTimeout(() => flushLane(1 - k), 0); }   // удруге — не раніше ніж за пів хвилини: успіхи іншої черги не спалюють спроби
+            if (!stop) { it.soft = (it.soft || 0) + 1; it.fail0 = it.fail0 || Date.now(); it.wait = Date.now() + 25000; if (it.soft === 3) setTimeout(() => flushLane(1 - k), 0); }   // удруге — не раніше ніж за пів хвилини: успіхи іншої черги не спалюють спроби
             try { if (obIdb) await IDB.put('ob', it); } catch (er) {}
             if (!OB.some(x => x.id === it.id)) { try { if (obIdb) await IDB.del('ob', it.id); } catch (er) {} }   // поки писали, людина скасувала запис
             skip[it.id] = 1; outbox().forEach(x => { if (stop || x.id === it.id || obHolds(x, it)) settle(x.id, { queued: true, opId: x.id }); });
@@ -392,11 +398,12 @@
           }
           await obDel(it.id);
           if (waiters[it.id]) settle(it.id, null, e);                   // людина ще на екрані — покаже помилку там
-          else { REJ.push({ id: it.id, action: it.action, data: it.data, label: it.label, at: it.at, login: it.login, error: e.message, when: Date.now() }); await kvSet('rej', REJ); rejNow = true; if (/^truck\./.test(it.action)) tkMsg = 'Сервер не прийняв: ' + esc(e.message); }
+          else { REJ.push({ id: it.id, action: it.action, data: it.data, label: it.label, at: it.at, login: it.login, error: e.message, when: Date.now() }); await kvSet('rej', REJ); rejNow = true; if (isTk && mineNow()) tkBad = '<b>Сервер не прийняв:</b> ' + esc(it.label || '') + '. ' + esc(e.message); }
           flushLane(1 - k);
         }
       }
-    } finally { if (L.run === my) { L.run = 0; L.cur = ''; } renderOutbox(); if (tkMsg && !$('truck').hidden && tk && !tkMode && !tpBusy) { renderTruck(tkMsg); window.scrollTo(0, 0); } if (sent) { if (!$('exp').hidden) renderExp(null, true); if (!$('tdoc').hidden && !tdBusy) renderTdoc(); if (!$('truck').hidden && !tpBusy) tpDraw(); if (!$('tacho').hidden && !document.querySelector('.tsheet')) renderTacho(); } }
+    } finally { if (L.run === my) { L.run = 0; L.cur = ''; } renderOutbox(); if (!$('truck').hidden && tk && !tpBusy) {   // картку «ще не надіслано» міняємо на результат; відкриту форму не чіпаємо — у ній можуть бути вписані дані
+        const card = !!$('tkQx'); if (tkBad) { toast(tkBad, 'err'); if (card) openTruck(); } else if (tkMsg && card) { renderTruck(tkMsg); window.scrollTo(0, 0); } else if (tkMsg) toast(tkMsg); } if (sent) { if (!$('exp').hidden) renderExp(null, true); if (!$('tdoc').hidden && !tdBusy) renderTdoc(); if (!$('truck').hidden && !tpBusy) tpDraw(); if (!$('tacho').hidden && !document.querySelector('.tsheet')) renderTacho(); } }
     if (rejNow && me && me.role === 'водій') { stCur = stripQ(stCur); if (!$('home').hidden) renderHome(); }   // відхилений крок не лишається «виконаним» на головній (критик Н6)
     if (obBg && !outbox().length) { toast('✔ Надіслано все, що чекало зв\'язку (' + obBg + ').'); obBg = 0; if (me && me.role === 'водій' && !$('home').hidden) renderHome(); }
   }
@@ -3161,7 +3168,7 @@
     if (!fTop) h += rmpdF;
     if (rmpdW && !rmpdUp && !entry) h += rmpdW;   // З-085: без RMPD у Польщу не в'їжджаємо
     const left = v.last && v.last.canUndo && me.role === 'водій' && !String(v.last.id).startsWith('q:') ? Math.max(1, 15 - Math.floor((Date.now() - new Date(v.last.at)) / 60000)) : 0;
-    const probOpen = v.next ? (v.problems || []).filter(x => x.state !== 'вирішено') : [], note = '<div class="stnote">' + (msg ? '<div class="stmsg" role="status">' + msg + '</div>' : v.last && v.last.canUndo ? '<div class="stmsg">✔ Відмічено: <b>' + esc(lastT) + '</b></div>' : '') + (v.last && v.last.canUndo && !noUndo ? '<div class="undo-line"><button class="link" id="stUndo">' + svgI('M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3') + '<span>Скасувати' + (left ? '<i> · </i><small>ще ' + left + '\u00a0хв</small>' : '') + '</span></button></div>' : '') + '</div>';   // З-085: над кнопкою кроку — її видно одразу
+    const probOpen = v.next ? (v.problems || []).filter(x => x.state !== 'вирішено') : [], note = '<div class="stnote">' + (msg ? '<div class="stmsg" role="status">' + msg + '</div>' : v.last && v.last.canUndo ? '<div class="stmsg">✔ Відмічено: <b>' + esc(lastT) + '</b></div>' : '') + (v.last && v.last.canUndo && !noUndo ? '<div class="undo-line"><button class="link" id="stUndo">' + svgI('M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3') + '<span>Скасувати' + (left ? '<i> · ' + left + '\u00a0хв</i>' : '') + '<small>«' + esc(lastT) + '»</small></span></button></div>' : '') + '</div>';   // З-085: над кнопкою кроку — її видно одразу
     const aheadH = (ahead.length ? '<p><button class="link" id="stAhead">Пропустити крок</button></p><div id="stAheadBox" class="stahead" hidden><p class="muted small">Попередні кроки лишаться невідміченими — їх можна дописати потім.</p>' + ahead.map(x => '<button class="btn" data-st="' + esc(x.step) + '" data-pt="' + esc(x.pt || '') + '">' + esc(stLab(x)) + '</button>').join('') + '</div>' : '');
     // 24.12 (власниця): машина стала на митниці (GPS, сервер — v.cust) — не питаємо «чи ви на замитненні»; головна кнопка — документи, надіслав — замитнений
     h += '<div id="tbPre"></div><div class="next-action' + (CU ? ' custgo' : '') + '">' + note + (CU ? '<div class="cugo' + (cuSent ? '' : ' one') + '">' + (cuSent ? '<button type="button" class="primary stgo" data-st="замитнення" data-pt="">' + svgI('M5 12l5 5L20 7') + '<span>Замитнився</span></button><button type="button" class="btn" id="cuDocs">Додати ще фото</button>' : '<button type="button" class="primary stgo" id="cuDocs">' + svgI('M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 100-8 4 4 0 000 8z') + '<span>Додати документи</span></button>') + '</div>' + aheadH : v.next ? '<button class="primary stgo" data-st="' + esc(v.next) + '" data-pt="' + esc(v.nextPt || '') + '"' + (stPending ? ' disabled' : '') + '>' + svgI('M5 12l5 5L20 7') + esc(nx ? stLab(nx) : ST_LABEL[v.next] || v.next) + '</button><p>' + esc(ST_HINT[v.next] || '') + '</p>' + aheadH
@@ -13760,12 +13767,12 @@
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-tpgo]') && $('tkPh')) $('tkPh').scrollIntoView({ block: 'center', behavior: smooth() }); });
   function renderTruck(msg) {
     const c = tk.current, T = {}; tk.trucks.forEach(t => T[t.id] = t);
-    const Q = tkMode ? null : outbox().filter(x => x.action === 'truck.give' || (x.action === 'truck.take' && !(c && x.data.truck === c.truck))).pop();   // здача чи прийом ще на телефоні: форми немає, щоб не надіслати вдруге
+    const Q = tkMode ? null : outbox().filter(x => x.action === 'truck.give' || (x.action === 'truck.take' && (!(c && x.data.truck === c.truck) || outbox().some(y => y.action === 'truck.give' && y.at < x.at)))).pop();   // здача чи прийом ще на телефоні: форми немає, щоб не надіслати вдруге
     const trA = c && tk.trlAsk, h0 = (msg ? '<div class="cinfo">' + msg + '</div>' : '') + (trA ? trlDrvCard(trA, c.truck) : '') + (c ? trlNoCard(tk.trlNo) : ''); let h = goneCard(tk) + workHtml(tk.planned, false, tk);
     if (Q) {
       const give = Q.action === 'truck.give', id = give ? (c && c.truck) || '' : Q.data.truck;
-      h = '<div class="card tkcur"><div class="tkbig"><span class="plate">' + esc(id) + '</span></div><h2>' + (give ? 'Здача машини ще не надіслана' : 'Прийом машини ще не надіслано') + '</h2><p class="muted">Збережено на телефоні. Надішлеться сама, щойно буде зв\'язок. Більше нічого натискати не треба.</p>' +
-        '<button type="button" class="btn" id="tkQx">' + (give ? 'Не здавати' : 'Не приймати') + '</button><button type="button" class="link" id="tkSwitch" style="margin-top:14px">Сісти на іншу машину</button></div>' + h;
+      h = '<div class="card tkcur"><div class="tkbig"><span class="plate">' + esc(id) + '</span></div><h2>' + (give ? 'Здача машини ще не надіслана' : 'Прийом машини ще не надіслано') + '</h2><p class="muted">Збережено на телефоні, надішлеться ' + (give ? 'сама' : 'сам') + '. Програму можна закрити, нічого не загубиться.</p>' +
+        '<p><button type="button" class="btn" id="tkQx">' + (give ? 'Скасувати здачу' : 'Скасувати прийом') + '</button></p><p><button type="button" class="link" id="tkSwitch">Сісти на іншу машину</button></p></div>' + h;
     } else if (c && tkMode !== 'take') {
       const t = T[c.truck] || {}, trlP = c.trailer && tk.trailers.find(p => p.id === c.trailer), trlN = c.trailer ? (trlP && trlP.plate) || c.trailer : stCur && stCur.trip && stCur.trip.truck === c.truck && stCur.trailer || '';   // причіп — той самий, що на «Мій рейс»
       h += '<div class="card tkcur"><div class="muted small">Ви зараз на машині</div><div class="tkbig"><span class="plate">' + esc(c.truck) + '</span> ' + esc(t.plate || '') + '</div>' +
@@ -13807,7 +13814,18 @@
       finally { busy(false); }
     };
     if ($('tkSwitch')) $('tkSwitch').onclick = () => { tkMode = 'take'; renderTruck(); window.scrollTo(0, 0); };
-    if ($('tkQx')) $('tkQx').onclick = async () => { if (obSending(Q)) return toast('Саме надсилається — зачекайте кілька секунд.'); if (outbox().some(x => x.id === Q.id)) await obDel(Q.id); renderTruck('Скасовано, логіст нічого не отримає.'); window.scrollTo(0, 0); };
+    if ($('tkQx')) $('tkQx').onclick = async () => {
+      const give = Q.action === 'truck.give', id = give ? (c && c.truck) || '' : Q.data.truck, who = me.login, wait = () => toast('Саме надсилається — зачекайте кілька секунд.');
+      if (obSending(Q)) return wait();
+      if (!await ask(give ? 'Скасувати здачу машини ' + id + '?' : 'Скасувати прийом машини ' + id + '?', give ? 'Машина лишиться за вами.' : 'Програма забуде, що ви сіли на цю машину.', give ? 'Так, скасувати здачу' : 'Так, скасувати прийом')) return;
+      if (obSending(Q)) return wait();
+      let got = false;
+      if (Q.sent && outbox().some(x => x.id === Q.id)) {                  // уже пробували надіслати: сервер міг прийняти, а відповідь — загубитись
+        busy(true); try { const S = await api('truck.state'); if (!me || me.login !== who) return; const n = S.current && S.current.truck; got = give ? n !== id : n === id; tk = Object.assign({ trlPh: tk.trlPh }, S); }
+        catch (e) { toast('Немає зв\'язку, а запис міг уже дійти до логіста. Скасуйте, коли з\'явиться зв\'язок.', 'err'); return; } finally { busy(false); }
+        if (obSending(Q)) return wait();
+      } else if (!outbox().some(x => x.id === Q.id)) return openTruck();
+      await obDel(Q.id); renderTruck(got ? 'Запізно скасовувати: логіст уже бачить, що ви ' + (give ? 'здали' : 'прийняли') + ' машину <b>' + esc(id) + '</b>. Якщо це помилка, ' + (give ? 'прийміть її знову.' : 'здайте її.') : 'Скасовано: ' + (give ? 'машина <b>' + esc(id) + '</b> лишається за вами.' : 'прийом машини <b>' + esc(id) + '</b>.')); window.scrollTo(0, 0); };
     if (!$('tkOdo')) return;
     const done = m => { renderTruck(m); window.scrollTo(0, 0); };         // результат — угорі сторінки, а кнопка внизу: без цього водій не бачив, що вийшло
     const ow = odoWidget($('tkOdo'), $('tkOdoI'), () => $('tkTruck') ? $('tkTruck').value : (c && c.truck) || '');
@@ -15182,7 +15200,7 @@
           (b.approved === false ? '<p class="muted small">Орієнтовно: керівник ще не затвердив останній кругорейс — сума може змінитись.</p>' : '') +
           (b.sum < 0 ? '<p class="muted small">Мінус — аванси й виплати були більші за нараховане; закриється наступними рейсами.</p>' : '') : '<p class="muted">Розрахунку «до виплати» ще немає в програмі.</p>') +
         (S.fresh.sum ? '<div class="kv"><span>Нараховано за рейси ' + (S.fresh.since ? 'після ' + esc(pyD(S.fresh.since)) : '') + ' (' + pyN(S.fresh.trips) + ')</span><b>' + esc(pyUah(S.fresh.sum)) + '</b></div><p class="muted small">Увійде в наступний розрахунок керівника.</p>' : '') +
-        '<div class="kv"><span>Нараховано за ' + esc(S.year) + ' рік</span><b>' + esc(pyUah(S.yearSum)) + '</b></div>' + ($('pySum') && tk && (tk.hov || []).some(x => x.needMe) ? '<button type="button" class="link" id="pyAsk">Є питання про рейс, дайте відповідь ›</button>' : '') + '</section>';
+        '<div class="kv"><span>Нараховано за ' + esc(S.year) + ' рік</span><b>' + esc(pyUah(S.yearSum)) + '</b></div>' + ($('pySum') && tk && (tk.hov || []).some(x => x.needMe) ? '<button type="button" class="link" id="pyAsk">Є питання про рейс ›</button>' : '') + '</section>';
       if ($('pySum')) { $('pySum').innerHTML = sumH; if ($('pyAsk')) $('pyAsk').onclick = () => $('pyHov').scrollIntoView({ block: 'start', behavior: smooth() }); } else h += sumH;   // З-138: «До виплати» — перше, що видно; питання («Чи все правильно?», дата кордону) — під ним
       if (d.circles.length) h += '<h2 class="pyh">Кругорейси</h2>' + d.circles.map((c, i) => {
         const ts = d.trips.filter(t => c.trips.indexOf(t.id) >= 0);
