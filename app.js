@@ -1743,7 +1743,7 @@
         '<button type="button" class="l2-b pri" data-l2xgo="close">Закрити й передати в бухгалтерію</button>', { trip: b.dataset.trip }); return true; }
     if (a === 'trip' && lab === 'Подати RMPD' && b.dataset.trip) {
       rmpdPrepOpen(b.dataset.trip); return true; }   // те саме вікно «Дані для RMPD», що в картці рейсу й на Дошці
-    if (a === 'trip' && lab === 'Перевірити RMPD' && b.dataset.trip) { rmpdCheckOpen(b.dataset.trip, () => l2Load(true)); return true; }   // п. 12
+    if (a === 'trip' && /^(Перевірити|Звірити) RMPD$/.test(lab) && b.dataset.trip) { rmpdCheckOpen(b.dataset.trip, () => l2Load(true)); return true; }   // п. 12
     if (a === 'np' && b.dataset.trip) {
       l2xForm(b, '<label class="l2x-fl">ТТН Нової пошти <input type="text" class="l2x-in" data-l2xv="ttn" inputmode="numeric" maxlength="20" placeholder="20450000000000" autocomplete="off"></label>' +
         '<button type="button" class="l2-b pri" data-l2xgo="np">Зберегти</button>', { trip: b.dataset.trip }); return true; }
@@ -1940,13 +1940,13 @@
      (обведення, значок, однакова ширина); головна дія одна — весь рядок відкриває справу; «Доручити» — мала вторинна кнопка.
      10.12: на ноутбуці справа в один рядок (як у макеті): заголовок · подробиці (обрізка «…», повний текст у підказці), праворуч кнопка дії («Водій»…) і «Доручити»;
      тег ліворуч — лише на телефоні, там текст у два яруси. */
-  const K3TAG = { driver: ['Водій', '<circle cx="10" cy="6" r="3"/><path d="M4 17c.8-3.4 3.2-5 6-5s5.2 1.6 6 5"/>'], probs: ['Проблема', '<path d="M10 3 2.5 16.5h15z"/><path d="M10 8v4M10 14.2v.1"/>'],
+  const K3TAG = { rmpdck: ['RMPD', '<path d="M5 2.5h7l3 3v12H5z"/><path d="M7.5 11l2 2 3.5-4"/>'], driver: ['Водій', '<circle cx="10" cy="6" r="3"/><path d="M4 17c.8-3.4 3.2-5 6-5s5.2 1.6 6 5"/>'], probs: ['Проблема', '<path d="M10 3 2.5 16.5h15z"/><path d="M10 8v4M10 14.2v.1"/>'],
     debtor: ['Боржник', '<circle cx="10" cy="10" r="7"/><path d="M7.5 8.2h5M7.5 11.2h5M11 6.5c-2.6 0-3 1.4-3 3.5s.4 3.5 3 3.5"/>'], trip: ['Рейс', '<path d="M2 13V6h10v7M12 9h3.5l2.5 2.5V13"/><circle cx="6" cy="14.5" r="1.5"/><circle cx="14.5" cy="14.5" r="1.5"/>'],
     truck: ['Машина', '<path d="M2 13V6h10v7M12 9h3.5l2.5 2.5V13"/><circle cx="6" cy="14.5" r="1.5"/><circle cx="14.5" cy="14.5" r="1.5"/>'], report: ['Звіт', '<path d="M5 2.5h7l3 3v12H5z"/><path d="M8 9h5M8 12h5"/>'] };
   const k3Tag = a => { const T = K3TAG[a && a.a] || [(a && a.l) || 'Справа', '<circle cx="10" cy="10" r="6"/>'];
     return '<span class="k3-tag"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + T[1] + '</svg>' + esc(T[0]) + '</span>'; };
   // головна дія справи — кнопка з тим самим словом, що й тег («Водій», «Боржник», «Рейс», «Звіт»), як у макеті 07.12 (справа в один рядок, 10.12)
-  const k3Op = a => a && a.focus ? a.l : (K3TAG[a && a.a] || [(a && a.l) || 'Відкрити'])[0];
+  const k3Op = a => a && (a.focus || a.a === 'rmpdck') ? a.l : (K3TAG[a && a.a] || [(a && a.l) || 'Відкрити'])[0];
   /* ГРУПИ (рішення власниці 09.12, сервер віддає h.groups): рядок групи — назва, число і найтерміновіший пункт; клік розгортає список групи
      (одна група за раз — k3G); червона лише «Документи водіїв», решта спокійні; у розгорнутій — «Доручити все логістам». Старий сервер без groups — плоский список. */
   let k3G = '';
@@ -1960,7 +1960,7 @@
       return '<div class="k3-r ' + (cls || (n.lvl === 'bad' ? 'k3-bad' : 'k3-warn')) + '"' + (fit === false ? '' : ' data-fit-i') + '>' +
         '<button type="button" class="k3-rt" data-k3act="' + i + '" title="' + esc(tip) + '">' + k3Tag(n.act) + '<span class="k3-tx"><b class="l2-t1">' + esc(n.t) + '</b>' + (as || n.s ? '<span class="l2-s l2-t2">' + as + esc(n.s || '') + '</span>' : '') + '</span></button>' +
         '<button type="button" class="l2-b pri k3-op" data-k3act="' + i + '" tabindex="-1" aria-hidden="true" title="' + esc(tip) + '">' + esc(k3Op(n.act)) + '</button>' +
-        ('<button type="button" class="k3-asb" data-k3as="' + i + '" title="Доручити справу логісту з коментарем">Доручити</button>') + '</div>'; };
+        (n.own ? '' : '<button type="button" class="k3-asb" data-k3as="' + i + '" title="Доручити справу логісту з коментарем">Доручити</button>') + '</div>'; };
     if (!G) return l2H('k3NeedT', 'Потребує мене', 'що інші не вирішать самі · найтерміновіше вгорі', '<span class="l2-mf" data-fitm="need"></span>') + '<div class="k3-rs" data-fit="need">' + N.map((n, i) => r(n, i)).join('') + '</div>';
     let pvN = 0;
     const grow = g => { const top = N[g.top] || {}, open = k3G === g.k, cls = g.lvl === 'bad' ? 'k3-bad' : 'k3-calm';
@@ -1972,7 +1972,7 @@
       if (!open) return head + g.idx.slice(1, 4).map((i, j) => { const n = N[i]; if (!n) return ''; pvN++;
         return '<button type="button" class="k3-pv" data-k3act="' + i + '" data-fit-p="' + (j * 10 + G.indexOf(g)) + '" hidden title="' + esc(n.t + (n.s ? ' · ' + n.s : '') + ' — відкрити') + '"><span class="k3-pvt">' + esc(n.t) + '</span>' + (n.s ? '<span class="l2-s">&nbsp;· ' + esc(n.s) + '</span>' : '') + '</button>'; }).join('');
       const withLg = g.lg != null ? g.lg : g.n - (g.noLg || 0);   // число — від сервера (правило 1)
-      const foot = '<div class="k3-gf">' + (withLg ? '<button type="button" class="k3-asb k3-asall" data-k3ga="' + esc(g.k) + '" title="Кожен логіст отримає свої справи цієї групи з вашим коментарем (у «Журналі змін»)">Доручити все логістам' + (withLg < g.n ? ' (' + withLg + ')' : '') + '</button>' : '') +
+      const foot = g.own ? '' : '<div class="k3-gf">' + (withLg ? '<button type="button" class="k3-asb k3-asall" data-k3ga="' + esc(g.k) + '" title="Кожен логіст отримає свої справи цієї групи з вашим коментарем (у «Журналі змін»)">Доручити все логістам' + (withLg < g.n ? ' (' + withLg + ')' : '') + '</button>' : '') +
         (g.noLg ? '<span class="l2-s">' + (g.noLg === g.n ? 'логіста не визначено — справи лишаються у вас' : g.noLg + ' без логіста — лишаються у вас') + '</span>' : '') + '</div>';
       return head + '<div class="k3-gl" role="group" aria-label="' + esc(g.t) + '">' + g.idx.map(i => r(N[i], i, cls, false)).join('') + foot + '</div>'; };
     return l2H('k3NeedT', 'Потребує мене', 'що інші не вирішать самі · ' + G.length + ' ' + plural(G.length, 'група', 'групи', 'груп'), '<span class="l2-mf" data-fitm="need"></span>') + '<div class="k3-rs" data-fit="need">' + G.map(grow).join('') + '</div>';
@@ -2124,6 +2124,7 @@
   function k3Act(i) {
     const n = k3 && k3.need[i], a = n && n.act; if (!a) return;
     if (a.a === 'trip' && a.trip) { if (a.focus) tripAsk = { id: String(a.trip), focus: a.focus }; return openTrip(a.trip, 'home'); }   // З-095: «Вписати» — одразу форма на потрібному полі
+    if (a.a === 'rmpdck' && a.trip) return rmpdCheckOpen(String(a.trip), () => k3Load(true));   // 29.12: «перевірено» ставить лише власниця
     if (a.a === 'truck' && a.truck) return boardTruck(a.truck);
     if (a.a === 'driver') return openPark('drivers');
     if (a.a === 'probs') return openProbs();
@@ -10070,7 +10071,7 @@
         : '<p class="rc-st ' + (R.bad || R.note ? 'rc-bad' : R.look ? 'rc-look' : 'rc-ok') + '" role="status"><b>' + (R.bad ? '✕ ' + nOf(R.bad, 'розбіжність', 'розбіжності', 'розбіжностей') + ' з рейсом' : R.note ? 'Потрібно виправити' : R.look ? 'Розбіжностей не знайдено, звірте очима: ' + R.look : 'Розбіжностей не знайдено') + '</b>' + (R.look && (R.bad || R.note) ? ' · звірте очима: ' + R.look : '') + (R.none ? ' · немає з чим звірити: ' + R.none : '') + '. ' + (R.prev ? 'RMPD змінено ' + esc(R.mod) + ': водій поки має попередній, перевірений.' : R.botFile ? 'Водій має файл від RMPD-бота з написом «ще перевіряють».' : 'Водій файлу ще не бачить.') + (R.note ? '<br>Зауваження: ' + esc(R.note) : '') + '</p>';
       const stops = R && (ok || R.prev), foot = work ? '<button type="button" class="primary" disabled aria-busy="true">' + esc(work) + '</button>' : !R ? '<button type="button" class="primary" data-rcpull="1">Перевірити пошту зараз</button><button type="button" class="btn" data-rcprep="1">Дані для RMPD</button>'
         : fix ? '<div class="rc-fix"><p class="muted small">Виправте RMPD у Freetrack. Новий прийде сюди сам, і його треба буде перевірити.</p>' + (stops ? '<p class="rc-stop"><b>Водій перестане бачити файл</b> і отримає сповіщення чекати нового RMPD.</p>' : '') + '<label for="rcFix">Що виправити?' + (me.role === 'логіст' ? '' : ' Побачить логіст машини') + '</label><textarea id="rcFix" maxlength="300" rows="2"></textarea><div class="ec-top"><button type="button" class="primary" data-rcfix="1">' + (stops ? 'Зберегти й зупинити водія' : 'Зберегти зауваження') + '</button><button type="button" class="btn" data-rcno="1">Скасувати</button></div></div>'
-        : (ok ? '' : '<button type="button" class="' + (R.bad || R.note ? 'btn' : 'primary') + '" data-rcok="1">' + (R.bad ? 'Усе одно погодити' : 'Перевірено, надіслати водієві') + '</button>') + '<button type="button" class="' + (!ok && (R.bad || R.note) ? 'primary' : 'btn') + '" data-rcedit="1">' + (ok ? 'Знайшли помилку' : 'Потрібно виправити') + '</button>';
+        : (ok ? '' : !R.may ? '<p class="rc-own">Перевіреним RMPD позначає власниця. Водій отримає файл після її позначки.</p>' : '<button type="button" class="' + (R.bad || R.note ? 'btn' : 'primary') + '" data-rcok="1">' + (R.bad ? 'Усе одно погодити' : 'Перевірено, надіслати водієві') + '</button>') + '<button type="button" class="' + (!ok && (R.bad || R.note) ? 'primary' : 'btn') + '" data-rcedit="1">' + (ok ? 'Знайшли помилку' : 'Потрібно виправити') + '</button>';
       box.className = 'ask tsheet echsheet rpsheet rcsheet' + (ph && wide() ? ' rp-wide' : '');
       box.innerHTML = '<div class="rp-main"><h2 id="rcT">RMPD рейсу <span class="nw">' + esc(p.tripId) + '</span></h2><p class="muted small">' + esc([p.route.from, p.route.to].filter(Boolean).join(' → ')) + (R ? ' · <span class="nw" id="rcNo">' + esc(R.num) + '</span> <button type="button" class="linkbtn" data-ecopy="rcNo">копіювати</button> · подано ' + esc(R.at) + (R.mod ? ', змінено ' + esc(R.mod) : '') : '') + '</p>' + (R ? '<p class="rc-lk"><button type="button" class="btn small" data-rcfile="1">Відкрити файл RMPD</button>' + (R.photo && !wide() ? '<button type="button" class="btn small" data-rcph="1">Фото CMR</button>' : '') + '</p>' : '') + st +
         (err ? '<p class="ec-warn rp-err" role="alert"><b>' + esc(err) + '</b></p>' : '') + (note ? '<p class="rp-note" role="status">' + note + '</p>' : '') + (p.errs || []).map(x2 => '<p class="ec-warn rp-err"><b>PUESC не прийняв RMPD</b> ' + esc(x2.at) + ': ' + esc(x2.t) + (x2.any ? '. <b>Машини в листі немає: перевірте, чи це ваш.</b>' : '') + '</p>').join('') +
