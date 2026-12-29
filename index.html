@@ -9,7 +9,7 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="style.css?v=60.01">
+  <link rel="stylesheet" href="style.css?v=60.07">
   <script src="config.js"></script>
   <script>/* тема ще до малювання сторінки — без «блимання» */try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
   <script>try{var z=localStorage.getItem("fontScale");if(z&&z!=="1")document.documentElement.style.setProperty("--zoom",z),document.documentElement.dataset.zoom=z}catch(e){}</script>
@@ -60,6 +60,7 @@
   <div class="navscrim" id="navScrim" hidden></div>
 
   <main id="main" tabindex="-1">
+    <button type="button" class="link back" id="uxRet" hidden></button>
     <!-- Вхід -->
     <section id="login" class="card narrow" hidden>
       <h1>Вхід</h1>
@@ -146,7 +147,7 @@
       <button class="link back" data-back>← Назад</button>
       <div class="bhead"><div><h1 id="pkH">Парк</h1><p class="muted small" id="pkSub"></p><p class="muted small fresh" id="pkFresh" hidden></p></div></div>
       <div class="ptabs" id="pkTabs" role="group" aria-label="Розділ" hidden></div>
-      <div class="toolbar"><input id="pkSearch" type="search" placeholder="Машина, держномер, водій, документ" aria-label="Пошук"><div class="seg" id="pkSeg" role="group" aria-label="Що показати"></div><div class="seg" id="pkFlt" role="group" aria-label="Фільтр"></div></div>
+      <div class="toolbar"><input id="pkSearch" type="search" placeholder="Номер, водій, документ" aria-label="Пошук"><div class="seg" id="pkSeg" role="group" aria-label="Що показати"></div><div class="seg" id="pkFlt" role="group" aria-label="Фільтр"></div></div>
       <div id="pkPush" hidden></div>
       <div id="pkList"></div>
       <p class="muted small" id="pkFoot"></p>
@@ -164,8 +165,9 @@
     </section>
     <section id="inv" hidden>
       <button class="link back" data-back>← Назад</button>
-      <div class="bhead"><div><h1>До виставлення</h1><p class="muted small" id="invSub"></p></div><div class="row"><button class="primary" id="invCsv" hidden>Завантажити файл для BAS</button><button class="btn" id="invRefresh">↻ Оновити</button></div></div>
-      <div class="toolbar"><input id="invSearch" type="search" placeholder="Клієнт, ЄДРПОУ, рейс, машина"><div class="chips" id="invChips"></div></div>
+      <div class="bhead"><div><h1>До виставлення</h1><p class="muted small" id="invSub"></p><p class="muted small fresh" id="ivFresh" hidden></p></div><div class="row"><button class="primary" id="invCsv" hidden>Завантажити файл для BAS</button><button class="btn" id="invRefresh">↻ Оновити</button></div></div>
+      <div class="toolbar"><input id="invSearch" type="search" placeholder="Клієнт, ЄДРПОУ, рейс, машина"><div class="chips" id="invChips"></div><span id="ivBar" class="cr-bar"></span></div>
+      <div id="ivFp"></div>
       <div id="invList"></div>
       <details class="muted small cfoot" id="invNote"><summary>Як це працює</summary>Безготівкові розвантажені рейси без рахунку, з 1 числа минулого місяця. Сума — на рахунок клієнту («Сума для рахунку», якщо порожня — фрахт; для змішаної оплати — лише безготівкова частина). ПДВ 20% — для рейсів по Україні; міжнародні — 0%, уточнюйте. Рахунок створюється в BAS, тут — лише позначка з № і датою. «Файл для BAS» — CSV усіх ще не виставлених.</details>
     </section>
@@ -280,6 +282,22 @@
       <div id="dmBody" role="tabpanel"></div>
     </section>
 
+    <!-- З-134: «Клієнти» керівника й «Спідометр і пальне» механіка -->
+    <section id="cltab" class="ls-scr" hidden>
+      <button class="link back" data-back>← Назад</button>
+      <div class="bhead"><div><h1>Клієнти</h1><p class="muted small" id="clSub"></p><p class="muted small fresh" id="clFresh" hidden></p></div></div>
+      <div class="toolbar"><input id="clSearch" type="search" placeholder="Клієнт, код або телефон" aria-label="Пошук клієнта"><span id="clBar" class="cr-bar"></span></div>
+      <div id="clFp"></div>
+      <div id="clBody"></div>
+    </section>
+    <section id="fuel" class="ls-scr" hidden>
+      <button class="link back" data-back>← Назад</button>
+      <div class="bhead"><div><h1>Спідометр і пальне</h1><p class="muted small" id="fuSub"></p><p class="muted small fresh" id="fuFresh" hidden></p></div></div>
+      <div class="toolbar"><input id="fuSearch" type="search" placeholder="Машина або водій" aria-label="Пошук машини"><span id="fuBar" class="cr-bar"></span></div>
+      <div id="fuFp"></div>
+      <div id="fuBody"></div>
+    </section>
+
     <!-- З-099: картка водія -->
     <section id="dcard" hidden>
       <div class="dc-top"><button class="link back" id="dcBack" type="button">← Назад</button><select id="dcSel" aria-label="Інший водій" hidden></select></div>
@@ -287,12 +305,8 @@
       <div id="dcBody" class="dc"></div>
     </section>
 
-    <!-- З-018: картки історії машини й водія -->
-    <section id="hist" hidden>
-      <button class="link back" id="hzBack" type="button">← Назад</button>
-      <h1 id="hzH">Історія</h1>
-      <div id="hzBody"></div>
-    </section>
+    <!-- З-135: сторінка машини, причепа, клієнта (водій — #dcard) -->
+    <section id="unit" hidden></section>
 
     <!-- Здоров'я програми (ADR-061) -->
     <section id="health" hidden>
@@ -335,8 +349,8 @@
   </main>
 
   <div id="busy" class="busy" hidden><div class="spinner"></div></div>
-  <script src="drive.js?v=60.01"></script>
-  <script src="train.js?v=60.01"></script>
-  <script src="app.js?v=60.01"></script>
+  <script src="drive.js?v=60.07"></script>
+  <script src="train.js?v=60.07"></script>
+  <script src="app.js?v=60.07"></script>
 </body>
 </html>
