@@ -14713,7 +14713,7 @@
     const pu = (b.paysUnmatched || []).filter(p => hit(p.client + ' ' + p.num));
     if (pu.length) h += '<section class="card dgroup"><div class="dbhead"><div><h2>Оплати без рейсу · ' + pu.length + '</h2><p class="muted small">Часткові оплати, передоплати або суми, що не збіглися з рахунками</p></div></div>' +
       pu.map(p => '<div class="drow"><div class="dmain"><b>' + (p.kind === 'каса' ? 'Каса' : 'Виписка') + ' №' + esc(p.num) + '</b> <span class="muted small">' + esc(ddmm(p.date)) + ' · ' + esc(p.client) + '</span><div class="small muted">' + esc(p.how) + '</div></div>' +
-        '<div class="dwhen"><b>' + esc(money(p.sum)) + ' ' + esc(p.cur || 'UAH') + '</b></div></div>').join('') + '</section>';
+        '<div class="dwhen"><b>' + esc(money(p.sum)) + ' ' + esc(p.cur || 'UAH') + '</b></div></div>').join('') + '</section>';
     const tr = (b.trips || []).filter(t => hit(t.trip + ' ' + t.docs + ' ' + (t.info || '') + ' ' + (t.pays || '')));
     if (tr.length) h += '<section class="card dgroup"><div class="dbhead"><div><h2>Рейси з документами BAS · ' + tr.length + '</h2><p class="muted small">Спершу ті, що треба перевірити</p></div></div>' +
       tr.map(t => '<div class="drow"><div class="dmain"><a href="#" data-btrip="' + esc(t.trip) + '"><b>' + esc(t.trip) + '</b></a> <span class="muted small">' + esc(t.info || '') + '</span>' +
