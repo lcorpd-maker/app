@@ -11,8 +11,8 @@ const D = { from: now - 6 * 24 * H, to: now, circle: '1101-41', truck: '1101', o
   items: [{ at: now - 5 * 24 * H, kind: 'отримано', text: 'Видано під звіт', sum: 300, cur: 'EUR', src: 'програма' }, { at: now - 4 * 24 * H, kind: 'витрата', text: 'Парковка', sum: 45, cur: 'EUR', src: 'водій' }] };
 const odo = v => ({ odo: v, at, live: true, src: 'Freetrack' }), OLD = { id: 'RP-1', from: D.from, to: now - H, status: 'надіслано', fact: { EUR: 255, UAH: 0 }, odoA: 508120, odoB: 511430 };
 const CASES = { 'трекер': { o: { ok: true, a: { odo: 508120, src: 'Freetrack' }, odo: odo(511430), busy: 0 }, v: '511430', re: /508.120.км \(з трекера\)[\s\S]*З GPS-трекера: 511.430.км/ },
-  'початок-у-черзі': { o: { ok: true, a: null, wait: true, odo: { ...odo(511002), at: new Date(now - 11 * H).toISOString() }, busy: 240 }, v: '', re: /число допише програма[\s\S]*Трекер підставить число сам, ще до 4 хв/ },
-  'без-звʼязку': { o: null, v: '', re: /число допише програма[\s\S]*Не вдалося взяти з трекера/ }, 'немає-трекера': { o: { ok: true, a: null, odo: null, busy: 0 }, v: '', re: /показань немає[\s\S]*Свіжих показань трекера немає/ },
+  'початок-у-черзі': { o: { ok: true, a: null, wait: true, odo: { ...odo(511002), at: new Date(now - 11 * H).toISOString() }, busy: 240 }, v: '', re: /допишемо потім[\s\S]*Трекер підставить число сам, ще до 4 хв/ },
+  'без-звʼязку': { o: null, v: '', re: /допишемо потім[\s\S]*Не вдалося взяти з трекера/ }, 'немає-трекера': { o: { ok: true, a: null, odo: null, busy: 0 }, v: '', re: /показань немає[\s\S]*Свіжих показань трекера немає/ },
   'здав-машину': { d: { odoEnd: now - 72 * H }, o: { ok: true, a: { odo: 508120, src: 'Freetrack' }, odo: { ...odo(510900), at: new Date(now - 72 * H).toISOString() }, busy: 0 }, v: '510900', re: /Коли здали машину[\s\S]*З GPS-трекера: 510.900/ },
   'доповнення': { d: { odoA: 508120, odoB: null, odoT: undefined, fixes: 'RP-1' }, list: [OLD], o: { ok: true, a: null, odo: null }, v: '511430', re: /508.120.км/ } };
 await mkdir(out, { recursive: true }); let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  ❌ ' + m); } };
