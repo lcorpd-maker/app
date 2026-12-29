@@ -12800,14 +12800,29 @@
     if (L.some(x => /помилки/i.test(x.group))) return { t: 'Переглянути найчастіші помилки нижче', tech: '' };
     return null;
   }
-  async function openHealth() {
-    show('health'); const nav = navSeq; $('hlBody').innerHTML = '<p class="muted">Перевіряю…</p>';
+  async function openHealth(again) {
+    const re = again === true && !!document.querySelector('#hlBody .hl-keys'); if (!re) { show('health'); $('hlBody').innerHTML = '<p class="muted">Перевіряю…</p>'; }   // 29.12: «Перевірити ще раз» не стирає сторінку — місце й введене лишаються
+    const nav = navSeq, b = $('hlAgain'); if (re && b) { b.disabled = true; b.textContent = 'Перевіряю…'; }
     // 11.12 (З-052): спершу остання перевірка з пристрою (6 с запиту), свіжа — одразу слідом
-    try { const m = await shcAll(); if (nav === navSeq && m['§health'] && m['§health'].items && /Перевіряю/.test($('hlBody').textContent)) hlDraw(m['§health'], nav); } catch (e) {}
-    try { const r = await api('health'); if (nav !== navSeq) return; shcAll().then(() => shcPut('§health', r)).catch(() => {}); hlDraw(r, nav); }
-    catch (e) { if (nav === navSeq && /Перевіряю/.test($('hlBody').textContent)) $('hlBody').innerHTML = errBox(e); }
+    if (!re) try { const m = await shcAll(); if (nav === navSeq && m['§health'] && m['§health'].items && /Перевіряю/.test($('hlBody').textContent)) hlDraw(m['§health'], nav); } catch (e) {}
+    try { const r = await api('health'); if (nav !== navSeq) return; shcAll().then(() => shcPut('§health', r)).catch(() => {}); hlDraw(r, nav, re); if (re) toast('✔ Перевірено'); }
+    catch (e) { if (nav !== navSeq) return; if (!document.querySelector('#hlBody .hl-keys')) $('hlBody').innerHTML = errBox(e); else { toast(esc(errT(e)), 'err'); const a = $('hlAgain'); if (a) { a.disabled = false; a.textContent = 'Перевірити ще раз'; } } }
   }
-  function hlDraw(r, nav) {
+  /** 29.12: картки стовпцями — коротка не тягнеться за довгою сусідньою. Розклад за висотою робимо раз; свіжі дані лишають картку в її стовпці (keep), інакше сторінка стрибає. */
+  const hlKey = c => c.id || (c.querySelector('h2') || c).textContent;
+  const hlN = box => { const W = box.clientWidth; return W ? Math.max(1, Math.min(W >= 900 ? 3 : W >= 560 ? 2 : 1, box.querySelectorAll('.hl-group').length)) : 0; };
+  function hlCols(box, keep) {
+    const C = [...box.querySelectorAll('.hl-group')].sort((a, b) => a.dataset.i - b.dataset.i), n = hlN(box); if (!C.length || !n) return;
+    const cols = Array.from({ length: n }, () => Object.assign(document.createElement('div'), { className: 'hl-col' }));
+    box.style.setProperty('--hl-n', n); box.replaceChildren(...cols); C.forEach(c => cols[0].append(c));
+    const H = C.map(c => c.offsetHeight + 14), at = keep && keep.n === n ? C.map(c => keep.at[hlKey(c)]) : C.map(() => undefined), sum = cols.map(() => 0); at.forEach((k, i) => { if (k !== undefined) sum[k] += H[i]; });
+    const free = C.map((c, i) => i).filter(i => at[i] === undefined).sort((a, b) => H[b] - H[a]);   // найвищі спершу — стовпці виходять рівніші
+    free.forEach(i => { const k = sum.indexOf(Math.min(...sum)); at[i] = k; sum[k] += H[i]; });
+    if (!keep) { const ord = cols.map((c, k) => k).sort((a, b) => at.indexOf(a) - at.indexOf(b)); at.forEach((k, i) => { at[i] = ord.indexOf(k); }); }   // перша картка — ліворуч
+    C.forEach((c, i) => cols[at[i]].append(c)); box._keep = { n, at: Object.fromEntries(C.map((c, i) => [hlKey(c), at[i]])) };
+  }
+  let hlW = 0; window.addEventListener('resize', () => { clearTimeout(hlW); hlW = setTimeout(() => { if (!$('health').hidden) document.querySelectorAll('#hlBody .hl-cols').forEach(x => { const n = hlN(x); if (n && x._keep && n !== x._keep.n) hlCols(x); }); }, 150); });
+  function hlDraw(r, nav, re) {
     try {
       const ico = { ok: '●', warn: '▲', bad: '■' }, word = { ok: 'гаразд', warn: 'подивитись', bad: 'потрібна дія' }, groups = {};
       r.items.forEach(x => (groups[x.group] = groups[x.group] || []).push(x));
@@ -12821,7 +12836,7 @@
       const badG = []; bad.forEach(x => { const k = x.group + '|' + String(x.text).toLowerCase(), g = badG.find(y => y.k === k); if (g) g.L.push(x); else badG.push({ k, L: [x] }); });   // однакові — одним рядком
       if (bad.length) h += '<section class="card hl-now"><h2 id="hlNowT">Зробити зараз <span class="hl-c" title="груп проблем">' + badG.length + '</span></h2>' + badG.map(g => { const x = g.L[0], n = g.L.length;
         const fx = hlFix(g.L); return '<div class="hl-row lv-bad"><span class="hl-dot" aria-hidden="true">' + ico.bad + '</span><div><b>' + (n > 1 ? esc(x.group) + ': ' + n + ' ' + plural(n, hlNoun(x.group)[0], hlNoun(x.group)[1], hlNoun(x.group)[2]) + ' ' + esc(hlAgree(String(x.text).toLowerCase(), n)) : esc(x.label)) + '</b><small>' + (n > 1 ? esc(g.L.map(y => y.label).join(' · ')) : esc(x.group) + ' · ' + esc(x.text)) + '</small>' + (fx ? '<span class="hl-fix muted">Що зробити: ' + esc(fx.t) + '</span>' + (fx.tech ? '<details class="hl-tech"><summary>Технічно ›</summary>' + esc(fx.tech) + '</details>' : '') : '') + '</div></div>'; }).join('') + '</section>';
-      h += '<div class="hl-grid">';
+      h += '<div class="hl-cols hl-top">';
       // 2-ге коло: червоне — лише в «Зробити зараз»; у картці замість нього один рядок-посилання вгору (без дублювання)
       Object.keys(groups).forEach(g => { const nb = groups[g].filter(x => x.level === 'bad').length, L = groups[g].filter(x => x.level !== 'bad'), by = {}; L.forEach(x => { const k = x.level + '|' + String(x.text).toLowerCase(); (by[k] = by[k] || []).push(x); });
         const done = new Set(); let b = '';
@@ -12834,10 +12849,10 @@
         h += '<section class="card hl-group"><h2>' + esc(g) + '</h2>' + b + '</section>'; });
       if (r.errTop.length) h += '<section class="card hl-group"><h2>Найчастіші помилки (7 днів)</h2>' + r.errTop.map(e => '<div class="hl-row"><span class="hl-n">' + e.n + '×</span><div>' + esc(e.text) + '<small>останній раз ' + esc(e.last) + '</small></div></div>').join('') + '</section>';
       if (r.speed.length) h += '<section class="card hl-group"><h2>Швидкість на телефоні (3 дні)</h2><div class="use-wrap"><table class="hl-tab hl-spd"><tr><th>Дія</th><th>Зазвичай</th><th title="У гірших випадках (5 % найповільніших)">Гірше</th><th>Замірів</th></tr>' + r.speed.map(s => '<tr><td>' + esc(s.action) + '</td><td>' + (s.p50 / 1000).toFixed(1) + ' с</td><td>' + (s.p95 / 1000).toFixed(1) + ' с</td><td>' + s.n + '</td></tr>').join('') + '</table></div></section>';   // 11.12 (цілісність): таблиця виходила за картку й гортала сторінку вбік на 1280
-      if (r.people && r.people.length) h += '<section class="card hl-group"><h2>Хто працює в програмі (7 днів)</h2><div class="use-wrap"><table class="hl-tab use-tab"><tr><th>Хто</th><th>Днів</th><th>Дій</th><th>Змін</th><th>Востаннє</th></tr>' +
-        r.people.map(p => '<tr><td>' + esc(p.who) + '<small>' + esc([p.role].concat(p.top).join(' · ')) + '</small></td><td>' + p.days + '</td><td>' + p.actions + '</td><td>' + p.changes + '</td><td>' + (p.last ? esc(tkTime(p.last).split(',')[0]) : '—') + '</td></tr>').join('') +
+      if (r.people && r.people.length) h += '<section class="card hl-group"><h2>Хто працює в програмі (7 днів)</h2><div class="use-wrap"><table class="hl-tab use-tab"><tr><th>Хто</th><th>Днів</th><th>Дій</th><th>Змін</th></tr>' +
+        r.people.map(p => '<tr><td>' + esc(p.who) + '<small>' + esc([p.role].concat(p.top).join(' · ')) + (p.last ? '<br>востаннє ' + esc(tkTime(p.last).split(',')[0]) : '') + '</small></td><td>' + p.days + '</td><td>' + p.actions + '</td><td>' + p.changes + '</td></tr>').join('') +
         '</table></div><p class="muted small">Дія — будь-яке звернення до сервера (відкрити екран, зберегти). Зміна — запис у базі через програму. Хто є в довіднику, але не заходив, — у рядках вище «з N».</p></section>';
-      h += '</div><h2 class="hl-sec">Підключення</h2><div class="hl-grid hl-keys"><section class="card hl-group" id="hlNp"><h2>Нова пошта</h2><p class="muted small">Перевіряю ключ…</p></section>';
+      h += '</div><h2 class="hl-sec">Підключення</h2><p class="muted small" id="hlWait">Перевіряю підключення…</p><div class="hl-cols hl-keys" hidden><section class="card hl-group" id="hlNp"><h2>Нова пошта</h2><p class="muted small">Перевіряю ключ…</p></section>';
       if (r.eqin && !me.viewAs) h += '<section class="card hl-group" id="hlEq"></section>';   // п. 11: ключ черг на в'їзд
       if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlAi"><h2>RMPD · читання CMR і пошта</h2><p class="muted small">Перевіряю ключ…</p></section>';
       if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlInb"><h2>Заявки з пошти й Telegram</h2><p class="muted small">Перевіряю…</p></section>';
@@ -12847,7 +12862,17 @@
       if (me.role === 'адмін' && !me.viewAs) h += '<section class="card hl-group" id="hlBk"><h2>Копія бази в інший акаунт</h2><p class="muted small">Перевіряю…</p></section>';
       if (r.docsBot && me.role === 'адмін' && !me.viewAs) h += '<section class="card hl-group" id="hlDs"></section>';
       h += '</div><button class="btn" id="hlAgain">Перевірити ще раз</button>';
-      $('hlBody').classList.remove('narrow'); $('hlBody').classList.add('hl-wide'); $('hlBody').innerHTML = h; $('hlAgain').onclick = openHealth; hlNpDraw(); hlEqDraw(r.eqin); hlAiDraw(); hlInbDraw(); hlSwDraw(); hlTgDraw(); hlLogDraw(); hlPayDraw(); hlBkDraw(); hlDsDraw(r.docsBot);
+const B = $('hlBody'), wasT = B.querySelector('.hl-top'), wasK = B.querySelector('.hl-keys'), keepT = wasT && wasT._keep, y = scrollY, opened = [...B.querySelectorAll('.hl-top details[open] > summary')].map(x => x.textContent), typed = id => [...document.querySelectorAll('#' + id + ' input')].some(x => x.type !== 'checkbox' && x.value !== x.defaultValue);
+      const ids = x => x ? [...x.querySelectorAll('.hl-group')].map(c => c.id).sort().join() : '';
+      B.classList.remove('narrow'); B.classList.add('hl-wide'); B.innerHTML = h; [...B.querySelectorAll('.hl-cols')].forEach(x => [...x.children].forEach((c, i) => { c.dataset.i = i; }));
+      const newK = B.querySelector('.hl-keys'), same = ids(wasK) === ids(newK), K = same ? wasK : newK; if (same) { newK.replaceWith(wasK); $('hlWait').hidden = !wasK.hidden; }   // підключення вже на екрані — лишаємо, як є
+      hlCols(B.querySelector('.hl-top'), keepT); B.querySelectorAll('.hl-top details > summary').forEach(x => { if (opened.includes(x.textContent)) x.parentNode.open = true; });
+      $('hlAgain').onclick = () => openHealth(true); if (!typed('hlEq')) hlEqDraw(r.eqin); if (!typed('hlDs')) hlDsDraw(r.docsBot);
+      if (!same || re) {
+        const all = [['hlNp', hlNpDraw], ['hlAi', hlAiDraw], ['hlInb', hlInbDraw], ['hlSw', hlSwDraw], ['hlTg', hlTgDraw], ['hlLog', hlLogDraw], ['hlPay', hlPayDraw], ['hlBk', hlBkDraw]].filter(x => !typed(x[0])).map(x => Promise.resolve(x[1]()).catch(() => {}));   // введене в полі не стираємо
+        if (!same) Promise.race([Promise.all(all), new Promise(z => setTimeout(z, 12000))]).then(() => { if (!K.isConnected) return; K.hidden = false; if ($('hlWait')) $('hlWait').hidden = true; hlCols(K); });   // усі підключення разом, один раз
+      }
+      if (wasT) scrollTo(0, y);
     } catch (e) { if (nav === navSeq) $('hlBody').innerHTML = errBox(e); }
   }
 
@@ -12887,6 +12912,7 @@
   async function hlAiDraw() {
     const box = $('hlAi'); if (!box) return;
     let i = null; try { i = await api('ai.info', {}); } catch (e) { box.innerHTML = HL_AI_T + '<p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    if ($('hlAi') !== box) return;
     const er = i.err && i.err.text ? i.err : null, code = er ? String(er.code || '') : '', when = er && er.at ? ' (' + tkTime(er.at) + ')' : '';
     const row = (lv, b, sm) => '<div class="hl-row lv-' + lv + '"><span class="hl-dot">' + (lv === 'ok' ? '●' : lv === 'bad' ? '✕' : '▲') + '</span><div><b>' + b + '</b>' + (sm ? '<small>' + sm + '</small>' : '') + '</div></div>';
     // 18.12 (керівник): усі платні запити, і невдалі теж; хто читав
@@ -12951,6 +12977,7 @@
   async function hlBkDraw() {
     const box = $('hlBk'); if (!box) return;
     let i = null; try { i = await api('backup.info', {}); } catch (e) { box.innerHTML = '<h2>Копія бази в інший акаунт</h2><p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    if ($('hlBk') !== box) return;
     const bad = /ПОМИЛКА/.test(i.last), when = i.last ? tkTime(i.last.split(' ')[0]) : '';
     const sub = !i.set ? 'щодня о ' + i.hour + ':00 копія бази без паспортів водіїв піде листом на пошту іншого акаунта — вона вціліє, навіть якщо з цим акаунтом щось трапиться'
       : i.pending ? 'пробна копія піде за хвилину — перевірте пошту ' + i.to
@@ -12968,6 +12995,7 @@
   async function hlPayDraw() {
     const box = $('hlPay'); if (!box) return;
     let i = null; try { i = await api('cfg.drvpay', {}); } catch (e) { box.innerHTML = '<h2>Зарплата в кабінеті водія</h2><p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    if ($('hlPay') !== box) return;
     box.innerHTML = '<h2>Зарплата в кабінеті водія</h2><div class="hl-row lv-' + (i.hidden ? 'warn' : 'ok') + '"><span class="hl-dot">' + (i.hidden ? '▲' : '●') + '</span><div><b>' + (i.hidden ? 'Сховано від водіїв' : 'Водії бачать свою зарплату') + '</b><small>' +
       (i.hidden ? 'водії бачать лише свої рейси; ви в кабінеті водія бачите все' : 'нараховано за рейси, кругорейси, виплати й «до виплати»') + '</small></div></div>' +
       (i.canSet ? '<button class="btn" id="hlPayT">' + (i.hidden ? 'Показати водіям зарплату' : 'Сховати зарплату від водіїв') + '</button>' : '');
@@ -12976,6 +13004,7 @@
   async function hlLogDraw() {
     const box = $('hlLog'); if (!box) return;
     let i = null; try { i = await api('cfg.logist', {}); } catch (e) { box.innerHTML = '<h2>Кнопка «Логіст» у водіїв</h2><p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    if ($('hlLog') !== box) return;
     const cur = i.tel || '', fb = CFG.LOGIST_TEL || '', L = i.logists || [];
     const line = (id, label, val, sub) => '<div class="hl-row lv-' + (val ? 'ok' : 'warn') + '"><span class="hl-dot">' + (val ? '●' : '▲') + '</span><div><b>' + esc(label) + '</b><small>' + sub + '</small>' +
       '<div class="hl-logf"><input data-lname="' + esc(id) + '" type="tel" inputmode="tel" autocomplete="off" placeholder="+380XXXXXXXXX" aria-label="Номер: ' + esc(label) + '" value="' + esc(val) + '"><button class="btn" data-lsave="' + esc(id) + '">Зберегти</button></div></div></div>';
