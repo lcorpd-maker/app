@@ -1,6 +1,6 @@
 // Офлайн-оболонка: екрани відкриваються навіть без зв'язку; дані завжди беруться з сервера.
-const VERSION = 'v60.06';   // змінюйте при кожному оновленні вигляду — телефони підхоплять нову версію   // ⚠ разом з VERSION міняйте ?v= в SHELL нижче та в index.html
-const SHELL = ['./', 'index.html', 'app.js?v=60.06', 'drive.js?v=60.06', 'train.js?v=60.06', 'style.css?v=60.06', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const VERSION = 'v60.16';   // змінюйте при кожному оновленні вигляду — телефони підхоплять нову версію   // ⚠ разом з VERSION міняйте ?v= в SHELL нижче та в index.html
+const SHELL = ['./', 'index.html', 'app.js?v=60.16', 'drive.js?v=60.16', 'train.js?v=60.16', 'style.css?v=60.16', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 // v57.0: оминаємо кеш браузера (GitHub Pages тримає файли 10 хв) — інакше нова версія ставала зі старим app.js.
 // v58.6: коментар стояв посеред рядка й «з'їдав» закривальні дужки — файл не розбирався, і нова версія воркера не ставилась (з v57.0). Виправлено.
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });
@@ -33,7 +33,8 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   // З-085: відкриваємо саме те, про що сповіщення: відкритій програмі — повідомлення, закритій — адреса з міткою й рейсом
   const d = e.notification.data || {}, u = new URL(d.url || './', self.registration.scope);
+  const doc = u.searchParams.get('doc') || '';   // нагадування про документи: який саме (Docs.js, docsUrl_)
   if (d.tag) { u.searchParams.set('push', d.tag); if (d.trip) u.searchParams.set('trip', d.trip); if (/^docs-/.test(d.tag) && d.title) u.searchParams.set('say', d.title); }
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => { const w = ws.find(x => x.url.startsWith(self.registration.scope));
-    if (!w) return self.clients.openWindow(u.href); w.postMessage({ type: 'push', tag: d.tag, trip: d.trip, title: d.title }); return w.focus(); }));
+    if (!w) return self.clients.openWindow(u.href); w.postMessage({ type: 'push', tag: d.tag, trip: d.trip, title: d.title, doc }); return w.focus(); }));
 });
