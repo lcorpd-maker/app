@@ -11,8 +11,8 @@ const D = { from: now - 6 * 24 * H, to: now, circle: '1101-41', truck: '1101', o
   items: [{ at: now - 5 * 24 * H, kind: 'отримано', text: 'Видано під звіт', sum: 300, cur: 'EUR', src: 'програма' }, { at: now - 4 * 24 * H, kind: 'витрата', text: 'Парковка', sum: 45, cur: 'EUR', src: 'водій' }] };
 const odo = v => ({ odo: v, at, live: true, src: 'Freetrack' }), OLD = { id: 'RP-1', from: D.from, to: now - H, status: 'надіслано', fact: { EUR: 255, UAH: 0 }, odoA: 508120, odoB: 511430 };
 const CASES = { 'трекер': { o: { ok: true, a: { odo: 508120, src: 'Freetrack' }, odo: odo(511430), busy: 0 }, v: '511430', re: /508.120.км \(з трекера\)[\s\S]*З GPS-трекера: 511.430.км/ },
-  'початок-у-черзі': { o: { ok: true, a: null, wait: true, odo: { ...odo(511002), at: new Date(now - 11 * H).toISOString() }, busy: 240 }, v: '', re: /трекер ще рахує[\s\S]*через 4 хв, число підставиться само[\s\S]*Останнє: 511.002/ },
-  'без-звʼязку': { o: null, v: '', re: /можна пропустити[\s\S]*Не вдалося взяти з трекера/ }, 'немає-трекера': { o: { ok: true, a: null, odo: null, busy: 0 }, v: '', re: /показань немає[\s\S]*Свіжих показань трекера немає/ },
+  'початок-у-черзі': { o: { ok: true, a: null, wait: true, odo: { ...odo(511002), at: new Date(now - 11 * H).toISOString() }, busy: 240 }, v: '', re: /трекер допише сам[\s\S]*Чекаємо трекер, 4 хв/ },
+  'без-звʼязку': { o: null, v: '', re: /програма допише сама[\s\S]*Не вдалося взяти з трекера/ }, 'немає-трекера': { o: { ok: true, a: null, odo: null, busy: 0 }, v: '', re: /показань немає[\s\S]*Свіжих показань трекера немає/ },
   'доповнення': { d: { odoA: 508120, odoB: null, odoT: undefined, fixes: 'RP-1' }, list: [OLD], o: { ok: true, a: null, odo: null }, v: '511430', re: /508.120.км/ } };
 await mkdir(out, { recursive: true }); let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  ❌ ' + m); } };
 const br = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
@@ -33,6 +33,6 @@ await Promise.all((process.env.THEMES || 'light,dark').split(',').map(async them
     C.down = 1; await p.click('.odo-live'); await p.waitForFunction(() => /немає зв/.test(document.getElementById('rpOdoT').innerText)); ok((await p.inputValue('#rpOdo')).replace(/\s/g, '') === '507000', 'немає зв’язку — вписане водієм не чіпаємо'); C.down = 0;
     await p.click('.odo-live'); await p.waitForTimeout(900); ok((await p.inputValue('#rpOdo')).replace(/\s/g, '') === '511430', '«Оновити з трекера» бере показання трекера'); await reopen().catch(() => {}); ok((await p.inputValue('#rpOdo')).replace(/\s/g, '') === '511430', 'після оновлення старе число не повертається');
     await p.fill('#rpOdo', '507000'); await p.fill('#rpF_UAH', '0'); await p.fill('#rpF_EUR', '255'); await p.waitForTimeout(700); await p.click('#rpSend'); await p.waitForTimeout(300); ok(/менший, ніж на початку/.test(await p.locator('.ask').innerText()), 'менше за початок — питаємо'); await p.screenshot({ path: join(out, 'звіт-менше.png') });
-    await p.locator('.ask .primary').click(); await p.waitForTimeout(400); await p.locator('.ask .primary').click(); await p.waitForTimeout(600); ok(sent.length === 1 && sent[0].odoB === '507000', 'надіслано те, що вписав водій: ' + JSON.stringify(sent)); }
+    await p.locator('.ask [data-a="1"]').click(); await p.waitForTimeout(400); await p.locator('.ask .primary').click(); await p.waitForTimeout(600); ok(sent.length === 1 && sent[0].odoB === '507000', 'надіслано те, що вписав водій: ' + JSON.stringify(sent)); }
   await ctx.close(); } }));
 await br.close(); srv.close(); console.log(bad ? bad + ' помилок' : '✅ звіт кругорейсу: усе гаразд'); process.exit(bad ? 1 : 0);
