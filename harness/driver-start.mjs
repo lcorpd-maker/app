@@ -22,7 +22,7 @@ async function open({ w = 390, h = 844, theme = 'light', over = {}, sw = false }
   X.bar = q => p.evaluate(q => document.querySelector('#drvBar [data-q="' + q + '"]').click(), q); X.shot = n => OUT ? p.screenshot({ path: join(OUT, n + '.png') }) : 0;
   X.close = async () => { await ctx.close(); srv.closeAllConnections(); srv.close(); }; return X;
 }
-const own = cl(R['truck.state']); own.current = { truck: '1101', trailer: 'P1', at: new Date(Date.now() - 864e5).toISOString(), odo: 512300 };
+const own = cl(R['truck.state']); own.logistTel = '+380000000000'; own.current = { truck: '1101', trailer: 'P1', at: new Date(Date.now() - 864e5).toISOString(), odo: 512300 };
 const acts = L => L.map(c => c.action).filter(a => /add|give|take|submit/.test(a)), sleep = ms => new Promise(r => setTimeout(r, ms));
 const J = {
   async give() {
@@ -91,7 +91,7 @@ const J = {
   },
   async screen() {
     for (const [w, h, th] of [[360, 640, 'light'], [390, 844, 'dark'], [320, 568, 'light']]) {
-      const t = await open({ w, h, theme: th, over: { 'trip.status': () => stage(4), 'trip.status.add': () => ({ ok: false, code: 'bad', error: 'Рейс закрито. Подзвоніть логісту.' }), 'my.pay': () => Object.assign(cl(R['my.pay']), { crossAsk: [{ qid: 'q1', text: 'Коли ви перетнули кордон на виїзд?', hint: 'Рейс 1101-101 Львів → Познань', from: '2026-12-20', kind: 'go' }] }) } }), p = t.p, box = q => p.evaluate(q => { const b = document.querySelector(q).getBoundingClientRect(); return { t: b.top, b: b.bottom, l: b.left, r: b.right }; }, q);
+      const t = await open({ w, h, theme: th, over: { 'truck.state': () => Object.assign(cl(R['truck.state']), { logistTel: '+380000000000' }), 'trip.status': () => stage(4), 'trip.status.add': () => ({ ok: false, code: 'bad', error: 'Рейс закрито. Подзвоніть логісту.' }), 'my.pay': () => Object.assign(cl(R['my.pay']), { crossAsk: [{ qid: 'q1', text: 'Коли ви перетнули кордон на виїзд?', hint: 'Рейс 1101-101 Львів → Познань', from: '2026-12-20', kind: 'go' }] }) } }), p = t.p, box = q => p.evaluate(q => { const b = document.querySelector(q).getBoundingClientRect(); return { t: b.top, b: b.bottom, l: b.left, r: b.right }; }, q);
       const na = await box('.next-action'), und = await box('#stUndo'); ok(h > 700 || na.b - na.t < 90, w + '×' + h + ': над кнопкою кроку нічого не закриває адресу', na); ok(und.r <= w && und.b - und.t >= 44, w + '×' + h + ': «Скасувати» видно цілим', und); await t.shot('головна-' + w + '-' + th);
       const fl = await p.evaluate(async () => { const n = document.querySelector('.next-action'); let c = 0, max = 0; const o = new MutationObserver(() => c++); o.observe(n, { attributes: true, attributeFilter: ['class'] }); for (let y = 0; y < 420; y += 12) { scrollTo(0, y); await new Promise(r => setTimeout(r, 40)); c = 0; await new Promise(r => setTimeout(r, 110)); max = Math.max(max, c); } o.disconnect(); scrollTo(0, 0); await new Promise(r => setTimeout(r, 200)); return max; }); ok(fl < 3, w + '×' + h + ': смужка кроку не мигає під час гортання', fl);
       const nU = t.calls.filter(c => c.action === 'trip.status.undo').length; await p.evaluate(() => document.querySelector('#stUndo').click()); ok(/Скасувати крок/.test(await p.innerText('.ask-wrap')), '«Скасувати» спершу питає'); await p.click('.ask-wrap [data-a="0"]'); await p.waitForTimeout(400); ok(nU === t.calls.filter(c => c.action === 'trip.status.undo').length && await p.$('#stUndo'), '«Ні» — крок лишився');
