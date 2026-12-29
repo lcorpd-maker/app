@@ -493,15 +493,17 @@
   const bgHeld = {}; let bgBtnLast = null;
   const heldIn = '<span class="spin-s" aria-hidden="true"></span>Перевіряю…';
   /* «Передати в бухгалтерію» у списку: чого бракує — лишається в рядку (кнопкою в рейс), а переданий рядок не зникає з-під руки. До нового відбору чи свіжого списку. */
-  let handNo = {}, handOk = {};
-  const handClr = () => { handNo = {}; handOk = {}; };
+  let handNo = {}, handOk = {}; const handAt = {};   // handAt — коли стало «Невідомо»
+  const handClr = () => { Object.keys(handNo).forEach(k => { if (handNo[k] !== '?') delete handNo[k]; }); handOk = {}; };   // «Невідомо» відбір і копія не знімають — лише свіжа відповідь сервера
+  /** Свіжий рейс чи список, запитаний уже після «Невідомо» (t0): тепер відомо. has(id) — передачу записано; тоді й «Не знаю, чи рейс передано» на екрані вже зайве. */
+  const handTold = (t0, has) => { let n = 0; Object.keys(handNo).forEach(id => { if (handNo[id] !== '?' || !(t0 > (handAt[id] || 0))) return; n++; delete handNo[id]; const t = $('toast'); if (has(id) && t && t.dataset.hk === 'hand:' + id) { t.hidden = true; t.dataset.hk = t.dataset.bg = ''; } }); return n; };
   const handBtn = (id, cls, t) => handOk[id] ? '<span class="tq-hok">✔ передано</span>' : handNo[id] && handNo[id] !== '?' ? '<button type="button" class="' + cls + ' tq-hno" data-handno="' + esc(id) + '" title="' + esc('Рейс ще не передано: ' + handNo[id] + '. Відкрити рейс') + '">' + esc(cap(handNo[id])) + ' ›</button>'
     : heldBtn('hand:' + id, 'class="' + cls + '" data-trhand="' + esc(id) + '" title="' + (handNo[id] ? 'Невідомо, чи рейс передано. Повторити безпечно: двічі не передасться' : 'Рейс розвантажено — передати в бухгалтерію') + '"', handNo[id] ? 'Невідомо, повторити' : t);
   const handDraw = () => { if (current && current.sheet === 'Рейси' && current.rows && $('trips2') && $('trips2').innerHTML) renderTrips2(); };
   /** Передали чи скасували передачу деінде (картка, панель машини) — рядок і лічильник списку кажуть те саме. Лише з самих цих дій, не з tripRowSync: форма рейсу віддає туди весь рядок. */
   const handSync = (id, row, ok) => { if (!('Передано в бухгалтерію' in row)) return; delete handNo[id]; if (row['Передано в бухгалтерію'] && ok !== false) handOk[id] = 1; else delete handOk[id]; tbUnhand(id, row['Передано в бухгалтерію'] ? -1 : 1); handDraw(); };
   /** Відмова чи «не знаю» — у рядок списку. seen — людина ще на цьому рейсі й причину вже бачить; «не знаю» лишаємо завжди. */
-  const handFail = (id, w, seen) => { if (seen && w !== '?') return; handNo[id] = w; handDraw(); };
+  const handFail = (id, w, seen) => { if (seen && w !== '?') delete handNo[id]; else { handNo[id] = w; handAt[id] = Date.now(); } handDraw(); };
   /** Картка й панель: плитка «Бухгалтерія» перемальована, поки сервер думає, — далі «Перевіряю…». */
   const heldTiles = (box, id) => { const hk = 'hand:' + id; if (bgHeld[hk]) box.querySelectorAll('button[data-tk]').forEach(b => { if (/"a":"hand"/.test(b.dataset.tk)) heldOn(b, hk); }); };
   const heldOn = (b, hk) => { if (b.dataset.h1) return; b.dataset.held = hk; b.dataset.h1 = b.textContent; if (b.offsetWidth) b.style.minWidth = b.offsetWidth + 'px'; b.disabled = true; b.setAttribute('aria-busy', 'true'); b.innerHTML = heldIn; };
@@ -3730,11 +3732,11 @@
     try {
       const { out, t0 } = await apiAfter('list', { sheet: t.sheet });
       if (!me || me.login !== login) return;
-      shcPut(t.sheet, out, t0);
+      shcPut(t.sheet, out, t0); const told = t.sheet === 'Рейси' && handTold(t0, id => (out.rows || []).some(x => String(x['Рейс ID']) === id && x['Передано в бухгалтерію']));
       if (c) { if (run !== shRun || !current || current.sheet !== t.sheet) return;
         if ($('view').hidden) { put(out, true); freshLine($('viewFresh'), t0, false, again); return; }   // людина в картці рейсу — «Назад» покаже вже свіже
         const ch = Object.assign(rowsChanged(c, out), { root: $('view'), noun: t.sheet === 'Рейси' ? ['рейс', 'рейси', 'рейсів'] : ['запис', 'записи', 'записів'] });
-        if (JSON.stringify(out) !== JSON.stringify(c)) { const y = window.scrollY; put(out, true); window.scrollTo(0, y); flashRows(ch); }
+        if (JSON.stringify(out) !== JSON.stringify(c)) { const y = window.scrollY; put(out, true); window.scrollTo(0, y); flashRows(ch); } else if (told) handDraw();
         freshLine($('viewFresh'), t0, false, again, ch.n || t.force ? ch : null); return; }
       if (open0 !== navSeq) return;
       put(out); show('view'); freshLine($('viewFresh'), t0, false, again);
@@ -3982,7 +3984,7 @@
     const fx = e.target.closest('[data-trfix]'); if (fx) { e.stopPropagation(); return tbFix(fx.dataset.trfix); }
     const hn = e.target.closest('[data-handno]'); if (hn) { e.stopImmediatePropagation(); const id = hn.dataset.handno; tbY = window.scrollY; return openTrip(id, 'view'); }   // повернуться — кнопка знову «Передати»
     const h = e.target.closest('[data-trhand]'); if (h) { e.stopPropagation(); const id = h.dataset.trhand, row = { 'Передано в бухгалтерію': new Date().toISOString(), 'Передав у бухгалтерію': me.name };
-      bgDo('save', { sheet: 'Рейси', row: Object.assign({ 'Рейс ID': id }, row) }, { what: 'рейс ' + id, ok: PK_OK.hand(id), hold: 'hand:' + id, no: w => { handNo[id] = w; if (current && current.sheet === 'Рейси' && !$('view').hidden) renderTrips2(); },
+      bgDo('save', { sheet: 'Рейси', row: Object.assign({ 'Рейс ID': id }, row) }, { what: 'рейс ' + id, ok: PK_OK.hand(id), hold: 'hand:' + id, no: w => handFail(id, w),
         apply: () => { if (!current || current.sheet !== 'Рейси' || !current.rows) return; const r = current.rows.find(x => String(x['Рейс ID']) === id); if (r) Object.assign(r, row); handOk[id] = 1; tbUnhand(id, -1); if (!$('view').hidden) renderTrips2(); }, done: () => boardStale() });
       return; }
     const g = e.target.closest('[data-trg]'); if (g) { tOpen[g.dataset.trg] = !tOpen[g.dataset.trg]; return renderTrips2(); }
@@ -12002,7 +12004,7 @@
     const got = {}; keys.forEach((k, i) => { got[k] = res[i] instanceof Error ? null : res[i]; });
     const tr = got.tr, r = tr && tr.rows && tr.rows[0];
     if (!r) { $('tripBody').innerHTML = '<p class="msg">Рейс ' + esc(id) + ' не знайдено.</p>'; return; }
-    if (handNo[id] === '?' && r['Передано в бухгалтерію']) { const h = { 'Передано в бухгалтерію': r['Передано в бухгалтерію'], 'Передав у бухгалтерію': r['Передав у бухгалтерію'] }; tripRowSync(id, h); handSync(id, h); }   // відповідь загубилась, а сервер записав
+    if (handNo[id] === '?' && r['Передано в бухгалтерію']) { const h = { 'Передано в бухгалтерію': r['Передано в бухгалтерію'], 'Передав у бухгалтерію': r['Передав у бухгалтерію'] }; handTold(Infinity, x => x === id); tripRowSync(id, h); handSync(id, h); }   // відповідь загубилась, а сервер записав
     const own = (x, k) => x && x.rows ? x.rows.filter(z => String(z[k] == null ? '' : z[k]).trim() === id) : null;
     const wasCp = !!tripD.fromCp, had = !!tripD.r, jrKeep = tripD.jr;
     Object.assign(tripD, { part: false, main: true, fromCp: false, r, cols: tr.columns, trailers: tr.trailers || null, drivers: tr.drivers || null, dups: tr.dups || null, dupDrop: !!tr.dupDrop, tripDel: !!tr.tripDel, who: tr.who || null, remind: tr.remind || null, km: tr.km || null, prof: tr.prof || null, bill: tr.bill || null, gone: tr.gone || null, pay: tr.pay || null, unl: tr.unl || null, zv: own(got.zv, 'Рейс ID'), mv: own(got.mv, 'Рейс ID'), jr: tripD.jr0 !== undefined ? tripD.jr0 : wasCp ? jrKeep : null, st: got.st && got.st.trip ? got.st : null, docs: got.docs || null, hv: tripD.hv || null });
