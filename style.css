@@ -7563,7 +7563,10 @@ html[data-zoom] .docask .btn { justify-content: center; text-align: center; }
 #dcSel[hidden] { display: none; }
 .dc-hd { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 12px; }
 #dcard .dc-hd h1 { position: static; width: auto; height: auto; clip: auto; margin: 0; font-size: 26px; line-height: 32px; }
-#dcBtns { display: inline-flex; gap: 8px; }
+#dcBtns { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.ask.dc-pct p { margin: 0 0 12px; font-size: 15px; } .ask.dc-pct h3 { margin: 4px 0 6px; font-size: 15px; }
+.dc-pf { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; margin-bottom: 10px; align-items: end; } .dc-pf input { width: 100%; margin: 0; height: 46px; min-height: 46px; box-sizing: border-box; } .dc-pf label { display: block; margin: 0 0 6px; line-height: 20px; }
+.dc-pf input[aria-invalid] { border-color: var(--bad-fg); } .dc-pu { display: flex; align-items: center; gap: 8px; font-weight: 700; } .dc-ph2 { list-style: none; margin: 0 0 8px; padding: 0; font-size: 15px; line-height: 24px; }
 #dcBtns .btn { margin: 0; white-space: nowrap; text-decoration: none; }
 .dc-r { display: grid; gap: var(--g); margin-bottom: var(--g); align-items: stretch; }
 .dc-r1 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.62fr) minmax(0, 1.08fr); }

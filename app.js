@@ -3920,6 +3920,7 @@
   // 14.12 (уся команда): у логіста — «Ваша дія» і «Стан»; кожне число — тег сервера (tripsBoss_), нулі сховано
   const LG_ACT = [['hand', ['передати в бухгалтерію'], 'warn', 'розвантажено — передайте рейс у бухгалтерію'], ['docs', ['надіслати документи клієнту'], 'warn', 'бухгалтерія зробила акт і рахунок — зберіть пакет і надішліть клієнту'],
     ['nocirc', ['обрати кругорейс'], 'warn', 'немає номера кругорейсу (за 60 днів) — без нього не порахується зарплата водія. Кругорейс — усі рейси машини від експорту до наступного експорту. Номер ставиться у вкладці «Кругорейси»'],
+    ['nokind', ['обрати вид рейсу'], 'warn', 'рейс по Україні, а «Перехід» порожній: впишіть «по Україні» або «Переїзд на експорт» — доки не обрано, зарплата водія не рахується'],
     ['cont', ['повернути контейнер', 'повернути контейнери', 'повернути контейнери'], 'warn', 'порожній контейнер треба повернути сьогодні або завтра (або строк уже минув)'], ['nofr', ['внести фрахт'], 'warn', 'в дорозі чи заплановано, а фрахт не внесено'],
     ['rem', ['нагадати про оплату'], 'bad', 'клієнт не оплатив вчасно — як у «Боржниках»; нагадати — у картці рейсу'], ['old', ['перевірити давній борг', 'перевірити давні борги', 'перевірити давні борги'], 'warn', 'оплата прострочена понад 60 днів — можливо, клієнт уже заплатив, а в програмі не відмічено: перевірте з бухгалтерією за банківською випискою']];
   const LG_ST = [['go', ['в дорозі'], ''], ['plan', ['заплановано'], ''], ['owed', ['чекає оплати', 'чекають оплати', 'чекають оплати'], '', 'клієнт ще не оплатив, але строк оплати не минув (рейси, ще не передані в бухгалтерію, — окремо в «Ваша дія»)']];
@@ -3987,7 +3988,7 @@
 
   /* 21.12 (власниця, макет «Рейсів»): список на всю ширину, рядок — у повну картку рейсу на весь екран (openTrip). Окремої панелі немає.
      Колонки: машина з причепом, водій, маршрут і клієнт, дати, фрахт, ціна за км, етап, оплата (керівнику ще «Логіст»). */
-  const TB_IC = { dup: ['дубль?', 'w', 'можливий дубль — відкрийте рейс'], rem: ['нагадати', 'b', 'оплата прострочена — нагадайте клієнту'], nofr: ['фрахт?', 'w', 'фрахт не внесено'], nocirc: ['обрати кругорейс', 'w', 'не вказано, до якої поїздки «туди й назад» належить рейс, — без цього не порахується зарплата водія'] };
+  const TB_IC = { nokind: ['вид рейсу?', 'w', 'впишіть у «Перехід» «по Україні» або «Переїзд на експорт» — без цього не порахується зарплата водія'], dup: ['дубль?', 'w', 'можливий дубль — відкрийте рейс'], rem: ['нагадати', 'b', 'оплата прострочена — нагадайте клієнту'], nofr: ['фрахт?', 'w', 'фрахт не внесено'], nocirc: ['обрати кругорейс', 'w', 'не вказано, до якої поїздки «туди й назад» належить рейс, — без цього не порахується зарплата водія'] };
   function tbStageCol(r) {
     const tg = tbTags(r), u = trUnl(r);
     if (tg.indexOf('go') >= 0) { const x = board && board.trucks && board.trucks.find(y => String(y.id) === String(r['Авто ID'] || '')), sg = x && x.trip && String(x.trip.id) === String(r['Рейс ID']) && bStage(x);
@@ -6086,7 +6087,7 @@
     const P = D.person, N = D.now, boss = !!D.can.money;
     $('dcH').textContent = D.name;
     $('dcSub').textContent = [D.can.time || !P.phone ? '' : P.phone, N.truck ? 'машина ' + N.truck : 'без машини', N.trailer ? 'причіп ' + N.trailer : '', N.logist ? 'логіст ' + N.logist : '', P.active === false ? 'не працює' : ''].filter(Boolean).join(' · ');
-    $('dcBtns').innerHTML = (P.phone ? '<a class="btn small" href="tel:' + esc(P.phone.replace(/[^\d+]/g, '')) + '" title="' + esc(P.phone) + '">Подзвонити</a>' : '') + (moneyCan() && D.can.time ? '<button type="button" class="btn small" data-dc="money">Видати гроші…</button>' : '') + (D.can.time ? '<button type="button" class="btn small" data-dc="send">' + (navigator.share ? 'Надіслати' : 'Скопіювати') + ' дані…</button>' : '');
+    $('dcBtns').innerHTML = (P.phone ? '<a class="btn small" href="tel:' + esc(P.phone.replace(/[^\d+]/g, '')) + '" title="' + esc(P.phone) + '">Подзвонити</a>' : '') + (moneyCan() && D.can.time ? '<button type="button" class="btn small" data-dc="money">Видати гроші…</button>' : '') + (D.pct ? '<button type="button" class="btn small" data-dc="pct">' + dcPctT(D.pct) + '</button>' : '') + (D.can.time ? '<button type="button" class="btn small" data-dc="send">' + (navigator.share ? 'Надіслати' : 'Скопіювати') + ' дані…</button>' : '');
     b.className = 'dc' + (boss ? ' boss' : '') + (D.can.time ? '' : ' mech');
     b.innerHTML = '<div class="dc-r dc-r1">' + (D.can.time ? dcPerson(D) : '') + (P.docs ? dcDocs(D) : '') + dcNow(D) + '</div>' + (D.can.time ? dcTime(D) : '') +
       dcTrips(D) + dcOff(D) + (boss ? dcPayBox(D) : '');
@@ -6255,6 +6256,34 @@
       '<div class="dc-more">' + (P.rows.length > top || loose.length ? dcA('data-dc="pay" aria-expanded="' + dc.pay + '"', dc.pay ? 'Згорнути' : P.rows.length > top ? 'Усі ' + P.rows.length + ' ' + plural(P.rows.length, 'кругорейс', 'кругорейси', 'кругорейсів') + ' ›' : 'Виплати без кругорейсу · ' + loose.length + ' ›') + ' ' : '') + '<span class="mu">Залишок = нараховано + доплати − утримано − виплачено.' + (P.questions ? ' <b>' + P.questions + ' ' + plural(P.questions, 'питання', 'питання', 'питань') + ' водія відкрито.</b>' : '') + '</span></div></section>';
   }
 
+  /* ── З-139 (29.12, власниця: «у керівника в налаштуваннях кожного водія можливість прописати %»): відсоток водія. Числа й межі дати — сервер (DrvPct.gs). ── */
+  const dcPc = n => dcNb(String(n).replace('.', ',') + ' %');
+  const dcPctT = p => p.now == null && !p.next ? 'Вказати відсоток…' : 'Відсоток: ' + (p.now == null ? '—' : dcPc(p.now)) + (p.next ? ', з ' + esc(dd(p.next.from)) + ' — ' + dcPc(p.next.pct) : '');
+  function dcPct(D) {
+    const p = D.pct, id = dc.id, w = document.createElement('div'), td = D.today, v0 = p.next ? p.next.pct : p.now, d0 = p.next ? p.next.from : p.now == null ? p.min : td;
+    w.className = 'ask-wrap';
+    w.innerHTML = '<div class="ask ask-f dc-pct" role="dialog" aria-modal="true"><h2>Відсоток водія · ' + esc(D.name) + '</h2>' +
+      '<p class="muted">' + (p.now == null ? 'Відсоток ще не вказано, тож міжнародні рейси водія не рахуються.' : 'Зараз ' + dcPc(p.now) + ' від фрахту.' + (p.next ? ' З ' + esc(pkD(p.next.from)) + ' буде ' + dcPc(p.next.pct) + '.' : '')) + '</p>' +
+      (p.edit ? '<div class="dc-pf"><div><label for="dpV">' + (p.next ? 'Запланований відсоток' : p.now == null ? 'Відсоток' : 'Новий відсоток') + '</label><span class="dc-pu"><input id="dpV" inputmode="decimal" autocomplete="off" value="' + (v0 == null ? '' : esc(String(v0).replace('.', ','))) + '"><span aria-hidden="true">%</span></span></div>' +
+        '<div><label for="dpD">Діє з</label><input id="dpD" type="date" min="' + esc(p.min) + '" value="' + esc(d0) + '"></div></div>' +
+        '<p class="muted small">Рахується для рейсів, завантажених від цієї дати. Минулі кругорейси не зміняться: найраніша дата — ' + esc(pkD(p.min)) + '. За АДР ще +1 % додається окремо.</p>' : '') +
+      (p.list.length > 1 ? '<h3>Як змінювався</h3><ul class="dc-ph2">' + p.list.map(x => '<li><b>' + dcPc(x.pct) + '</b> з ' + esc(pkD(x.from)) + (x.from > td ? ' <span class="muted">заплановано</span>' : '') + '</li>').join('') + '</ul>' : '') +
+      '<p class="msg" id="dpM"></p><div class="ask-btns"><button type="button" class="btn" data-a="0">' + (p.edit ? 'Скасувати' : 'Закрити') + '</button>' + (p.edit ? '<button type="button" class="primary" data-a="1">Зберегти</button>' : '') + '</div></div>';
+    const q = s => w.querySelector(s), op = 'DP-' + newId().slice(0, 16);
+    const save = async () => {
+      const i = q('#dpV'), d = q('#dpD'), v = i.value.trim().replace('%', '').trim().replace(',', '.'), bad = (el, t) => { [i, d].forEach(x => x.removeAttribute('aria-invalid')); if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } q('#dpM').textContent = t; };
+      if (!/^\d{1,2}(\.\d{1,2})?$/.test(v)) return bad(i, 'Впишіть відсоток числом, наприклад 17 або 17,5');
+      if (!d.value) return bad(d, 'Вкажіть, з якої дати діє');
+      const b = q('[data-a="1"]'); bad(null, ''); b.disabled = true; b.textContent = 'Зберігаю…';
+      try { const r = await api('drv.pct', { id, pct: +v, from: d.value, opId: op }); w.remove();
+        if (dcD === D) { D.pct = r.pct; shcAll().then(() => shcPut('§dcard:' + id, D)).catch(() => {}); dcPaint(); }
+        toast(r.saved ? '✔ ' + esc(D.name) + ': ' + dcPc(+v) + ' з ' + esc(pkD(d.value)) : 'Нічого не змінилось: ' + dcPc(+v) + ' уже записано'); }
+      catch (e) { b.disabled = false; b.textContent = 'Зберегти'; bad(/дат|кругорейс/i.test(String(e.message)) ? d : null, errT(e)); } };
+    w.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === '1') return save(); w.remove(); };
+    w.querySelectorAll('input').forEach(x => { x.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); save(); } }; });
+    dlgOpener = document.activeElement; document.body.appendChild(w); const f = q('#dpV'); if (f) { f.focus(); f.select(); }
+  }
+
   /** «Надіслати дані…»: людина сама позначає, що саме скопіювати чи надіслати. */
   function dcSend(D) {
     const P = D.person, N = D.now, doc = re => (P.docs || []).find(d => re.test(d.type) && !d.missing), one = d => d.type + (d.num ? ': ' + d.num : '') + (d.until ? ', діє до ' + pkD(d.until) : '');
@@ -6283,6 +6312,7 @@
       if (d.dccirc) return openCirc(d.dccirc);
       if (d.dcpays) { const k = 'p:' + d.dcpays; hzS.open[k] = !hzS.open[k]; return re('[data-dcpays="' + d.dcpays + '"]'); }
       if (d.dc === 'money') return moneyDriver(dc.id, D.name);
+      if (d.dc === 'pct') return dcPct(D);
       if (d.dc === 'send') return dcSend(D);
       if (d.dc === 'ees') return eesCheck(dc.id, D.name);
       if (d.dc === 'all' || d.dc === 'pay' || d.dc === 'open' || d.dc === 'marks') { dc[d.dc] = !dc[d.dc]; return re('[data-dc="' + d.dc + '"]'); }
@@ -12122,7 +12152,7 @@
     if (!v('Клієнт (як записано)')) M.push(['клієнт', 'Клієнт (як записано)']);
     if (!v('Фрахт')) M.push(['фрахт', 'Фрахт']);
     if (!l) M.push(['дата завантаження', 'Дата завантаження']);
-    if (intl && !v('Перехід')) M.push(['перехід кордону', 'Перехід']);
+    if (intl && !v('Перехід')) M.push(['перехід кордону або вид рейсу', 'Перехід']);
     if (!trEnded(r) && l >= trToday() && !v('Адреса завантаження')) M.push(['адреса завантаження', 'Адреса завантаження']);
     if (!trEnded(r) && (!u || u >= trToday()) && !v('Адреса розвантаження')) M.push(['адреса розвантаження', 'Адреса розвантаження']);
     return M;
