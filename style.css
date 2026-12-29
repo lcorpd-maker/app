@@ -8466,3 +8466,7 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 @media (max-width: 760px) { .bmynote { flex-direction: column; align-items: stretch; gap: 10px; } .bmynote .btn { min-height: 48px; } }
 .ask .lgc-tip, #bMyNote .btn.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); text-align: center; justify-content: center; } .ask .lgc-tip:hover, #bMyNote .btn.primary:hover { background: var(--primary-hover); } #bMyNote .btn.primary { min-height: 44px; padding: 0 18px; font-size: 15px; }
 .ask.tour { max-width: min(520px, calc(100vw - 24px)); }
+/* 29.12: нагадування про документи, які не дійшли до водія («Водії», угорі) */
+.np-rem { border: 1px solid var(--line); border-left: 4px solid var(--warn-bd); border-radius: 10px; background: var(--card); padding: 10px 12px; margin: 0 0 8px; font-size: 14px; }
+.np-r { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 0 0; margin-top: 6px; border-top: 1px solid var(--line); } .np-w a { color: var(--accent-text); white-space: nowrap; margin-left: 6px; } .np-d { flex: 1 1 220px; overflow-wrap: anywhere; } .np-r .btn { flex: none; width: auto; margin: 0; }
+@media (max-width: 760px) { .np-r .btn { min-height: 44px; } .np-w a { display: inline-flex; align-items: center; min-height: 44px; } }

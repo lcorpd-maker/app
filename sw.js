@@ -33,7 +33,8 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   // З-085: відкриваємо саме те, про що сповіщення: відкритій програмі — повідомлення, закритій — адреса з міткою й рейсом
   const d = e.notification.data || {}, u = new URL(d.url || './', self.registration.scope);
+  const doc = u.searchParams.get('doc') || '';   // нагадування про документи: який саме (Docs.js, docsUrl_)
   if (d.tag) { u.searchParams.set('push', d.tag); if (d.trip) u.searchParams.set('trip', d.trip); if (/^docs-/.test(d.tag) && d.title) u.searchParams.set('say', d.title); }
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => { const w = ws.find(x => x.url.startsWith(self.registration.scope));
-    if (!w) return self.clients.openWindow(u.href); w.postMessage({ type: 'push', tag: d.tag, trip: d.trip, title: d.title }); return w.focus(); }));
+    if (!w) return self.clients.openWindow(u.href); w.postMessage({ type: 'push', tag: d.tag, trip: d.trip, title: d.title, doc }); return w.focus(); }));
 });
