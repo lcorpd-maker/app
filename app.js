@@ -499,7 +499,9 @@
     : heldBtn('hand:' + id, 'class="' + cls + '" data-trhand="' + esc(id) + '" title="' + (handNo[id] ? 'Невідомо, чи рейс передано. Повторити безпечно: двічі не передасться' : 'Рейс розвантажено — передати в бухгалтерію') + '"', handNo[id] ? 'Невідомо, повторити' : t);
   const handDraw = () => { if (current && current.sheet === 'Рейси' && current.rows && $('trips2') && $('trips2').innerHTML) renderTrips2(); };
   /** Передали чи скасували передачу деінде (картка, панель машини) — рядок і лічильник списку кажуть те саме. Лише з самих цих дій, не з tripRowSync: форма рейсу віддає туди весь рядок. */
-  const handSync = (id, row) => { if (!('Передано в бухгалтерію' in row)) return; delete handNo[id]; if (row['Передано в бухгалтерію']) handOk[id] = 1; else delete handOk[id]; tbUnhand(id, row['Передано в бухгалтерію'] ? -1 : 1); handDraw(); };
+  const handSync = (id, row, ok) => { if (!('Передано в бухгалтерію' in row)) return; delete handNo[id]; if (row['Передано в бухгалтерію'] && ok !== false) handOk[id] = 1; else delete handOk[id]; tbUnhand(id, row['Передано в бухгалтерію'] ? -1 : 1); handDraw(); };
+  /** Відмова чи «не знаю» — у рядок списку. seen — людина ще на цьому рейсі й причину вже бачить; «не знаю» лишаємо завжди. */
+  const handFail = (id, w, seen) => { if (seen && w !== '?') return; handNo[id] = w; handDraw(); };
   /** Картка й панель: плитка «Бухгалтерія» перемальована, поки сервер думає, — далі «Перевіряю…». */
   const heldTiles = (box, id) => { const hk = 'hand:' + id; if (bgHeld[hk]) box.querySelectorAll('button[data-tk]').forEach(b => { if (/"a":"hand"/.test(b.dataset.tk)) heldOn(b, hk); }); };
   const heldOn = (b, hk) => { if (b.dataset.h1) return; b.dataset.held = hk; b.dataset.h1 = b.textContent; if (b.offsetWidth) b.style.minWidth = b.offsetWidth + 'px'; b.disabled = true; b.setAttribute('aria-busy', 'true'); b.innerHTML = heldIn; };
@@ -519,7 +521,7 @@
       const lk = e && e.code === 'locked' && data && data.row && data.row['Рейс ID'];   // бракує документа — повтор не допоможе, веде в рейс
       if (hk) {   // сервер не встиг відповісти — він міг і записати: не кажемо «не передано»; повторна передача лише поставить ту саму позначку
         const w = errT(e).replace(/^Щоб передати рейс у бухгалтерію, /, '').replace(/\.$/, ''), cut = e && e.net && !e.timeout && net0, dim = e && (e.timeout || e.code === 'server' || cut); if ((lk || dim) && o.no) o.no(lk ? w : '?');
-        toast(dim ? 'Не знаю, чи ' + esc(o.what || 'рейс') + ' передано: ' + (cut ? 'зв\'язок обірвався' : 'сервер не відповів') + '. Спробуйте ще раз' + (cut ? ', коли з\'явиться' : '') + ': двічі не передасться.' : esc(cap(o.what || 'рейс')) + ' ще не передано: ' + esc(/^[А-ЯІЇЄҐ][а-яіїєґ']/.test(w) ? w.charAt(0).toLowerCase() + w.slice(1) : w) + '.', 'err', lk ? (o.here && o.here() ? null : { label: 'Відкрити рейс', run: () => { const v = current && current.sheet === 'Рейси' && !$('view').hidden; if (v) tbY = window.scrollY; bPanelClose(); openTrip(String(lk), v ? 'view' : undefined); } }) : e && e.code === 'forbidden' ? null : { label: 'Спробувати ще раз', run: () => bgDo(action, data, o) }); if ($('toast')) { $('toast').dataset.bg = '1'; $('toast').dataset.hk = hk; } return null; }
+        toast(dim ? 'Не знаю, чи ' + esc(o.what || 'рейс') + ' передано: ' + (cut ? 'зник зв\'язок. Коли він з\'явиться, спробуйте' : 'сервер не відповів. Спробуйте') + ' ще раз: двічі не передасться.' : esc(cap(o.what || 'рейс')) + ' ще не передано: ' + esc(/^[А-ЯІЇЄҐ][а-яіїєґ']/.test(w) ? w.charAt(0).toLowerCase() + w.slice(1) : w) + '.', 'err', lk ? (o.here && o.here() ? null : { label: 'Відкрити рейс', run: () => { const v = current && current.sheet === 'Рейси' && !$('view').hidden; if (v) tbY = window.scrollY; bPanelClose(); openTrip(String(lk), v ? 'view' : undefined); } }) : e && e.code === 'forbidden' ? null : { label: 'Спробувати ще раз', run: () => bgDo(action, data, o) }); if ($('toast')) { $('toast').dataset.bg = '1'; $('toast').dataset.hk = hk; } return null; }
       toast('Не збереглося' + (o.what ? ' — ' + o.what : '') + ': ' + esc(errT(e)) + (e && e.code === 'forbidden' ? '.' : '. Повернув як було.'), 'err', lk ? { label: 'Відкрити рейс', run: () => { bPanelClose(); openTrip(String(lk)); } } : e && e.code === 'forbidden' ? null : { label: 'Спробувати ще раз', run: () => bgDo(action, data, o) }); if ($('toast')) $('toast').dataset.bg = '1';
       return null; });
     if (!hk) p.then(r => { bgN--; bgMark(r !== null); });
@@ -9495,11 +9497,11 @@
   }
   const PK_COLS = ['Передано в бухгалтерію', 'Акт і рахунок готові', 'На перевірці в клієнта', 'Пакет надіслано', 'Отримано клієнтом'];
   function bpTripSave(tid, row, okMsg, ui) {   // ui: { on — одразу показати, off — перечитати після збереження чи відмови }
-    const x = bPanelX, ts = x ? [x.trip, x.last, x.prev].filter(y => y && String(y.id) === String(tid)) : [], snap = ts.map(t => JSON.stringify(t)), PAS = 'Передано в бухгалтерію'; let pas0 = null;
+    const x = bPanelX, ts = x ? [x.trip, x.last, x.prev].filter(y => y && String(y.id) === String(tid)) : [], snap = ts.map(t => JSON.stringify(t)), PAS = 'Передано в бухгалтерію', ok0 = !!handOk[tid]; let pas0 = null;
     const repaint = () => bpPackRepaint(x, tid), ae = document.activeElement, btn = ae && ae.closest && ae.closest('#bPanel button') && !PK_COLS.some(k => k in row) && !('Розвантаження підтверджено' in row) ? ae.closest('#bPanel button') : null;   // напрям, кругорейс, черга — кнопка неактивна, поки зберігається
-    return bgDo('save', { sheet: 'Рейси', row: Object.assign({ 'Рейс ID': tid }, row) }, { what: 'рейс ' + tid, ok: okMsg || '✔ Збережено', hold: row['Передано в бухгалтерію'] ? 'hand:' + tid : '',
+    return bgDo('save', { sheet: 'Рейси', row: Object.assign({ 'Рейс ID': tid }, row) }, { what: 'рейс ' + tid, ok: okMsg || '✔ Збережено', hold: row['Передано в бухгалтерію'] ? 'hand:' + tid : '', no: w => handFail(tid, w, bPanelX === x && !$('bPanel').hidden),
       apply: () => { if (btn) btn.disabled = true; if (PAS in row) { const c = current && current.sheet === 'Рейси' && (current.rows || []).find(y => String(y['Рейс ID']) === String(tid)); pas0 = c ? c[PAS] : null; tripRowSync(tid, { [PAS]: row[PAS], 'Передав у бухгалтерію': row['Передав у бухгалтерію'] }); handSync(tid, row); } if (ts.map(t => bpTripApply(t, row)).some(Boolean)) repaint(); if (ui) ui.on(); },
-      undo: () => { if (btn) btn.disabled = false; if (pas0 != null) { tripRowSync(tid, { [PAS]: pas0 }); handSync(tid, { [PAS]: pas0 }); } ts.forEach((t, i) => { const o = JSON.parse(snap[i]); Object.keys(t).forEach(k => delete t[k]); Object.assign(t, o); }); repaint(); if (ui) ui.off(); },   // форма теж повертається до збереженого
+      undo: () => { if (btn) btn.disabled = false; if (pas0 != null) { tripRowSync(tid, { [PAS]: pas0 }); handSync(tid, { [PAS]: pas0 }, ok0); } ts.forEach((t, i) => { const o = JSON.parse(snap[i]); Object.keys(t).forEach(k => delete t[k]); Object.assign(t, o); }); repaint(); if (ui) ui.off(); },   // форма теж повертається до збереженого
       done: () => { if (btn) btn.disabled = false; if (ui) ui.off(); boardBg(); } });
   }
   /** «Рух зараз»: одразу з позиції дошки; «Було» і км — після board.moves. */
@@ -11886,7 +11888,7 @@
   async function openTrip(id, from, saved) {   // saved {r, cols} — рядок, який щойно зберегли
     if ((from || 'board') === 'board') bRetSave();
     tripFrom = from || 'board'; $('tripBackT').textContent = tripFrom === 'view' ? (current && current.sheet === 'Рейси' ? 'Рейси' : 'Таблиця') : tripFrom === 'debts' ? 'Боржники' : tripFrom === 'clients2' ? 'Клієнти' : tripFrom === 'inv' ? 'До виставлення' : tripFrom === 'mypay' ? 'Мої рейси' : tripFrom === 'probs' ? 'Проблеми водіїв' : tripFrom === 'home' ? 'Головна' : tripFrom === 'result' ? 'Результат' : tripFrom === 'circ' ? 'Кругорейси' : tripFrom === 'unit' ? (ux && ux.name) || 'Назад' : board ? 'Дошка' : 'Назад';
-    if (handNo[id]) { delete handNo[id]; handDraw(); }   // повернуться до списку — кнопка знову «Передати»
+    if (handNo[id] && handNo[id] !== '?') { delete handNo[id]; handDraw(); }   // повернуться до списку — кнопка знову «Передати»; «Невідомо» зніме лише свіжий рейс
     show('trip'); const nav = navSeq; id = String(id);
     const can = new Set(sheets.map(s => s.name));
     let pre = saved && saved.cols ? saved.r : current && current.sheet === 'Рейси' && current.rows && current.columns ? current.rows.find(x => String(x['Рейс ID']) === id) : null, preCols = pre ? (saved && saved.cols) || current.columns : null;
@@ -11922,6 +11924,7 @@
     const got = {}; keys.forEach((k, i) => { got[k] = res[i] instanceof Error ? null : res[i]; });
     const tr = got.tr, r = tr && tr.rows && tr.rows[0];
     if (!r) { $('tripBody').innerHTML = '<p class="msg">Рейс ' + esc(id) + ' не знайдено.</p>'; return; }
+    if (handNo[id] === '?' && r['Передано в бухгалтерію']) { const h = { 'Передано в бухгалтерію': r['Передано в бухгалтерію'], 'Передав у бухгалтерію': r['Передав у бухгалтерію'] }; tripRowSync(id, h); handSync(id, h); }   // відповідь загубилась, а сервер записав
     const own = (x, k) => x && x.rows ? x.rows.filter(z => String(z[k] == null ? '' : z[k]).trim() === id) : null;
     const wasCp = !!tripD.fromCp, had = !!tripD.r, jrKeep = tripD.jr;
     Object.assign(tripD, { part: false, main: true, fromCp: false, r, cols: tr.columns, trailers: tr.trailers || null, drivers: tr.drivers || null, dups: tr.dups || null, dupDrop: !!tr.dupDrop, tripDel: !!tr.tripDel, who: tr.who || null, remind: tr.remind || null, km: tr.km || null, prof: tr.prof || null, bill: tr.bill || null, gone: tr.gone || null, pay: tr.pay || null, unl: tr.unl || null, zv: own(got.zv, 'Рейс ID'), mv: own(got.mv, 'Рейс ID'), jr: tripD.jr0 !== undefined ? tripD.jr0 : wasCp ? jrKeep : null, st: got.st && got.st.trip ? got.st : null, docs: got.docs || null, hv: tripD.hv || null });
@@ -12182,10 +12185,10 @@
       row = { 'Пакет надіслано': now, 'Спосіб надсилання': how, 'ТТН НП': how === 'Нова пошта' ? ttn : '' }; }
     if (!row) return; if (a === 'hand' && unl) Object.assign(row, { 'Дата розвантаження': unl, 'Розвантаження підтверджено': now, 'Підтвердив розвантаження': me.name });
     // 10.12 (швидкість): одразу показуємо новий етап, зберігаємо у фоні (раніше 5–7 с сірого екрана і ще 7–10 с перезавантаження картки)
-    const back = keep(r, row), was = {}, here = () => !!tripD && tripD.id === id; Object.keys(row).forEach(k => { was[k] = r[k]; });   // here — людина ще на цьому рейсі: повтор із повідомлення не чіпає іншого
-    bgDo('save', { sheet: 'Рейси', row: Object.assign({ 'Рейс ID': id }, row) }, { what: 'рейс ' + id, ok: PK_OK[a] ? PK_OK[a](id, row) : '✔ Збережено', hold: a === 'hand' ? 'hand:' + id : '', here,
+    const back = keep(r, row), was = {}, here = () => !!tripD && tripD.id === id, seen = () => here() && !$('trip').hidden, ok0 = !!handOk[id]; Object.keys(row).forEach(k => { was[k] = r[k]; });   // here — людина ще на цьому рейсі: повтор із повідомлення не чіпає іншого
+    bgDo('save', { sheet: 'Рейси', row: Object.assign({ 'Рейс ID': id }, row) }, { what: 'рейс ' + id, ok: PK_OK[a] ? PK_OK[a](id, row) : '✔ Збережено', hold: a === 'hand' ? 'hand:' + id : '', here: seen, no: w => handFail(id, w, seen()),
       apply: () => { const x = a === 'fix' ? Object.assign({}, row, { 'Повернуто на правки': isoDay(new Date()), 'Повернув на правки': me.name }) : row; Object.assign(r, x); tripRowSync(id, x); handSync(id, row); if (a === 'fix') tbUntag(id, 'isum'); if (!here()) return; if (tripD.r && tripD.r !== r) Object.assign(tripD.r, x);   // картку відкрили знову, поки чекали
-        if (a === 'hand' && tripD.docs) tkHanded(tripD.docs.tiles); tripPaint(); }, undo: () => { back(); if (a === 'fix') r['Повернуто на правки'] = was['Повернуто на правки'] = ''; tripRowSync(id, was); if (PAS in row) handSync(id, was); if (here()) { tripPaint(); ttRefresh(); } }, done: () => { boardStale(); if (here()) ttRefresh(); } });
+        if (a === 'hand' && tripD.docs) tkHanded(tripD.docs.tiles); tripPaint(); }, undo: () => { back(); if (a === 'fix') r['Повернуто на правки'] = was['Повернуто на правки'] = ''; tripRowSync(id, was); if (PAS in row) handSync(id, was, ok0); if (here()) { tripPaint(); ttRefresh(); } }, done: () => { boardStale(); if (here()) ttRefresh(); } });
   }
   /** Що сказати після кнопки ланцюжка документів — однаково в картці рейсу, панелі машини й «Рейсах». */
   const PK_OK = { hand: id => '✔ Рейс ' + esc(id) + ' передано в бухгалтерію', unhand: () => 'Передачу скасовано', docs: () => '✔ Акт і рахунок готові — логіст бачить',
