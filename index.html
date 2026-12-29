@@ -60,6 +60,7 @@
   <div class="navscrim" id="navScrim" hidden></div>
 
   <main id="main" tabindex="-1">
+    <button type="button" class="link back" id="uxRet" hidden></button>
     <!-- Вхід -->
     <section id="login" class="card narrow" hidden>
       <h1>Вхід</h1>
@@ -146,7 +147,7 @@
       <button class="link back" data-back>← Назад</button>
       <div class="bhead"><div><h1 id="pkH">Парк</h1><p class="muted small" id="pkSub"></p><p class="muted small fresh" id="pkFresh" hidden></p></div></div>
       <div class="ptabs" id="pkTabs" role="group" aria-label="Розділ" hidden></div>
-      <div class="toolbar"><input id="pkSearch" type="search" placeholder="Машина, держномер, водій, документ" aria-label="Пошук"><div class="seg" id="pkSeg" role="group" aria-label="Що показати"></div><div class="seg" id="pkFlt" role="group" aria-label="Фільтр"></div></div>
+      <div class="toolbar"><input id="pkSearch" type="search" placeholder="Номер, водій, документ" aria-label="Пошук"><div class="seg" id="pkSeg" role="group" aria-label="Що показати"></div><div class="seg" id="pkFlt" role="group" aria-label="Фільтр"></div></div>
       <div id="pkPush" hidden></div>
       <div id="pkList"></div>
       <p class="muted small" id="pkFoot"></p>
@@ -304,12 +305,8 @@
       <div id="dcBody" class="dc"></div>
     </section>
 
-    <!-- З-018: картки історії машини й водія -->
-    <section id="hist" hidden>
-      <button class="link back" id="hzBack" type="button">← Назад</button>
-      <h1 id="hzH">Історія</h1>
-      <div id="hzBody"></div>
-    </section>
+    <!-- З-135: сторінка машини, причепа, клієнта (водій — #dcard) -->
+    <section id="unit" hidden></section>
 
     <!-- Здоров'я програми (ADR-061) -->
     <section id="health" hidden>
