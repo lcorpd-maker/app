@@ -8603,3 +8603,6 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 .hx-rf .nt:empty { display: none; }
 #unit .dc-map .ov .dc-a { border: 0; background: none; padding: 0; margin: 0; min-height: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
 @media (max-width: 760px) { .hx-t .hx-r.g { grid-template-columns: minmax(0, 1fr); gap: 2px; } .hx-t .hx-r.g .r { text-align: left; } }
+/* ── 29.12 (З-138): кнопка «Перевіряю…», поки сервер не погодився ── */
+button[data-h1], button[data-h1]:disabled { opacity: .75; cursor: progress; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+button[data-h1] .spin-s { width: 12px; height: 12px; border-width: 2px; }
