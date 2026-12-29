@@ -483,7 +483,7 @@
   function bgDo(action, data, o) {
     o = o || {};
     try { if (o.apply) o.apply(); } catch (e) { reportErr(e.message, e.stack, 'bgDo.apply'); }
-    if (o.ok) toast(o.ok);
+    if (o.ok) toast(o.ok, '', o.act || undefined);
     bgN++; bgMark();
     const p = api(action, data).then(r => { try { if (o.done) o.done(r); } catch (e) { reportErr(e.message, e.stack, 'bgDo.done'); } return r; }, e => {
       try { if (o.undo) o.undo(e); } catch (e2) {}
@@ -3920,7 +3920,7 @@
   // 14.12 (уся команда): у логіста — «Ваша дія» і «Стан»; кожне число — тег сервера (tripsBoss_), нулі сховано
   const LG_ACT = [['hand', ['передати в бухгалтерію'], 'warn', 'розвантажено — передайте рейс у бухгалтерію'], ['docs', ['надіслати документи клієнту'], 'warn', 'бухгалтерія зробила акт і рахунок — зберіть пакет і надішліть клієнту'],
     ['nocirc', ['обрати кругорейс'], 'warn', 'немає номера кругорейсу (за 60 днів) — без нього не порахується зарплата водія. Кругорейс — усі рейси машини від експорту до наступного експорту. Номер ставиться у вкладці «Кругорейси»'],
-    ['nokind', ['обрати вид рейсу'], 'warn', 'рейс по Україні, а «Перехід» порожній: впишіть «по Україні» або «Переїзд на експорт» — доки не обрано, зарплата водія не рахується'],
+    ['nokind', ['обрати вид рейсу'], 'warn', 'рейс по Україні: у картці рейсу оберіть «По Україні» або «Переїзд на експорт» — доки не обрано, зарплата водія не рахується'],
     ['cont', ['повернути контейнер', 'повернути контейнери', 'повернути контейнери'], 'warn', 'порожній контейнер треба повернути сьогодні або завтра (або строк уже минув)'], ['nofr', ['внести фрахт'], 'warn', 'в дорозі чи заплановано, а фрахт не внесено'],
     ['rem', ['нагадати про оплату'], 'bad', 'клієнт не оплатив вчасно — як у «Боржниках»; нагадати — у картці рейсу'], ['old', ['перевірити давній борг', 'перевірити давні борги', 'перевірити давні борги'], 'warn', 'оплата прострочена понад 60 днів — можливо, клієнт уже заплатив, а в програмі не відмічено: перевірте з бухгалтерією за банківською випискою']];
   const LG_ST = [['go', ['в дорозі'], ''], ['plan', ['заплановано'], ''], ['owed', ['чекає оплати', 'чекають оплати', 'чекають оплати'], '', 'клієнт ще не оплатив, але строк оплати не минув (рейси, ще не передані в бухгалтерію, — окремо в «Ваша дія»)']];
@@ -3988,7 +3988,7 @@
 
   /* 21.12 (власниця, макет «Рейсів»): список на всю ширину, рядок — у повну картку рейсу на весь екран (openTrip). Окремої панелі немає.
      Колонки: машина з причепом, водій, маршрут і клієнт, дати, фрахт, ціна за км, етап, оплата (керівнику ще «Логіст»). */
-  const TB_IC = { nokind: ['вид рейсу?', 'w', 'впишіть у «Перехід» «по Україні» або «Переїзд на експорт» — без цього не порахується зарплата водія'], dup: ['дубль?', 'w', 'можливий дубль — відкрийте рейс'], rem: ['нагадати', 'b', 'оплата прострочена — нагадайте клієнту'], nofr: ['фрахт?', 'w', 'фрахт не внесено'], nocirc: ['обрати кругорейс', 'w', 'не вказано, до якої поїздки «туди й назад» належить рейс, — без цього не порахується зарплата водія'] };
+  const TB_IC = { nokind: ['обрати вид рейсу', 'w', 'відкрийте рейс і оберіть «По Україні» або «Переїзд на експорт» — без цього не порахується зарплата водія'], nosum: ['скасовано: вписати суму', 'w', 'рейс скасовано — скільки заплатити водієві, вписує керівник у картці рейсу'], dup: ['дубль?', 'w', 'можливий дубль — відкрийте рейс'], rem: ['нагадати', 'b', 'оплата прострочена — нагадайте клієнту'], nofr: ['фрахт?', 'w', 'фрахт не внесено'], nocirc: ['обрати кругорейс', 'w', 'не вказано, до якої поїздки «туди й назад» належить рейс, — без цього не порахується зарплата водія'] };
   function tbStageCol(r) {
     const tg = tbTags(r), u = trUnl(r);
     if (tg.indexOf('go') >= 0) { const x = board && board.trucks && board.trucks.find(y => String(y.id) === String(r['Авто ID'] || '')), sg = x && x.trip && String(x.trip.id) === String(r['Рейс ID']) && bStage(x);
@@ -4021,7 +4021,7 @@
   }
   function tbRow(r) {
     const id = String(r['Рейс ID']), l = trDay(r['Дата завантаження']), u = trUnl(r), tg = tbTags(r), trl = tbTrl(r), km = tbKm(r), sg = tbStageCol(r), pc = tbPayCol(r), lg = tbLogOf(r);
-    const ic = Object.keys(TB_IC).filter(k => tg.indexOf(k) >= 0).map(k => '<span class="tq-ic ' + TB_IC[k][1] + '" title="' + TB_IC[k][2] + '">' + TB_IC[k][0] + '</span>').join(' ') + (tbIsum(r) && tbTag !== 'isum' ? ' <span class="tq-ic w" title="' + esc(tbIsum(r)) + '">сума змінилась</span>' : '');
+    const ic = Object.keys(TB_IC).filter(k => tg.indexOf(k) >= 0 && (k !== 'nosum' || idlBoss())).map(k => '<span class="tq-ic ' + TB_IC[k][1] + '" title="' + TB_IC[k][2] + '">' + TB_IC[k][0] + '</span>').join(' ') + (tbIsum(r) && tbTag !== 'isum' ? ' <span class="tq-ic w" title="' + esc(tbIsum(r)) + '">сума змінилась</span>' : '');
     const hand = tbLg() && canTrip() && tg.indexOf('hand') >= 0;
     return '<div class="tq-r" data-tbid="' + esc(id) + '" role="row" tabindex="0">' +
       '<span class="tq-m">' + mPlate(String(r['Авто ID'] || '—')) + (tbDrv(r) ? '<small class="tq-wm">' + esc(tbDrv(r)) + '</small>' : '') + (trl ? '<small>' + esc(trl) + '</small>' : '') + '</span>' +
@@ -4145,7 +4145,7 @@
   }
   /** «Чекають дії»: дія в назві (власниця 21.12). Логіст — свої справи; керівник — те, що вимагає чиєїсь дії. */
   const TB_DUP = ['dup', ['перевірити дубль', 'перевірити дублі', 'перевірити дублі'], 'warn', 'можливий дубль (лише міжнародні): той самий № заявки чи контейнер, або дати рейсів однієї машини накладаються — відкрийте рейс і оберіть «Окремі рейси» чи «Це дубль»'];
-  const tbActs = () => (tbLg() ? LG_ACT : TB_TAGS.filter(t => ['hand', 'rem', 'old', 'nofr'].indexOf(t[0]) >= 0)).concat([TB_ISUM, TB_DUP]);
+  const tbActs = () => (tbLg() ? LG_ACT : (idlBoss() ? [['nosum', ['вписати суму за скасований рейс', 'вписати суми за скасовані рейси', 'вписати суми за скасовані рейси'], 'warn', 'рейс скасовано: доки не вписано суму, водієві за нього нічого не нараховано']] : []).concat(TB_TAGS).filter(t => ['nosum', 'hand', 'rem', 'old', 'nofr'].indexOf(t[0]) >= 0)).concat([TB_ISUM, TB_DUP]);
   const tbBoss = { rows: [] };
   /** 14.12: логіст передав рейс — позначка «не передано» зникає одразу (сервер перерахує при наступному відкритті). */
   function tbUnhand(id, d) { const B = current && current.boss; if (!B || !B.tags) return; const t = B.tags[id] = (B.tags[id] || []).slice(), i = t.indexOf('hand');
@@ -5740,6 +5740,7 @@
       (apprCan() ? '<div class="tb-act"><button type="button" class="btn" data-crap="' + esc(c.id) + '">Змінити…</button><button type="button" class="linkbtn" data-crapx="' + esc(c.id) + '">скасувати затвердження</button></div>' : '');
     if (s.mgr !== '' && s.mgr != null) return '<p class="muted small">Затверджено в «Аналітиці» (текст керівника).</p>';
     if (c.state === 'go') return '<p class="muted small">Затвердити можна, коли кругорейс розвантажать.</p>';
+    if (s.why) return '<p class="cr-why">Затвердити ще не можна: ' + esc(s.why) + '.</p>';   // З-139
     if (s.prog == null || s.open) return '<p class="muted small">Затвердити в програмі можна, коли порахуються всі рейси' + (s.open ? ' (бракує даних у ' + s.open + ' ' + plural(s.open, 'рейсі', 'рейсах', 'рейсах') + ')' : '') + '. Або затвердіть в «Аналітиці», як раніше.</p>';
     return apprCan() ? '<div class="tb-act"><button type="button" class="btn primary" data-crap="' + esc(c.id) + '">Затвердити…</button></div><p class="muted small">Програма підставить свою суму, ви додасте доплату чи утримання з причиною.</p>' : '<p class="muted small">Ще не затверджено.</p>';
   }
@@ -5752,7 +5753,7 @@
     const money = (m ? kv('Км разом із порожніми', (m.est ? '≈ ' : '') + money0(m.km)) + kv('Ціна за км', m.perKm != null ? crKm(m.perKm, m.cur) + (m.conv ? ' <span class="muted small">(частина фрахту — за курсом НБУ, гривня без ПДВ)</span>' : '') : '—') +
       kv('Прибуток ≈', '<span class="' + (m.prof < 0 ? 'cr-loss' : '') + '">' + crM(m.prof, m.cur) + '</span>' + '<small class="cr-nt">калькулятор з фактом палива й зарплати, де є; дороги — оцінка' + (m.partial ? '; * частина рейсів поза розрахунком (немає км чи фрахту)' : '') + (m.dirQ ? '; ? у ' + m.dirQ + ' ' + plural(m.dirQ, 'рейсі', 'рейсах', 'рейсах') + ' напрям (експорт чи імпорт) непевний' : '') + '</small>') +
       (profM() === 't' && m.pure != null ? kv('По рейсу', '<span class="nowrap">рейси ' + crM(m.pure, m.cur) + '</span> · <span class="nowrap">простої ' + crM(m.idle, m.cur) + '</span><small class="cr-nt" title="' + esc(PM_IDLE) + '">простої — витрати між рейсами; разом — прибуток кругорейсу</small>') : '') : kv('Гроші', '<span class="muted">прибуток і ціна за км — коли кругорейс розвантажать</span>')) + kv('Фрахт', (crMoney(c.fr) || '—') + (crFrE(c) ? ' <span class="muted small">' + crFrE(c) + '</span>' : ''));
-    const sal = kv('Порахувала програма', s.prog === 0 && s.open ? '<span class="muted">ще не порахувати — бракує даних у ' + s.open + ' ' + plural(s.open, 'рейсі', 'рейсах', 'рейсах') + ' (км, курс, ставка)</span>' : s.prog != null ? crUah(s.prog) + (s.status === 'неповний' ? ' <span class="muted small">— не всі рейси порахувались (' + (s.open || 0) + ')</span>' : '') : '—') +
+    const sal = kv('Порахувала програма', s.prog === 0 && s.open ? '<span class="muted">ще не порахувати — бракує даних у ' + s.open + ' ' + plural(s.open, 'рейсі', 'рейсах', 'рейсах') + ' (км, курс, ставка)</span>' : s.prog != null ? crUah(s.prog) + (s.status === 'неповний' ? ' <span class="muted small">— ' + (s.why ? esc(s.why) : 'не всі рейси порахувались (' + (s.open || 0) + ')') + '</span>' : '') : '—') +
       (s.appr && (s.an === '' || s.an == null) ? '' : kv('«Аналітика»', s.an !== '' && s.an != null ? crUah(s.an) + (c.saldiff ? ' <b class="cr-diff">≠ різниця ' + crUah(s.diff) + '</b>' : s.status === 'збіг' ? ' <span class="muted small">збігається</span>' : '') : '<span class="muted">немає</span>')) +
       (s.mgr !== '' && s.mgr != null ? kv('Керівник', crUah(s.mgr) + (s.text ? ' <span class="muted small">' + esc(s.text) + '</span>' : '')) : '') +
       (s.byDrv && s.byDrv.length > 1 ? kv('Зарплата по водіях' + (s.prelim ? ' <span class="tb-st warn">орієнтовно</span>' : ''), s.byDrv.map(x => '<span class="cr-dv">' + esc(x.name) + ' — <b class="tnum">' + crUah(x.mgr != null ? x.mgr : x.prog) + '</b>' +
@@ -6258,7 +6259,7 @@
 
   /* ── З-139 (29.12, власниця: «у керівника в налаштуваннях кожного водія можливість прописати %»): відсоток водія. Числа й межі дати — сервер (DrvPct.gs). ── */
   const dcPc = n => dcNb(String(n).replace('.', ',') + ' %');
-  const dcPctT = p => p.now == null && !p.next ? 'Вказати відсоток…' : 'Відсоток: ' + (p.now == null ? '—' : dcPc(p.now)) + (p.next ? ', з ' + esc(dd(p.next.from)) + ' — ' + dcPc(p.next.pct) : '');
+  const dcPctT = p => p.now == null && !p.next ? 'Вказати відсоток…' : 'Змінити відсоток (' + (p.now == null ? '—' : dcPc(p.now)) + (p.next ? ' → ' + dcPc(p.next.pct) + ' з ' + esc(dd(p.next.from)) : '') + ')…';
   function dcPct(D) {
     const p = D.pct, id = dc.id, w = document.createElement('div'), td = D.today, v0 = p.next ? p.next.pct : p.now, d0 = p.next ? p.next.from : p.now == null ? p.min : td;
     w.className = 'ask-wrap';
@@ -6266,20 +6267,26 @@
       '<p class="muted">' + (p.now == null ? 'Відсоток ще не вказано, тож міжнародні рейси водія не рахуються.' : 'Зараз ' + dcPc(p.now) + ' від фрахту.' + (p.next ? ' З ' + esc(pkD(p.next.from)) + ' буде ' + dcPc(p.next.pct) + '.' : '')) + '</p>' +
       (p.edit ? '<div class="dc-pf"><div><label for="dpV">' + (p.next ? 'Запланований відсоток' : p.now == null ? 'Відсоток' : 'Новий відсоток') + '</label><span class="dc-pu"><input id="dpV" inputmode="decimal" autocomplete="off" value="' + (v0 == null ? '' : esc(String(v0).replace('.', ','))) + '"><span aria-hidden="true">%</span></span></div>' +
         '<div><label for="dpD">Діє з</label><input id="dpD" type="date" min="' + esc(p.min) + '" value="' + esc(d0) + '"></div></div>' +
-        '<p class="muted small">Рахується для рейсів, завантажених від цієї дати. Минулі кругорейси не зміняться: найраніша дата — ' + esc(pkD(p.min)) + '. За АДР ще +1 % додається окремо.</p>' : '') +
-      (p.list.length > 1 ? '<h3>Як змінювався</h3><ul class="dc-ph2">' + p.list.map(x => '<li><b>' + dcPc(x.pct) + '</b> з ' + esc(pkD(x.from)) + (x.from > td ? ' <span class="muted">заплановано</span>' : '') + '</li>').join('') + '</ul>' : '') +
-      '<p class="msg" id="dpM"></p><div class="ask-btns"><button type="button" class="btn" data-a="0">' + (p.edit ? 'Скасувати' : 'Закрити') + '</button>' + (p.edit ? '<button type="button" class="primary" data-a="1">Зберегти</button>' : '') + '</div></div>';
+        '<p class="dc-pw small" id="dpW"></p><p class="muted small">Раніше ' + esc(pkD(p.min)) + ' не можна: ті рейси вже пораховані. За небезпечний вантаж (АДР) програма сама додає ще 1 %.</p>' : '') +
+      (p.list.length > 1 ? '<h3>Зміни відсотка</h3><ul class="dc-ph2">' + p.list.map(x => '<li><b>' + dcPc(x.pct) + '</b> з ' + esc(pkD(x.from)) + (x.from > td ? ' <span class="muted">заплановано</span>' + (p.edit && p.next && p.now != null && x.from === p.next.from ? ' <button type="button" class="linkbtn" data-a="2">прибрати</button>' : '') : '') + '</li>').join('') + '</ul>' : '') +
+      '<p class="msg" id="dpM"></p><div class="ask-btns"><button type="button" class="btn" data-a="0">Закрити</button>' + (p.edit ? '<button type="button" class="primary" data-a="1">Зберегти</button>' : '') + '</div></div>';
     const q = s => w.querySelector(s), op = 'DP-' + newId().slice(0, 16);
+    // дата словами: у полі браузера 01/10 можна прочитати двояко, а це гроші
+    const say = () => { const d = q('#dpD'), t = d && d.value && new Date(d.value + 'T00:00:00'); if (d) q('#dpW').hidden = false; if (d) q('#dpW').textContent = t && !isNaN(t) ? 'Для рейсів, завантажених з ' + t.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*р\.?$/, '') + ' року і пізніше.' : ''; };
+    const drop = async b => { if (b.disabled) return; b.disabled = true; b.textContent = 'прибираю…';
+      try { const r = await api('drv.pct', { id, pct: p.now, from: p.next.from, opId: op + 'x' }); w.remove(); D.pct = r.pct; shcAll().then(() => shcPut('§dcard:' + id, D)).catch(() => {}); if (dcD === D) dcPaint(); toast('✔ ' + esc(D.name) + ': заплановану зміну прибрано, лишається ' + dcPc(p.now)); }
+      catch (e) { b.disabled = false; b.textContent = 'прибрати'; q('#dpM').textContent = errT(e); } };
     const save = async () => {
-      const i = q('#dpV'), d = q('#dpD'), v = i.value.trim().replace('%', '').trim().replace(',', '.'), bad = (el, t) => { [i, d].forEach(x => x.removeAttribute('aria-invalid')); if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } q('#dpM').textContent = t; };
+      if (q('[data-a="1"]').disabled) return;
+      const i = q('#dpV'), d = q('#dpD'), v = i.value.trim().replace('%', '').trim().replace(',', '.'), bad = (el, t) => { [i, d].forEach(x => x.removeAttribute('aria-invalid')); if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } q('#dpM').textContent = t; if (q('#dpW')) q('#dpW').hidden = el === d; };
       if (!/^\d{1,2}(\.\d{1,2})?$/.test(v)) return bad(i, 'Впишіть відсоток числом, наприклад 17 або 17,5');
       if (!d.value) return bad(d, 'Вкажіть, з якої дати діє');
       const b = q('[data-a="1"]'); bad(null, ''); b.disabled = true; b.textContent = 'Зберігаю…';
       try { const r = await api('drv.pct', { id, pct: +v, from: d.value, opId: op }); w.remove();
         if (dcD === D) { D.pct = r.pct; shcAll().then(() => shcPut('§dcard:' + id, D)).catch(() => {}); dcPaint(); }
         toast(r.saved ? '✔ ' + esc(D.name) + ': ' + dcPc(+v) + ' з ' + esc(pkD(d.value)) : 'Нічого не змінилось: ' + dcPc(+v) + ' уже записано'); }
-      catch (e) { b.disabled = false; b.textContent = 'Зберегти'; bad(/дат|кругорейс/i.test(String(e.message)) ? d : null, errT(e)); } };
-    w.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === '1') return save(); w.remove(); };
+      catch (e) { b.disabled = false; b.textContent = 'Зберегти'; bad(/^Відсоток —/.test(String(e.message)) ? i : /дат|не можна: ті рейси/i.test(String(e.message)) ? d : null, errT(e)); } };
+    w.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === '1') return save(); if (b.dataset.a === '2') return drop(b); w.remove(); }; if (q('#dpD')) { q('#dpD').addEventListener('input', say); say(); }
     w.querySelectorAll('input').forEach(x => { x.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); save(); } }; });
     dlgOpener = document.activeElement; document.body.appendChild(w); const f = q('#dpV'); if (f) { f.focus(); f.select(); }
   }
@@ -10517,7 +10524,7 @@
     const tfId = c => 'tf_' + Array.from(c).map(ch => /\w/.test(ch) ? ch : ch.codePointAt(0).toString(36)).join('');
     const TF_LAB = { 'Оплата простою': 'Оплата простою', 'Доплата за простій': 'Сума доплати', 'Авто ID': 'Машина', 'Водій ID': 'Водій', 'Номер': '№ рейсу', 'Референс': '№ для складу',
       'Звідки': 'Місто', 'Куди': 'Місто', 'Дата завантаження': 'Дата', 'Дата розвантаження': 'Дата', 'Час завантаження': 'Час', 'Адреса завантаження': 'Адреса для водія', 'Адреса розвантаження': 'Адреса для водія',
-      'Вантаж': 'Що веземо', 'Перехід': 'Перехід або вид рейсу', 'Повернення порожнього': 'Повернути порожній', 'Примітка водію': 'Для водія', 'Примітки': 'Для офісу' };   // 21.12: людські підписи замість назв колонок
+      'Вантаж': 'Що веземо', 'Перехід': 'Перехід або вид рейсу', 'Особлива ставка': 'Сума водію, грн', 'Повернення порожнього': 'Повернути порожній', 'Примітка водію': 'Для водія', 'Примітки': 'Для офісу' };   // 21.12: людські підписи замість назв колонок
     const reqM = c => isNew && ['Авто ID', 'Номер', 'Звідки', 'Куди', 'Дата завантаження', 'Оплата', 'Готівкою'].indexOf(c) >= 0 ? ' <span class="tf-rq" title="обов’язкове поле">*</span>' : '';
     const inpR = (c, extra, type) => has(c) ? '<label for="' + tfId(c) + '">' + esc(TF_LAB[c] || c.replace(' (як записано)', '')) + reqM(c) + '</label><input id="' + tfId(c) + '" data-c="' + esc(c) + '"' + (type ? ' type="' + type + '"' : '') + ' value="' + esc(type === 'date' ? tfDate(v[c]) : (v[c] == null ? '' : v[c])) + '"' + (extra || '') + '>' : '';
     const selR = (c, list, empty) => has(c) ? '<label for="' + tfId(c) + '">' + esc(TF_LAB[c] || c) + reqM(c) + '</label><select id="' + tfId(c) + '" data-c="' + esc(c) + '">' + (empty ? '<option value="">' + empty + '</option>' : '') + list.map(o => '<option value="' + esc(o[0]) + '"' + (String(v[c] || '') === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>' : '';
@@ -10541,6 +10548,7 @@
         (has(IDL.how) && idlBoss() ? '<div class="tff" id="tfIdHow" hidden>' + selR(IDL.how, [['безготівка', 'безготівкою'], ['готівка', 'готівкою'], ['без доплати', 'без доплати']], 'ще не вирішено') + '</div><div class="tff" id="tfIdSum" hidden>' + inpR(IDL.sum, ' inputmode="decimal"') + '</div>' : ''),   // З-095: доплату клієнта вписує керівник
         has(IDL.how) ? '<p id="tfIdT" role="status"></p>' : '', ' id="tfIdle"') +
       sec('Відмова, допомога', sel('Відмова / недовантаження', [['відмова', 'відмова (не завантажили)'], ['недовантаження', 'недовантаження'], ['перевантаження', 'перевантаження']], '— ні —') +
+        (idlBoss() ? inp('Особлива ставка', ' inputmode="decimal" placeholder="за правилами" title="Впишіть, якщо водій отримує за цей рейс домовлену суму замість відсотка чи км. Для скасованого рейсу — скільки йому заплатити"') : '') +
         sel('Допомагав', (() => { const o = L.drivers.map(d => { const sn = String(d.name || '').split(' ')[0]; return [sn, d.name]; }); const cur = String(v['Допомагав'] || ''); if (cur && !o.some(x => x[0] === cur)) o.unshift([cur, cur]); return o; })(), '— ніхто —') + inp('Допомога, грн', ' inputmode="numeric" placeholder="2000"'), '<p>Для зарплати водія: факт фіксує логіст, скільки з цього водію — вирішує керівник.</p>');
     const html = '<div class="tform">' +
       (opts.queue ? '<p class="muted small">З черги причепів: <b>' + esc(opts.queue.trailer || '') + '</b>' + (opts.queue.load ? ', завантажено ' + esc(dd(opts.queue.load)) : '') + '. Оберіть машину (тягач), номер і водія — після створення запис у черзі стане «призначено» з номером рейсу.</p>' : '') +
@@ -10784,7 +10792,7 @@
       if (!asking) { asking = true; setTimeout(() => ask('Закрити без збереження?', isNew ? 'Заповнене в новому рейсі пропаде.' : 'Ваші зміни в рейсі не збережуться.', 'Закрити', true).then(ok => { asking = false; if (ok) setTimeout(close, 120); }), 60); } return true; };
     w._moved = mv => { if (isNew || String(v['Рейс ID']) !== mv.from) return; v['Рейс ID'] = mv.to; const b = q('#tfId'); if (b) b.textContent = mv.to; };   // рейс отримав інший №, поки це вікно відкрите
     const save = async (reason, hash) => { q('#tfMsg').textContent = ''; q('#tfMsg').classList.remove('tf-mw'); w.querySelectorAll('.tf-bad').forEach(e => { e.classList.remove('tf-bad'); e.removeAttribute('aria-invalid'); });   // hash — свіжий відбиток рядка, коли інший змінив інші поля (З-051)
-      const row = {}; w.querySelectorAll('[data-c]').forEach(e => { if (isNew && e.closest('#tfCont[hidden]')) return; const c = e.dataset.c; let val = e.value.trim(); if (c === 'Фрахт' || c === 'Сума для рахунку' || c === 'Готівкою' || c === 'Відстрочка, днів' || c === 'Номер' || c === 'Простій, днів' || c === 'Допомога, грн') val = val.replace(/\s/g, '').replace(',', '.');
+      const row = {}; w.querySelectorAll('[data-c]').forEach(e => { if (isNew && e.closest('#tfCont[hidden]')) return; const c = e.dataset.c; let val = e.value.trim(); if (c === 'Фрахт' || c === 'Сума для рахунку' || c === 'Готівкою' || c === 'Відстрочка, днів' || c === 'Номер' || c === 'Простій, днів' || c === 'Допомога, грн' || c === 'Особлива ставка') val = val.replace(/\s/g, '').replace(',', '.');
         const old = c in v ? (e.type === 'date' ? tfDate(v[c]) : String(v[c] == null ? '' : v[c])) : ''; if (isNew || val !== old) row[c] = val; });
       { const t = PTS.take(); if (t.err) { err(t.err, t.at); return; } if ('val' in t) row['Точки'] = t.val; }
       cgSplit(); if (q('#tfWt')) { const n = tfWNum(q('#tfWt').value), c = q('[data-c="Вантаж"]').value.trim(); if (n != null && q('#tfWt').value.trim() !== wt0 && (isNaN(n) || n < 0 || n > 60)) { err('Вага — числом, у тоннах (напр. 22 або 21,5)', '#tfWt'); return; }
@@ -12111,12 +12119,34 @@
     L.forEach((x, i) => { if (i < k) x.classList.add('done'); const n = i === k + 1, s = x.querySelector('[data-lab]'); x.classList.toggle('now', n); const low = s.dataset.lab.toLowerCase(); s.textContent = n ? (say && say.includes(low.slice(0, 5)) ? 'Зараз: ' : 'Далі: ') + low : s.dataset.lab; });
   }
   /** Плитки картки — з D.docs.tiles; ttRefresh перечитує їх після будь-якої зміни, не чіпаючи решти картки. */
+  const tbNoKind = id => ((((current && current.boss) || {}).tags || {})[id] || []).indexOf('nokind') >= 0 && !(tripD && tripD.docs && !tripD.docs.ask);
+  /** З-139: рейс, за який зарплату водія не порахувати, доки людина не вирішить, — питаємо просто в картці (що питати — сервер, tripdoc.ask). */
+  function tcAskPaint() {
+    const box = $('tcAskW'), D = tripD, a = D && D.docs && D.docs.ask; if (!box) return; if (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+    box.hidden = !a; if (!a) { box.innerHTML = ''; return; }
+    const why = a.why ? '<span>' + esc(cap(a.why)) + '</span>' : '', form = v => '<div class="tc-askb"><label for="tcAskS" class="sr">Сума водію, грн</label><input id="tcAskS" inputmode="decimal" autocomplete="off" placeholder="сума" value="' + esc(v) + '"><span>грн</span><button type="button" class="primary" data-asksum>Зберегти</button></div><p class="msg" id="tcAskM" role="alert"></p>';
+    box.classList.toggle('tc-aset', a.k === 'set'); if (a.k === 'kind' && $('tkTyp')) $('tkTyp').textContent = 'вид рейсу не обрано';
+    if (a.k === 'kind') box.innerHTML = a.can ? '<b>Який це рейс?</b><span>Доки не обрано, зарплата водія не рахується.</span><div class="tc-askb"><button type="button" class="btn" data-ask="по Україні"><b>По Україні</b><small>водієві ' + esc(a.km || 'км і дні') + '</small></button><button type="button" class="btn" data-ask="Переїзд на експорт"><b>Переїзд на експорт</b><small>машина їде під експорт, водієві відсоток від фрахту</small></button></div>' : '<b>Вид рейсу не обрано</b><span>Чекаємо логіста: доки не обрано, зарплата водія не рахується.</span>';
+    else if (a.k === 'set') box.innerHTML = '<span><b>Рейс скасовано. Водієві за нього: ' + money0(+a.sum || 0) + ' грн</b>' + (a.can ? ' <button type="button" class="linkbtn" data-askch>змінити</button>' : '') + '</span>' + why;
+    else if (!a.can) box.innerHTML = '<b>Рейс скасовано</b>' + why + '<span>Скільки заплатити водієві, вписує керівник.</span>';
+    else box.innerHTML = '<b>Рейс скасовано: скільки заплатити водієві?</b>' + why + '<span>Доки не вписано, за цей рейс нічого не нараховано. Нічого не винні — впишіть 0.</span>' + form('') + '<span>Рейс насправді був? <button type="button" class="linkbtn" data-tced="note">Виправте примітку</button>, і програма порахує його як звичайний.</span>';
+    box.onkeydown = e => { if (e.key === 'Enter' && e.target.id === 'tcAskS') { e.preventDefault(); box.querySelector('[data-asksum]').click(); } };
+    box.onclick = e => {
+      const k = e.target.closest('[data-ask]'), s = e.target.closest('[data-asksum]'), r = D.r, id = D.id; if (e.target.closest('[data-askch]')) { box.classList.remove('tc-aset'); box.innerHTML = '<b>Рейс скасовано: скільки заплатити водієві?</b>' + why + form(String(a.sum).replace('.', ',')); $('tcAskS').focus(); $('tcAskS').select(); return; } if (!k && !s) return; let row;
+      if (k) { const adr = /^(так|true|1)/i.test(String(r['АДР'] || '')); row = { 'Перехід': k.dataset.ask, 'Тип': k.dataset.ask === 'по Україні' ? 'По Україні' : adr ? 'АДР' : 'Міжнародка' }; }
+      else { const t = $('tcAskS').value.replace(/[\s\u00a0]/g, '').replace(',', '.'); if (!/^\d+(\.\d{1,2})?$/.test(t)) { $('tcAskM').textContent = 'Впишіть суму числом, наприклад 1500 або 0'; $('tcAskS').focus(); return; } row = { 'Особлива ставка': t }; }
+      const was = {}; Object.keys(row).forEach(c => { was[c] = r[c] == null ? '' : r[c]; }); const back = keep(r, row), tag = k ? 'nokind' : 'nosum';
+      bgDo('save', { sheet: 'Рейси', row: Object.assign({ 'Рейс ID': id }, row) }, { what: k ? 'вид рейсу ' + id : 'суму водію за рейс ' + id, ok: k ? '✔ Рейс ' + esc(id) + ': ' + esc(k.dataset.ask) : '✔ Рейс ' + esc(id) + ': водієві ' + money0(+row['Особлива ставка']) + ' грн', act: k ? { label: 'Змінити', run: () => tripForm(r, { focus: 'Перехід' }) } : null,
+        apply: () => { if (document.activeElement) document.activeElement.blur(); Object.assign(r, row); tripRowSync(id, row); if (D.docs) D.docs.ask = k ? null : { k: 'set', can: true, why: a.why, sum: +row['Особлива ставка'] }; tripRepaintKeep(); }, undo: () => { back(); tripRowSync(id, was); if (D.docs) D.docs.ask = a; tripRepaintKeep(); },
+        done: o => { if (o && o.row && o.row._h) r._h = o.row._h; const B = current && current.boss, g = B && B.tags && B.tags[id]; if (g && g.indexOf(tag) >= 0) { B.tags[id] = g.filter(x => x !== tag); const cl = B.counts && B.counts.l && B.counts.l[tbLogOf(r)]; [B.counts, cl].forEach(x => { if (x && x[tag]) x[tag]--; }); } tripSave(); boardStale(); ttRefresh(); } });
+    };
+  }
   function tripTkPaint() {
     const B = $('tripTk'); if (!B || !tripOn()) return; const D = tripD, T = D.docs && D.docs.tiles;
     if (!T && !D.main && !(D.docs && D.docs.trip)) { B.innerHTML = tkWait(4); return; }
     if (!D.docs && D.main) { B.hidden = false; B.innerHTML = '<p class="tk-er">Документи рейсу не завантажились. <button type="button" class="linkbtn">Спробувати ще раз</button></p>'; B.querySelector('button').onclick = e => { e.stopPropagation(); B.innerHTML = tkWait(4); ttRefresh().then(ok => { if (!ok) tripTkPaint(); }); }; return; }
     if (T && Date.now() - tripToAsg < 20000 && $('tcAsg')) { tripToAsg = 0; tcAsgShow(); }
-    B.hidden = !T; tkPut(B, tkHtml(T));
+    B.hidden = !T; tkPut(B, tkHtml(T && D.docs.ask && D.docs.ask.k === 'kind' ? Object.assign({}, T, { add: (T.add || []).filter(x => x.c !== 'Перехід') }) : T)); tcAskPaint();
     if (/^(handed|docs)$/.test(trPack(D.r).step) && accPk(D.r, trPack(D.r)).label !== trPack(D.r).label) { const P = accPk(D.r, trPack(D.r)), k = document.querySelector('#tcCols .tpack .pkl'), h = $('tcSum_pay'); if (k) { k.textContent = P.label; k.className = 'pkl' + (P.lvl ? ' ' + P.lvl : ''); } if (h && /^(Акт і рахунок готові|У бухгалтерії)/.test(h.textContent)) h.textContent = h.title = P.label + (h.textContent.includes(' · ') ? h.textContent.slice(h.textContent.indexOf(' · ')) : ''); }
     [['tripEch', 'ech'], ['tripRmpd', 'rmpd']].forEach(([el, k]) => { const m = $(el), t = T && T.items.find(q => q.k === k); if (m) m.hidden = !t || t.st !== 'ok' || T.stage === 'done'; });   // «Ще»: повторно дістати дані, коли плитка вже зелена; замок не обходимо
     tkBind(B, () => ({ id: D.id, r: D.r, docs: D.docs, card: true, done: () => { boardStale(); return ttRefresh(); }, hand: u => trPackDo(D.r, 'hand', u) }));
@@ -12141,7 +12171,7 @@
     if (b && b.hidden) { b.hidden = false; npChips('tpTtn', tripD.id); } setTimeout(() => s.scrollIntoView({ block: 'center' }), 80);
   }
   const TC_SECS = [['route', 'Адреси й подробиці маршруту'], ['go', 'Хід рейсу'], ['brd', 'Кордон докладно'], ['pay', 'Рахунок і оплата'], ['docs', 'Документи'], ['drv', 'Водій і кругорейс'], ['hist', 'Історія']];
-  const TC_FOCUS = { route: 'Звідки', brd: 'Перехід', cl: 'Клієнт (як записано)', money: 'Фрахт', drv: 'Водій ID' };   // «Змінити» → перше поле розділу у «Виправити»
+  const TC_FOCUS = { route: 'Звідки', brd: 'Перехід', cl: 'Клієнт (як записано)', money: 'Фрахт', drv: 'Водій ID', note: 'Примітки' };   // «Змінити» → перше поле розділу у «Виправити»
   let tcOpen = {}, tcOpenId = '';   // розгорнуте/згорнуте вручну — до наступного рейсу
   const TPL_F = ['Клієнт ID', 'Клієнт (як записано)', 'Звідки', 'Куди', 'Перехід', 'Вантаж', 'АДР', 'Фрахт', 'Валюта', 'Сума для рахунку', 'Готівкою', 'Оплата', 'Відстрочка, днів', 'Контакт клієнта', 'Адреса завантаження', 'Адреса розвантаження', 'Замитнення', 'Розмитнення', 'Примітки'];
   /** Що бракує в рейсі — лише те, що логіст може вписати сам (клік відкриває поле). */
@@ -12209,10 +12239,10 @@
     const PT = ptOf(r['Точки']), ptC = PT ? PT.map(x => x.city || '?').filter((c, i, a) => c !== a[i - 1]) : [v('Звідки') || '?', v('Куди') || '?'];   // З-092: усі точки рейсу
     const adr = r['АДР'] ? '<span class="badge b-warn">' + svgI(PROB.drv) + 'АДР</span>' : '', bot = trBot(r) ? '<span class="tn-bot" title="Рейс записав бот «Заявки → рейси» — перевірте строк оплати, фрахт і клієнта">вніс бот</span>' : '';
     let h = dv ? '<div class="tc-hd' + (PT ? ' tc-pts' : '') + '"><div class="tc-t"><h1>' + ptC.map(esc).join(' → ') + '</h1><p class="tc-sub">Рейс ' + esc(id) + ' · ' + (v('Авто ID') ? mPlate(v('Авто ID')) : '—') + (trl ? ' + причіп ' + esc(trl) : '') + (v('Тип') ? ' · ' + esc(v('Тип')) : '') + (adr ? ' · ' + adr : '') + '</p></div><div class="tc-stg"><span id="tripBadge">' + tcStage(r) + '</span></div></div>'
-      : '<div class="tk-h"><div class="tk-ht"><div class="tk-h1"><h1>' + ptC.map(esc).join(' → ') + '</h1><span>рейс <b>' + esc(id) + '</b></span>' + adr + bot + '</div><p class="tk-sub">' + (v('Авто ID') ? mPlate(v('Авто ID')) : '') + (v('Тип') ? '<span>' + esc(v('Тип')) + '</span>' : '') + (trl ? '<span>причіп <b>' + esc(trl) + '</b></span>' : '') + '<span>Водій ' + (drv ? '<b id="tkDrvNow">' + esc(drv) + '</b>' : '<span class="muted">не вказано</span>') + ' <span id="tripCall"></span></span>' +
+      : '<div class="tk-h"><div class="tk-ht"><div class="tk-h1"><h1>' + ptC.map(esc).join(' → ') + '</h1><span>рейс <b>' + esc(id) + '</b></span>' + adr + bot + '</div><p class="tk-sub">' + (v('Авто ID') ? mPlate(v('Авто ID')) : '') + (v('Тип') ? '<span id="tkTyp">' + esc(tbNoKind(id) ? 'вид рейсу не обрано' : v('Тип')) + '</span>' : '') + (trl ? '<span>причіп <b>' + esc(trl) + '</b></span>' : '') + '<span>Водій ' + (drv ? '<b id="tkDrvNow">' + esc(drv) + '</b>' : '<span class="muted">не вказано</span>') + ' <span id="tripCall"></span></span>' +
         (lgN ? '<span>Логіст <b>' + esc(lgN) + '</b></span>' : boss ? '<span class="muted">машина ні за ким не закріплена</span>' : '') + '</p></div>' + (acts.length ? '<div class="tk-act">' + acts.join('') + '</div>' : '') + '</div>';
     h += '<div class="tc-asg" id="tcAsg" hidden><label for="tcAsgT">Що доручити ' + esc(lgN) + '? Логіст побачить нотатку біля машини ' + esc(v('Авто ID')) + '.</label><textarea id="tcAsgT" rows="2" maxlength="300">' + esc(asgT) + '</textarea><div><button type="button" class="primary" id="tcAsgOk">Доручити</button> <button type="button" class="linkbtn" id="tcAsgNo">скасувати</button></div></div>' + (D.asg ? '<p class="muted small" id="tcAsgD">' + esc(D.asg) + '</p>' : '') +
-      '<div id="tripRsT"></div><div id="tripDup">' + tcDupHtml(id) + '</div><div id="tripXl"></div>';   // З-040: довантаження — над розділами, видно одразу
+      (dv ? '' : '<section class="tc-ask" id="tcAskW" hidden></section>') + '<div id="tripRsT"></div><div id="tripDup">' + tcDupHtml(id) + '</div><div id="tripXl"></div>';   // З-040: довантаження — над розділами, видно одразу
     if (!dv) h += '<section class="tk-now"><div class="tk-st"><strong id="tripBadge">' + tcStage(r) + '</strong><span id="tripPl">' + tcPlace(id, r) + '</span></div><div class="tk-do" id="tripTk"></div></section>';
     // розділи
     const stop = (lab, city, addr, when, cls, pt, st) => '<li class="' + (cls || '') + '"' + (st ? ' data-sts="' + esc(st) + '"' : '') + (pt ? ' data-ptm="' + esc(pt) + '"' : '') + '><span class="tc-dot" aria-hidden="true"></span><span class="tc-st"><b>' + esc(lab) + (city ? ' · ' + esc(city) : '') + '</b>' + (addr ? '<small>' + esc(addr) + '</small>' : '') + (pt ? '<small class="tc-ptm" hidden></small>' : '') + '</span><span class="tc-w tnum">' + when + '</span></li>';
@@ -12265,7 +12295,7 @@
       (remT && lg ? '<div class="tc-row"><button type="button" class="btn" id="tripRemind">Нагадати клієнту…</button><small class="muted">готовий текст — надішлете самі</small></div>' : '') + (dueS && dueS.part !== 'wait' && done ? '<div class="tc-row"><button type="button" class="btn" id="tripPaid">Оплачено…</button><small class="muted">можна разом з іншими рейсами цього клієнта</small></div>' : '') + (r['Оплачено'] && lg && /відмічено в «Боржниках»|звірено логістом/.test(String(r['Коментар оплати'] || '')) ? '<div class="tc-row"><button type="button" class="linkbtn" id="tripUnpaid">Зняти позначку «Оплачено»</button></div>' : '') + (!(remT && lg) && lg && late && notH ? '<p class="muted small">Нагадування клієнту — після передачі в бухгалтерію: рахунка ще немає.</p>' : '');
     const payS = p[0] === 'ok' ? 'оплачено' : [P.label || (!done ? 'після розвантаження' : notH ? (acc ? 'логіст ще не передав' : 'не передано в бухгалтерію') : ''), late && !hot && dueS ? (notH ? '' : 'рахунку ще немає, ') + 'строк оплати був ' + dd(dueS.due) : p[1]].filter(Boolean).join(' · ');
     const circK = kv('Кругорейс', (v('Кругорейс ID') ? esc(v('Кругорейс ID')) : '<span class="st-warn">не вказано</span>') + (lg && canTrip() ? ' <button type="button" class="linkbtn" id="tcCirc">' + (v('Кругорейс ID') ? 'змінити' : 'обрати кругорейс') + '</button>' : '')) + '<div id="tcCircO" hidden></div>';
-    const sal = [circK, f('Зарплата (Аналітика)', 'Зарплата (Аналітика)'), f('Зарплата (нова)', 'Зарплата (нова)'), f('Особлива ставка', 'Особлива ставка'), f('Як порахована', 'Як порахована')].join('');
+    const sal = [circK, f('Зарплата (Аналітика)', 'Зарплата (Аналітика)'), f('Зарплата (нова)', 'Зарплата (нова)'), r['Особлива ставка'] !== '' && r['Особлива ставка'] != null && !isNaN(+r['Особлива ставка']) ? kv('Сума водію, вписав керівник', money0(+r['Особлива ставка']) + ' грн') : f('Як порахована', 'Як порахована')].join('');
     const pz = []; if (r['Простій, днів']) pz.push('Простій: ' + esc(r['Простій, днів']) + ' дн.' + (r['Причина простою'] ? ' (' + esc(r['Причина простою']) + ')' : '')); if (r['Відмова / недовантаження']) pz.push(esc(cap(r['Відмова / недовантаження'])));
     if (r['Допомагав'] || r['Допомога, грн']) pz.push('Допомога з вантаженням: ' + esc(r['Допомагав'] || '') + (r['Допомога, грн'] ? ' · ' + esc(money(r['Допомога, грн'])) + ' грн' : ''));
     const live = (moves || []).filter(m => !m['Скасовано']);

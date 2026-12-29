@@ -8469,3 +8469,11 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 @media (max-width: 760px) { .bmynote { flex-direction: column; align-items: stretch; gap: 10px; } .bmynote .btn { min-height: 48px; } }
 .ask .lgc-tip, #bMyNote .btn.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); text-align: center; justify-content: center; } .ask .lgc-tip:hover, #bMyNote .btn.primary:hover { background: var(--primary-hover); } #bMyNote .btn.primary { min-height: 44px; padding: 0 18px; font-size: 15px; }
 .ask.tour { max-width: min(520px, calc(100vw - 24px)); }
+
+/* З-139: питання в картці рейсу — вид рейсу по Україні й сума за скасований; вікно «Відсоток водія» */
+.tc-ask { margin: 0 0 12px; padding: 12px 18px; background: var(--warn-bg); color: var(--warn-fg); border-radius: 12px; display: grid; gap: 4px; font-size: 15px; } .tc-ask[hidden] { display: none; }
+.tc-askb { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; } .tc-askb .btn { display: grid; gap: 0; min-height: 52px; text-align: left; justify-content: start; align-content: center; } .tc-askb .btn small { font-weight: 400; font-size: 13px; }
+.tc-askb input { width: 130px; margin: 0; min-height: 44px; } .tc-askb .primary { min-height: 44px; width: auto; margin: 0; } body .tc-askb .btn[data-ask] { min-height: 56px; padding: 8px 16px; } .tc-ask { border: 1px solid var(--warn-bd); } .tc-ask.tc-aset { background: var(--card); color: var(--ink); border-color: var(--line); } .tc-ask .linkbtn { color: inherit; font-size: 15px; } .tc-ask .linkbtn { min-height: 0; }
+.dc-ph2 .linkbtn { color: var(--accent-text, var(--ink)); font-size: 14px; } .tc-ask .msg:empty { display: none; }
+.cr-why { margin: 4px 0; padding: 8px 12px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-fg); font-size: 14px; } .dc-pw { margin: 0 0 6px !important; font-weight: 600; }
+@media (max-width: 700px) { #dcBtns { display: grid; grid-template-columns: 1fr 1fr; } #dcBtns .btn { width: 100%; min-width: 0; white-space: normal; line-height: 17px; } .tc-askb .btn { flex: 1 1 100%; } .dc-ph2 .linkbtn, .tc-ask .linkbtn { min-height: 44px; } }
