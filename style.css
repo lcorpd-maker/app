@@ -8606,3 +8606,6 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 /* ── 29.12 (З-138): кнопка «Перевіряю…», поки сервер не погодився ── */
 button[data-h1], button[data-h1]:disabled { opacity: .75; cursor: progress; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 button[data-h1] .spin-s { width: 12px; height: 12px; border-width: 2px; }
+.btn.tq-hno, .btn.primary.tq-hno { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+.tq-hok { color: var(--ok-fg); font-weight: 600; display: inline-flex; align-items: center; min-height: 30px; }
+@media (max-width: 700px) { .tq-hok { min-height: 44px; } }
