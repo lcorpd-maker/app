@@ -7445,13 +7445,17 @@ html[data-zoom] body[data-role="водій"] #stBox > .trlno { order: 0; margin-
 @media (max-width: 480px) { html[data-zoom] body[data-role="водій"] #stBox:has(> .trlcard) > .next-action > .stgo { position: static; } html[data-zoom] body[data-role="водій"] #stBox:has(> .trlcard) > .next-action:has(.stgo) > .stnote { order: 2; } }
 /* 29.12 (З-138): кабінет водія. Низький екран (360×640): смужка «✔ Відмічено · Скасувати» над кнопкою кроку закривала адресу — згортається в малу кнопку поруч */
 @media (max-height: 700px) {
-  html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(#stUndo):has(> .stgo) { grid-template-columns: minmax(0, 1fr) auto; }
+  html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(#stUndo):has(> .stgo) { grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; }
   html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(#stUndo):has(> .stgo) > * { grid-column: 1 / -1; }
-  html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(#stUndo) > .stgo { grid-column: 1; grid-row: 1; padding-inline: 12px; }
+  html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(#stUndo) > .stgo { grid-column: 1; grid-row: 1; padding-inline: 10px; font-size: 17px; line-height: 1.2; gap: 6px; }
   html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(> .stgo) > .stnote:has(#stUndo) { grid-column: 2; grid-row: 1; align-content: center; }
   html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(> .stgo) > .stnote:has(#stUndo) .stmsg { display: none; }
   html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(> .stgo) #stUndo { flex-direction: column; gap: 2px; width: 84px; min-height: 64px !important; justify-content: center; font-size: 13px; line-height: 1.2; white-space: normal; text-align: center; }
+  html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(> .stgo) #stUndo i { display: none; }
+  html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(> .stgo) #stUndo small { display: block; }
 }
+#stUndo small { font-size: inherit; } #stUndo i { font-style: normal; }
+@media (max-width: 340px) { #drvBar button { font-size: 11px; letter-spacing: -.02em; } .hero .ends { font-size: 13px; gap: 6px; } .hero .ends > span:last-child { flex: none; } }
 /* Повідомлення на головній водія — над кнопкою кроку, а не поверх неї */
 body.drvbar-on[data-role="водій"]:has(#home:not([hidden]) .next-action.stuck) .toast { bottom: calc(var(--barh) + 84px + env(safe-area-inset-bottom)); }
 body.drvbar-on[data-role="водій"]:has(#home:not([hidden]) .next-action.stuck):has(#outboxBar:not([hidden])) .toast { bottom: calc(var(--barh) + var(--obh, 0px) + 92px + env(safe-area-inset-bottom)); }

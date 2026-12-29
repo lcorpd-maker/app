@@ -3,7 +3,10 @@ const VERSION = 'v60.10';   // змінюйте при кожному оновл
 const SHELL = ['./', 'index.html', 'app.js?v=60.10', 'drive.js?v=60.10', 'train.js?v=60.10', 'style.css?v=60.10', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 // v57.0: оминаємо кеш браузера (GitHub Pages тримає файли 10 хв) — інакше нова версія ставала зі старим app.js.
 // v58.6: коментар стояв посеред рядка й «з'їдав» закривальні дужки — файл не розбирався, і нова версія воркера не ставилась (з v57.0). Виправлено.
-self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))).then(() => c.match('./')).then(r => r.text()).then(h => { if (!ours(h)) return caches.delete(VERSION).then(() => { throw new Error('сторінка ще іншої версії'); }); }))); self.skipWaiting(); });
+self.addEventListener('install', e => { e.waitUntil((async () => {
+  const pg = await fetch(new Request('./', { cache: 'reload' })), h = await pg.clone().text(); if (!pg.ok || !ours(h)) throw new Error('сторінка ще іншої версії');   // до запису в кеш: чинний кеш невдале встановлення не чіпає
+  const c = await caches.open(VERSION); await c.addAll(SHELL.slice(2).map(u => new Request(u, { cache: 'reload' }))); await c.put('./', pg.clone()); await c.put('index.html', pg);
+})()); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))));
   self.clients.claim();
@@ -16,7 +19,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), nav = e.request.mode === 'navigate';
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;   // запити до сервера — напряму
   if (!nav && u.searchParams.get('v') === V) {   // файл цієї версії не змінюється — одразу з кешу
-    e.respondWith(caches.open(VERSION).then(c => c.match(e.request)).then(r => r || fetch(e.request))); return;
+    e.respondWith(caches.open(VERSION).then(c => c.match(e.request).then(r => r || fetch(e.request).then(n => { if (n.ok) c.put(e.request, n.clone()); return n; })))); return;   // телефон стер кеш — файл повертається в нього
   }
   const page = nav && /(\/|index\.html)$/.test(u.pathname);
   // спершу мережа, але не довше 3 с: на слабкому зв'язку — збережена копія, а свіжа докачується у фоні (a11y-5)
