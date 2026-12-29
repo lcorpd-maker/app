@@ -5017,7 +5017,7 @@ body.bpanel-on .bcompact td.c-trip .bdist-alt { display: block; }
 .hl-now { border-left: 4px solid var(--bar-bad); margin-bottom: 14px; } .hl-now h2 { font-size: 18px; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
 .hl-c { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--due-x-bg); color: var(--due-x-fg); font-size: 12px; font-weight: 800; }
 .hl-now .hl-row:last-child { border-bottom: 0; }
-.hl-cols { display: grid; grid-template-columns: repeat(var(--hl-n, 1), minmax(0, 1fr)); gap: 14px; align-items: start; } .hl-cols[hidden] { display: none; } .hl-col { display: grid; gap: 14px; min-width: 0; align-content: start; }
+.hl-cols { display: grid; grid-template-columns: repeat(var(--hl-n, 1), minmax(0, 1fr)); gap: 14px; align-items: start; } .hl-cols[hidden] { display: none; } .hl-col { display: grid; gap: 14px; min-width: 0; align-content: start; } .hl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 14px; } .hl-head > :first-child { flex: 1 1 240px; margin: 0; } #health .hl-head #hlAgain { margin: 0; } .hl-group > .hl-row + .btn { margin-top: 10px; } .hl-group .use-wrap + p { margin: 10px 0 0; }
 .hl-cols .card { margin: 0; min-width: 0; } .hl-group > :is(.hl-row, .hl-fold):last-child, .hl-group > .hl-fold:last-child:not([open]) > .hl-row { border-bottom: 0; padding-bottom: 0; }
 .hl-sec { font-size: 15px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 22px 0 8px; }
 .hl-fold > summary { list-style: none; cursor: pointer; } .hl-fold > summary::-webkit-details-marker { display: none; }
