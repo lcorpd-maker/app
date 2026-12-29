@@ -13272,20 +13272,21 @@
   let rpOd = null;   // спідометр звіту з Freetrack: { k, t, r } — щоб перемальовування не питало трекер ще раз
   /* Спідометр у звіті кругорейсу: щойно відкрито — беремо свіже показання самі; вписане водієм не чіпаємо. ask(ще раз) → { odo, busy }, changed — зберегти чернетку */
   function rptOdoField(input, info, ask, changed) {
-    let typed = false, last = null, load = 'auto', fail = false, tm = 0;
+    let typed = false, last = null, load = true, fail = false, tm = 0;
     const live = () => input.isConnected && info.isConnected, clock = iso => new Date(iso).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }), day = iso => new Date(iso).toDateString() === new Date().toDateString() ? '' : dmy(new Date(iso).toLocaleDateString('sv')).slice(0, 5) + ' ';
+    const num = v => (+v).toLocaleString('uk-UA').replace(/\s/g, '\u00a0'), stale = o => Date.now() - Date.parse(o.at) > 36e5;   // давнє показання в поле не ставимо: легко надіслати, не глянувши
     const draw = () => {
-      const o = last && last.r.odo, left = last && last.r.busy ? Math.ceil((last.t + last.r.busy * 1000 - Date.now()) / 60000) : 0, old = o && Date.now() - Date.parse(o.at) > 36e5;
-      const t = load ? 'Беремо показання з трекера…' : o ? (old ? '<b class="rpold">Старе показання трекера: ' : 'З трекера: <b>') + (+o.odo).toLocaleString('uk-UA').replace(/\s/g, '\u00a0') + '\u00a0км</b>, ' + day(o.at) + clock(o.at) + '.' : fail ? '<b>Немає зв\'язку з трекером.</b>' : left > 0 ? 'Трекер ще не відповів.' : 'Показань трекера немає.';
-      info.innerHTML = '<span>' + t + (load ? '' : o && !old || (!o && input.value) ? ' Звірте зі спідометром у кабіні.' : ' Впишіть число зі спідометра в кабіні.') + '</span>' + (load ? '' : left > 0 ? '<span class="rpwait">Новіше можна взяти через ' + left + ' хв</span>' : '<button class="btn odo-live" type="button">Оновити з трекера</button>');
-      clearTimeout(tm); if (left > 0) tm = setTimeout(() => { if (live()) draw(); }, 20000);
+      const o = last && last.r.odo, left = last && last.r.busy ? Math.ceil((last.t + last.r.busy * 1000 - Date.now()) / 60000) : 0, old = o && stale(o), from = o ? num(o.odo) + '\u00a0км</b>, ' + day(o.at) + clock(o.at) + '.' : '', has = !!input.value;
+      const t = load ? 'Беремо показання з GPS-трекера машини…' : (fail ? '<b>Не вдалося взяти з трекера: немає зв\'язку.</b> ' : '') + (o && !old ? 'З GPS-трекера: <b>' + from : left > 0 ? 'Трекер відповість через ' + left + ' хв' + (typed ? '.' : ', число підставиться само.') : fail ? '' : 'Свіжих показань трекера немає.') + (old ? ' Останнє: <b>' + from : '');
+      info.innerHTML = '<span>' + t + (load ? '' : has ? ' Звірте зі спідометром у кабіні.' : (left > 0 ? ' Або впишіть' : ' Впишіть') + ' зі спідометра в кабіні.') + '</span>' + (load || left > 0 ? '' : '<button class="btn odo-live" type="button">' + (o && !fail ? 'Оновити з трекера' : 'Спробувати ще раз') + '</button>');
+      clearTimeout(tm); if (left > 0) tm = setTimeout(() => { if (!live()) return; if (!typed && Date.now() > last.t + last.r.busy * 1000) go('timer'); else draw(); }, 15000);
       const b = info.querySelector('.odo-live'); if (b) b.onclick = () => go(true);
     };
     async function go(again) {
-      const was = input.value; load = again ? 'again' : 'auto'; fail = false; draw();
-      try { last = await ask(again); } catch (e) { fail = true; last = null; if (e && e.last) { last = e.last; fail = false; } }
-      if (!live()) return; load = '';
-      const o = last && last.r.odo; if (o && input.value === was && (again ? !last.r.busy : !typed)) { input.value = o.odo; typed = false; if (again) changed(); }
+      const was = input.value; load = true; fail = false; draw();
+      try { last = await ask(again); } catch (e) { fail = true; last = e && e.last || last; }
+      if (!live()) return; load = false;
+      const o = last && last.r.odo; if (o && !stale(o) && input.value === was && (!typed || (again === true && !fail && !last.r.busy))) { input.value = num(o.odo); typed = false; if (again) changed(); }
       draw();
     }
     input.addEventListener('input', () => { typed = true; });
@@ -13342,7 +13343,7 @@
     else h += '<p><button class="btn rptlink" id="rpAdd">+ ' + (d.fixes ? 'Забута витрата' : 'Додати витрату') + '</button></p><section class="card exform"><h2>' + (d.fixes ? 'Скільки готівки було на кінець звіту' : 'Скільки готівки у вас зараз') + '</h2><p class="muted small">' + (d.fixes ? 'Стоїть те, що ви вписали минулого разу. Було інакше — виправте.' : 'Порахуйте гроші на руках і впишіть по кожній валюті (0 — якщо немає). Не сходиться — впишіть як є, офіс розбереться.') + '</p>' +
       curs.map(c => '<label for="rpF_' + c + '">' + esc(({ UAH: 'Гривні', EUR: 'Євро', PLN: 'Злоті', USD: 'Долари' })[c] || c) + '</label><input id="rpF_' + c + '" class="exsum" inputmode="decimal" placeholder="порахуйте" value="' + (old && old.fact && old.fact[c] != null ? Math.round((old.fact[c] + ((d.client || {})[c] || 0)) * 100) / 100 : '') + '" aria-describedby="rpH_' + c + '"><p class="muted small" id="rpH_' + c + '">За розрахунком: ' + fmtSum(Math.round(((d.calc[c] || 0) + ((d.client || {})[c] || 0)) * 100) / 100, c) + '<b class="rpdf" id="rpD_' + c + '"></b></p>').join('') +
       '<h2 style="margin-top:14px">Спідометр</h2><p class="muted small">На початку, ' + dt(d.from) + ': <span id="rpOdoA"></span></p>' +
-      '<label for="rpOdo">' + (d.fixes ? 'На кінець звіту' : 'Зараз') + ', км (обов\'язково)</label><input id="rpOdo" class="exsum" inputmode="numeric" placeholder="зі спідометра" value="' + (old && old.odoB || d.odoB || '') + '"><p class="muted small" id="rpOdoT"></p>' +
+      '<label for="rpOdo">' + (d.fixes ? 'На кінець звіту' : 'Зараз') + ', км (обов\'язково)</label><input id="rpOdo" class="exsum" inputmode="numeric" placeholder="зі спідометра" value="' + ((old && old.odoB || d.odoB) ? (+(old && old.odoB || d.odoB)).toLocaleString('uk-UA').replace(/\s/g, '\u00a0') : '') + '"><p class="muted small" id="rpOdoT"></p>' +
       '<label for="rpNote">Коментар (можна не писати)</label><input id="rpNote" placeholder="напр. допомагав вантажити">' +
       '<p class="msg" role="alert" id="rpMsg"></p><button class="primary" id="rpSend">' + (d.fixes ? 'Надіслати доповнений звіт' : 'Підтвердити й надіслати звіт') + '</button></section>';
     if (!L0) h += '<details class="card" open><summary>Що увійшло у звіт (' + d.items.filter(x => !x.dup).length + ')</summary>' + (() => { const row = x => '<div class="kv' + (x.dup ? ' rp-dup' : '') + '"><span>' + dt(x.at) + ' · ' + esc(x.kind === 'обмін' ? String(x.text).replace(/^Обмін валюти/, 'обмін') : x.kind + ' · ' + x.text) + '</span><b>' + (exGave(x) ? exSumT(x) : fmtSum(x.kind === 'аванс' ? -x.sum : x.sum, x.cur)) + '</b></div>', L = d.items.filter(x => !x.dup), T = d.items.filter(x => x.dup);
@@ -13357,7 +13358,7 @@
     let ow = null, saveDraft = () => {}; const kmT = v => (+v).toLocaleString('uk-UA').replace(/\s/g, '\u00a0') + '\u00a0км';
     if ($('rpOdo')) {   // 29.12 (власниця: «має підтягувати із Freetrack»): обидва показання; водій лише звіряє з приладом
       const k = [d.truck, d.from, d.fixes || ''].join('|'), el = $('rpOdoA'), mem = () => rpOd && rpOd.k === k ? rpOd : null; let st = d.truck && !(old && old.odoB && d.odoA) ? 'ask' : '';
-      const startT = () => { el.innerHTML = d.odoA ? '<b>' + kmT(d.odoA) + '</b>' + (d.odoSrc ? ' (з трекера)' : '') : mem() && mem().r.wait ? 'трекер ще рахує, число допишеться само.' : st === 'ask' ? 'беремо з трекера…' : st === 'fail' ? 'не вдалося взяти, немає зв\'язку. Надсилати можна.' : 'показань немає. Надсилати можна.'; };
+      const startT = () => { el.innerHTML = d.odoA ? '<b>' + kmT(d.odoA) + '</b>' + (d.odoSrc ? ' (з трекера)' : '') : mem() && mem().r.wait ? 'трекер ще рахує, число допишеться само. Надсилати можна.' : st === 'ask' ? 'беремо з трекера…' : st === 'fail' ? 'немає зв\'язку, це число можна пропустити.' : 'показань немає, це число можна пропустити.'; };
       const use = m => { st = ''; if (m.r.a && (!d.odoA || m.r.a.src)) { d.odoA = m.r.a.odo; d.odoSrc = m.r.a.src; } startT(); return m; };
       const get = async again => { if (!again && mem() && Date.now() - mem().t < 240000) return use(mem());
         try { const r = await api('report.odo', d.fixes ? { fix: d.fixes } : {}); return use(rpOd = { k, t: Date.now(), r }); } catch (e) { st = 'fail'; if (mem()) { use(mem()); e.last = mem(); } else startT(); throw e; } };
