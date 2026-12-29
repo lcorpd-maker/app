@@ -8664,3 +8664,12 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
   #old .hx-bh { flex-wrap: nowrap; } #old .hx-bh > :last-child { margin-left: auto; } #old .hx-bh .btn, #old .hx-bh button { flex: none !important; width: auto !important; }
   .od-t .hx-r.p > .od-dt { color: var(--ink-2); }
 }
+/* 30.12: смуга «Зараз» стовпчиками */
+:is(#unit, #dcBody).hx .hx-nc { gap: 12px 0; padding: 12px 0; line-height: 21px; }
+.hx-nc > div { flex: 1 1 auto; max-width: 440px; min-width: 0; padding: 0 20px; border-left: 1px solid var(--line); } .hx-nc > div:first-child { border-left: 0; padding-left: 16px; } .hx-nc > div:last-child { padding-right: 16px; }
+.hx-nc > div > .mu { display: block; font-size: 13px; line-height: 18px; margin-bottom: 2px; } .hx-nc small { display: block; font-size: 13.5px; line-height: 20px; color: var(--ink-2); } .hx-nc b { font-weight: 700; } .hx-nc small > span { display: inline-block; max-width: 100%; }
+@media (max-width: 760px) {
+  :is(#unit, #dcBody).hx .hx-nc { flex-direction: column; gap: 0; padding: 4px 16px; }
+  .hx-nc > div, .hx-nc > div:first-child, .hx-nc > div:last-child { display: grid; grid-template-columns: 100px minmax(0, 1fr); column-gap: 12px; max-width: none; padding: 9px 0; border-left: 0; } .hx-nc > div + div { border-top: 1px solid var(--line); }
+  .hx-nc > div > .mu { font-size: 14px; line-height: 21px; margin: 0; }
+}
