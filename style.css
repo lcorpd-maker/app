@@ -8653,5 +8653,6 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 .rcsheet .rc-own.rc-todo { flex: 1 1 100%; }
 .rcsheet .rc-own .linkbtn { display: block; min-height: 32px; padding: 0; text-align: left; }
 @media (max-width: 599px) { .rcsheet .rc-foot > .rc-todo ~ .btn { flex: 1 1 40%; padding-inline: 8px; } }
+.rcsheet .rc-foot.rc-more { box-shadow: 0 -10px 14px -8px color-mix(in srgb, var(--ink) 35%, transparent); }
 .rcsheet .rc-tel { min-height: 44px; margin-top: 6px; }
 @media (max-width: 599px) { .rcsheet .rc-own .linkbtn { min-height: 44px; } }
