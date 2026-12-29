@@ -400,7 +400,8 @@
           }
           await obDel(it.id);
           if (waiters[it.id]) settle(it.id, null, e);                   // людина ще на екрані — покаже помилку там
-          else { REJ.push({ id: it.id, action: it.action, data: it.data, label: it.label, at: it.at, login: it.login, error: e.message, when: Date.now() }); await kvSet('rej', REJ); rejNow = true; if (isTk && mineNow()) tkBad = '<b>' + (it.action === 'truck.give' ? 'Здачу машини' : 'Прийом машини') + ' не прийнято.</b> ' + esc(e.message); }
+          else if (isTk && mineNow() && !$('truck').hidden) { rejNow = true; tkBad = '<b>' + (it.action === 'truck.give' ? 'Здачу машини' : 'Прийом машини') + ' не прийнято.</b> ' + esc(e.message); }   // причина й кнопки — на цьому ж екрані, другої плашки не треба
+          else { REJ.push({ id: it.id, action: it.action, data: it.data, label: it.label, at: it.at, login: it.login, error: e.message, when: Date.now() }); await kvSet('rej', REJ); rejNow = true; }
           flushLane(1 - k);
         }
       }
