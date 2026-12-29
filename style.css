@@ -8692,3 +8692,4 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 #dcPer .seg button[aria-pressed="true"] { background: var(--primary) !important; color: var(--primary-ink) !important; box-shadow: none; } #dcPer .seg button { font-weight: 600; }
 
 .hx-nt { margin: 0; padding: 0 8px 10px; font-size: 13px; line-height: 18px; color: var(--muted); } .hx-trs .hx-sum:has(+ .hx-nt) { padding-bottom: 4px; } @media (max-width: 760px) { .hx-nt { padding: 0 0 10px; } }
+.hx-trs [data-u="sum"] + [data-u="th"] { margin-top: 8px; }
