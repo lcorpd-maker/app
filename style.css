@@ -3909,16 +3909,23 @@ body:has(#trv:not([hidden])) main { max-width: 1440px; }
 .tv-c { text-align: center; font-size: 12px; } .tv-nk { margin-top: 18px !important; letter-spacing: 4px; font-weight: 700 !important; } .tv-row { display: flex; justify-content: space-between; gap: 10px; margin: 10px 0; } .tv-sig { margin-top: 20px; }
 .tv-np { font-family: var(--font); font-size: 12px; color: #5A4A9E; margin-top: 14px; }
 .tv-in { border: 0; border-bottom: 1px dashed #E08A00; background: #FFF6E8; font: inherit; color: #000; padding: 0 2px; width: 6em; } .tv-gen { width: 22em; }
-.tv-et { width: 100%; border-collapse: collapse; font-size: 13px; } .tv-et th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; padding: 4px; border-bottom: 1px solid var(--line); }
-.tv-et td { padding: 3px 4px; border-bottom: 1px solid var(--line); vertical-align: middle; } .tv-et input, .tv-et select { font-size: 13px; padding: 3px 5px; min-height: 32px; } .tv-et tr.rel td { background: var(--surface-2); }
-.tv-et .n { text-align: right; white-space: nowrap; } .tv-a { white-space: nowrap; } .tv-a .link { font-size: 16px; padding: 0 4px; }
+/* 29.12 (З-138): рядок правок «Виїздів» — поля з підписами замість таблиці, що ховала «Км» за краєм */
+.tv-ed { container-type: inline-size; }
+.tv-rw { display: grid; gap: 4px 8px; padding: 7px 8px; border-bottom: 1px solid var(--line); align-items: start; grid-template-columns: 122px minmax(0, 1fr) minmax(200px, 1.1fr) 92px 82px 34px; grid-template-areas: "d f t ty km a" "ac wh x fu of a"; }
+.tv-rw.rel { background: var(--surface-2); }
+.tv-rw > label, .tv-rw > .tf-x { display: block; margin: 0; min-width: 0; } .tv-rw > * > span:first-child { display: block; color: var(--muted); font-size: 12px; font-weight: 600; line-height: 16px; white-space: nowrap; margin: 0; }
+.tv-rw input, .tv-rw select { width: 100%; min-width: 0; box-sizing: border-box; font-size: 13px; padding: 3px 5px; min-height: 32px !important; border-radius: 6px; margin: 0; }
+.tf-d { grid-area: d; } .tf-f { grid-area: f; } .tf-t { grid-area: t; } .tf-ty { grid-area: ty; } .tf-km { grid-area: km; } .tf-x { grid-area: x; } .tf-ac { grid-area: ac; } .tf-wh { grid-area: wh; } .tf-fu { grid-area: fu; } .tf-of { grid-area: of; } .tf-a { grid-area: a; }
+.tf-km input, .tf-fu input, .tf-of input { text-align: right; font-variant-numeric: tabular-nums; }
+.tf-x > div { display: flex; gap: 4px; } .tf-x select { flex: 1 1 74px; } .tf-x input { flex: 0 0 118px; } .tf-x small { display: block; font-size: 12px; }
+.tf-a { display: flex; flex-direction: column; justify-content: space-between; align-self: stretch; padding-top: 16px; } .tf-a .link { font-size: 18px; width: 34px; min-height: 32px; padding: 0; text-align: center; }
+@container (max-width: 700px) { .tv-rw { grid-template-columns: repeat(12, minmax(0, 1fr)) 34px; grid-template-areas: "d d d f f f f f t t t t a" "ty ty ty km km km fu fu fu of of of a" "x x x x x ac ac ac wh wh wh wh a"; } }
+@container (max-width: 480px) { .tv-rw { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-areas: "d d d ty ty ty" "f f f f f f" "t t t t t t" "km km fu fu of of" "x x x x x x" "ac ac ac wh wh wh" "a a a a a a"; padding: 10px 4px; } .tv-rw input, .tv-rw select { font-size: 16px; min-height: 44px !important; } .tf-a { flex-direction: row; justify-content: flex-end; gap: 8px; padding: 0; } .tf-a .link { width: 44px; min-height: 44px; } .tf-x input { flex: 1 1 60%; } }
+.tf-a .link { text-decoration: none; display: flex; align-items: center; justify-content: center; } .tv-eb { align-items: center; } .tv-eb .btn, .tv-bar .btn { margin: 0; }
 .tv-q { outline: 2px solid #E08A00; } .tv-eb { display: flex; gap: 8px; margin: 10px 0; } .tv-chk { margin: 0; padding-left: 18px; color: var(--warn-fg); font-size: 13px; }
 @media (max-width: 900px) { .tv-wk { grid-template-columns: 1fr; } }
 .tv-bar .btn, .tv-bar .chip, .tv-eb .btn, .tv-iss .btn, .tv-l .link { width: auto; flex: 0 0 auto; min-height: 34px; }
 .tv-in { min-height: 0 !important; height: auto; padding: 0 2px !important; border-radius: 0 !important; }
-.tv-et input, .tv-et select { min-height: 32px !important; border-radius: 6px; } .tv-et td:nth-child(4) select { width: 92px; } .tv-et td:nth-child(5) select { width: 84px; } .tv-et td:nth-child(5) input[type=date], .tv-et td:nth-child(7) input[type=date] { width: 136px; }
-.tv-et td:nth-child(2), .tv-et td:nth-child(3) { min-width: 150px; } .tv-et td:nth-child(8) { min-width: 150px; }
-.tv-ed { overflow-x: auto; }
 .tv-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; } .tv-h .btn { width: auto; flex: 0 0 auto; min-height: 34px; }
 /* З-023: стан черги єЧерги */
 .tok { color: var(--ok-fg); }
