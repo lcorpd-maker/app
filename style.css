@@ -8640,7 +8640,7 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 @media (max-width: 760px) { .np-r .link { min-height: 44px; } }
 .np-w small { margin-left: 6px; } @media (min-width: 761px) { .hl-row small .link { min-height: 0; padding: 0; } }
 
-/* ── З-144: рейси до 2026 року ── */
+/* ── З-145: рейси до 2026 року ── */
 .od-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 10px; }
 .od-bar input[type="search"] { flex: 1 1 300px; max-width: 460px; min-height: 40px; margin: 0; }
 .od-yr small { font-size: 12.5px; opacity: .85; font-variant-numeric: tabular-nums; }

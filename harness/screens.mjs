@@ -211,7 +211,7 @@ const main = async () => {
           }
           if (FX && FX.roles[role] && FX.roles[role]['driver.card'] && !codes.length) sections.push('dcard');   // З-099: картка водія — не пункт меню, відкриваємо як із посилання
           if (FX && FX.roles[role] && !codes.length) sections.push(...['truck', 'trailer', 'client'].filter(k => FX.roles[role]['unit:' + k]).map(k => 'unit-' + k));   // З-135: сторінки машини, причепа, клієнта
-          if (FX && FX.roles[role] && FX.roles[role]['old.trips'] && !codes.length) sections.push('old');   // З-144: рейси минулих років
+          if (FX && FX.roles[role] && FX.roles[role]['old.trips'] && !codes.length) sections.push('old');   // З-145: рейси минулих років
           if (only) sections = sections.filter(s => only.includes(s));
           for (const sec of sections) {
             if (/^unit-/.test(sec)) { const k = sec.slice(5); await page.evaluate(openUnit, [k, FX.roles[role]['unit:' + k].id]); await page.waitForSelector('#unit .hx-t', { timeout: 8000 }).catch(() => {}); }

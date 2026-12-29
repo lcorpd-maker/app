@@ -4137,7 +4137,7 @@
   function renderTripsBoss() {
     if (tbGone) { $('count').textContent = ''; $('trips2').innerHTML = '<div class="tg">' + tbGoneHtml($('search').value.trim().toLowerCase()) + '</div>'; $('view').classList.add('trv'); return; }   // З-100
     const B = current.boss, q = tbQ = $('search').value.trim().toLowerCase(), all = current.rows.filter(r => r['Рейс ID']);
-    const yearOf = r => (trDay(r['Дата завантаження']) || trDay(r['Дата розвантаження']) || '').slice(0, 4);
+    const yearOf = r => (trDay(r['Дата розвантаження']) || trDay(r['Дата завантаження']) || '').slice(0, 4);   // за розвантаженням — як на сервері й у рейсах до 2026 року
     const years = [...new Set(all.map(yearOf).filter(y => y >= '2020'))].sort().reverse(), Y = years.indexOf(trYear) >= 0 ? trYear : '';
     const trucks = [...new Set(all.map(r => String(r['Авто ID'] || '')).filter(x => /^\d{3,4}$/.test(x)))].sort(), logs = [...new Set(Object.values(B.logist || {}))].sort((a, b) => tbName(a).localeCompare(tbName(b)));
     if (tbLg() && tbLgInit !== me.login) { tbLgInit = me.login; const sv = store.get(tbLogKey()); tbLog = sv == null ? (B.me || '') : sv; }   // 14.12: логіст — спершу свої машини, «усі» — вибором
@@ -4161,10 +4161,10 @@
     const goneB = B.gone ? '<button type="button" class="linkbtn tq-gone" data-tbgone>Видалені рейси</button>' : '';
     const oldB = '<button type="button" class="linkbtn tq-gone" data-odopen>Рейси до 2026 року</button>';
     const actRow = '<div class="tq-acts" role="group" aria-label="Чекають дії"><span class="muted">' + (fOn.length || tbTruck ? 'Чекають дії (без фільтра):' : 'Чекають дії:') + '</span>' + (acts.length || waitB ? acts.map(actB).join('') + waitB : '<span class="muted">нічого ✓</span>') + oldB + goneB + '</div>';
-    const yrOn = years.length > 1 && !q && !tbF.d1 && !tbF.d2 && !tbTag;
+    const yrOn = !q && !tbF.d1 && !tbF.d2 && !tbTag;
     const sel = (id, lab, opts, cur, off) => '<label class="tb-sel"' + (id === 'tbYr' ? ' title="рік — для завершених рейсів; «В дорозі» й «Заплановано» видно завжди"' : '') + '><span>' + lab + '</span><select id="' + id + '"' + (off ? ' disabled' : '') + '>' + opts.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>';
     const bar = '<div class="tb-bar">' + sel('tbTk', 'Машина', [['', 'усі']].concat(trucks.map(t => [t, t])), tbTruck) + sel('tbLg', 'Логіст', [['', tbLg() ? 'усі машини' : 'усі']].concat(logs.map(n => [n, tbLogLab(n)])), tbLog) +
-      (years.length > 1 || odCan() ? sel('tbYr', 'Рік', [['', 'усі з 2026']].concat(years.filter(y => +y > 2025).map(y => [y, y]), odCan() ? [2025, 2024, 2023, 2022, 2021].map(y => ['old' + y, y + ' ›']) : []), yrOn ? Y : '') : '') +
+      (years.length > 1 || odCan() ? sel('tbYr', 'Рік', [['', 'усі з 2026']].concat(yrOn ? years.filter(y => +y > 2025).map(y => [y, y]) : [], odCan() ? [2025, 2024, 2023, 2022, 2021].map(y => ['old' + y, y + ' ›']) : []), yrOn ? Y : '') : '') +
       '<button type="button" class="btn small tq-fb" data-tbfopen aria-expanded="' + tbFOpen + '">Фільтр' + (fOn.length ? ' · ' + fOn.length : '') + '</button><button type="button" class="btn small tq-pb" data-tbpaid title="Клієнт оплатив один чи кілька рейсів: відмітити одним разом">Оплата клієнта…</button></div>';
     const chips = fOn.length || tbTag || tbTruck || (tbLog && !(tbLg() && tbLog === B.me)) ? '<div class="tq-chips"><span class="muted">Відбір:</span>' + (tbTag ? '<button type="button" class="tq-chip" data-tbtag="' + tbTag + '">' + esc(tbLab(tbActs().concat(TB_TAGS, LG_ST).find(t => t[0] === tbTag) || [tbTag, [tbTag]], C[tbTag] || 0)) + ' ✕</button>' : '') +
       fOn.map(k => '<button type="button" class="tq-chip" data-tbfx="' + k + '">' + esc(tbFChip(k)) + ' ✕</button>').join('') + '<button type="button" class="linkbtn" data-tbclr>скинути все</button></div>' : '';
@@ -4237,7 +4237,7 @@
   $('trips2') && $('trips2').addEventListener('change', e => { if (!tbIs()) return;
     if (e.target.id === 'tbTk') { tbTruck = e.target.value; store.set('tbTruck', tbTruck); renderTripsBoss(); }
     if (e.target.id === 'tbLg') { tbLog = e.target.value; store.set(tbLogKey(), tbLog); renderTripsBoss(); }
-    if (e.target.id === 'tbYr' && /^old/.test(e.target.value)) { const y = +e.target.value.slice(3); renderTripsBoss(); return odFrom({ y }); }   // роки до 2026 — в архіві (З-144)
+    if (e.target.id === 'tbYr' && /^old/.test(e.target.value)) { const y = +e.target.value.slice(3); renderTripsBoss(); return odFrom({ y, kind: tbTruck ? 'truck' : '', id: tbTruck, q: $('search') ? $('search').value.trim() : '' }); }   // роки до 2026 — в архіві (З-145)
     if (e.target.id === 'tbYr') { trYear = e.target.value; renderTripsBoss(); }
     const f = e.target.closest('[data-tbf]'); if (f) tbFSet(f); });
   /** Поле фільтра → відбір. Недописана дата (клавіатурою) — ще не відбір; те саме значення — без перемальовування. */
@@ -6107,7 +6107,7 @@
     return '<div class="hx-bar"><nav class="hx-ix" aria-label="Розділи сторінки">' + ix.map(x => uxB('data-uxgo="' + x[0] + '"', x[1])).join('') + '</nav><span class="hx-per"><span class="seg" role="group" aria-label="Період">' + UX_PER.map(p => '<button type="button" data-uxp="' + p[0] + '" aria-pressed="' + (own ? !p[0] : u.days === p[0]) + '">' + p[1] + '</button>').join('') + '</span>' + (u.kind === 'trailer' ? '' : uxOldB()) +
       (own ? '<span class="hx-own"><label>з <input type="date" data-uxd="from" min="' + min + '" max="' + D.today + '" value="' + esc(u.from || D.from) + '"></label><label>по <input type="date" data-uxd="to" min="' + min + '" max="' + D.today + '" value="' + esc(u.to || D.to) + '"></label><button type="button" class="btn small" data-uxpgo>Показати</button></span>' : '') + '</span></div>' + (D.cut ? '<p class="hx-er">Дані є за рік, тож показано з ' + uxD(D.from) + '.</p>' : '');
   }
-  /** Рейси до 2026 року — окремим екраном (З-144): лише перегляд, у числа сторінки не входять. */
+  /** Рейси до 2026 року — окремим екраном (З-145): лише перегляд, у числа сторінки не входять. */
   const uxOldB = () => uxBt('data-uxold title="Рейси 2021–2025 років: лише перегляд"', 'Рейси до 2026 року');
   const histDay = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
   function uxSum() {
@@ -6342,7 +6342,7 @@
   $('unit') && $('unit').addEventListener('change', e => { if (e.target.matches('[data-uxother]') && e.target.value) { const id = e.target.value, k = ux.kind, b = uxS.pop(); uxOpen(k, id, { back: b || uxHere(), name: e.target.selectedOptions[0].textContent.split(' · ')[0] }); } });
   let bzUx = null;   // бухгалтер відкрив «Рахунок і акт» зі сторінки клієнта: після запису — назад у той самий рядок
 
-  /* ═══ З-144 (власниця 29.12.2026 20:01: «так, треба перенести. на гугл диску ще є раніші версії»): рейси минулих років — лише перегляд.
+  /* ═══ З-145 (власниця 29.12.2026 20:01: «так, треба перенести. на гугл диску ще є раніші версії»): рейси минулих років — лише перегляд.
      Дані — дія 'old.trips' (Old.js): роки з кількістю, суми й відбір рахує сервер. Відкрити: «Минулі роки» на сторінці машини, водія, клієнта і в «Рейсах», пошук угорі. ═══ */
   const OD_R = ['адмін', 'керівник', 'логіст', 'бухгалтер', 'механік'], odCan = () => !!me && OD_R.indexOf(me.role) >= 0;
   let od = null, odSeq = 0, odT = 0, odRet = null;   // { q, y, who: { kind, id, name }, lim, D, O (варіанти відбору), busy, err, open }
