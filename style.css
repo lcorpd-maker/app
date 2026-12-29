@@ -8669,6 +8669,7 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 @media (max-width: 599px) { .rcsheet .rc-own .linkbtn { min-height: 44px; } }
 @media (max-width: 700px) { .rcsheet .rp-main > p.rp-err, .rcsheet .rp-main > p.rp-note { padding-right: 48px; } }
 .rp-fixs .rp-tel { white-space: nowrap; } @media (max-width: 760px) { .rp-fixs .rp-tel { min-height: 44px; } }
+@media (max-width: 700px) { .rcsheet .rc-n .btn, .rcsheet [data-ecopy], .rp-fixs .btn { min-height: 44px; } }
 .rcsheet .rc-st .rc-tel { display: flex; width: fit-content; margin: 6px 0; }
 /* З-139: питання в картці рейсу — вид рейсу по Україні й сума за скасований; вікно «Відсоток водія» */
 .tc-ask { margin: 0 0 12px; padding: 12px 18px; background: var(--warn-bg); color: var(--warn-fg); border-radius: 12px; display: grid; gap: 4px; font-size: 15px; } .tc-ask[hidden] { display: none; }
