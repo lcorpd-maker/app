@@ -2877,7 +2877,7 @@
   const ST_LABEL = { 'на завантаженні': 'Я на завантаженні', 'завантажено': 'Завантажився', 'замитнення': 'Замитнився', 'на кордоні': 'Я на кордоні / в черзі',
     'кордон пройдено': 'Перетнув кордон', 'розмитнення': 'Розмитнився', 'на розвантаженні': 'Я на розвантаженні', 'розвантажено': 'Розвантажився' };
   /** RMPD змінили, а свіжої відповіді ще немає — замість «перевірено, можна їхати» заборона (головна й «Документи»). */
-  function rmpdOld(r) { return drvStale === 'rmpd' && r && r.state === 'ok' ? { state: 'wait', label: 'RMPD щойно змінили', hint: 'Не в\'їжджайте в Польщу. Немає зв\'язку, новий RMPD не завантажився. Якщо ви вже в Польщі, не їдьте. Подзвоніть логісту.', file: false } : r; }
+  function rmpdOld(r) { return drvStale === 'rmpd' && r && r.state === 'ok' ? { state: 'wait', label: 'RMPD щойно змінили', hint: 'Не в\'їжджайте в Польщу. Новий RMPD ще не завантажився. Якщо ви вже в Польщі, не їдьте. Подзвоніть логісту.', file: false } : r; }
   let drvStale = false;   // сервер повідомив про зміну, а оновити не вийшло (немає зв'язку) — повторюємо
   let rmpdSeq = 0;   // росте з кожним «RMPD змінили»: відповідь на запит, надісланий раніше, заборони не знімає
   const rmpdHit = () => { rmpdSeq++; Object.keys(apiFly).forEach(k => { if (/\|(trip\.status|tripdoc)\|/.test(k)) delete apiFly[k]; }); };   // і новий запит не склеюється зі старим
@@ -2889,9 +2889,11 @@
     if (!$('tdoc').hidden) { if (td && !document.querySelector('.ask-wrap')) renderTdoc(); } else if (!$('home').hidden) { if (stCur && $('stBox')) renderStatus(); loadStatus('', 'rmpd'); }
   }
   rmpdFlag(); document.addEventListener('visibilitychange', () => { if (!document.hidden && !drvStale) rmpdFlag(); });
+  /** Свіжий стан RMPD — і в збережену головну: з неї малюється «Мій рейс» після «Назад» чи без зв'язку. */
+  function rmpdKeep(r, rin, id) { try { const c = JSON.parse(store.get('homeDrv') || 'null'); if (!c || !me || c.login !== me.login || !c.sv || !c.sv.trip || c.sv.trip.id !== id) return; c.sv = Object.assign({}, c.sv, { rmpd: r, rmpdIn: rin }); store.set('homeDrv', JSON.stringify(c)); } catch (e) {} }
   async function loadStatus(msg, live) {
     const sq = rmpdSeq;
-    try { const x = stN(await api('trip.status')); if (sq !== rmpdSeq && stCur) { drvStale = 'rmpd'; renderStatus(msg); return; } stCur = x; const was = drvStale; drvOk(sq); renderStatus(msg);
+    try { const x = stN(await api('trip.status')); if (sq !== rmpdSeq && stCur) { drvStale = 'rmpd'; renderStatus(msg); return; } stCur = x; const was = drvStale; drvOk(sq); if (x && x.trip) rmpdKeep(x.rmpd, x.rmpdIn, x.trip.id); renderStatus(msg);
       if (was && !$('tdoc').hidden && td && td.trip && x && x.trip && td.trip.id === x.trip.id) { td = Object.assign({}, td, { rmpd: x.rmpd }); renderTdoc(); } } catch (e) { const B = $('stBox');
       if (live && B && stCur && B.querySelector('.hero')) { const was = drvStale; drvStale = live === 'rmpd' || was === 'rmpd' ? 'rmpd' : live; if (drvStale === 'rmpd' && was !== 'rmpd') renderStatus(); return; }
       if ($('stBox')) $('stBox').innerHTML = errBox(e); }
@@ -3059,7 +3061,8 @@
     if (!me || me.role !== 'водій') return; if (document.querySelector('.ask-wrap')) {
       const O = document.querySelector('.rmpdorig'); if (O && /^rmpd-/.test(m.tag || '') && !O.querySelector('.rmpdnew')) O.insertAdjacentHTML('afterbegin', '<p class="ec-warn rmpdnew" role="alert"><b>RMPD щойно змінили.</b> Закрийте файл і подивіться «Мій рейс», перш ніж їхати.</p>');   // файл відкрито — кажемо просто в ньому
       setTimeout(() => drvFresh(m, n + 1), 2000); return; }
-    const rm = /^rmpd-/.test(m.tag || ''); if (rm && $('home').hidden) drvStale = 'rmpd'; if (!$('home').hidden) loadStatus('', rm ? 'rmpd' : 'trl'); else if (rm && !$('tdoc').hidden) openTdoc(String((td && td.trip && td.trip.id) || m.trip || '')); else if (!rm && !$('truck').hidden && !tkMode) openTruck();
+    const rm = /^rmpd-/.test(m.tag || ''); if (rm) { drvStale = 'rmpd'; if (!$('home').hidden && stCur && $('stBox')) renderStatus(); }   // заборона одразу: відповідь на поганій мережі може йти пів хвилини
+    if (!$('home').hidden) loadStatus('', rm ? 'rmpd' : 'trl'); else if (rm && !$('tdoc').hidden) openTdoc(String((td && td.trip && td.trip.id) || m.trip || '')); else if (!rm && !$('truck').hidden && !tkMode) openTruck();
   }
   /**
    * 14.12 (пріоритет 5): «Логіст змінив рейс» — що змінено, хто й коли; «Зрозумів» прибирає смужку, логіст у картці рейсу бачить «побачив».
@@ -13335,7 +13338,7 @@
     const want = curTrip || (stCur && stCur.trip) || null, fit = x => x && (!want || (x.trip && x.trip.id === want.id)); if (!curTrip || !fit(td)) td = fit(SCR.tdoc) ? SCR.tdoc : null;
     tdSay = push && tripId ? { id: tripId, t: push, at: Date.now() } : null; if (tdSay && !td) td = { trip: { id: tripId, truck: curTrip.truck, from: curTrip.from, to: curTrip.to }, list: [], kinds: TD_KINDS, undoMin: 15, rmpd: null, stub: true };
     if (!td) $('tdBody').innerHTML = '<p class="muted">Завантажую…</p>'; else { renderTdoc(); tdRestore(nav); }
-    try { const s0 = tdSends, sq = rmpdSeq, x = await api('tripdoc', tripId ? { tripId } : {}); if (nav !== navSeq || tdBusy || s0 !== tdSends) return; if ((tdDraft.photos.length || tdDraft.proc) && tdDraft.trip && x.trip && x.trip.id !== tdDraft.trip) return; td = x; tdSay = null; if (sq !== rmpdSeq && me.role === 'водій') drvStale = 'rmpd'; if (drvStale === 'rmpd' && stCur && stCur.trip && x.trip && x.trip.id === stCur.trip.id && sq === rmpdSeq) { drvOk(sq); stCur = Object.assign({}, stCur, { rmpd: x.rmpd, rmpdIn: x.rmpd && x.rmpd.state === 'ok' ? stCur.rmpdIn : null }); } scrSet('tdoc', td); renderTdoc(); tdRestore(nav); if (me.role === 'водій' && x.rmpd && x.rmpd.file && x.trip) rmpdAhead(x.trip.id, x.rmpd.ver); (async () => { for (const y of (td.list || []).filter(y => y.toDriver && y.photo).slice(0, 4)) await tdFile(y.id); })().catch(() => {}); }   // поки водій знімав, рейс на екрані не міняємо
+    try { const s0 = tdSends, sq = rmpdSeq, x = await api('tripdoc', tripId ? { tripId } : {}); if (nav !== navSeq || tdBusy || s0 !== tdSends) return; if ((tdDraft.photos.length || tdDraft.proc) && tdDraft.trip && x.trip && x.trip.id !== tdDraft.trip) return; td = x; tdSay = null; if (sq !== rmpdSeq && me.role === 'водій') drvStale = 'rmpd'; if (me.role === 'водій' && stCur && stCur.trip && x.trip && x.trip.id === stCur.trip.id && sq === rmpdSeq) { if (drvStale === 'rmpd') drvOk(sq); stCur = Object.assign({}, stCur, { rmpd: x.rmpd, rmpdIn: x.rmpd && x.rmpd.state === 'ok' ? stCur.rmpdIn : null }); rmpdKeep(stCur.rmpd, stCur.rmpdIn, x.trip.id); } scrSet('tdoc', td); renderTdoc(); tdRestore(nav); if (me.role === 'водій' && x.rmpd && x.rmpd.file && x.trip) rmpdAhead(x.trip.id, x.rmpd.ver); (async () => { for (const y of (td.list || []).filter(y => y.toDriver && y.photo).slice(0, 4)) await tdFile(y.id); })().catch(() => {}); }   // поки водій знімав, рейс на екрані не міняємо
     catch (e) {
       if (nav !== navSeq) return; if (/не ваш/.test(e.message || '')) tdSay = null; const c = curTrip || (stCur && stCur.trip);
       if (!td && c) td = { trip: { id: c.id, truck: c.truck, from: c.from, to: c.to }, list: [], kinds: TD_KINDS, undoMin: 15, stub: true, rmpd: stCur && stCur.trip && stCur.trip.id === c.id && stCur.rmpd || null };
