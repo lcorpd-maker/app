@@ -8466,4 +8466,4 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 @media (max-width: 760px) { .bmynote { flex-direction: column; align-items: stretch; gap: 10px; } .bmynote .btn { min-height: 48px; } }
 .ask .lgc-tip, #bMyNote .btn.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); text-align: center; justify-content: center; } .ask .lgc-tip:hover, #bMyNote .btn.primary:hover { background: var(--primary-hover); } #bMyNote .btn.primary { min-height: 44px; padding: 0 18px; font-size: 15px; }
 .ask.tour { max-width: min(520px, calc(100vw - 24px)); }
-#rpOdoT { display: grid; gap: 2px; margin: 4px 0 6px; } #rpOdoT .odo-live { justify-self: start; min-height: 44px; } #rpOdoT .odo-live[disabled] { opacity: .6; }   /* звіт кругорейсу: спідометр з трекера (29.12) */
+#rpOdoT { display: grid; gap: 8px; margin: 6px 0 14px; } #rpOdoT .odo-live { justify-self: start; min-height: 48px; } #rpOdoT .rpold { color: var(--warn-fg); } #rpOdoT .rpwait { font-weight: 600; }   /* звіт кругорейсу: спідометр з трекера (29.12) */
