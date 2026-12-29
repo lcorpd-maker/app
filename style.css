@@ -6539,6 +6539,8 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .bz-file { display: inline; padding: 0; border: 0; background: none; color: var(--link, var(--ink)); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; overflow-wrap: anywhere; text-align: left; }
 .bz-file #bzFv { color: var(--ok-fg); font-weight: 700; } .bz-file #bzFv.muted { color: var(--ink-2); font-weight: 600; }
 .bz-docs #bzDone { width: auto; min-width: 170px; margin-left: auto; padding: 0 20px; flex: none; }
+@media (min-width: 601px) and (max-width: 1500px) { .bz-docs:has(#bzDone) { gap: 6px; } .bz-docs:has(#bzDone) .btn { padding: 0 9px; font-size: 13px; } .bz-docs #bzDone { min-width: 0; padding: 0 10px; } }   /* 29.12: «Завантажити готовий PDF» — усі три кнопки в один ряд */
+@media (min-width: 601px) and (max-width: 1330px) { .bz-docs:has(#bzDone) .btn, .bz-docs #bzDone { padding: 0 7px; font-size: 12.5px; } }
 .bz-soon { margin: 6px 0 0; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
 .bz-miss { color: var(--ink); font-weight: 600; }
 .bz-ny { display: block; margin-top: 2px; } .bz-ny:empty { display: none; }
