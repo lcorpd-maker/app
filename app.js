@@ -10593,8 +10593,10 @@
       [[A, a], [B, b]].forEach(([M, x]) => Object.keys(M).forEach(f => { const e = fld(M[f]); if (e && x && e.value !== (x[f] || '')) { const h = e.dataset.hand; e.value = x[f] || ''; ['input', 'change'].forEach(t => e.dispatchEvent(new Event(t, { bubbles: true }))); if (auto && !h) delete e.dataset.hand; } })); warn(); };
     const warn = () => { const h = box.querySelector('.pt-warn'), x = ptLate(live()); if (h) h.textContent = x ? '⚠ ' + ptLateT(P, x) + '.' : ''; };
     const FL = { city: ['Місто', 'місто'], date: ['Дата', ''], time: ['Час', '08:00–12:00'], addr: ['Адреса для водія', 'вулиця, місто, індекс'], contact: ['Контакт складу', 'телефон, ім’я'], ref: ['№ для складу', 'референс'] };
+    /** Підказка поля: вписане цілком (у вузькому стовпці воно обрізане), порожнє — що сюди писати. */
+    const tip = (x, f) => (f !== 'date' && x[f]) || (f === 'ref' && x.k === 'l' && x.n === 1 ? '№ заявки клієнта (референс) — він же піде в рахунок' : f === 'addr' ? 'Або посилання з карти — водій матиме кнопку «Навігація»' : '');
     const inp = (x, i, f) => { const rq = isNew && (f === 'city' || f === 'date' && !i), id = 'pt_' + i + f; return '<div class="tff' + (f === 'city' || f === 'addr' ? ' tf-wide' : '') + (rq ? ' tf-star' : '') + '"><label for="' + id + '">' + FL[f][0] + (rq ? ' <span class="tf-rq" title="обов’язкове поле">*</span>' : '') + '</label><input id="' + id + '" data-pt="' + i + '" data-f="' + f + '"' + (f === 'date' ? ' type="date"' : ' autocomplete="off" maxlength="' + ({ city: 80, time: 60, ref: 120, addr: 300, contact: 160 })[f] + '"') +
-      ' value="' + esc(x[f] || '') + '" placeholder="' + esc(FL[f][1]) + '"' + (f === 'ref' && x.k === 'l' && x.n === 1 ? ' title="№ заявки клієнта (референс) — він же піде в рахунок"' : f === 'addr' ? ' title="Або посилання з карти — водій матиме кнопку «Навігація»"' : '') + '></div>'; };
+      ' value="' + esc(x[f] || '') + '" placeholder="' + esc(FL[f][1]) + '"' + ' title="' + esc(tip(x, f)) + '"></div>'; };
     const lnk = (at, t) => '<button type="button" class="linkbtn" ' + at + '>' + t + '</button>';
     /** 30.12 (власниця): дії точки — значками в кінці рядка, ліворуч лише назва й «пройдено»: рядки однакової висоти. */
     const ic = (at, d, x, tip) => '<button type="button" class="pt-b" ' + at + ' title="' + cap(tip) + '" aria-label="' + esc(ptLbl(x)) + ' — ' + tip + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg></button>';
@@ -10613,7 +10615,7 @@
     const focus = (i, f) => { const e = box.querySelector('[data-pt="' + i + '"][data-f="' + (f || 'city') + '"]'); if (e) { e.focus(); const b = e.closest('.pt'); if (b) b.scrollIntoView({ block: 'nearest' }); } };
     card.addEventListener('click', e => { const b = e.target.closest('[data-pta]'); if (!b) return; if (!P) start(); gone = null; hand = true; const k = b.dataset.pta, x = { id: '', k }; PT_F.forEach(f => x[f] = '');
       const i = k === 'l' ? P.filter(y => y.k === 'l').length : P.length; P.splice(i, 0, x); draw(); focus(i); });
-    box.addEventListener('input', e => { const d = e.target.dataset; if (!d.f) return; hand = true; P[+d.pt][d.f] = e.target.value.trim(); push(); });
+    box.addEventListener('input', e => { const d = e.target.dataset; if (!d.f) return; hand = true; const x = P[+d.pt]; x[d.f] = e.target.value.trim(); e.target.title = tip(x, d.f); push(); });
     box.addEventListener('click', async e => { const u = e.target.closest('[data-ptu]'), x = e.target.closest('[data-ptx]'), b = e.target.closest('[data-ptb]');
       if (u) { const i = +u.dataset.ptu, pv = P[i - 1];
         if (passed(pv) && !passed(P[i]) && !await ask('Поставити перед пройденою точкою?', 'Водій уже відмітив: ' + ptLbl(pv).toLowerCase() + (pv.city ? ', ' + pv.city : '') + '. ' + (P[i].city || 'Ця точка') + ' стане перед нею, і водій повернеться туди.', 'Поставити')) return;
