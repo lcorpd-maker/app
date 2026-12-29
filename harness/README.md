@@ -49,3 +49,6 @@ Workflow «Перевірка сайту» (`.github/workflows/check.yml`) за�
 
 ## Порівняння кругорейсів (`harness/circ-cmp.mjs`)
 `CHROME=… node harness/circ-cmp.mjs [папка]` — «Кругорейси» → «Порівняти» в керівника на вигаданих даних: впорядкування, розгортка, «Не порівнюємо», вихід за межі; падає, якщо кнопку бачить логіст.
+
+## Кабінет водія перед стартом (`harness/driver-start.mjs`)
+`CHROME=/usr/bin/google-chrome node harness/driver-start.mjs [папка]` — «Здати машину» натиском, дві черги надсилання (кроки не чекають фото), нова версія й незбережена форма, слабкий зв'язок (service worker), низький екран 360×640 і 320×568, «Зарплата». `ONLY=queue,weak` — лише ці частини (give, queue, weak, form, screen). ≈ 25 с.

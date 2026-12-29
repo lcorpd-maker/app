@@ -1,22 +1,33 @@
 // Офлайн-оболонка: екрани відкриваються навіть без зв'язку; дані завжди беруться з сервера.
-const VERSION = 'v60.06';   // змінюйте при кожному оновленні вигляду — телефони підхоплять нову версію   // ⚠ разом з VERSION міняйте ?v= в SHELL нижче та в index.html
-const SHELL = ['./', 'index.html', 'app.js?v=60.06', 'drive.js?v=60.06', 'train.js?v=60.06', 'style.css?v=60.06', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const VERSION = 'v60.10';   // змінюйте при кожному оновленні вигляду — телефони підхоплять нову версію   // ⚠ разом з VERSION міняйте ?v= в SHELL нижче та в index.html
+const SHELL = ['./', 'index.html', 'app.js?v=60.10', 'drive.js?v=60.10', 'train.js?v=60.10', 'style.css?v=60.10', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 // v57.0: оминаємо кеш браузера (GitHub Pages тримає файли 10 хв) — інакше нова версія ставала зі старим app.js.
 // v58.6: коментар стояв посеред рядка й «з'їдав» закривальні дужки — файл не розбирався, і нова версія воркера не ставилась (з v57.0). Виправлено.
-self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))).then(() => c.match('./')).then(r => r.text()).then(h => { if (!ours(h)) return caches.delete(VERSION).then(() => { throw new Error('сторінка ще іншої версії'); }); }))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))));
   self.clients.claim();
 });
+// 29.12 (З-138): версія — одне ціле. Сторінка, app.js, drive.js, train.js і style.css завжди однієї версії: нову ставить лише install (усі файли разом або жодного).
+// Раніше нова сторінка лягала в кеш без свого app.js, і на слабкому зв'язку водій бачив порожній екран.
+const V = VERSION.slice(1), ours = html => html.includes('app.js?v=' + V + '"');
 let slowUntil = 0;
 self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url);
+  const u = new URL(e.request.url), nav = e.request.mode === 'navigate';
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;   // запити до сервера — напряму
+  if (!nav && u.searchParams.get('v') === V) {   // файл цієї версії не змінюється — одразу з кешу
+    e.respondWith(caches.open(VERSION).then(c => c.match(e.request)).then(r => r || fetch(e.request))); return;
+  }
+  const page = nav && /(\/|index\.html)$/.test(u.pathname);
   // спершу мережа, але не довше 3 с: на слабкому зв'язку — збережена копія, а свіжа докачується у фоні (a11y-5)
   // 10.12: сторінку (index.html) — повз HTTP-кеш браузера (GitHub Pages тримає 10 хв), інакше після оновлення воркера могла відкритись стара сторінка зі старим app.js
-  const net = fetch(e.request.mode === 'navigate' ? new Request(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }) : e.request).then(r => { if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request.mode === 'navigate' && /(\/|index\.html)$/.test(u.pathname) ? './' : e.request, copy)); } return r; });
-  e.respondWith(caches.match(e.request, { ignoreSearch: e.request.mode === 'navigate' }).then(cached => {
-    if (!cached) return net.catch(() => caches.match('index.html'));
+  const net = fetch(nav ? new Request(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }) : e.request).then(async r => {
+    if (!r.ok) return (page && await caches.match('./')) || r;   // збій GitHub Pages — своя збережена сторінка
+    if (page && !ours(await r.clone().text())) { const old = await caches.match('./'); if (old) { self.registration.update().catch(() => {}); return old; } return r; }   // на сайті вже інша версія — показуємо свою цілу, нова стане сама (app.js, swTry)
+    const copy = r.clone(); caches.open(VERSION).then(c => c.put(page ? './' : e.request, copy)); return r;
+  });
+  e.respondWith(caches.match(e.request, { ignoreSearch: nav }).then(cached => {
+    if (!cached) return net.catch(async er => (nav && await caches.match('./')) || Response.error());   // сторінку замість скрипта не віддаємо
     if (Date.now() < slowUntil) return cached;   // мережа щойно зависала — решту оболонки одразу з кешу (a11y-5)
     const slow = new Promise(res => setTimeout(() => { slowUntil = Date.now() + 30000; res(cached); }, 3000));
     return Promise.race([net.catch(() => cached), slow]);

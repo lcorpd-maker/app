@@ -8603,3 +8603,16 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 .hx-rf .nt:empty { display: none; }
 #unit .dc-map .ov .dc-a { border: 0; background: none; padding: 0; margin: 0; min-height: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
 @media (max-width: 760px) { .hx-t .hx-r.g { grid-template-columns: minmax(0, 1fr); gap: 2px; } .hx-t .hx-r.g .r { text-align: left; } }
+
+/* 29.12 (З-138): кабінет водія. Низький екран (360×640): смужка «✔ Відмічено · Скасувати» над кнопкою кроку закривала адресу — згортається в малу кнопку поруч */
+@media (max-height: 700px) {
+  html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(#stUndo):has(> .stgo) { grid-template-columns: minmax(0, 1fr) auto; }
+  html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(#stUndo):has(> .stgo) > * { grid-column: 1 / -1; }
+  html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(#stUndo) > .stgo { grid-column: 1; grid-row: 1; padding-inline: 12px; }
+  html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(> .stgo) > .stnote:has(#stUndo) { grid-column: 2; grid-row: 1; align-content: center; }
+  html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(> .stgo) > .stnote:has(#stUndo) .stmsg { display: none; }
+  html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(> .stgo) #stUndo { flex-direction: column; gap: 2px; width: 84px; min-height: 64px !important; justify-content: center; font-size: 13px; line-height: 1.2; white-space: normal; text-align: center; }
+}
+/* Повідомлення на головній водія — над кнопкою кроку, а не поверх неї */
+body.drvbar-on[data-role="водій"]:has(#home:not([hidden]) .next-action.stuck) .toast { bottom: calc(var(--barh) + 84px + env(safe-area-inset-bottom)); }
+body.drvbar-on[data-role="водій"]:has(#home:not([hidden]) .next-action.stuck):has(#outboxBar:not([hidden])) .toast { bottom: calc(var(--barh) + var(--obh, 0px) + 92px + env(safe-area-inset-bottom)); }
