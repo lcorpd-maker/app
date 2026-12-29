@@ -2994,9 +2994,11 @@
   const rptFin = f => !f ? null : f.st === 'go' && stCur && stCur.trip && stCur.trip.id === (f.trip || {}).id && !stCur.next ? { st: f.then || 'ok', trip: f.next || f.trip } : f;
   const rptDone = id => (me && me.login || '') + '|' + id;   // за цей рейс звіт уже надіслано з телефона
   function rptCard() {
-    const b = $('rptBox'); if (!b) return; const f = rptFin(tk && tk.rpt), t = f && f.st === 'ok' && f.trip;
+    const S = $('stBox'), hero = S && stCur && stCur.next && S.querySelector('.hero'); let b = $('rptBox');
+    if (S && (!b || !!hero !== S.contains(b))) { if (b) b.remove(); b = document.createElement('div'); b.id = 'rptBox'; if (hero) hero.after(b); else S.before(b); }   // уже їде наступним рейсом — під карткою рейсу: RMPD важливіший
+    if (!b) return; const f = rptFin(tk && tk.rpt), t = f && f.st === 'ok' && f.trip;
     if (!t || !t.id || t.lead || me.role !== 'водій' || TRAIN || store.get('rptDone') === rptDone(t.id) || outbox().some(x => x.action === 'report.submit')) { b.innerHTML = ''; return; }   // напарнику не нагадуємо: готівка може бути лише в того, хто веде
-    b.innerHTML = stCur && stCur.trip && stCur.next ? '<button type="button" class="docalert rmpdwait rptlate" id="rptGo">Впишіть залишки готівки за минулий рейс ›</button>'   // уже їде наступним — один рядок
+    b.innerHTML = hero ? '<button type="button" class="btn rptlate" id="rptGo">Впишіть залишки готівки й спідометр за минулий рейс ›</button>'
       : '<section class="hintcard rptdue" role="status"><b>Рейс завершено. Впишіть залишки готівки</b><span>' + esc(t.from) + ' → ' + esc(t.to) + '. Порахуйте гроші й звірте спідометр.</span><div class="ask-btns one"><button class="primary" id="rptGo">Вписати залишки</button></div></section>';
     $('rptGo').onclick = () => openRpt();
   }
@@ -3107,8 +3109,8 @@
   const stgW = (ev, v) => { const W = ['завантажено', 'замитнення', 'кордон пройдено', 'розмитнення', 'розвантажено']; return W.indexOf(ev) < 0 ? 0 : 50 / Math.max(1, v.steps.filter(x => W.indexOf(x.step) >= 0).length); };
   function renderStatus(msg, noUndo) {   // noUndo — повідомлення не про крок: «Скасувати» під ним скасувало б не те
     try { if (logTel()) $('hdrCall').href = 'tel:' + logTel(); } catch (e) {}   // 11.12: номер логіста з сервера (є в копії «Моя машина»)
-    rptCard(); const box = $('stBox'); if (!box) return;
-    const v = stN(stCur); if (!v || !v.trip) { box.innerHTML = ''; return; }
+    const box = $('stBox'); if (!box) return;
+    const v = stN(stCur); if (!v || !v.trip) { box.innerHTML = ''; rptCard(); return; }
     const p = ((tk && tk.planned) || []).find(x => x.id === v.trip.id) || {};
     const doneN = v.steps.filter(x => x.at).length, loaded = stepDoneF(v)('завантажено');   // крок 3: пропущене «завантажено» перед «на кордоні» — уже розвантаження
     const pct = v.done != null ? (v.steps.length && v.steps[v.steps.length - 1].at ? 100 : Math.round(v.done)) : Math.round(doneN / v.steps.length * 100);   // 22.12: км за Freetrack і зроблена робота (сервер, tripDone_); старий сервер — за кроками
@@ -3153,7 +3155,7 @@
     const rest = ((tk && tk.planned) || []).filter(x => x.id !== v.trip.id);
     if (rest.length) h += '<section class="card stnext"><h2>Далі</h2>' + rest.map(w => '<div class="wrow"><span class="pill st-free">' + (w.order ? 'заявка' : 'далі') + '</span><div><b>' + esc(w.from) + ' → ' + esc(w.to) + '</b><div class="muted small">машина ' + esc(w.truck) + ' · завантаження ' + (dd(w.load) || '?') + (w.cargo ? ' · ' + esc(w.cargo) : '') + '</div>' + chgCard(w, true) + '</div></div>').join('') + '</section>';
     h += '<p class="msg" role="alert" id="stMsg"></p>';
-    box.innerHTML = h; if (box.querySelector('#tbPre')) renderTimeBox();
+    box.innerHTML = h; rptCard(); if (box.querySelector('#tbPre')) renderTimeBox();
     // 07.12 (власниця): кнопка кроку прилипає над нижньою стрічкою, коли нижче екрана; у прилиплому стані — лише кнопка (підказка не закриває адресу)
     try { if (renderStatus._io) renderStatus._io.disconnect(); const na = box.querySelector('.next-action');
       if (na && 'IntersectionObserver' in window) { const io = new IntersectionObserver(([e]) => na.classList.toggle('stuck', e.intersectionRatio < 1 && e.boundingClientRect.top > 0), { rootMargin: '0px 0px -' + (77 + ($('outboxBar') && !$('outboxBar').hidden ? $('outboxBar').offsetHeight + 8 : 0)) + 'px 0px', threshold: [1] }); io.observe(na); renderStatus._io = io; } } catch (e) {}
@@ -13549,10 +13551,10 @@
   function rptWait(d) {
     const f = d.fixes ? null : rptFin(d.fin); if (!f || f.st === 'ok' || rpNow === rpNowKey(f)) return null;
     const t = f.trip, w = t ? esc(t.from) + ' → ' + esc(t.to) : '', K = rpNowKey(f), back = f.then === 'abroad' || f.then === 'next';
-    return Object.assign({ K }, f.st === 'go' ? { t: 'Триває рейс ' + w + (t.lead ? ', веде ' + esc(t.lead) : '') + '. ' + (back ? 'Залишки впишете після зворотного рейсу.' : t.lead ? 'Залишки впишете, коли машину розвантажать.' : 'Залишки впишете тут, коли натиснете «Розвантажився».'), go: t.lead ? '' : 'До рейсу', no: 'Рейсу вже немає? Вписати залишки', link: 1 }
+    return Object.assign({ K }, f.st === 'go' ? { t: 'Триває рейс ' + w + (t.lead ? ', веде ' + esc(t.lead) : '') + '. ' + (back ? 'Залишки впишете після зворотного рейсу.' : t.lead ? 'Залишки впишете, коли машину розвантажать.' : 'Залишки впишете тут, коли натиснете «Розвантажився».'), go: t.lead ? '' : 'До рейсу', no: 'Рейс скасовано або вже закінчився? Вписати залишки' }
       : f.st === 'next' ? { t: 'Попереду ще рейс ' + w + '. Залишки впишете після нього.', no: 'Цього рейсу не буде, вписати залишки' }
       : f.st === 'abroad' ? { t: 'Рейс ' + w + ' розвантажено. Залишки впишете після зворотного рейсу.', no: 'Зворотного рейсу не буде, вписати залишки' }
-      : { t: 'Програма ще не бачить завершеного рейсу. Уже розвантажились?', no: 'Так, вписати залишки' });
+      : { t: 'Програма ще не бачить завершеного рейсу. Уже розвантажились?', no: 'Так, вписати залишки', main: 1 });
   }
   let rpFix = '';   // З-085: доповнюємо вже надісланий звіт (його номер)
   async function openRpt(fix) {
@@ -13601,8 +13603,8 @@
       (Object.keys(d.client).length ? (() => { const all = Object.assign({}, d.calc); Object.keys(d.client).forEach(c => all[c] = Math.round(((all[c] || 0) + d.client[c]) * 100) / 100);
         return '<div class="kv"><span>+ гроші від клієнта (передати в офіс)</span><b>' + sumsL(d.client) + '</b></div><div class="kv big"><span>Разом на руках має бути</span><b>' + sumsL(all) + '</b></div>'; })() : '') + '</section>';
     if (rpSent) { h += '<section class="card"><p><b>' + (sentQ ? '📶 Звіт збережено на телефоні — чекає зв\'язку, потім перевірки офісу.' : '✔ Звіт надіслано — чекає перевірки офісу.') + '</b></p><p class="muted small">Наступний звіт почнеться з цього залишку. Якщо офіс матиме питання — побачите тут.</p><p class="muted small">Google-форму не заповнюйте.</p></section>'; }
-    else if (WT) h += '<p><button class="btn rptlink" id="rpAdd">+ Додати витрату</button></p><section class="card rpwait"><h2>Залишки готівки: після рейсу</h2><p>' + WT.t + '</p><p class="muted small">Витрати додавайте одразу, під час рейсу.</p>' + (WT.go ? '<button class="btn" id="rpTrip">' + WT.go + '</button>' : '') + (WT.no ? '<button class="' + (WT.link ? 'link' : 'btn') + '" id="rpNow">' + WT.no + '</button>' : '') + '</section>';
-    else h += '<p><button class="btn rptlink" id="rpAdd">+ ' + (d.fixes ? 'Забута витрата' : 'Додати витрату') + '</button></p><section class="card exform"><h2>' + (d.fixes ? 'Скільки готівки було на кінець звіту' : 'Скільки готівки у вас зараз') + '</h2>' + (FN && FN.trip ? '<p class="rpfor">Рейс <b>' + esc(FN.trip.from) + ' → ' + esc(FN.trip.to) + '</b> завершено.' + (FN.late ? ' Новий уже почався: рахуйте всі гроші, що у вас, і видані на нього теж.' : '') + '</p>' : '') + '<p class="muted small">' + (d.fixes ? 'Стоїть те, що ви вписали минулого разу. Було інакше — виправте.' : 'Порахуйте гроші на руках і впишіть по кожній валюті (0 — якщо немає). Не сходиться — впишіть як є, офіс розбереться.') + '</p>' +
+    else if (WT) h += '<p><button class="btn rptlink" id="rpAdd">+ Додати витрату</button></p><section class="card rpwait"><h2>Залишки готівки: після рейсу</h2><p>' + WT.t + '</p><p class="muted small">Витрати додавайте одразу, під час рейсу.</p>' + (WT.go ? '<button class="btn" id="rpTrip">' + WT.go + '</button>' : '') + (WT.no ? '<button class="' + (WT.main ? 'btn' : 'link') + '" id="rpNow">' + WT.no + '</button>' : '') + '</section>';
+    else h += '<p><button class="btn rptlink" id="rpAdd">+ ' + (d.fixes ? 'Забута витрата' : 'Додати витрату') + '</button></p><section class="card exform"><h2>' + (d.fixes ? 'Скільки готівки було на кінець звіту' : 'Скільки готівки у вас зараз') + '</h2>' + (FN && FN.trip ? '<p class="rpfor">Рейс <b>' + esc(FN.trip.from) + ' → ' + esc(FN.trip.to) + '</b> завершено.' + (FN.late ? ' Новий уже почався: порахуйте всі гроші, що у вас зараз. Записане на новий рейс уже є в розрахунку. Спідометр теж теперішній.' : '') + '</p>' : '') + '<p class="muted small">' + (d.fixes ? 'Стоїть те, що ви вписали минулого разу. Було інакше — виправте.' : 'Порахуйте гроші на руках і впишіть по кожній валюті (0 — якщо немає). Не сходиться — впишіть як є, офіс розбереться.') + '</p>' +
       curs.map(c => '<label for="rpF_' + c + '">' + esc(({ UAH: 'Гривні', EUR: 'Євро', PLN: 'Злоті', USD: 'Долари' })[c] || c) + '</label><input id="rpF_' + c + '" class="exsum" inputmode="decimal" placeholder="порахуйте" value="' + (old && old.fact && old.fact[c] != null ? Math.round((old.fact[c] + ((d.client || {})[c] || 0)) * 100) / 100 : '') + '" aria-describedby="rpH_' + c + '"><p class="muted small" id="rpH_' + c + '">За розрахунком: ' + fmtSum(Math.round(((d.calc[c] || 0) + ((d.client || {})[c] || 0)) * 100) / 100, c) + '<b class="rpdf" id="rpD_' + c + '"></b></p>').join('') +
       '<h2 style="margin-top:14px">Спідометр</h2><p class="muted small">На початку, ' + dt(d.from) + ': <span id="rpOdoA"></span></p>' +
       '<label for="rpOdo">' + (d.fixes ? 'На кінець звіту' : d.odoEnd ? 'Коли здали машину, ' + dt(d.odoEnd) : 'Зараз') + ', км (обов\'язково)</label><input id="rpOdo" class="exsum" inputmode="numeric" placeholder="зі спідометра" value="' + ((old && old.odoB || d.odoB) ? (+(old && old.odoB || d.odoB)).toLocaleString('uk-UA').replace(/\s/g, '\u00a0') : '') + '"><p class="muted small" id="rpOdoT"></p>' +
@@ -13649,7 +13651,7 @@
       if (!await ask(dfT ? 'Гроші не сходяться' : d.fixes ? 'Надіслати доповнений звіт?' : 'Надіслати звіт?', (dfT ? 'За записами ' + dfT + '. Можливо, забули витрату або помилились у сумі — перевірте. Якщо все правильно, надсилайте: офіс перевірить разом з вами. ' : '') + (pend ? 'На телефоні ще ' + pend + ' записів чекають зв\'язку — звіт піде після них і врахує їх. ' : '') + (d.fixes ? 'Офіс побачить доповнений звіт замість попереднього.' : 'Після цього новий звіт почнеться з цих залишків.'), 'Так, надіслати')) return;
       const b = $('rpSend'); b.disabled = true;
       try { const r = await apiQ('report.submit', { fact, odoB: odo, note: $('rpNote').value.trim(), fix: d.fixes || undefined, opId: 'RP-' + newId().slice(0, 16) }, 'звіт кругорейсу');
-        rpSent = true; rpNow = ''; if (!d.fixes) { const f = rptFin(d.fin); if (f && f.st === 'ok' && f.trip) store.set('rptDone', rptDone(f.trip.id)); if (tk && tk.rpt) tk.rpt = { st: 'none' }; } draftSave(d.fixes ? 'rptfix' : 'rpt', null);
+        rpSent = true; rpNow = ''; if (!d.fixes) { const f = rptFin(d.fin); if (f && f.st !== 'next' && f.trip) store.set('rptDone', rptDone(f.trip.id)); if (tk && tk.rpt) tk.rpt = { st: 'none' }; } draftSave(d.fixes ? 'rptfix' : 'rpt', null);
         if (r.queued) renderRpt('✔ Звіт збережено на телефоні — <b>надішлеться сам</b>, щойно з\'явиться зв\'язок.');
         else { rp = r; const df = r.diff || {}; renderRpt(r.already ? 'Звіт уже надіслано щойно.' : '✔ Звіт надіслано.' + (Object.keys(df).length ? ' За записами ' + rptDiff(df) + ' — офіс перевірить разом з вами.' : ' Усе зійшлося.') + (/^надіслано у форму/.test(r.form || '') ? ' Копію надіслано в Google-форму — заповнювати її не треба.' : r.form === 'офіс виправить у таблиці' ? ' Попередній звіт уже в таблиці — офіс виправить його там.' : '')); }
         window.scrollTo(0, 0); }
