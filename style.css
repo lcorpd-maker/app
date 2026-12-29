@@ -8650,3 +8650,4 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 .k3 .k3-asb.k3-as { color: var(--accent-text); border-color: transparent; padding-left: 2px; padding-right: 2px; }   /* уже доручено чи зроблено: тихіше за кнопку, натиск — доручити ще раз */
 .cask-f { font-weight: 700; color: var(--accent-text); }
 @media (max-width: 760px) { .ask.l2-nform.cf-ask .ask-btns button { flex: 1 1 auto; min-height: 44px; } .ask.l2-nform.cf-ask .ask-btns .primary { flex: 1 1 100%; order: -1; } }
+.ask.ask-f .k3-who ~ .ask-btns { margin-top: 6px; }

@@ -2154,7 +2154,7 @@
     const g = k3 && (k3.groups || []).find(x => x.k === k); if (!g) return;
     const L = g.idx.map(i => k3.need[i]).filter(k3Free), who = [...new Set(L.map(n => n.lg))];
     if (!L.length) return;
-    const v = await askForm('Доручити все логістам', [{ id: 't', label: 'Що зробити', value: txt || '', req: true }], 'Доручити', g.t + ': ' + L.length + ' ' + plural(L.length, 'справа', 'справи', 'справ'), k3Who((who.length > 1 ? 'Отримають' : 'Отримає') + ' <b>' + esc(who.join(', ')) + '</b>: сповіщення й одне завдання зі своїми справами.' + (L.some(k3Hid) ? K3_HID : '')));
+    const v = await askForm('Доручити все логістам', [{ id: 't', label: 'Що зробити', value: txt || '', req: true, max: 300 }], 'Доручити', g.t + ': ' + L.length + ' ' + plural(L.length, 'справа', 'справи', 'справ'), k3Who((who.length > 1 ? 'Отримають' : 'Отримає') + ' <b>' + esc(who.join(', ')) + '</b>: сповіщення й одне завдання зі своїми справами.' + (L.some(k3Hid) ? K3_HID : '')));
     if (!v || !v.t) return;
     const opId = op && v.t === txt ? op : newId();
     busy(true); try { const r = await api('boss.assignAll', { keys: L.map(n => n.key), items: L.map(k3Tell), text: v.t, opId }); L.forEach(n => n.assigned = { dd: r.dd, by: r.by, text: v.t }); try { store.set('k3_' + me.login, JSON.stringify(k3)); } catch (e) {} k3Draw();
@@ -2163,7 +2163,7 @@
   }
   async function k3Assign(i) {
     const n = k3 && k3.need[i]; if (!n) return;
-    const v = await askForm('Доручити логісту', [{ id: 't', label: 'Що зробити', value: '', req: true }], 'Доручити', n.t + (n.s ? ' · ' + n.s : ''), k3Who((n.assigned && !n.assigned.done ? 'Уже ' + esc(k3As(n.assigned)) + '. Логіст отримає ще одне завдання.<br>' : '') + (n.lg ? 'Отримає <b>' + esc(n.lg) + '</b>: сповіщення й завдання на головній.' : 'Логіста справи не визначено, тож завдання отримають <b>усі логісти</b>.') + (k3Hid(n) ? K3_HID : '')));
+    const v = await askForm('Доручити логісту', [{ id: 't', label: 'Що зробити', value: '', req: true, max: 300 }], 'Доручити', n.t + (n.s ? ' · ' + n.s : ''), k3Who((n.assigned && !n.assigned.done ? 'Уже ' + esc(k3As(n.assigned)) + '. Логіст отримає ще одне завдання.<br>' : '') + (n.lg ? 'Отримає <b>' + esc(n.lg) + '</b>: сповіщення й завдання на головній.' : 'Логіста справи не визначено, тож завдання отримають <b>усі логісти</b>.') + (k3Hid(n) ? K3_HID : '')));
     if (!v || !v.t) return;
     const was = n.assigned, put = a => { n.assigned = a; try { store.set('k3_' + me.login, JSON.stringify(k3)); } catch (e) {} k3Draw(); };   // 10.12 (швидкість): одразу, у фоні
     bgDo('boss.assign', { key: n.key, items: [k3Tell(n)], text: v.t, opId: newId() }, { what: 'доручення',
@@ -11379,7 +11379,7 @@
   function askForm(title, fields, okText, note, top) {   // top — готовий HTML над полями
     return new Promise(res => {
       const w = document.createElement('div'); w.className = 'ask-wrap';
-      w.innerHTML = '<div class="ask ask-f" role="dialog" aria-modal="true"><h2></h2>' + (note ? '<p class="muted small">' + esc(note) + '</p>' : '') + (top || '') + fields.map(f => '<label for="af_' + f.id + '">' + esc(f.label) + '</label>' + (f.opts ? '<select id="af_' + f.id + '">' + f.opts.map(o => '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(f.value || '') ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>' : f.area ? '<textarea id="af_' + f.id + '" rows="3" placeholder="' + esc(f.ph || '') + '">' + esc(f.value || '') + '</textarea>' : '<input id="af_' + f.id + '" type="' + (f.type || 'text') + '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.ph || '') + '"' + (f.mode ? ' inputmode="' + f.mode + '"' : '') + '>')).join('') +
+      w.innerHTML = '<div class="ask ask-f" role="dialog" aria-modal="true"><h2></h2>' + (note ? '<p class="muted small">' + esc(note) + '</p>' : '') + (top || '') + fields.map(f => '<label for="af_' + f.id + '">' + esc(f.label) + '</label>' + (f.opts ? '<select id="af_' + f.id + '">' + f.opts.map(o => '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(f.value || '') ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>' : f.area ? '<textarea id="af_' + f.id + '" rows="3" placeholder="' + esc(f.ph || '') + '">' + esc(f.value || '') + '</textarea>' : '<input id="af_' + f.id + '" type="' + (f.type || 'text') + '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.ph || '') + '"' + (f.max ? ' maxlength="' + f.max + '"' : '') + (f.mode ? ' inputmode="' + f.mode + '"' : '') + '>')).join('') +
         '<p class="msg" id="afMsg"></p><div class="ask-btns"><button class="btn" data-a="0">Скасувати</button><button class="primary" data-a="1"></button></div></div>';
       w.querySelector('h2').textContent = title; w.querySelector('[data-a="1"]').textContent = okText || 'Зберегти';
       const val = () => fields.reduce((o, f) => (o[f.id] = w.querySelector('#af_' + f.id).value.trim(), o), {});
