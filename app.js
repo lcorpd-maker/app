@@ -53,7 +53,7 @@
   /* ── Сервер ── */
   const perfQ = [];
   // скільки чекати відповіді (ADR-019, Водій.md §9): довше — вважаємо, що зв'язку немає, і запис лишається в черзі на телефоні
-  const WAIT = { 'cert.pdf': 90000, 'cert.scan': 90000, 'cert.file': 60000, 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'np.new.form': 60000, 'np.new.create': 150000, 'np.new.del': 60000, 'uta.import': 180000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'rmpd.prep': 90000, 'sent.prep': 90000, 'rmpd.read': 150000, 'order.measure': 330000, 'order.read': 180000, 'order.mail': 330000, 'order.file': 60000, 'order.get': 45000, 'order.list': 45000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'trip.delcheck': 45000, 'trip.del': 60000, 'trip.undel': 60000, 'trip.gone': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000, 'circles.boss': 150000, 'drvmoney': 150000, 'unit': 120000, 'repair.save': 90000, 'drvmoney.add': 90000, 'drvmoney.cancel': 90000, 'drvmoney.debt': 90000, 'money.give': 90000, 'routes.flush': 90000 };   // 11.12: перерахунок «Кругорейсів» після зміни рейсів — до 80 с, раніше обривався на 20 с
+  const WAIT = { 'cert.pdf': 90000, 'cert.scan': 90000, 'cert.file': 60000, 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'np.new.form': 60000, 'np.new.create': 150000, 'np.new.del': 60000, 'uta.import': 180000, 'truck.give': 45000, 'truck.take': 45000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'rmpd.prep': 90000, 'sent.prep': 90000, 'rmpd.read': 150000, 'order.measure': 330000, 'order.read': 180000, 'order.mail': 330000, 'order.file': 60000, 'order.get': 45000, 'order.list': 45000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'trip.delcheck': 45000, 'trip.del': 60000, 'trip.undel': 60000, 'trip.gone': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000, 'circles.boss': 150000, 'drvmoney': 150000, 'unit': 120000, 'repair.save': 90000, 'drvmoney.add': 90000, 'drvmoney.cancel': 90000, 'drvmoney.debt': 90000, 'money.give': 90000, 'routes.flush': 90000 };   // 11.12: перерахунок «Кругорейсів» після зміни рейсів — до 80 с, раніше обривався на 20 с
   /* Дії читання (той самий список, що VIEW.READ сервера): однакові одночасні запити склеюються, після них пам'ять синхронізації не скидається */
   const VIEW_RO = ['unit', 'clients.tab', 'fuel.tab', 'debt.trips', 'cert.form', 'cert.file', 'driver.card', 'ft.trip', 'trv.list', 'trv.cfg', 'np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
     'tripdoc', 'tripdoc.photo', 'rmpd.file', 'rmpd.prep', 'sent.prep', 'ai.info', 'debts', 'my.pay', 'report', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'km.price', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra', 'notes', 'sync',
@@ -345,12 +345,13 @@
      Раніше була одна: фото на слабкому зв'язку тримало «Перетнув кордон», і логіст його не бачив. Збій одного запису не зупиняє решту. */
   const obPic = x => x.action === 'tripdoc.add' || !!(x.data && (x.data.photo || (x.data.op && x.data.op.photo)));
   const obLane = x => obPic(x) || x.action === 'expense.add' ? 1 : 0;
-  /** Запис, що понад 15 хв не проходить, хоча зв'язок є, більше нікого не тримає (сам лишається в черзі): інакше один чек зупинив би звіт, здачу машини й кроки наступного рейсу. */
+  /** Запис, що понад 15 хв і 6 спроб не проходить, хоча сервер тим часом відповідає (soft рахує лише такі збої), більше нікого не тримає і сам лишається в черзі:
+      інакше один чек зупинив би звіт, здачу машини й кроки наступного рейсу. Звіт і здача / прийом між собою порядку не міняють ніколи — від них машина в записах. */
   const obStuck = x => (x.soft || 0) >= 6 && Date.now() - (x.fail0 || Infinity) > 9e5;
   /** Чи мусить пізніший запис a чекати на раніший b: сервер сам бере машину водія й рахує звіт із витрат, що вже дійшли. */
   function obHolds(a, b) {
     const truck = x => /^truck\./.test(x.action), rpt = x => x.action === 'report.submit';
-    if (obStuck(b)) return false;
+    if (obStuck(b) && !rpt(b) && !(truck(a) && truck(b))) return false;
     if (truck(b)) return true;
     if (truck(a)) return !(obLane(b) && (b.soft || 0) >= 3);              // здача чи прийом — після всього, що водій зробив раніше на своїй машині; фото, що тричі не пройшло, машину більше не тримає
     if (rpt(a)) return b.action === 'expense.add' || rpt(b);
@@ -371,7 +372,7 @@
     if (L.run && Date.now() - L.at < 150000) return;                      // завислий запит не блокує чергу назавжди (QA-7); at — початок ПОТОЧНОГО запису, тож довга черга фото не запускає другу паралельну
     if (!obReady) return;
     if (!store.get('token')) { outbox().forEach(it => settle(it.id, { queued: true, opId: it.id })); return; }
-    const my = L.run = ++obRun, skip = {}; let sent = 0, rejNow = false, slow = 0, tkMsg = '', tkBad = ''; L.at = Date.now(); if (obNext(k, skip)) renderOutbox();
+    const my = L.run = ++obRun, skip = {}; let sent = 0, rejNow = false, slow = 0, tkMsg = '', tkBad = ''; const who = me && me.login; L.at = Date.now(); if (obNext(k, skip)) renderOutbox();
     try {
       for (;;) {
         if (L.run !== my) return;                                         // цей прохід завис, і його вже замінив новий
@@ -383,14 +384,15 @@
           const r = await api(it.action, it.data); sent++; slow = 0; if (!waiters[it.id]) obBg++;   // фонові — ті, на які людина вже не чекає на екрані
           if (it.action === 'tacho.add' && r && r.log) { tc = r; saveHomeTc(); } if (it.action === 'expense.add' && r && r.list) ex = r; if (it.action === 'trip.road' && r) roadPut(r.tripId, r.road); if (it.action === 'tripdoc.add' && r && r.list && td && td.trip && r.trip && td.trip.id === r.trip.id) td = r; if (it.action === 'tripdoc.add' && r && r.list && r.trip && SCR.tdoc && SCR.tdoc.trip && SCR.tdoc.trip.id === r.trip.id && me && me.role === 'водій') scrSet('tdoc', r);
           if (it.action === 'tripdoc.add' && it.data.op.kind === 'Причіп') tpGot(it.data.op.note);
-          if (isTk && r && r.state && !waiters[it.id] && mineNow()) { tk = Object.assign({ trlPh: tk && tk.trlPh }, r.state); tkMsg = it.action === 'truck.give' ? '✔ Машину <b>' + esc(tkWas) + '</b> здано, логіст бачить.' : '✔ Надіслано логісту: машина <b>' + esc(it.data.truck) + '</b>.'; }   // екран «Моя машина» більше не показує «чекає зв'язку»
+          if (isTk && r && r.state && !waiters[it.id] && mineNow()) { tk = Object.assign({ trlPh: tk && tk.trlPh }, r.state); if (it.action === 'truck.give') tkGone = tkWas; tkMsg = it.action === 'truck.give' ? '✔ Машину <b>' + esc(tkWas) + '</b> здано, логіст бачить.' : '✔ Надіслано логісту: машина <b>' + esc(it.data.truck) + '</b>.'; }   // екран «Моя машина» більше не показує «чекає зв'язку»
           await obDel(it.id); settle(it.id, r); flushLane(1 - k);         // на цей запис могла чекати інша черга
         } catch (e) {
-          const off = e.code === 'auth' || (isNet(e) && !e.timeout); if (!off && !it.fail0) it.fail0 = Date.now();   // перший збій за наявного зв'язку
+          if (!isNet(e) && e.code !== 'auth' && !it.fail0) it.fail0 = Date.now();   // перший збій, коли сервер відповідав
           const hard = e.code === 'error' && (it.tries = (it.tries || 0) + 1) >= 6 && Date.now() - it.fail0 > 12e4;   // HTML 500 від Google (server) — завжди повторюємо (критик Д1)   // збій сервера 6 разів поспіль — у «Не прийнято», щоб не блокував чергу (критик Н5)
           if (isTemp(e) && !hard) {                                       // спробуємо пізніше, запис лишається
-            const stop = e.code === 'auth' || (isNet(e) && !e.timeout && !(obPic(it) && await obAlive()));   // зв'язку чи сесії немає — далі не пробуємо; інакше пропускаємо лише цей запис
-            if (!stop) { it.soft = (it.soft || 0) + 1; it.fail0 = it.fail0 || Date.now(); it.wait = Date.now() + 25000; if (it.soft === 3) setTimeout(() => flushLane(1 - k), 0); }   // удруге — не раніше ніж за пів хвилини: успіхи іншої черги не спалюють спроби
+            const alive = e.code !== 'auth' && (!isNet(e) || ((e.timeout || obPic(it)) && await obAlive())), stop = e.code === 'auth' || (isNet(e) && !e.timeout && !alive);   // зв'язку чи сесії немає — далі не пробуємо; інакше пропускаємо лише цей запис
+            if (alive) { it.soft = (it.soft || 0) + 1; it.fail0 = it.fail0 || Date.now(); }
+            if (!stop) { it.wait = Date.now() + 25000; if (it.soft === 3) setTimeout(() => flushLane(1 - k), 0); }   // удруге — не раніше ніж за пів хвилини: успіхи іншої черги не спалюють спроби
             try { if (obIdb) await IDB.put('ob', it); } catch (er) {}
             if (!OB.some(x => x.id === it.id)) { try { if (obIdb) await IDB.del('ob', it.id); } catch (er) {} }   // поки писали, людина скасувала запис
             skip[it.id] = 1; outbox().forEach(x => { if (stop || x.id === it.id || obHolds(x, it)) settle(x.id, { queued: true, opId: x.id }); });
@@ -402,7 +404,7 @@
           flushLane(1 - k);
         }
       }
-    } finally { if (L.run === my) { L.run = 0; L.cur = ''; } renderOutbox(); if (!$('truck').hidden && tk && !tpBusy) {   // картку «ще не надіслано» міняємо на результат; відкриту форму не чіпаємо — у ній можуть бути вписані дані
+    } finally { if (L.run === my) { L.run = 0; L.cur = ''; } renderOutbox(); if (!$('truck').hidden && tk && !tpBusy && me && me.login === who) {   // картку «ще не надіслано» міняємо на результат; відкриту форму не чіпаємо — у ній можуть бути вписані дані
         const card = !!$('tkQx'); if (tkBad) { toast(tkBad, 'err'); if (card) openTruck(); } else if (tkMsg && card) { renderTruck(tkMsg); window.scrollTo(0, 0); } else if (tkMsg) toast(tkMsg); } if (sent) { if (!$('exp').hidden) renderExp(null, true); if (!$('tdoc').hidden && !tdBusy) renderTdoc(); if (!$('truck').hidden && !tpBusy) tpDraw(); if (!$('tacho').hidden && !document.querySelector('.tsheet')) renderTacho(); } }
     if (rejNow && me && me.role === 'водій') { stCur = stripQ(stCur); if (!$('home').hidden) renderHome(); }   // відхилений крок не лишається «виконаним» на головній (критик Н6)
     if (obBg && !outbox().length) { toast('✔ Надіслано все, що чекало зв\'язку (' + obBg + ').'); obBg = 0; if (me && me.role === 'водій' && !$('home').hidden) renderHome(); }
@@ -13689,7 +13691,7 @@
   }
 
   /* ── Моя машина (етап 3): прийняти / здати ── */
-  let tk = null, tkMode = '';
+  let tk = null, tkMode = '', tkGone = '';
   const tkTime = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
   /* ── Документи машини й водія за терміном дії (ADR-069): статус рахується сам від дати «Діє до» ── */
   const dmy = iso => String(iso || '').slice(0, 10).split('-').reverse().join('.');
@@ -13787,7 +13789,7 @@
         '<button class="primary" id="tkGive">Здати машину</button>' +
         '<button class="link" id="tkSwitch" style="margin-top:14px">Пересісти на іншу машину</button><p class="msg" role="alert" id="tkMsg"></p></div>');
     } else {
-      const sel = (c && c.truck) || tk.guess || '';
+      const sel = (c && c.truck) || (tk.guess !== tkGone && tk.guess) || '';   // щойно здану не підставляємо: легко прийняти назад
       h += '<div class="card"><p class="muted" style="margin-top:0">' + (c ? 'Попередню машину ' + esc(c.truck) + ' програма здасть автоматично.' : 'Відмітьте машину, на яку ви сіли. Логіст і керівник одразу побачать це на дошці.') + '</p>' +
         '<label for="tkTruck">Машина</label><select id="tkTruck"><option value="">— оберіть —</option>' +
         tk.trucks.map(t => '<option value="' + esc(t.id) + '"' + (t.id === sel && !(c && c.truck === t.id) ? ' selected' : '') + '>' + esc(t.id) + (t.plate ? ' · ' + esc(t.plate) : '') + (t.holder ? ' (зараз: ' + esc(t.holder) + ')' : '') + '</option>').join('') + '</select>' +
@@ -13824,7 +13826,8 @@
         busy(true); try { const S = await api('truck.state'); if (!me || me.login !== who) return; const n = S.current && S.current.truck; got = give ? n !== id : n === id; tk = Object.assign({ trlPh: tk.trlPh }, S); }
         catch (e) { toast('Немає зв\'язку, а запис міг уже дійти до логіста. Скасуйте, коли з\'явиться зв\'язок.', 'err'); return; } finally { busy(false); }
         if (obSending(Q)) return wait();
-      } else if (!outbox().some(x => x.id === Q.id)) return openTruck();
+      }
+      if (!outbox().some(x => x.id === Q.id)) return openTruck();          // поки питали, черга вже надіслала
       await obDel(Q.id); renderTruck(got ? 'Запізно скасовувати: логіст уже бачить, що ви ' + (give ? 'здали' : 'прийняли') + ' машину <b>' + esc(id) + '</b>. Якщо це помилка, ' + (give ? 'прийміть її знову.' : 'здайте її.') : 'Скасовано: ' + (give ? 'машина <b>' + esc(id) + '</b> лишається за вами.' : 'прийом машини <b>' + esc(id) + '</b>.')); window.scrollTo(0, 0); };
     if (!$('tkOdo')) return;
     const done = m => { renderTruck(m); window.scrollTo(0, 0); };         // результат — угорі сторінки, а кнопка внизу: без цього водій не бачив, що вийшло
@@ -13849,7 +13852,7 @@
       $('tkGive').disabled = true; busy(true);
       try { const r = await apiQ('truck.give', { odo: odo(), odoSrc: ow.src(), note: $('tkNote').value }, 'здати машину');
         if (r.queued) { done(''); return; }
-        tk = Object.assign({ trlPh: tk.trlPh }, r.state); done('✔ Машину <b>' + esc(c.truck) + '</b> здано, логіст бачить.' + (r.checks && r.checks.length ? ' Логіст перевірить: ' + esc(r.checks.join('; ')) : '')); }
+        tk = Object.assign({ trlPh: tk.trlPh }, r.state); tkGone = c.truck; done('✔ Машину <b>' + esc(c.truck) + '</b> здано, логіст бачить.' + (r.checks && r.checks.length ? ' Логіст перевірить: ' + esc(r.checks.join('; ')) : '')); }
       catch (e) { $('tkMsg').textContent = errT(e); $('tkGive').disabled = false; }
       finally { busy(false); }
     };
