@@ -75,7 +75,7 @@
   }
   /* 22.12 (З-070): після будь-якого запису — вдалого, відхиленого чи з утраченою відповіддю (сервер міг його виконати) — копії вкладок несвіжі,
      а читання, що почались до запису, більше ні з ким не діляться (інакше нове відкриття отримало б дані до запису). */
-  const NOT_WRITE = ['routes.flush', 'sync', 'client.err', 'logout', 'login.code', 'login.google', 'push.sub', 'push.unsub', 'push.test', 'trailer.photos', 'ees.prep', 'bank.match'];   // останні три лише читають (24.12)
+  const NOT_WRITE = ['tg.check', 'routes.flush', 'sync', 'client.err', 'logout', 'login.code', 'login.google', 'push.sub', 'push.unsub', 'push.test', 'trailer.photos', 'ees.prep', 'bank.match'];   // останні три лише читають (24.12)
   /** Чи може дія змінити дані. Після такої дії копії вкладок скидаються, а перегляд 2 хв іде зі старого сервера, тож читання сюди потрапляти не має (24.12: через «Здоров'я» так було щоразу). */
   const READ_IF_NO = { 'order.measure': 'run', 'cfg.logist': 'tel', 'cfg.drvpay': 'hide', 'uta.import': 'save' };   // без цього поля дія лише питає, з ним — змінює
   const isWrite = (a, d) => !isRead(a) && NOT_WRITE.indexOf(a) < 0 && !(READ_IF_NO[a] && (d || {})[READ_IF_NO[a]] === undefined);
@@ -150,7 +150,7 @@
   let syncMem = {}, syncArgs = {}, syncBusy = false, syncLast = 0, syncOff = false, syncSoonT = 0;
   const syncWho = () => me ? me.login + '|' + me.role + (me.viewAs ? '|як' : '') : '';   // «Подивитися як…» тим самим логіном — окрема пам'ять
   // дії читання, яких немає в VIEW_RO: після них пам'ять не очищаємо (лише запис робить дані іншими)
-  const SYNC_READ = ['np.new.form', 'drivers.new', 'unit', 'driver.card', 'balance.list', 'money.list', 'backup.info', 'km.price', 'nbu', 'dist.exact', 'clients.req', 'calc.market', 'codes.people', 'pack.list', 'trip.order', 'trip.journal', 'trip.delcheck', 'trip.gone', 'np.info', 'np.city', 'np.wh', 'np.pending', 'np.recent', 'np.recipients', 'sw.info', 'bas.status', 'health', 'dups', 'problems', 'trv.list', 'trv.cfg', 'push.key', 'expense.photo', 'tripdoc.photo'];
+  const SYNC_READ = ['tg.info', 'np.new.form', 'drivers.new', 'unit', 'driver.card', 'balance.list', 'money.list', 'backup.info', 'km.price', 'nbu', 'dist.exact', 'clients.req', 'calc.market', 'codes.people', 'pack.list', 'trip.order', 'trip.journal', 'trip.delcheck', 'trip.gone', 'np.info', 'np.city', 'np.wh', 'np.pending', 'np.recent', 'np.recipients', 'sw.info', 'bas.status', 'health', 'dups', 'problems', 'trv.list', 'trv.cfg', 'push.key', 'expense.photo', 'tripdoc.photo'];
   const syncKey = (action, data) => { const d = Object.assign({}, data || {}); delete d.force; delete d.opId; return action + '|' + JSON.stringify(d); };
   /** Які екрани тримати свіжими. Частина 1 — логісти; керівник і адмін — їхня головна й дошка. Решта ролей — у наступних частинах. */
   function syncViews() {
@@ -12735,13 +12735,13 @@
       h += '</div><h2 class="hl-sec">Підключення</h2><div class="hl-grid hl-keys"><section class="card hl-group" id="hlNp"><h2>Нова пошта</h2><p class="muted small">Перевіряю ключ…</p></section>';
       if (r.eqin && !me.viewAs) h += '<section class="card hl-group" id="hlEq"></section>';   // п. 11: ключ черг на в'їзд
       if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlAi"><h2>RMPD · читання CMR і пошта</h2><p class="muted small">Перевіряю ключ…</p></section>';
-      if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlSw"><h2>Митниця · Єдине вікно</h2><p class="muted small">Перевіряю…</p></section>';
+      if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlSw"><h2>Митниця · Єдине вікно</h2><p class="muted small">Перевіряю…</p></section><section class="card hl-group" id="hlTg"><h2>Бот митниці в Telegram · проба</h2><p class="muted small">Перевіряю…</p></section>';
       if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlLog"><h2>Кнопка «Логіст» у водіїв</h2><p class="muted small">Перевіряю…</p></section>' +   // 11.12 (пілот)
         '<section class="card hl-group" id="hlPay"><h2>Зарплата в кабінеті водія</h2><p class="muted small">Перевіряю…</p></section>';
       if (me.role === 'адмін' && !me.viewAs) h += '<section class="card hl-group" id="hlBk"><h2>Копія бази в інший акаунт</h2><p class="muted small">Перевіряю…</p></section>';
       if (r.docsBot && me.role === 'адмін' && !me.viewAs) h += '<section class="card hl-group" id="hlDs"></section>';
       h += '</div><button class="btn" id="hlAgain">Перевірити ще раз</button>';
-      $('hlBody').classList.remove('narrow'); $('hlBody').classList.add('hl-wide'); $('hlBody').innerHTML = h; $('hlAgain').onclick = openHealth; hlNpDraw(); hlEqDraw(r.eqin); hlAiDraw(); hlSwDraw(); hlLogDraw(); hlPayDraw(); hlBkDraw(); hlDsDraw(r.docsBot);
+      $('hlBody').classList.remove('narrow'); $('hlBody').classList.add('hl-wide'); $('hlBody').innerHTML = h; $('hlAgain').onclick = openHealth; hlNpDraw(); hlEqDraw(r.eqin); hlAiDraw(); hlSwDraw(); hlTgDraw(); hlLogDraw(); hlPayDraw(); hlBkDraw(); hlDsDraw(r.docsBot);
     } catch (e) { if (nav === navSeq) $('hlBody').innerHTML = errBox(e); }
   }
 
@@ -12762,6 +12762,7 @@
   async function hlNpDraw() {
     const box = $('hlNp'); if (!box) return;
     let info = null; try { info = await api('np.info', {}); } catch (e) { box.innerHTML = '<h2>Нова пошта</h2><p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    if ($('hlNp') !== box) return;   // сторінку перемалювали, поки чекали відповідь
     box.innerHTML = '<h2>Нова пошта</h2><div class="hl-row lv-' + (info.set ? 'ok' : 'warn') + '"><span class="hl-dot">' + (info.set ? '●' : '▲') + '</span><div><b>Ключ Нової пошти ' + (info.set ? 'вказано' : 'не вказано') + '</b><small>' + (info.set ? 'статуси ТТН оновлюються раз на 3 год' + (info.last ? ' · востаннє ' + esc(tkTime(info.last)) : '') : 'без ключа статуси ТТН і довідник відділень не працюють') + '</small></div></div>' +
       '<div class="hl-npf"><input id="hlNpKey" type="password" autocomplete="off" placeholder="' + (info.set ? 'новий ключ — щоб замінити' : 'вставте ключ з кабінету Нової пошти') + '" aria-label="Ключ API Нової пошти"><button class="primary" id="hlNpSave">Зберегти ключ</button></div>' +
       (info.set && info.make ? '<div class="hl-row lv-' + (info.make.on ? 'ok' : '') + '"><span class="hl-dot">' + (info.make.on ? '●' : '○') + '</span><div><b>Створення накладних з програми ' + (info.make.on ? 'увімкнено' : 'вимкнено') + '</b><small>' + (info.make.on ? 'логіст створює справжні накладні в кабінеті з картки рейсу' : 'накладні створюють у кабінеті Нової пошти. Після ввімкнення логіст зможе створити справжню накладну з картки рейсу') + '</small>' +
@@ -12879,9 +12880,45 @@
       catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } });
   }
   /* ── 04.12: «Єдине вікно» митниці — токен API (сервер тримає у властивостях, назад не віддає) + перевірка, чи бачимо МД наших рейсів ── */
+  /* ── 29.12 (проба): бот фірми читає повідомлення бота митниці в групі Telegram і показує, що впізнав. У рейси поки нічого не пише. Ключ назад не приходить. ── */
+  async function hlTgDraw(got) {
+    const box = $('hlTg'); if (!box) return; const T = '<h2>Бот митниці в Telegram · проба</h2>';
+    let i = got; if (!i) try { i = await api('tg.info', {}); } catch (e) { box.innerHTML = T + '<p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    if ($('hlTg') !== box) return;   // сторінку перемалювали, поки чекали відповідь
+    const row = (lv, b, sm) => '<div class="hl-row lv-' + lv + '"><span class="hl-dot">' + (lv === 'ok' ? '●' : lv === 'bad' ? '✕' : '▲') + '</span><div><b>' + b + '</b>' + (sm ? '<small>' + sm + '</small>' : '') + '</div></div>';
+    const at = '@' + esc(i.customs), our = i.bot ? '@' + esc(i.bot) : 'вашого бота', del = 'видаліть ' + our + ' з групи й додайте знову адміністратором';
+    // перемикачі, яких програма не змогла ввімкнути сама
+    const sw = { privacy: ['Group Privacy → Turn off'], bots: ['Bot-to-Bot Communication Mode → увімкнути'], both: ['Group Privacy → Turn off', 'Bot-to-Bot Communication Mode → увімкнути'] }[i.modes];
+    const state = !i.set ? row('warn', 'Бота ще не під\'єднано', 'потрібен власний бот фірми: він читатиме в групі повідомлення митниці')
+      : i.err ? row('bad', 'Бот не читає: ' + esc(i.err), /ключ/.test(i.err) ? 'візьміть ключ у @BotFather ще раз і вставте нижче' : /інша програма/.test(i.err) ? 'цей бот уже працює десь іще. Створіть окремого' : 'програма спробує ще раз сама за 5 хвилин')
+      : i.gone ? row('bad', 'Бота прибрали з групи «' + esc(i.chat) + '»', 'додайте ' + our + ' назад адміністратором')
+      : i.chat && i.adm === false ? row('warn', our + ' у групі не адміністратор', 'без цього Telegram не показує йому повідомлень бота митниці. У групі: учасники → ' + our + ' → зробити адміністратором')
+      : i.chat ? row('ok', 'Читає групу «' + esc(i.chat) + '»', 'раз на 5 хвилин' + (i.n ? ' · <span class="nw">від митниці: ' + i.n + '</span>' : ''))
+      : row('warn', 'Бот ' + our + ' готовий, лишилась група', '');
+    const step = t => '<li>' + t + '</li>';
+    const how = !i.set ? '<ol class="hl-tgs">' + step('У Telegram відкрийте <a class="tbrd-a" href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather ↗</a>, напишіть /newbot і дайте боту назву.') + step('Скопіюйте ключ, який він надішле, і вставте сюди. Нікому його не пересилайте.') + step('Групу під\'єднаємо наступним кроком: бота поки туди не додавайте.') + '</ol>'
+      : !i.chat ? '<ol class="hl-tgs">' + (sw ? step('Програма не змогла сама ввімкнути ' + (sw.length > 1 ? 'два дозволи' : 'дозвіл') + '. Відкрийте @BotFather → Open → ' + our + ' → Bot Settings і зробіть: ' + sw.join('; ') + '.') : '') + step('Додайте ' + our + ' у групу, де є бот митниці ' + at + ', і зробіть адміністратором.') + step('Натисніть «Перевірити зараз» і виберіть групу.') + '</ol>' : '';
+    const grp = i.set && !i.chat ? (i.groups.length ? i.groups.slice().sort((a, b) => b.cust - a.cust).map((g, k) => '<div class="hl-tgg"><span><b>' + esc(g.title) + '</b>' + (g.cust ? '<small>бот митниці тут уже писав</small>' : '') + '</span><button type="button" class="' + (k ? 'btn' : 'primary') + '" data-tgg="' + esc(g.id) + '">Це наша група</button></div>').join('') : '') : '';
+    const msg = m => '<div class="hl-tgm"><div class="hl-tgh"><b>' + (m.md.length ? m.md.map(d => 'МД ' + esc(d.no)).join('<br>') : 'Номера МД не впізнано') + '</b><span class="muted" title="Програма прочитала ' + esc(tkTime(m.got)) + '">' + esc(tkTime(m.at)) + '</span></div><small>' +
+      [m.plates ? esc(m.plates) + (m.truck ? '' : ' (не наша машина)') : m.md.length ? 'номера машини немає' : '', m.how === 'переслано' ? 'переслала людина' : '', m.md.length ? (m.md.every(d => d.sw) ? 'у «Єдиному вікні» ' + (m.md[0].seen ? 'з ' + esc(tkTime(m.md[0].seen)) : 'теж є') : 'у «Єдиному вікні» ще немає') : ''].filter(Boolean).join(' · ') +
+      '</small><details><summary class="muted small">Текст повідомлення</summary><p class="small hl-tgt">' + esc(m.text) + '</p></details></div>';
+    const well = !i.err && !i.gone && i.adm !== false, list = i.chat && (well || i.msgs.length) ? '<h3 class="hl-sub">Що прочитано</h3>' + (i.msgs.length ? msg(i.msgs[0]) + (i.msgs.length > 1 ? '<details class="hl-tgo"><summary class="small">Ще ' + (i.msgs.length - 1) + '</summary>' + i.msgs.slice(1).map(msg).join('') + '</details>' : '')
+      : '<p class="muted small">Повідомлень митниці ще не було.' + (i.ppl ? ' Повідомлення людей бот бачить (' + i.ppl + '). Якщо митниця в групі вже писала, а тут порожньо, ' + del + '.' : '') + '</p>') + '<p class="muted small">Поки це проба: у рейси програма нічого не вписує й у групу нічого не пише.</p>' : '';
+    const manual = i.chat && sw && !i.msgs.length ? '<p class="tw small">Увімкніть дозвіл самі: @BotFather → Open → ' + our + ' → Bot Settings: ' + sw.join('; ') + '. Потім ' + del + '.</p>' : '';
+    box.innerHTML = T + state + how + manual + grp + (i.set ? '<button type="button" class="btn" id="hlTgNow">Перевірити зараз</button>' : '') + list +
+      (i.set ? '<details class="hl-tgk"><summary class="small">Ключ і група</summary>' : '') + '<div class="hl-npf"><input id="hlTgKey" type="password" autocomplete="off" placeholder="' + (i.set ? 'новий ключ' : 'вставте ключ') + '" aria-label="Ключ бота Telegram"><button type="button" class="' + (i.set ? 'btn' : 'primary') + '" id="hlTgSave">Зберегти ключ</button></div>' +
+      (i.set ? '<div class="hl-tgx">' + (i.chat ? '<button type="button" class="tbrd-a linkbtn small" id="hlTgUn">Вибрати іншу групу</button>' : '') + '<button type="button" class="tbrd-a linkbtn small" id="hlTgDel">Прибрати ключ</button></div></details>' : '');
+    const go = async (a, d, say) => { busy(true); try { const q = await api(a, d); hlTgDraw(q); const t = say(q); toast(t[0], t[1] || 'ok'); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
+    $('hlTgSave').onclick = () => { const k = $('hlTgKey').value.trim(); if (!k) return toast('Вставте ключ', 'err'); go('tg.key', { key: k }, q => ['✔ Ключ працює, бот @' + esc(q.bot)]); };
+    if ($('hlTgNow')) $('hlTgNow').onclick = () => go('tg.check', {}, q => q.err ? ['Не прочитано: ' + esc(q.err), 'err'] : !q.chat ? (q.groups.length ? ['✔ Групу знайдено, підтвердьте її'] : ['Групи ще не видно. Додайте бота в групу й перевірте знову', 'err']) : [q.n > i.n ? '✔ Нових повідомлень митниці: ' + (q.n - i.n) : 'Нових повідомлень митниці немає']);
+    box.querySelectorAll('[data-tgg]').forEach(b => { b.onclick = () => go('tg.group', { id: b.dataset.tgg }, q => ['✔ Читаємо групу «' + esc(q.chat) + '»']); });
+    if ($('hlTgUn')) $('hlTgUn').onclick = async () => { if (await ask('Вибрати іншу групу?', 'Бот перестане читати «' + esc(i.chat) + '». Прочитане лишиться.', 'Вибрати іншу')) go('tg.group', { id: '' }, () => ['✔ Групу від\'єднано']); };
+    if ($('hlTgDel')) $('hlTgDel').onclick = async () => { if (await ask('Прибрати ключ бота?', 'Програма перестане читати повідомлення митниці. Прочитане лишиться.', 'Прибрати')) go('tg.key', { key: '' }, () => ['✔ Ключ прибрано']); };
+  }
   async function hlSwDraw() {
     const box = $('hlSw'); if (!box) return;
     let i = null; try { i = await api('sw.info', {}); } catch (e) { box.innerHTML = '<h2>Митниця · Єдине вікно</h2><p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    if ($('hlSw') !== box) return;
     box.innerHTML = '<h2>Митниця · Єдине вікно</h2><div class="hl-row lv-' + (i.set && i.code ? 'ok' : 'warn') + '"><span class="hl-dot">' + (i.set && i.code ? '●' : '▲') + '</span><div><b>Токен Єдиного вікна ' + (i.set ? 'вказано' : 'не вказано') + (i.code ? ' · ЄДРПОУ ' + esc(i.code) : '') + '</b><small>' +
       (i.last ? 'API відповів ' + esc(tkTime(i.last)) : 'токен — у кабінеті cabinet.customs.gov.ua: «Бізнесу» → «Моя акредитація»') + '</small></div></div>' +
       '<div class="hl-npf"><input id="hlSwCode" inputmode="numeric" autocomplete="off" placeholder="ЄДРПОУ" aria-label="ЄДРПОУ підприємства" value="' + esc(i.code || '') + '" style="max-width:9em"><input id="hlSwTok" type="password" autocomplete="off" placeholder="' + (i.set ? 'новий токен — щоб замінити' : 'вставте токен з кабінету') + '" aria-label="Токен API Єдиного вікна"><button class="primary" id="hlSwSave">Зберегти</button></div>' +
