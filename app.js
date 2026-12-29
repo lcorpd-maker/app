@@ -10595,17 +10595,18 @@
     const FL = { city: ['Місто', 'місто'], date: ['Дата', ''], time: ['Час', '08:00–12:00'], addr: ['Адреса для водія', 'вулиця, місто, індекс'], contact: ['Контакт складу', 'телефон, ім’я'], ref: ['№ для складу', 'референс'] };
     const inp = (x, i, f) => { const rq = isNew && (f === 'city' || f === 'date' && !i), id = 'pt_' + i + f; return '<div class="tff' + (f === 'city' || f === 'addr' ? ' tf-wide' : '') + (rq ? ' tf-star' : '') + '"><label for="' + id + '">' + FL[f][0] + (rq ? ' <span class="tf-rq" title="обов’язкове поле">*</span>' : '') + '</label><input id="' + id + '" data-pt="' + i + '" data-f="' + f + '"' + (f === 'date' ? ' type="date"' : ' autocomplete="off" maxlength="' + ({ city: 80, time: 60, ref: 120, addr: 300, contact: 160 })[f] + '"') +
       ' value="' + esc(x[f] || '') + '" placeholder="' + esc(FL[f][1]) + '"' + (f === 'ref' && x.k === 'l' && x.n === 1 ? ' title="№ заявки клієнта (референс) — він же піде в рахунок"' : f === 'addr' ? ' title="Або посилання з карти — водій матиме кнопку «Навігація»"' : '') + '></div>'; };
-    const lnk = (at, t, x, tip) => '<button type="button" class="linkbtn" ' + at + (x ? ' aria-label="' + esc(ptLbl(x)) + ' — ' + tip + '"' : '') + '>' + t + '</button>';
+    const lnk = (at, t) => '<button type="button" class="linkbtn" ' + at + '>' + t + '</button>';
+    /** 30.12 (власниця): дії точки — значками в кінці рядка, ліворуч лише назва й «пройдено»: рядки однакової висоти. */
+    const ic = (at, d, x, tip) => '<button type="button" class="pt-b" ' + at + ' title="' + cap(tip) + '" aria-label="' + esc(ptLbl(x)) + ' — ' + tip + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg></button>';
     /** Рядок на точку, стовпці — ті самі для всіх; підписи над полями — лише в першому рядку (на телефоні — в кожному). */
     const draw = () => {
       const on = !!P; box.hidden = !on; plain.forEach(e => { e.hidden = on; });
       if (!on) { box.innerHTML = ''; return; }
-      ptNo(P); const full = P.length >= PT_MAX, one = P.filter(x => x.k === 'l').length === 1, back = gone ? '<p class="pt-gone" role="status">Прибрано: ' + esc(PT_W[gone.x.k].toLowerCase()) + (gone.x.city ? ' · ' + esc(gone.x.city) : '') + '. <button type="button" class="linkbtn" data-ptb>Повернути</button></p>' : '';
+      ptNo(P); const full = P.length >= PT_MAX, back = gone ? '<p class="pt-gone" role="status">Прибрано: ' + esc(PT_W[gone.x.k].toLowerCase()) + (gone.x.city ? ' · ' + esc(gone.x.city) : '') + '. <button type="button" class="linkbtn" data-ptb>Повернути</button></p>' : '';
       box.innerHTML = P.map((x, i) => { const m = passed(x);
-        return (gone && gone.i === i ? back : '') + '<section class="tfpt pt' + (i ? ' pt-2' : '') + '" role="group" aria-label="' + esc(ptLbl(x)) + '"><header class="pt-t"><h3>' + esc(ptLbl(x)) + '</h3><span class="pt-l">' + (m ? '<span class="pt-ok">' + (m.done ? '✓ пройдено' : 'водій тут') + '</span>' : '') +
-          (x.n > 1 ? lnk('data-ptu="' + i + '" title="Поміняти місцями з попередньою"', '↑ вище', x, 'вище') : '') + (x.of > 1 ? lnk('data-ptx="' + i + '"', 'прибрати', x, 'прибрати') : '') + (x.k === 'l' && one && !full ? lnk('data-pta="l"', '+ ще одне', x, 'додати ще одне') : '') + '</span></header>' +
-          ['city', 'date', 'time', 'addr', 'contact', 'ref'].map(f => inp(x, i, f)).join('') + '</section>'; }).join('') + (gone && gone.i >= P.length ? back : '') +
-        '<p class="pt-add">' + (full ? '<span class="muted">Не більше ' + PT_MAX + ' точок на рейс</span>' : (one ? '' : lnk('data-pta="l"', '+ ще одне завантаження')) + lnk('data-pta="u"', '+ ще одне розвантаження')) + '</p><p class="pt-warn" role="status"></p>';
+        return (gone && gone.i === i ? back : '') + '<section class="tfpt pt' + (i ? ' pt-2' : '') + '" role="group" aria-label="' + esc(ptLbl(x)) + '"><header class="pt-t"><h3>' + esc(ptLbl(x)) + '</h3>' + (m ? '<span class="pt-ok">' + (m.done ? '✓ пройдено' : 'водій тут') + '</span>' : '') + '</header>' +
+          ['city', 'date', 'time', 'addr', 'contact', 'ref'].map(f => inp(x, i, f)).join('') + '<span class="pt-a">' + (x.n > 1 ? ic('data-ptu="' + i + '"', 'M12 19V5M6 11l6-6 6 6', x, 'поставити вище') : '') + (x.of > 1 ? ic('data-ptx="' + i + '"', 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', x, 'прибрати') : '') + '</span></section>'; }).join('') + (gone && gone.i >= P.length ? back : '') +
+        '<p class="pt-add">' + (full ? '<span class="muted">Не більше ' + PT_MAX + ' точок на рейс</span>' : lnk('data-pta="l"', '+ ще одне завантаження') + lnk('data-pta="u"', '+ ще одне розвантаження')) + '</p><p class="pt-warn" role="status"></p>';
       warn(); };
     /** Звичайні поля → дві точки. */
     const start = () => { const mk = (k, M) => { const x = { id: k === 'l' ? 'L1' : 'U1', k }; PT_F.forEach(f => x[f] = M[f] ? get(M[f]) : ''); return x; }; P = [mk('l', A), mk('u', B)]; };
