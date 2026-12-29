@@ -8627,3 +8627,10 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 .hl-tgh { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-variant-numeric: tabular-nums; } .hl-tgh span { font-size: 14px; } .hl-tgt { margin: 2px 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .hl-tgx { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; } .hl-tgx .btn { margin: 0; } .hl-tgx .linkbtn { font-size: 14px; padding: 6px 0; color: var(--bad-fg); }
 @media (max-width: 760px) { #hlTg button, #hlTg input, #hlTg summary { min-height: 44px; } #hlTg summary { line-height: 36px; } }
+/* 29.12: нагадування про документи, які не дійшли до водія («Водії», угорі) */
+.np-rem { border: 1px solid var(--line); border-left: 4px solid var(--warn-fg); border-radius: 10px; background: var(--card); padding: 10px 12px; margin: 0 0 8px; font-size: 14px; }
+.np-r { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 0 0; margin-top: 6px; border-top: 1px solid var(--line); } .np-w a { color: var(--accent-text); white-space: nowrap; margin-left: 6px; } .np-d { flex: 1 1 220px; overflow-wrap: anywhere; } .np-r .btn { flex: none; width: auto; margin: 0; }
+@media (max-width: 760px) { .np-r .btn { min-height: 44px; } .np-w a { display: inline-flex; align-items: center; min-height: 44px; } }
+.np-r .link { width: auto; margin: 0; text-align: left; } .np-w .link { font-weight: 700; } .np-d { display: flex; flex-wrap: wrap; gap: 2px 14px; } .np-d .np-x { color: var(--bad-fg); font-weight: 600; } .np-cl { margin: 0 0 8px; } .np-rem .np-rest summary { min-height: 36px; }
+@media (max-width: 760px) { .np-r .link { min-height: 44px; } }
+.np-w small { margin-left: 6px; } @media (min-width: 761px) { .hl-row small .link { min-height: 0; padding: 0; } }
