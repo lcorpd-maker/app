@@ -2933,6 +2933,7 @@
   function rmpdView(id, r, rin) {
     if (!rmpdMine()) return { r, rin }; const w = rmpdMem()[id], b = w && w.r !== undefined ? w.r : r, i = w && w.rin !== undefined ? w.rin : rin;
     if (w && w.old && b && b.state === 'ok') return { r: { state: 'wait', label: 'RMPD щойно змінили', hint: 'Не в\'їжджайте в Польщу. Новий RMPD ще не завантажився. Якщо ви вже в Польщі, не їдьте. Подзвоніть логісту.', file: false }, rin: null };
+    if (w && w.old && b && b.hint) return { r: Object.assign({}, b, { label: 'Є новина про RMPD, вона ще не завантажилась', hint: 'Спіймайте інтернет або подзвоніть логісту. До того не в\'їжджайте в Польщу.', file: false }), rin: null };   // прийшло «перевірено», а зв'язку немає
     return { r: b, rin: i };
   }
   const rmpdShown = {};   // що саме про RMPD зараз на екрані: перемальовуємо лише коли змінилось
