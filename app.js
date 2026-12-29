@@ -2436,7 +2436,7 @@
       if (!tc) { try { tc = JSON.parse(store.get('tacho_' + me.login) || 'null'); } catch (e) {} }
       const calls = [{ action: 'truck.state' }, { action: 'trip.status' }, { action: 'tacho' }]; if (!meFresh) calls.push({ action: 'me' });
       apiBatch(calls).then(([st, sv, tr, mr]) => {
-        if (st instanceof Error) throw st; if (sv instanceof Error) sv = null; else drvStale = false;
+        if (st instanceof Error) throw st; if (sv instanceof Error) sv = null; else drvOk();
         if (tr && !(tr instanceof Error)) { tc = tr; saveHomeTc(); if (nav === navSeq) renderTimeBox(); }
         if (mr && !(mr instanceof Error)) { meFresh = true; enter(mr, true); }
         const fresh = JSON.stringify({ login: me.login, st, sv });
@@ -2878,8 +2878,16 @@
   /** RMPD змінили, а свіжої відповіді ще немає — замість «перевірено, можна їхати» заборона (головна й «Документи»). */
   function rmpdOld(r) { return drvStale === 'rmpd' && r && r.state === 'ok' ? { state: 'wait', label: 'RMPD щойно змінили', hint: 'Не в\'їжджайте в Польщу. Немає зв\'язку, новий RMPD не завантажився. Якщо ви вже в Польщі, не їдьте. Подзвоніть логісту.', file: false } : r; }
   let drvStale = false;   // сервер повідомив про зміну, а оновити не вийшло (немає зв'язку) — повторюємо
+  function drvOk() { drvStale = false; try { caches.delete('rmpd-stale').catch(() => {}); } catch (e) {} }   // свіжа відповідь є
+  /** Сповіщення «RMPD змінили» прийшло, коли програма була закрита чи спала: позначку лишив sw.js. Доки сервер не відповість — «можна їхати» не показуємо. */
+  async function rmpdFlag() {
+    try { if (!await caches.match('rmpd-stale', { cacheName: 'rmpd-stale' })) return; } catch (e) { return; }
+    if (me && me.role !== 'водій') return; drvStale = 'rmpd'; if (!me) return;
+    if (!$('tdoc').hidden) { if (td && !document.querySelector('.ask-wrap')) renderTdoc(); } else if (!$('home').hidden) { if (stCur && $('stBox')) renderStatus(); loadStatus('', 'rmpd'); }
+  }
+  rmpdFlag(); document.addEventListener('visibilitychange', () => { if (!document.hidden && !drvStale) rmpdFlag(); });
   async function loadStatus(msg, live) {
-    try { stCur = stN(await api('trip.status')); drvStale = false; renderStatus(msg); } catch (e) { const B = $('stBox');
+    try { stCur = stN(await api('trip.status')); drvOk(); renderStatus(msg); } catch (e) { const B = $('stBox');
       if (live && B && stCur && B.querySelector('.hero')) { const was = drvStale; drvStale = live === 'rmpd' || was === 'rmpd' ? 'rmpd' : live; if (drvStale === 'rmpd' && was !== 'rmpd') renderStatus(); return; }
       if ($('stBox')) $('stBox').innerHTML = errBox(e); }
   }
@@ -3043,7 +3051,9 @@
     if (e.data && e.data.type === 'push') pushGo(e.data); else if (e.data && e.data.type === 'fresh' && me && me.role === 'водій' && /^(trl|rmpd)-/.test(e.data.tag || '')) { if (!document.hidden) drvFresh(e.data, 0); else if (!frPend || /^rmpd-/.test(e.data.tag)) frPend = e.data; } });   // програма відкрита, а логіст змінює причіп — показати одразу
   /** Відкрите вікно не чіпаємо: оновимо, щойно його закриють (водія могли зупинити: «✓ перевірено» не має лишатись). */
   function drvFresh(m, n) {
-    if (!me || me.role !== 'водій') return; if (document.querySelector('.ask-wrap')) { if (n < 300) setTimeout(() => drvFresh(m, n + 1), 2000); return; }
+    if (!me || me.role !== 'водій') return; if (document.querySelector('.ask-wrap')) {
+      const O = document.querySelector('.rmpdorig'); if (O && /^rmpd-/.test(m.tag || '') && !O.querySelector('.rmpdnew')) O.insertAdjacentHTML('afterbegin', '<p class="ec-warn rmpdnew" role="alert"><b>RMPD щойно змінили.</b> Закрийте файл і подивіться «Мій рейс», перш ніж їхати.</p>');   // файл відкрито — кажемо просто в ньому
+      setTimeout(() => drvFresh(m, n + 1), 2000); return; }
     const rm = /^rmpd-/.test(m.tag || ''); if (rm && $('home').hidden) drvStale = 'rmpd'; if (!$('home').hidden) loadStatus('', rm ? 'rmpd' : 'trl'); else if (rm && !$('tdoc').hidden) openTdoc(String((td && td.trip && td.trip.id) || m.trip || '')); else if (!rm && !$('truck').hidden && !tkMode) openTruck();
   }
   /**
@@ -10138,8 +10148,8 @@
       const x = box.querySelector(':scope > .dlg-x'), sc = box.scrollTop, cps = RP_COPIED[tid] || {}, nval = p.fields.filter(f => f.val).length, ncp = p.fields.filter(f => f.val && cps[f.k]).length;
       box.className = 'ask tsheet echsheet rpsheet' + (ph ? ' rp-wide' : '') + (done ? ' rp-short' : '');
       box.innerHTML = '<div class="rp-main"><h2 id="rpT">Дані для ' + NM + ' · <span class="nw">' + esc(p.tripId) + '</span></h2>' +
-        '<p class="muted small">' + esc((p.route && [p.route.from, p.route.to].filter(Boolean).join(' → ')) || '') + (p.cross ? ' · перехід ' + esc(p.cross) : '') + (c.goods ? ' · вантаж: ' + esc(c.goods) : '') + '. ' + (SN ? '<span title="SENT 300 — польська декларація перевізника на перевезення товарів під контролем (олива, пальне, одяг, зерно…); EX — експортна митна декларація">Програма готує поля й товари, декларацію SENT подаєте ви.</span>' : '<span title="RMPD — польська електронна заявка на проїзд вантажівки через Польщу; CMR — міжнародна накладна на вантаж">RMPD — польська заявка на проїзд, CMR — накладна.</span> Програма готує поля, заявку подаєте ви.') + '</p>' +
-        (done && FIX ? '<div class="ec-warn rp-err rp-fixs" role="status"><b>Виправте в поданому RMPD у Freetrack:</b>' + (FIX.rows.length ? '<ul>' + FIX.rows.map((x, i) => '<li>' + esc(x.l) + ': <b id="rpFx' + i + '">' + esc(x.b || 'звірте з документами') + '</b>' + (x.b ? ' <button type="button" class="btn small" data-ecopy="rpFx' + i + '">Копіювати</button>' : '') + (x.a ? ' (зараз ' + esc(x.a) + ')' : '') + '</li>').join('') + '</ul>' : '') + (FIX.note ? '<p>' + esc(FIX.by ? FIX.by.charAt(0).toUpperCase() + FIX.by.slice(1) : 'Зауваження') + ': «' + esc(FIX.note) + '»</p>' : '') + (FIX.look.length ? '<p><b>Ще звірте очима:</b> ' + FIX.look.map(x => esc(x.l) + (x.why ? ' (' + esc(x.why) + ')' : '') + ': у RMPD ' + esc(x.a || 'порожньо') + (x.b ? ', має бути ' + esc(x.b) : '')).join('; ') + '</p>' : '') + '<p>Нову заявку не подавайте. Змінений RMPD прийде в програму сам.</p></div>' : done ? '<p class="rp-done" role="status"><b>' + NM + ' на цей рейс уже є</b> — ' + esc(R.label) + (R.who ? ' (' + esc(R.who) + (R.when ? ', ' + esc(R.when) : '') + ')' : '') + (SN ? '. Нову декларацію подавати не треба.</p>' : '. Нову заявку подавати не треба.</p>') : '') +
+        '<p class="muted small">' + esc((p.route && [p.route.from, p.route.to].filter(Boolean).join(' → ')) || '') + (p.cross ? ' · перехід ' + esc(p.cross) : '') + (c.goods ? ' · вантаж: ' + esc(c.goods) : '') + '. ' + (SN ? '<span title="SENT 300 — польська декларація перевізника на перевезення товарів під контролем (олива, пальне, одяг, зерно…); EX — експортна митна декларація">Програма готує поля й товари, декларацію SENT подаєте ви.</span>' : '<span title="RMPD — польська електронна заявка на проїзд вантажівки через Польщу; CMR — міжнародна накладна на вантаж">RMPD — польська заявка на проїзд, CMR — накладна.</span>' + (done ? '' : ' Програма готує поля, заявку подаєте ви.')) + '</p>' +
+        (done && FIX ? '<div class="ec-warn rp-err rp-fixs" role="status"><b>Виправте в поданому RMPD у Freetrack:</b>' + (FIX.rows.length ? '<ul>' + FIX.rows.map((x, i) => '<li>' + esc(x.l) + ': <b id="rpFx' + i + '">' + esc(x.k === 'dates' ? 'продовжте строк' + (x.b ? ', ' + x.b : '') : x.b || 'звірте з документами') + '</b>' + (x.b && x.k !== 'dates' ? ' <button type="button" class="btn small" data-ecopy="rpFx' + i + '">Копіювати</button>' : '') + (x.a ? ' (зараз ' + esc(x.a) + ')' : '') + '</li>').join('') + '</ul>' : '') + (FIX.note ? '<p>' + esc(FIX.by ? FIX.by.charAt(0).toUpperCase() + FIX.by.slice(1) : 'Зауваження') + ': «' + esc(FIX.note) + '»' + (FIX.rows.length ? '' : '. Якщо не вказано, як має бути, уточніть.') + '</p>' : '') + (FIX.look.length ? '<p><b>Ще звірте очима:</b> ' + FIX.look.map(x => esc(x.l) + (x.why ? ' (' + esc(x.why) + ')' : '') + ': у RMPD ' + esc(x.a || 'порожньо') + (x.b ? ', має бути ' + esc(x.b) : '')).join('; ') + '</p>' : '') + '<p>Нову заявку не подавайте. Змінений RMPD прийде в програму сам.</p></div>' : done ? '<p class="rp-done" role="status"><b>' + NM + ' на цей рейс уже є</b> — ' + esc(R.label) + (R.who ? ' (' + esc(R.who) + (R.when ? ', ' + esc(R.when) : '') + ')' : '') + (SN ? '. Нову декларацію подавати не треба.</p>' : '. Нову заявку подавати не треба.</p>') : '') +
         (other ? '<p class="ec-warn rp-err">У машини є RMPD (' + esc(R.label) + (R.when ? ', ' + esc(R.when) : '') + '), але не прив\'язаний до цього рейсу — перевірте, чи він для цього рейсу.</p>' : '') +
         (p.tips && p.tips.length && !done ? '<p class="rp-tip">' + p.tips.map(esc).join(' ') + '</p>' : '') +
         (err ? '<p class="ec-warn rp-err" role="alert"><b>' + esc(err) + '</b></p>' : '') +
@@ -13320,7 +13330,7 @@
     const want = curTrip || (stCur && stCur.trip) || null, fit = x => x && (!want || (x.trip && x.trip.id === want.id)); if (!curTrip || !fit(td)) td = fit(SCR.tdoc) ? SCR.tdoc : null;
     tdSay = push && tripId ? { id: tripId, t: push, at: Date.now() } : null; if (tdSay && !td) td = { trip: { id: tripId, truck: curTrip.truck, from: curTrip.from, to: curTrip.to }, list: [], kinds: TD_KINDS, undoMin: 15, rmpd: null, stub: true };
     if (!td) $('tdBody').innerHTML = '<p class="muted">Завантажую…</p>'; else { renderTdoc(); tdRestore(nav); }
-    try { const s0 = tdSends, x = await api('tripdoc', tripId ? { tripId } : {}); if (nav !== navSeq || tdBusy || s0 !== tdSends) return; if ((tdDraft.photos.length || tdDraft.proc) && tdDraft.trip && x.trip && x.trip.id !== tdDraft.trip) return; td = x; tdSay = null; if (drvStale === 'rmpd' && stCur && stCur.trip && x.trip && x.trip.id === stCur.trip.id) { drvStale = false; stCur = Object.assign({}, stCur, { rmpd: x.rmpd, rmpdIn: x.rmpd && x.rmpd.state === 'ok' ? stCur.rmpdIn : null }); } scrSet('tdoc', td); renderTdoc(); tdRestore(nav); if (me.role === 'водій' && x.rmpd && x.rmpd.file && x.trip) rmpdAhead(x.trip.id, x.rmpd.ver); (async () => { for (const y of (td.list || []).filter(y => y.toDriver && y.photo).slice(0, 4)) await tdFile(y.id); })().catch(() => {}); }   // поки водій знімав, рейс на екрані не міняємо
+    try { const s0 = tdSends, x = await api('tripdoc', tripId ? { tripId } : {}); if (nav !== navSeq || tdBusy || s0 !== tdSends) return; if ((tdDraft.photos.length || tdDraft.proc) && tdDraft.trip && x.trip && x.trip.id !== tdDraft.trip) return; td = x; tdSay = null; if (drvStale === 'rmpd' && stCur && stCur.trip && x.trip && x.trip.id === stCur.trip.id) { drvOk(); stCur = Object.assign({}, stCur, { rmpd: x.rmpd, rmpdIn: x.rmpd && x.rmpd.state === 'ok' ? stCur.rmpdIn : null }); } scrSet('tdoc', td); renderTdoc(); tdRestore(nav); if (me.role === 'водій' && x.rmpd && x.rmpd.file && x.trip) rmpdAhead(x.trip.id, x.rmpd.ver); (async () => { for (const y of (td.list || []).filter(y => y.toDriver && y.photo).slice(0, 4)) await tdFile(y.id); })().catch(() => {}); }   // поки водій знімав, рейс на екрані не міняємо
     catch (e) {
       if (nav !== navSeq) return; if (/не ваш/.test(e.message || '')) tdSay = null; const c = curTrip || (stCur && stCur.trip);
       if (!td && c) td = { trip: { id: c.id, truck: c.truck, from: c.from, to: c.to }, list: [], kinds: TD_KINDS, undoMin: 15, stub: true, rmpd: stCur && stCur.trip && stCur.trip.id === c.id && stCur.rmpd || null };
