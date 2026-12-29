@@ -6539,6 +6539,8 @@ body.drvbar-on #bgSave { bottom: calc(var(--barh) + 8px + env(safe-area-inset-bo
 .bz-file { display: inline; padding: 0; border: 0; background: none; color: var(--link, var(--ink)); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; overflow-wrap: anywhere; text-align: left; }
 .bz-file #bzFv { color: var(--ok-fg); font-weight: 700; } .bz-file #bzFv.muted { color: var(--ink-2); font-weight: 600; }
 .bz-docs #bzDone { width: auto; min-width: 170px; margin-left: auto; padding: 0 20px; flex: none; }
+@media (min-width: 601px) and (max-width: 1500px) { .bz-docs:has(#bzDone) { gap: 6px; } .bz-docs:has(#bzDone) .btn { padding: 0 9px; font-size: 13px; } .bz-docs #bzDone { min-width: 0; padding: 0 10px; } }   /* 29.12: «Завантажити готовий PDF» — усі три кнопки в один ряд */
+@media (min-width: 601px) and (max-width: 1330px) { .bz-docs:has(#bzDone) .btn, .bz-docs #bzDone { padding: 0 7px; font-size: 12.5px; } }
 .bz-soon { margin: 6px 0 0; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
 .bz-miss { color: var(--ink); font-weight: 600; }
 .bz-ny { display: block; margin-top: 2px; } .bz-ny:empty { display: none; }
@@ -8625,10 +8627,10 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 #rpOdoT { display: grid; gap: 8px; margin: 6px 0 14px; } #rpOdoT .odo-live { justify-self: start; min-height: 48px; }   /* звіт кругорейсу: спідометр з трекера (29.12) */
 
 /* 29.12: «Здоров'я програми» — бот митниці в Telegram */
-#hlTg h2:focus { outline: 0; } #hlTg .hl-row { border-bottom: 0; } #hlTgNow { margin: 14px 0 4px; } #hlTg .hl-npf { margin: 14px 0 4px; } #hlTg .hl-npf button { margin: 0; } #hlTgErr { margin: 0; } #hlTgErr:empty { display: none; } #hlTg .hl-tgbad { border-color: var(--bad-fg); }
+#hlTg h2:focus { outline: 0; } #hlTg .hl-row { border-bottom: 0; } #hlTgNow { margin: 14px 0 10px; } #hlTg .hl-npf { margin: 14px 0 4px; } #hlTg .hl-npf button { margin: 0; } #hlTgErr { margin: 0; scroll-margin-bottom: 24px; } #hlTgErr:empty { display: none; } #hlTg .hl-tgbad { border-color: var(--bad-fg); }
 .hl-tgs { margin: 8px 0; padding-left: 22px; font-size: 14.5px; line-height: 1.45; } .hl-tgs li + li { margin-top: 6px; } .hl-tgx1 { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
 .hl-tgg { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 10px 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; } .hl-tgg small { display: block; color: var(--muted); } .hl-tgg button { margin: 0; width: auto; min-height: 40px; padding: 8px 14px; font-size: 14.5px; }
-.hl-tgq { margin: 0 0 4px; font-size: 15px; line-height: 1.45; }
+.hl-tgf { margin: 4px 0 6px; font-size: 14.5px; line-height: 1.45; } .hl-tgq { margin: 6px 0; font-size: 15px; line-height: 1.45; }
 .hl-tgm { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; } .hl-tgm small { color: var(--muted); font-size: 14px; } #hlTg summary { cursor: pointer; padding: 5px 0; margin: 0; min-height: 32px; box-sizing: border-box; } #hlTg .hl-sub { margin-top: 14px; } #hlTg details { margin: 0; min-height: 0; } #hlTg .hl-tgo { margin-top: 4px; } #hlTg .hl-tgk { margin-top: 8px; }
 .hl-tgh { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-variant-numeric: tabular-nums; } .hl-tgh span { font-size: 14px; } .hl-tgt { margin: 2px 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .hl-tgx { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; } .hl-tgx .btn { margin: 0; } .hl-tgx .linkbtn { font-size: 14px; padding: 6px 0; color: var(--bad-fg); }
