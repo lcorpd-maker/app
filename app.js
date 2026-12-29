@@ -353,7 +353,7 @@
     const truck = x => /^truck\./.test(x.action), rpt = x => x.action === 'report.submit';
     if (obStuck(b) && !rpt(b) && !(truck(a) && truck(b))) return false;
     if (truck(b)) return true;
-    if (truck(a)) return !(obLane(b) && (b.soft || 0) >= 3);              // здача чи прийом — після всього, що водій зробив раніше на своїй машині; фото, що тричі не пройшло, машину більше не тримає
+    if (truck(a)) return !(b.action === 'tripdoc.add' && (b.soft || 0) >= 3);              // здача чи прийом — після всього, що водій зробив раніше на своїй машині; фото паперів, що тричі не пройшло, машину більше не тримає; витрату чекаємо довше (obStuck): сервер записує її на поточну машину
     if (rpt(a)) return b.action === 'expense.add' || rpt(b);
     if (rpt(b)) return a.action === 'expense.add';                        // витрата, внесена після звіту, — уже до наступного: інакше гроші у звіті не сходяться
     return a.action === b.action && !obLane(a) && !obLane(b);             // кроки, час, вибір дороги — у тому порядку, як відмічено
@@ -384,7 +384,7 @@
           const r = await api(it.action, it.data); sent++; slow = 0; if (!waiters[it.id]) obBg++;   // фонові — ті, на які людина вже не чекає на екрані
           if (it.action === 'tacho.add' && r && r.log) { tc = r; saveHomeTc(); } if (it.action === 'expense.add' && r && r.list) ex = r; if (it.action === 'trip.road' && r) roadPut(r.tripId, r.road); if (it.action === 'tripdoc.add' && r && r.list && td && td.trip && r.trip && td.trip.id === r.trip.id) td = r; if (it.action === 'tripdoc.add' && r && r.list && r.trip && SCR.tdoc && SCR.tdoc.trip && SCR.tdoc.trip.id === r.trip.id && me && me.role === 'водій') scrSet('tdoc', r);
           if (it.action === 'tripdoc.add' && it.data.op.kind === 'Причіп') tpGot(it.data.op.note);
-          if (isTk && r && r.state && !waiters[it.id] && mineNow()) { tk = Object.assign({ trlPh: tk && tk.trlPh }, r.state); if (it.action === 'truck.give') tkGone = tkWas; tkMsg = it.action === 'truck.give' ? '✔ Машину <b>' + esc(tkWas) + '</b> здано, логіст бачить.' : '✔ Надіслано логісту: машина <b>' + esc(it.data.truck) + '</b>.'; }   // екран «Моя машина» більше не показує «чекає зв'язку»
+          if (isTk && r && r.state && !waiters[it.id] && mineNow()) { tk = Object.assign({ trlPh: tk && tk.trlPh }, r.state); if (it.action === 'truck.give') tkGone = tkWas + '|' + me.login; tkMsg = it.action === 'truck.give' ? '✔ Машину <b>' + esc(tkWas) + '</b> здано, логіст бачить.' : '✔ Надіслано логісту: машина <b>' + esc(it.data.truck) + '</b>.'; }   // екран «Моя машина» більше не показує «чекає зв'язку»
           await obDel(it.id); settle(it.id, r); flushLane(1 - k);         // на цей запис могла чекати інша черга
         } catch (e) {
           if (!isNet(e) && e.code !== 'auth' && !it.fail0) it.fail0 = Date.now();   // перший збій, коли сервер відповідав
@@ -400,7 +400,7 @@
           }
           await obDel(it.id);
           if (waiters[it.id]) settle(it.id, null, e);                   // людина ще на екрані — покаже помилку там
-          else { REJ.push({ id: it.id, action: it.action, data: it.data, label: it.label, at: it.at, login: it.login, error: e.message, when: Date.now() }); await kvSet('rej', REJ); rejNow = true; if (isTk && mineNow()) tkBad = '<b>Сервер не прийняв:</b> ' + esc(it.label || '') + '. ' + esc(e.message); }
+          else { REJ.push({ id: it.id, action: it.action, data: it.data, label: it.label, at: it.at, login: it.login, error: e.message, when: Date.now() }); await kvSet('rej', REJ); rejNow = true; if (isTk && mineNow()) tkBad = '<b>' + (it.action === 'truck.give' ? 'Здачу машини' : 'Прийом машини') + ' не прийнято.</b> ' + esc(e.message); }
           flushLane(1 - k);
         }
       }
@@ -3226,7 +3226,7 @@
     if ($('rAll')) $('rAll').onclick = routeAll;
     if ($('stAhead')) $('stAhead').onclick = () => { $('stAheadBox').hidden = !$('stAheadBox').hidden; };
     if ($('stUndo')) $('stUndo').onclick = async () => {
-      if (stPending || !await ask('Скасувати крок?', '«' + lastT + '» зникне, і час доведеться відмічати знову.', 'Так, скасувати крок') || stPending) return;   // кнопка поруч із великою — без питання легко зачепити
+      if (stPending || !await ask('Скасувати крок?', '«' + lastT + '» зникне, і час доведеться відмічати знову.' + (left ? ' Скасувати можна ще ' + left + ' хв.' : ''), 'Так, скасувати крок') || stPending) return;   // кнопка поруч із великою — без питання легко зачепити
       const prev = stCur, o = JSON.parse(JSON.stringify(v)), ev = lastT, unl = v.last.event === 'розвантажено';
       o.steps.forEach(x => { if (x.id === v.last.id) { x.at = ''; x.id = ''; } });
       stNextSet(o); o.last = null; if (o.done != null) { o.done = o.done0 != null ? o.done0 : Math.max(0, o.done - stgW(v.last.event, v)); delete o.done0; }
@@ -13789,7 +13789,7 @@
         '<button class="primary" id="tkGive">Здати машину</button>' +
         '<button class="link" id="tkSwitch" style="margin-top:14px">Пересісти на іншу машину</button><p class="msg" role="alert" id="tkMsg"></p></div>');
     } else {
-      const sel = (c && c.truck) || (tk.guess !== tkGone && tk.guess) || '';   // щойно здану не підставляємо: легко прийняти назад
+      const sel = (c && c.truck) || (tk.guess + '|' + me.login !== tkGone && tk.guess) || '';   // щойно здану не підставляємо: легко прийняти назад
       h += '<div class="card"><p class="muted" style="margin-top:0">' + (c ? 'Попередню машину ' + esc(c.truck) + ' програма здасть автоматично.' : 'Відмітьте машину, на яку ви сіли. Логіст і керівник одразу побачать це на дошці.') + '</p>' +
         '<label for="tkTruck">Машина</label><select id="tkTruck"><option value="">— оберіть —</option>' +
         tk.trucks.map(t => '<option value="' + esc(t.id) + '"' + (t.id === sel && !(c && c.truck === t.id) ? ' selected' : '') + '>' + esc(t.id) + (t.plate ? ' · ' + esc(t.plate) : '') + (t.holder ? ' (зараз: ' + esc(t.holder) + ')' : '') + '</option>').join('') + '</select>' +
@@ -13823,7 +13823,7 @@
       if (obSending(Q)) return wait();
       let got = false;
       if (Q.sent && outbox().some(x => x.id === Q.id)) {                  // уже пробували надіслати: сервер міг прийняти, а відповідь — загубитись
-        busy(true); try { const S = await api('truck.state'); if (!me || me.login !== who) return; const n = S.current && S.current.truck; got = give ? n !== id : n === id; tk = Object.assign({ trlPh: tk.trlPh }, S); }
+        Q.wait = Date.now() + 5e4; busy(true); try { const S = await api('truck.state'); if (!me || me.login !== who) return; const n = S.current && S.current.truck; got = give ? n !== id : n === id; tk = Object.assign({ trlPh: tk.trlPh }, S); }
         catch (e) { toast('Немає зв\'язку, а запис міг уже дійти до логіста. Скасуйте, коли з\'явиться зв\'язок.', 'err'); return; } finally { busy(false); }
         if (obSending(Q)) return wait();
       }
@@ -13852,7 +13852,7 @@
       $('tkGive').disabled = true; busy(true);
       try { const r = await apiQ('truck.give', { odo: odo(), odoSrc: ow.src(), note: $('tkNote').value }, 'здати машину');
         if (r.queued) { done(''); return; }
-        tk = Object.assign({ trlPh: tk.trlPh }, r.state); tkGone = c.truck; done('✔ Машину <b>' + esc(c.truck) + '</b> здано, логіст бачить.' + (r.checks && r.checks.length ? ' Логіст перевірить: ' + esc(r.checks.join('; ')) : '')); }
+        tk = Object.assign({ trlPh: tk.trlPh }, r.state); tkGone = c.truck + '|' + me.login; done('✔ Машину <b>' + esc(c.truck) + '</b> здано, логіст бачить.' + (r.checks && r.checks.length ? ' Логіст перевірить: ' + esc(r.checks.join('; ')) : '')); }
       catch (e) { $('tkMsg').textContent = errT(e); $('tkGive').disabled = false; }
       finally { busy(false); }
     };
@@ -15203,7 +15203,7 @@
           (b.approved === false ? '<p class="muted small">Орієнтовно: керівник ще не затвердив останній кругорейс — сума може змінитись.</p>' : '') +
           (b.sum < 0 ? '<p class="muted small">Мінус — аванси й виплати були більші за нараховане; закриється наступними рейсами.</p>' : '') : '<p class="muted">Розрахунку «до виплати» ще немає в програмі.</p>') +
         (S.fresh.sum ? '<div class="kv"><span>Нараховано за рейси ' + (S.fresh.since ? 'після ' + esc(pyD(S.fresh.since)) : '') + ' (' + pyN(S.fresh.trips) + ')</span><b>' + esc(pyUah(S.fresh.sum)) + '</b></div><p class="muted small">Увійде в наступний розрахунок керівника.</p>' : '') +
-        '<div class="kv"><span>Нараховано за ' + esc(S.year) + ' рік</span><b>' + esc(pyUah(S.yearSum)) + '</b></div>' + ($('pySum') && tk && (tk.hov || []).some(x => x.needMe) ? '<button type="button" class="link" id="pyAsk">Є питання про рейс ›</button>' : '') + '</section>';
+        '<div class="kv"><span>Нараховано за ' + esc(S.year) + ' рік</span><b>' + esc(pyUah(S.yearSum)) + '</b></div>' + ($('pySum') && tk && (tk.hov || []).some(x => x.needMe) ? '<button type="button" class="btn" id="pyAsk">Є питання про рейс — відповісти</button>' : '') + '</section>';
       if ($('pySum')) { $('pySum').innerHTML = sumH; if ($('pyAsk')) $('pyAsk').onclick = () => $('pyHov').scrollIntoView({ block: 'start', behavior: smooth() }); } else h += sumH;   // З-138: «До виплати» — перше, що видно; питання («Чи все правильно?», дата кордону) — під ним
       if (d.circles.length) h += '<h2 class="pyh">Кругорейси</h2>' + d.circles.map((c, i) => {
         const ts = d.trips.filter(t => c.trips.indexOf(t.id) >= 0);

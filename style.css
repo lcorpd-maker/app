@@ -7454,7 +7454,7 @@ html[data-zoom] body[data-role="водій"] #stBox > .trlno { order: 0; margin-
   html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(> .stgo) #stUndo i, html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(> .stgo) #stUndo .ico { display: none; }
   html:not([data-zoom]) body[data-role="водій"] .next-action.stuck.calm:has(> .stgo) #stUndo small { display: block; }
 }
-#stUndo small { display: none; font-size: 12px; } #stUndo i { font-style: normal; } #tkBody > .tkcur + .card, #tkBody > .tkcur + section { margin-top: 12px; } .tkcur #tkQx { margin-bottom: 0; } .tkcur p + p > #tkSwitch { margin: 12px 0 0; } #pyAsk { display: block; margin-top: 6px; min-height: 44px; text-align: left; }
+#stUndo small { display: none; font-size: 12px; } #stUndo i { font-style: normal; } #tkBody > .tkcur + .card, #tkBody > .tkcur + section { margin-top: 12px; } .tkcur #tkQx { margin-bottom: 0; } .tkcur p + p > #tkSwitch { margin: 12px 0 0; } #pyAsk { margin-top: 10px; min-height: 44px; }
 @media (max-width: 340px) { #drvBar button { font-size: 11px; letter-spacing: -.02em; } .hero .ends { font-size: 13px; gap: 6px; } .hero .ends > span:last-child { flex: none; } }
 /* Повідомлення на головній водія — над кнопкою кроку, а не поверх неї */
 body.drvbar-on[data-role="водій"]:has(#home:not([hidden]) .next-action.stuck) .toast { bottom: calc(var(--barh) + 84px + env(safe-area-inset-bottom)); }
