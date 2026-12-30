@@ -8747,3 +8747,27 @@ button[data-h1] .spin-s { width: 12px; height: 12px; border-width: 2px; }
 
 .hx-nt { margin: 0; padding: 0 8px 10px; font-size: 13px; line-height: 18px; color: var(--muted); } .hx-trs .hx-sum:has(+ .hx-nt) { padding-bottom: 4px; } @media (max-width: 760px) { .hx-nt { padding: 0 0 10px; } }
 .hx-trs [data-u="sum"] + [data-u="th"] { margin-top: 8px; }
+
+/* 30.12, власниця: «ніби знову наляписто» — у стовпчику щонайбільше два рядки, без ліній, більше повітря */
+@media (min-width: 761px) {
+  :is(#unit, #dcBody).hx .hx-nc { gap: 32px; padding: 16px 16px 18px; justify-content: space-between; }
+  .hx-nc > div, .hx-nc > div:first-child, .hx-nc > div:last-child { flex: 0 1 auto; border: 0; padding: 0; }
+  .hx-nc > div > .mu { margin-bottom: 6px; } .hx-nc > div > div { font-size: 16px; line-height: 22px; } .hx-nc small { margin-top: 5px; }
+}
+@media (max-width: 760px) { .hx-nc > div, .hx-nc > div:first-child, .hx-nc > div:last-child { grid-template-columns: 112px minmax(0, 1fr); padding: 12px 0; } .hx-nc small { margin-top: 3px; } }
+.hx-nc small.wr { color: var(--warn-ink, inherit); }
+.hx-trs .hx-sum small { margin: 2px 0; } .hx-nt { padding-top: 6px; }
+
+/* 30.12, власниця: «фіолетовий текст і підкреслення на всій сторінці, бозна як виділяти важливе».
+   Назви й номери — звичайним текстом: колір лишається тільки важливому (строки, збиток). Що це натискається, видно при наведенні й з клавіатури. */
+:is(#unit, #dcBody, #old).hx .lk:not(.dots), #dcSub .lk { color: inherit; font-weight: inherit; text-decoration: none; }
+:is(#unit, #dcBody, #old).hx .hx-r .r1 .lk, :is(#unit, #dcBody, #old).hx .hx-r.g > :first-child .lk { font-weight: 600; color: var(--ink); }
+:is(#unit, #dcBody).hx .hx-nc > div > div > .lk { font-weight: 700; color: var(--ink); }
+:is(#unit, #dcBody, #old).hx .hx-hd .sub .lk, #dcSub .lk { color: var(--ink); font-weight: 600; }
+:is(#unit, #dcBody, #old).hx .hx-old .lk { color: var(--ink-2); }
+:is(#unit, #dcBody, #old).hx .hx-old .lk::after { content: ' ›'; }
+:is(#unit, #dcBody, #old).hx .lk:not(.dots):is(:hover, :focus-visible), #dcSub .lk:is(:hover, :focus-visible) { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
+/* дія, а не назва: стрілка замість підкреслення */
+:is(#unit, #dcBody).hx .lk:is([data-uxdocs], [data-dc="open"], [data-uxto], [data-uxdm])::after { content: ' ›'; }
+:is(#unit, #dcBody).hx .hx-nc small .lk { white-space: normal; text-align: left; }
+@media (max-width: 760px) { .hx-nc > div, .hx-nc > div:first-child, .hx-nc > div:last-child { grid-template-columns: 104px minmax(0, 1fr); column-gap: 8px; } }
