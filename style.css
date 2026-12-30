@@ -8727,3 +8727,8 @@ button[data-h1] .spin-s { width: 12px; height: 12px; border-width: 2px; }
   .hx-nc > div, .hx-nc > div:first-child, .hx-nc > div:last-child { display: grid; grid-template-columns: 100px minmax(0, 1fr); column-gap: 12px; max-width: none; padding: 9px 0; border-left: 0; } .hx-nc > div + div { border-top: 1px solid var(--line); }
   .hx-nc > div > .mu { font-size: 14px; line-height: 21px; margin: 0; }
 }
+
+/* 30.12: «Звірка з BAS» у «Боржниках» — лише читання */
+.rc-g .db-lb { align-items: center; color: var(--ink); min-height: 44px; } .rc-g .db-lb small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.rc-h { margin: 0; padding: 0 18px 10px; } .rc-why { color: var(--ink-2); overflow-wrap: anywhere; }
+.rc-at { margin: 0 0 10px; font-size: 14px; color: var(--ink-2); } .rc-at.old { padding: 8px 12px; border: 1px solid var(--warn-bd); border-radius: 10px; color: var(--warn-fg); }
