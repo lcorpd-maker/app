@@ -2291,14 +2291,15 @@
      Місце для інфографіки за загальною статистикою — resBlocks(): новий блок додається одним рядком. ── */
   const RES_P = [[7, 'Тиждень'], [14, '2 тижні'], [30, 'Місяць'], [91, '3 місяці'], [182, 'Пів року'], [365, 'Рік']];
   let resD = null, resLoad = 0, resY = 0, resW = -1;   // resW — скільки записів було на момент розрахунку: після правки рейсу перерахувати
-  const resSt = { g: 'intl', type: '', sort: 'v', all: false, q: false };
+  const resSt = { g: 'intl', pick: false,   // pick — людина сама обрала перевезення: порожнє не перемикаємо за неї (30.12)
+     type: '', sort: 'v', all: false, q: false };
   let resDOv = 0; const resDays = () => { if (resDOv) return resDOv; const v = +store.get('k3kmd'); return RES_P.some(p => p[0] === v) ? v : 7; };
   const resKm = (v, c) => v == null ? '—' : k3Km(v, c);
   const resD8 = s => s ? s.slice(8, 10) + '.' + s.slice(5, 7) + '.' + s.slice(2, 4) : '';
   async function openResult(f, days, toChk, once) {
     const go = () => { if (!toChk || !resD) return; const s = $('resChk'); if (s) s.scrollIntoView({ block: 'start' }); };   // з головної «перевірити ›» — одразу до списку
     show('result'); const [g, type] = String(f || '').split('|');
-    if (g) resSt.g = g === 'ua' ? 'ua' : 'intl'; resSt.type = type || ''; resSt.all = resSt.q = false;
+    if (g) { resSt.g = g === 'ua' ? 'ua' : 'intl'; resSt.pick = true; } resSt.type = type || ''; resSt.all = resSt.q = false;
     resDOv = days && once ? days : 0; if (days && !once) store.set('k3kmd', String(days));
     const want = resDays(), my = ++resLoad;
     if (!resD || resD.pDays !== want) { resD = null; const cp = await rdGet('km|' + want); if (my !== resLoad) return; if (cp && cp.pDays === want) { resD = cp; resPaint(); go(); } else resPaint(true); }   // 11.12: з пристрою одразу (сервер до 45 с)
@@ -2316,15 +2317,15 @@
   }
   function resHead(days) {
     return '<div class="res-bar"><div class="chips res-per" role="group" aria-label="Період">' + RES_P.map(p => '<button type="button" class="chip" data-resd="' + p[0] + '" aria-pressed="' + (p[0] === days) + '">' + p[1] + '</button>').join('') + '</div>' +
-      (resD ? '<span class="muted small res-from">' + esc(resD8(resD.pFrom).slice(0, 5) + ' – ' + resD8(resD.today)) + ' · рейси, розвантажені за ' + esc((RES_P.find(p => p[0] === resD.pDays) || [0, ''])[1].toLowerCase()) + '</span>' : '') + '<span class="small res-fr" role="status"></span></div>';
+      (resD ? '<span class="muted small res-from">' + esc(resD8(resD.pFrom).slice(0, resD.pFrom.slice(0, 4) === resD.today.slice(0, 4) ? 5 : 8) + ' – ' + resD8(resD.today)) + ' · рейси, розвантажені за ' + esc((RES_P.find(p => p[0] === resD.pDays) || [0, ''])[1].toLowerCase()) + '</span>' : '') + '<span class="small res-fr" role="status"></span></div>';
   }
   function resPaint(loading) {
     const P = resD, days = P ? P.pDays : resDays();
+    if (P && !P.error) { const has = k => !!(P[k] || { rows: [] }).rows.length, other = resSt.g === 'intl' ? 'ua' : 'intl';   // 30.12: саме перемикається, лише доки людина не обрала перевезення; обране порожнє пояснює resNone
+      if (!has(resSt.g)) { resSt.type = ''; if (!resSt.pick && has(other)) resSt.g = other; } }
     $('resTitle').textContent = 'Результат' + (resSt.type ? ' · ' + resSt.type + (resSt.g === 'ua' ? ', Україна' : ', міжнародні') : '');
     if (!P) { $('resBody').innerHTML = resHead(days) + '<div class="res-grid"><section class="card res-sk" aria-busy="true"><p class="muted">Рахую ціну за км і прибуток за ' + esc((RES_P.find(p => p[0] === days) || [0, ''])[1].toLowerCase()) + '…</p></section></div>'; return; }
     if (P.error) { $('resBody').innerHTML = resHead(days) + '<p class="muted">' + esc(P.error) + '</p>'; return; }
-    const G = P[resSt.g] || { rows: [] }, other = resSt.g === 'intl' ? 'ua' : 'intl';
-    if (!G.rows.length && (P[other] || { rows: [] }).rows.length) { resSt.g = other; resSt.type = ''; }
     const inU = $('resUta') && $('resUta').contains(document.activeElement);
     $('resBody').innerHTML = resHead(days) + resBlocks(P).join('');
     if (inU) utaFocus();
@@ -2333,25 +2334,35 @@
   function resBlocks(P) {
     const g = resSt.g, G = P[g] || { rows: [], cur: g === 'ua' ? 'UAH' : 'EUR' }, cur = G.cur, R = G.rows.filter(r => !resSt.type || r.type === resSt.type);
     const T = (P.trips || []).filter(t => t.grp === g && (!resSt.type || t.body === resSt.type));
-    return ['<div class="res-grid">', resSum(P, g, G, R, T), '<div class="res-col">', resTypes(P, g, G), resEnds(P, g, G, R, T), '</div><div class="res-col">', resHow(P, g, G, R, T), resChk(P, T), '</div></div>', resUta(P), resTrips(P, g, cur, g === 'intl' ? T.concat((P.trips || []).filter(t => t.grp !== g && t.profShare != null && t.profCur === 'EUR' && (!resSt.type || t.body === resSt.type))) : T)];   // дві колонки, нижні картки тягнуться до спільного низу (без пустот)
+    const A = g === 'intl' ? T.concat((P.trips || []).filter(t => t.grp !== g && t.profShare != null && t.profCur === 'EUR' && (!resSt.type || t.body === resSt.type))) : T;   // з рейсами по Україні в міжнародних кругорейсах
+    if (!G.rows.length) return ['<div class="res-grid">', resSum(P, g, G, R, T, A), resBad(A, cur).length ? resChk(P, A) : '', '</div>', resUta(P), resTrips(P, g, cur, A)];   // ціни немає — без порожніх карток «За типами» і «Як рахується»
+    return ['<div class="res-grid">', resSum(P, g, G, R, T, A), '<div class="res-col">', resTypes(P, g, G), resEnds(P, g, G, R, T), '</div><div class="res-col">', resHow(P, g, G, R, T), resChk(P, A), '</div></div>', resUta(P), resTrips(P, g, cur, A)];   // дві колонки, нижні картки тягнуться до спільного низу (без пустот)
+  }
+  /** 30.12 (власниця: «тоді треба про це повідомити»): за період немає жодного рейсу з ціною за км — чому саме, і рік одним натиском. */
+  function resNone(P, g, T, A) {
+    const xN = A.length - T.length, n = k => T.filter(t => t.st === k).length, tr = x => x + ' ' + plural(x, 'рейс', 'рейси', 'рейсів'), chk = n('chk'), sh = n('short'), nk = n('nokm'), nf = n('nofr'), nc = n('cur');
+    const why = [chk ? '<button type="button" class="linkbtn res-kq" data-resgo="chk">' + tr(chk) + ' з помилкою в даних\u00a0›</button>' : '', sh ? tr(sh) + ' до ' + P.minKm + ' км' : '', nk ? tr(nk) + ' без км' : '', nf ? tr(nf) + ' без фрахту' : '', nc ? tr(nc) + ' з невідомою валютою' : ''].filter(Boolean);
+    return '<div class="res-none"><div><p class="res-nh"><b>' + (!T.length ? 'За цей період ' + (g === 'ua' ? 'рейсів по Україні' : 'міжнародних рейсів') + ' немає' : 'За цей період ціну за км ' + (g === 'ua' ? 'по Україні' : 'міжнародних рейсів') + ' порахувати нема з чого') + '</b></p><p class="res-nw">' +
+      (T.length ? 'Не беремо в ціну за км: ' + why.join(', ') + '.' : xN ? 'Прибуток тут — від ' + (xN === 1 ? 'рейсу по Україні в міжнародному кругорейсі.' : xN + ' рейсів по Україні в міжнародних кругорейсах.') : 'Рейс потрапляє сюди в день розвантаження.') + '</p></div>' +
+      (P.pDays < 365 ? '<button type="button" class="btn" data-resd="365">Показати за рік</button>' : '') + '</div>';
   }
   // підсумок: ціна · прибуток · порожній пробіг · перевірити — великими числами
-  function resSum(P, g, G, R, T) {
-    const cur = G.cur, one = resSt.type && R.length === 1 ? R[0] : null, X = one || G, km = X.km || 0, n = X.n || 0, avg = X.avg;
+  function resSum(P, g, G, R, T, A) {
+    const none = !G.rows.length, cur = G.cur, one = resSt.type && R.length === 1 ? R[0] : null, X = one || G, km = X.km || 0, n = X.n || 0, avg = X.avg;
     const emp = one ? one.ep : G.empty;
     const pr = X.prof || null, rtm = !!(pr && pr.pure) && profM() === 't';
-    const chk = T.filter(t => t.st === 'chk').length, dq = T.filter(t => t.dirQ).length;
-    const tab = (k, lab) => '<button type="button" class="res-tab" data-resg="' + k + '" aria-pressed="' + (g === k) + '"' + ((P[k] || { rows: [] }).rows.length ? '' : ' disabled') + '>' + lab + '</button>';
+    const chk = T.filter(t => t.st === 'chk').length, bx = resBad(A, cur).length - chk, dq = T.filter(t => t.dirQ).length;
+    const tab = (k, lab) => '<button type="button" class="res-tab" data-resg="' + k + '" aria-pressed="' + (g === k) + '">' + lab + '</button>';
     const tile = (lab, big, sub, cls, attr) => '<div class="res-k' + (cls ? ' ' + cls : '') + '"' + (attr || '') + '><span class="res-kl">' + lab + '</span><b class="tnum res-kb">' + big + '</b>' + (sub ? '<span class="res-ks tnum">' + sub + '</span>' : '') + '</div>';
     return '<section class="card res-sum"><div class="res-sh"><div class="res-tabs" role="group" aria-label="Перевезення">' + tab('intl', 'Міжнародні, €') + tab('ua', 'Україна, ₴ без ПДВ') + '</div>' + (pr && pr.pure ? '<span class="res-pm">прибуток: ' + profSw(true) + '</span>' : '') +
       (G.rows.length > 1 ? '<div class="chips res-ty" role="group" aria-label="Тип кузова"><button type="button" class="chip" data-rest="" aria-pressed="' + !resSt.type + '">Усі</button>' + G.rows.map(r => '<button type="button" class="chip" data-rest="' + esc(r.type) + '" aria-pressed="' + (resSt.type === r.type) + '">' + esc(r.type) + '</button>').join('') + '</div>' : '') + '</div>' +
-      '<div class="res-ks4">' +
-      tile('Ціна за км', avg != null ? (X.est ? '≈ ' : '') + esc(k3Km(avg, cur)) : '—', n ? n + ' ' + plural(n, 'рейс', 'рейси', 'рейсів') + ' · ' + money0(km) + ' км' : 'немає рейсів', '', ' data-ress="v" data-resgo="list" role="button" tabindex="0" title="Рейси за ціною за км"') +
+      (none ? (pr ? '<div class="res-n2">' : '') + resNone(P, g, T, A) : '') + (none && !pr ? '' : '<div class="res-ks4' + (none ? ' res-ks1' : '') + '">' +
+      (none ? '' : tile('Ціна за км', avg != null ? (X.est ? '≈ ' : '') + esc(k3Km(avg, cur)) : '—', n ? n + ' ' + plural(n, 'рейс', 'рейси', 'рейсів') + ' · ' + money0(km) + ' км' : 'немає рейсів', '', ' data-ress="v" data-resgo="list" role="button" tabindex="0" title="Рейси за ціною за км"')) +
       (rtm ? tile('Прибуток рейсів ≈', esc(k3M(pr.pure.sum, cur)), '<span title="' + esc(PM_IDLE) + '">' + nwAll(esc(pr.n + ' ' + plural(pr.n, 'рейс', 'рейси', 'рейсів') + ' · ' + profIdle(pr, cur, k3M))) + '</span><br>' + nwAll([pr.pure.perKm != null ? esc(k3Km(pr.pure.perKm, cur)) + ' на км' : '', pr.pure.perDay != null ? esc(k3M(pr.pure.perDay, cur)) + ' на день' : '', pr.pure.perTrip != null ? esc(k3M(pr.pure.perTrip, cur)) + ' на рейс' : ''].filter(Boolean).join(' · ')) + (dq ? '<button type="button" class="linkbtn res-kq" data-resq="list">? уточнити експорт чи імпорт: ' + dq + ' ' + plural(dq, 'рейс', 'рейси', 'рейсів') + ' ›</button>' : ''), (pr.pure.sum < 0 ? 'loss' : ''), ' data-ress="prof" data-resgo="list" role="button" tabindex="0" title="Рейси за прибутком"')
         : tile('Прибуток ≈', pr ? esc(k3M(pr.sum, cur)) : '—', pr ? (pr.circles ? pr.circles + ' ' + plural(pr.circles, 'кругорейс', 'кругорейси', 'кругорейсів') + ' · ' + pr.n + ' ' + plural(pr.n, 'рейс', 'рейси', 'рейсів') + '<br>' : '') + [pr.perKm != null ? esc(k3Km(pr.perKm, cur)) + ' на км' : '', pr.perDay != null ? esc(k3M(pr.perDay, cur)) + ' на день' : '', pr.perCircle != null ? '<span class="nowrap">' + esc(k3M(pr.perCircle, cur)) + ' на кругорейс</span>' : pr.perTrip != null ? esc(k3M(pr.perTrip, cur)) + ' на рейс' : ''].filter(Boolean).join(' · ') + (dq ? '<button type="button" class="linkbtn res-kq" data-resq="list">? уточнити експорт чи імпорт: ' + dq + ' ' + plural(dq, 'рейс', 'рейси', 'рейсів') + ' ›</button>' : '') : '', (pr && pr.sum < 0 ? 'loss' : ''), ' data-ress="prof" data-resgo="list" role="button" tabindex="0" title="Рейси за прибутком"')) +
-      tile('Порожній пробіг', emp != null ? emp + ' %' : '—', 'частка порожніх км у всіх км', '', ' data-resgo="how" role="button" tabindex="0" title="Як рахуються км"') +
-      tile('Перевірити дані', String(chk), chk ? plural(chk, 'рейс', 'рейси', 'рейсів') + ' не в ціні за км' : 'помилок у даних не знайдено', chk ? 'warn' : '', chk ? ' data-resgo="chk" role="button" tabindex="0"' : '') +
-      '</div>' + resPChk(pr, P, g) + '</section>';
+      (none ? '' : tile('Порожній пробіг', emp != null ? emp + ' %' : '—', 'частка порожніх км у всіх км', '', ' data-resgo="how" role="button" tabindex="0" title="Як рахуються км"')) +
+      (none ? '' : tile('Перевірити дані', String(chk || bx), (chk ? plural(chk, 'рейс', 'рейси', 'рейсів') + ' не в ціні за км' : bx ? plural(bx, 'рейс', 'рейси', 'рейсів') + ' лише в прибутку' : resOth(A, cur) || 'помилок у даних не знайдено') + (bx && chk ? ' · ще ' + bx + ' ' + plural(bx, 'рейс', 'рейси', 'рейсів') + ' лише в прибутку' : ''), chk || bx ? 'warn' : '', chk || bx ? ' data-resgo="chk" role="button" tabindex="0"' : '')) +   // без ціни про помилки вже каже resNone
+      '</div>' + (none ? '</div>' : '')) + resPChk(pr, P, g) + '</section>';
   }
   /** 24.12: чи можна вірити сумі: скільки рейсів уже з дорогами за рахунками UTA і чи є в ній рейси з помилкою в даних. */
   function resPChk(pr, P, g) {
@@ -2480,9 +2491,12 @@
     catch (e) { if (uta !== my) return; my.busy = false; my.err = errT(e) + ' Можна натиснути ще раз: двічі ті самі операції не запишуться.'; utaPaint(); }
   }
   const resTP = t => profM() === 't' && t.profPure != null ? t.profPure : tSh(t);   // 15.12: «по рейсу» — сам рейс, «по кругорейсу» — частка
+  // рейси з помилкою в даних: не взяті в ціну за км і ті, що враховано лише в прибутку (до 300 км, по Україні в міжнародному кругорейсі) — той самий рахунок, що «у сумі є N»
+  const resBad = (A, cur) => A.filter(t => t.st === 'chk' || (t.why && t.why.length && t.profShare != null && tCur(t) === cur));   // прибуток в іншій валюті рахується на сусідній вкладці
+  const resOth = (A, cur) => { const n = A.filter(t => t.st !== 'chk' && t.why && t.why.length && t.profShare != null && tCur(t) !== cur).length; return n ? n + ' ' + plural(n, 'рейс', 'рейси', 'рейсів') + ' з помилкою — на вкладці «' + (cur === 'EUR' ? 'Україна' : 'Міжнародні') + '»' : ''; };
   function resChk(P, T) {
-    const C = T.filter(t => t.st === 'chk');
-    if (!C.length) return '<section class="card res-chk" id="resChk"><h2>Перевірити дані</h2><p class="muted">Рейсів з неправдоподібними датами, км чи ціною за цей період немає.</p></section>';
+    const C = resBad(T, P[resSt.g].cur);
+    if (!C.length) return '<section class="card res-chk" id="resChk"><h2>Перевірити дані</h2><p class="muted">' + (resOth(T, P[resSt.g].cur) || 'Рейсів з неправдоподібними датами, км чи ціною за цей період немає') + '.</p></section>';
     return '<section class="card res-chk" id="resChk"><h2>Перевірити дані <span class="muted small">' + C.length + ' ' + plural(C.length, 'рейс', 'рейси', 'рейсів') + ' не в середній і не в від–до</span></h2><div class="res-cl">' +
       C.map(t => '<button type="button" class="res-ci" data-restrip="' + esc(t.id) + '"><span class="res-cit"><b>' + esc(t.id) + '</b> ' + esc(t.from + ' → ' + t.to) + '</span><span class="tnum res-civ">' + esc(resKm(t.v, t.cur)) + '</span>' +
         '<span class="res-ciw">' + (t.why || []).map(w => esc(w.t)).join('; ') + '</span></button>').join('') + '</div></section>';
@@ -2508,13 +2522,13 @@
   }
   function resClick(e) {
     const b = e.target.closest('[data-resd],[data-resg],[data-rest],[data-ress],[data-resall],[data-resq],[data-resfr],[data-restrip],[data-resgo],[data-uta]'); if (!b || b.disabled) return; const d = b.dataset;
-    if (d.resd) { e.preventDefault(); return openResult('', +d.resd); }
+    if (d.resd) { e.preventDefault(); if (resD) resSt.pick = true; return openResult('', +d.resd); }
     if (d.uta) { if (d.uta === 'save') return utaSave(); if (d.uta === 'pick') return utaPick(); uta = null; return utaPaint(); }
-    if (d.resg) { resSt.g = d.resg; resSt.type = ''; resSt.all = resSt.q = false; return resPaint(); }
-    if (d.rest != null) { resSt.type = resSt.type === d.rest ? '' : d.rest; resSt.all = resSt.q = false; return resPaint(); }
+    if (d.resg) { resSt.g = d.resg; resSt.pick = true; resSt.type = ''; resSt.all = resSt.q = false; resPaint(); const f = document.querySelector('#resBody [data-resg="' + d.resg + '"]'); if (f) f.focus({ preventScroll: true }); return; }
+    if (d.rest != null) { resSt.pick = true; resSt.type = resSt.type === d.rest ? '' : d.rest; resSt.all = resSt.q = false; return resPaint(); }
     if (d.ress) { resSt.sort = d.ress; resPaint(); if (d.resgo !== 'list') return; }
     if (d.resfr) return resFresh();
-    if (d.resq) { const l = d.resq === 'list' || d.resq === 'pre'; if (d.resq === 'pre') { resSt.g = 'intl'; resSt.type = ''; resSt.all = true; } resSt.q = d.resq === 'pre' ? 'pre' : l || (d.resq === 'preoff' ? false : resSt.q !== true); resPaint(); if (l && $('resList')) $('resList').scrollIntoView({ block: 'start', behavior: smooth() }); return; }
+    if (d.resq) { const l = d.resq === 'list' || d.resq === 'pre'; if (d.resq === 'pre') { resSt.g = 'intl'; resSt.pick = true; resSt.type = ''; resSt.all = true; } resSt.q = d.resq === 'pre' ? 'pre' : l || (d.resq === 'preoff' ? false : resSt.q !== true); resPaint(); if (l && $('resList')) $('resList').scrollIntoView({ block: 'start', behavior: smooth() }); return; }
     if (d.resall) { resSt.all = true; return resPaint(); }
     if (d.resgo) { e.preventDefault(); const s = $({ chk: 'resChk', how: 'resHow', list: 'resList', uta: 'resUta' }[d.resgo]); if (s) s.scrollIntoView({ block: 'start', behavior: smooth() }); return; }
     if (d.restrip) { resY = window.scrollY; return openTrip(d.restrip, 'result'); }
