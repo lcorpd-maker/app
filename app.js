@@ -2340,10 +2340,10 @@
   }
   /** 30.12 (власниця: «тоді треба про це повідомити»): за період немає жодного рейсу з ціною за км — чому саме, і рік одним натиском. */
   function resNone(P, g, T, A) {
-    const xN = A.length - T.length, n = k => T.filter(t => t.st === k).length, tr = x => x + ' ' + plural(x, 'рейс', 'рейси', 'рейсів'), chk = n('chk'), sh = n('short'), nk = n('nokm'), nf = n('nofr'), nc = n('cur');
+    const oth = resOth(A, P[g].cur), xN = A.length - T.length, n = k => T.filter(t => t.st === k).length, tr = x => x + ' ' + plural(x, 'рейс', 'рейси', 'рейсів'), chk = n('chk'), sh = n('short'), nk = n('nokm'), nf = n('nofr'), nc = n('cur');
     const why = [chk ? '<button type="button" class="linkbtn res-kq" data-resgo="chk">' + tr(chk) + ' з помилкою в даних\u00a0›</button>' : '', sh ? tr(sh) + ' до ' + P.minKm + ' км' : '', nk ? tr(nk) + ' без км' : '', nf ? tr(nf) + ' без фрахту' : '', nc ? tr(nc) + ' з невідомою валютою' : ''].filter(Boolean);
     return '<div class="res-none"><div><p class="res-nh"><b>' + (!T.length ? 'За цей період ' + (g === 'ua' ? 'рейсів по Україні' : 'міжнародних рейсів') + ' немає' : 'За цей період ціну за км ' + (g === 'ua' ? 'по Україні' : 'міжнародних рейсів') + ' порахувати нема з чого') + '</b></p><p class="res-nw">' +
-      (T.length ? 'Не беремо в ціну за км: ' + why.join(', ') + '.' : xN ? 'Прибуток тут — від ' + (xN === 1 ? 'рейсу по Україні в міжнародному кругорейсі.' : xN + ' рейсів по Україні в міжнародних кругорейсах.') : 'Рейс потрапляє сюди в день розвантаження.') + '</p></div>' +
+      (T.length ? 'Не беремо в ціну за км: ' + why.join(', ') + '.' + (oth ? ' ' + oth + '.' : '') : xN ? 'Прибуток тут — від ' + (xN === 1 ? 'рейсу по Україні в міжнародному кругорейсі.' : xN + ' рейсів по Україні в міжнародних кругорейсах.') : 'Рейс потрапляє сюди в день розвантаження.') + '</p></div>' +
       (P.pDays < 365 ? '<button type="button" class="btn" data-resd="365">Показати за рік</button>' : '') + '</div>';
   }
   // підсумок: ціна · прибуток · порожній пробіг · перевірити — великими числами
@@ -2495,11 +2495,11 @@
   const resBad = (A, cur) => A.filter(t => t.st === 'chk' || (t.why && t.why.length && t.profShare != null && tCur(t) === cur));   // прибуток в іншій валюті рахується на сусідній вкладці
   const resOth = (A, cur) => { const n = A.filter(t => t.st !== 'chk' && t.why && t.why.length && t.profShare != null && tCur(t) !== cur).length; return n ? n + ' ' + plural(n, 'рейс', 'рейси', 'рейсів') + ' з помилкою — на вкладці «' + (cur === 'EUR' ? 'Україна' : 'Міжнародні') + '»' : ''; };
   function resChk(P, T) {
-    const C = resBad(T, P[resSt.g].cur);
-    if (!C.length) return '<section class="card res-chk" id="resChk"><h2>Перевірити дані</h2><p class="muted">' + (resOth(T, P[resSt.g].cur) || 'Рейсів з неправдоподібними датами, км чи ціною за цей період немає') + '.</p></section>';
+    const cur = P[resSt.g].cur, C = resBad(T, cur), oth = resOth(T, cur);
+    if (!C.length) return '<section class="card res-chk" id="resChk"><h2>Перевірити дані</h2><p class="muted">' + (oth || 'Рейсів з неправдоподібними датами, км чи ціною за цей період немає') + '.</p></section>';
     return '<section class="card res-chk" id="resChk"><h2>Перевірити дані <span class="muted small">' + C.length + ' ' + plural(C.length, 'рейс', 'рейси', 'рейсів') + ' не в середній і не в від–до</span></h2><div class="res-cl">' +
       C.map(t => '<button type="button" class="res-ci" data-restrip="' + esc(t.id) + '"><span class="res-cit"><b>' + esc(t.id) + '</b> ' + esc(t.from + ' → ' + t.to) + '</span><span class="tnum res-civ">' + esc(resKm(t.v, t.cur)) + '</span>' +
-        '<span class="res-ciw">' + (t.why || []).map(w => esc(w.t)).join('; ') + '</span></button>').join('') + '</div></section>';
+        '<span class="res-ciw">' + (t.why || []).map(w => esc(w.t)).join('; ') + '</span></button>').join('') + '</div>' + (oth ? '<p class="muted small">Ще ' + oth + '.</p>' : '') + '</section>';
   }
   // усі рейси періоду: сортування за ціною / датою / прибутком; спершу 15, «усі N ›»
   function resTrips(P, g, cur, T) {
