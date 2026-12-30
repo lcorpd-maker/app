@@ -4576,7 +4576,7 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
 .l2-bt .tr { text-align: right; }
 .l2-bt td.l2-ar { width: 14px; padding-right: 10px; text-align: center; }
 .l2-bt td.l2-bm { width: 100%; padding-right: 0; }
-.l2-bt .l2-inn { padding-right: 14px; } .l2-bin { display: block; } @media (max-width: 1699px) { .l2-bt:has(.l2-inn) .l2-best { display: block; margin: 0; font-size: 10.5px; line-height: 1.1; } } #hlEqDel { color: var(--accent-text); padding-left: 0; font-size: 14px; min-height: 44px; } .hl-eq + p { margin-top: 8px; } #hlEqOn { margin-bottom: 12px; } .hl-eq td { white-space: normal; } .hl-tab.hl-eq th { position: static; } @media (max-width: 1399px) { .l2-bt:has(.l2-inn) :is(th, td):not(.l2-bm) { padding-right: 5px; } .l2-bt:has(.l2-inn) .l2-inn:is(th, td) { padding: 2px 3px 2px 5px; } .l2-bt:has(.l2-inn) :is(th, td):not(.l2-bm, .l2-inn) { padding-right: 3px; } .l2-bt td.l2-inn { min-width: 104px; white-space: normal; line-height: 1.2; } .l2-bt td.l2-inn > span { white-space: nowrap; } }   /* п. 11 (24.12): черга на в'їзд в Україну */
+.l2-bt .l2-inn { padding-right: 14px; } .l2-bin { display: block; } @media (max-width: 1699px) { .l2-bt:has(.l2-inn) .l2-best { display: block; margin: 0; font-size: 10.5px; line-height: 1.1; } } #hlEqDel { color: var(--accent-text); padding-left: 0; font-size: 14px; min-height: 44px; } .hl-eq + p { margin-top: 8px; } #hlEqOn { margin-bottom: 12px; } .hl-eq td { white-space: normal; } .hl-tab.hl-eq th { position: static; } @media (max-width: 1399px) { .l2-bt:has(.l2-inn) :is(th, td):not(.l2-bm) { padding-right: 5px; } .l2-bt:has(.l2-inn) .l2-inn:is(th, td) { padding: 2px 3px 2px 8px; } .l2-bt:has(.l2-inn) :is(th, td):not(.l2-bm, .l2-inn) { padding-right: 3px; } .l2-bt td.l2-inn { min-width: 104px; white-space: normal; line-height: 1.2; } }   /* п. 11 (24.12): черга на в'їзд в Україну */
 .l2-bm { display: flex; gap: 3px; flex-wrap: nowrap; align-items: center; }
 .l2-bt td.l2-bm { display: table-cell; }
 .l2-bt td.l2-bm > .l2-cv { margin-right: 3px; }
@@ -4661,7 +4661,7 @@ body:has(#home:not([hidden]) #k3) main { max-width: none; }
   .l2-bpr + .l2-bpr { border-top: 1px solid var(--line); }
   .l2-bpb { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; width: 100%; min-height: 44px; background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: var(--ink); text-align: left; cursor: pointer; }
   .l2-bpb:disabled { cursor: default; opacity: 1; }
-  .l2-bpb:has(.l2-bin) { grid-template-columns: minmax(0, 1fr) 158px auto; gap: 8px; } .l2-bpb:has(.l2-bin) > .l2-s { min-width: 0; } .l2-bpb:has(.l2-bin) .l2-best { display: block; margin: 0; white-space: normal; } .l2-bin { white-space: nowrap; } .l2-bin .l2-s { min-width: 0; }   /* 30.12: час біля черги на в'їзд */
+  .l2-bpb:has(.l2-bin) { grid-template-columns: minmax(0, 1fr) 172px auto; gap: 6px; } .l2-bpb:has(.l2-bin) > .l2-s { min-width: 0; } .l2-bpb:has(.l2-bin) .l2-best { display: block; margin: 0; white-space: normal; } .l2-bpb:has(.l2-bin) .l2-s { min-width: 0; text-align: left; }   /* 30.12: час біля черги на в'їзд */
   .l2-bpb .l2-s { font-size: 13px; text-align: right; min-width: 72px; }
   .l2-bpm { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 8px; }
   .l2 .l2-cv { min-height: 36px; padding: 0 8px; line-height: 1.2; }
