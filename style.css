@@ -8778,3 +8778,4 @@ button[data-h1] .spin-s { width: 12px; height: 12px; border-width: 2px; }
 /* номер рейсу в списку відкриває картку: тиха стрілка замість підкреслення, видно й на телефоні */
 :is(#unit, #dcBody).hx .hx-r .r1 > .lk[data-trip]::after { content: '\2009›'; color: var(--muted); font-weight: 400; }
 @media (min-width: 761px) { :is(#unit, #dcBody).hx .hx-nc:not(:has(> :nth-child(4))) { justify-content: flex-start; gap: 72px; } }
+:is(#unit, #dcBody).hx .hx-nc .lk:is([data-trip], [data-hsgo])::after { content: '\2009›'; color: var(--muted); font-weight: 400; }
