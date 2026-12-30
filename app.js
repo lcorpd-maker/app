@@ -6191,7 +6191,7 @@
   /** Рейс зараз: маршрут, під ним номер і етап. */
   const uxCur = (t, st, rep) => '<span class="mu">Зараз</span> ' + (rep || '<b>' + uxWay(t) + '</b>') + '<small>' + uxTrip(t) + (rep ? ' ' + uxWay(t) : '') + (st ? ' · ' + esc(st) : '') + '</small>';
   /** Розвантаження, під ним наступний рейс: одне питання «коли звільниться і що далі». */
-  const uxNext = (t, x, no) => '<span class="mu">Розвантаження</span> <b>' + uxUnl(t) + '</b>' + (x ? '<small title="' + uxWay(x) + '">далі ' + uxTrip(x) + (x.load ? ' з ' + uxD(x.load) : '') + '</small>' : no ? '<small class="wr">далі рейсу ще немає</small>' : '');
+  const uxNext = (t, x, no) => '<span class="mu">Розвантаження</span> <b>' + uxUnl(t) + '</b>' + (x ? '<small>далі ' + (x.order ? uxWay(x) : uxB('data-trip="' + esc(x.id) + '" title="Рейс ' + esc(x.id) + '"', uxWay(x))) + (x.load ? ', ' + uxD(x.load) : '') + '</small>' : no ? '<small class="wr">далі рейсу ще немає</small>' : '');
   function uxNow() {
     const u = ux, D = u.d, n = D.now, f = u.kind === 'truck', off = D.off, sg = n && n.stage, out = [], me0 = me.role === 'механік';
     const pl = n ? [n.moving == null ? '' : n.moving ? 'їде' : 'стоїть', n.place ? n.place.replace(/, [A-Z]{2}$/, '') : ''].filter(Boolean).join(', ') : '', st = sg ? stgLab(sg) : '';

@@ -8768,6 +8768,8 @@ button[data-h1] .spin-s { width: 12px; height: 12px; border-width: 2px; }
 :is(#unit, #dcBody, #old).hx .hx-old .lk::after { content: ' ›'; }
 :is(#unit, #dcBody, #old).hx .lk:not(.dots):is(:hover, :focus-visible), #dcSub .lk:is(:hover, :focus-visible) { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
 /* дія, а не назва: стрілка замість підкреслення */
-:is(#unit, #dcBody).hx .lk:is([data-uxdocs], [data-dc="open"], [data-uxto], [data-uxdm])::after { content: ' ›'; }
+:is(#unit, #dcBody).hx .lk:not(.dots, [data-trip], [data-hsgo], [data-uxcirc], [data-uxsv], [data-uxold], [data-uxfl])::after { content: ' ›'; }
+:is(#unit, #dcBody).hx :is(.hx-r, .hx-bh) .lk:not(.dots, [data-trip], [data-hsgo], [data-uxcirc], [data-uxsv], [data-uxold], [data-uxfl]), :is(#unit, #dcBody).hx .hx-nc small .lk[data-trip] { font-weight: 600; color: var(--ink); }
 :is(#unit, #dcBody).hx .hx-nc small .lk { white-space: normal; text-align: left; }
 @media (max-width: 760px) { .hx-nc > div, .hx-nc > div:first-child, .hx-nc > div:last-child { grid-template-columns: 104px minmax(0, 1fr); column-gap: 8px; } }
+@media (max-width: 760px) { .hx-nc > div > .mu { font-size: 13px; } }
