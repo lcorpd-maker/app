@@ -8738,7 +8738,7 @@ button[data-h1] .spin-s { width: 12px; height: 12px; border-width: 2px; }
   body.bexp-on #bRows tr.brow.sel > td:last-child { box-shadow: inset -3px 0 0 var(--bx-line), inset 0 3px 0 var(--bx-line); }
   body.bexp-on #bRows tr.bxrow > td { border-bottom: 0; box-shadow: inset 3px 0 0 var(--bx-line), inset -3px 0 0 var(--bx-line), inset 0 -3px 0 var(--bx-line); }
   body.bexp-on #bRows tr.brow.sel > td:first-child { padding-left: 14px; }
-  @media (max-width: 1399px) { body.bexp-on #bRows tr.brow.sel > td:first-child { padding-left: 8px; } }
+  @media (max-width: 1399px) { body.bexp-on #bRows tr.brow.sel > td:first-child { padding-left: 8px; } body.bexp-on #bRows tr.brow.sel > td:last-child { padding-right: 11px; } body.bexp-on #bRows tr.brow.sel.s-urg > td:first-child { box-shadow: inset 3px 0 0 var(--bx-line), inset 0 3px 0 var(--bx-line), inset 6px 0 0 var(--bad-fg); } #bPanel.bp-inl .bpx-ttl { margin-left: -6px; } }
   body.bexp-on #bRows tr.brow.sel.stuck > td::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--line-strong); } body.bexp-on #bRows tr.brow.sel.stuck > td:first-child::after { left: 8px; } body.bexp-on #bRows tr.brow.sel.stuck > td:last-child::after { right: 3px; }
   #bPanel.bp-inl .bp-now2 { white-space: normal; }
   #bPanel.bp-inl { background: none; outline: 0; }
@@ -8749,10 +8749,10 @@ button[data-h1] .spin-s { width: 12px; height: 12px; border-width: 2px; }
   body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) .b2-tk.bad, body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) .b2-tk.bad :is(b, div) { color: var(--bad-fg); }
   body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) .badge { background: transparent; border-color: var(--line); }
   body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) :is(.b2-unl, .bunl, .bpick, .b2-tk:not(.bad), .b2-more:not(.bad), .b2-cl, .b2-fr, .b1-fs) { color: var(--muted); }
-  body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) b { font-weight: 500; }
+  body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) :is(b, .bunl) { font-weight: 500; }
   body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) .btruck { background: var(--surface-2); }
   body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) :is(.plate, .bprog) { opacity: .7; }
-  body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) .nt-chip { opacity: .85; }
+  body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) .nt-chip { opacity: .85; font-weight: 500; }
 }
 .bpx-ttl { display: inline-flex; margin: 0; } .bpx-ttl .plate.ua { font-size: 15px; line-height: 24px; }
 #bPanel.bp-inl .bpx-top .bpx-cl { display: inline-flex; align-items: center; min-width: 0; min-height: 36px; margin: 0; padding: 2px 12px; border: 1px solid var(--line-strong); font-size: 14px; }
