@@ -7638,7 +7638,7 @@
   function mEst(r, t, cur) { const v = mEst0(r, t, cur); if (!cur || !t.est || !t.est.d) return v;   // v57.1: оцінка сервера за історією — не раніше, ніж дозволяє етап
     const t0 = new Date(); t0.setHours(0, 0, 0, 0); return Math.max(v, Math.round((new Date(t.est.d + 'T00:00:00') - t0) / 864e5)); }
   function mEst0(r, t, cur) { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const ix = iso => { if (!iso) return null; const d = new Date(iso + 'T00:00:00'); return Math.round((d - t0) / 864e5); };
-    const l = ix(t.load) == null ? 0 : ix(t.load), dom = hKindC(t.type, t.cross) === 'd';
+    const l = ix(t.load) == null ? 0 : ix(t.load), dom = !!t.home || hKindC(t.type, t.cross) === 'd';   // 30.12: home — сервер каже, що рейс не виходить за кордон (tripHome_), хоч «Тип» і «Міжнародка»
         if (cur && r.st === 'unl') return 0;
         if (cur && (r.st === 'tou' || r.st === 'dmov')) return Math.max(0, 1);
         if (cur && r.st === 'brd') return Math.max(1, dom ? 1 : (t.dir && t.dir.v === 'експорт' ? 4 : 2));
