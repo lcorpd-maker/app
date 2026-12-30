@@ -8773,3 +8773,8 @@ button[data-h1] .spin-s { width: 12px; height: 12px; border-width: 2px; }
 :is(#unit, #dcBody).hx .hx-nc small .lk { white-space: normal; text-align: left; }
 @media (max-width: 760px) { .hx-nc > div, .hx-nc > div:first-child, .hx-nc > div:last-child { grid-template-columns: 104px minmax(0, 1fr); column-gap: 8px; } }
 @media (max-width: 760px) { .hx-nc > div > .mu { font-size: 13px; } }
+:is(#unit, #dcBody).hx .lk.act { font-weight: 600; color: var(--ink); } :is(#unit, #dcBody).hx .lk.act::after { content: ' ›'; }
+:is(#unit, #dcBody, #old).hx .lk.dots { color: var(--ink-2); text-decoration: none !important; }
+/* номер рейсу в списку відкриває картку: тиха стрілка замість підкреслення, видно й на телефоні */
+:is(#unit, #dcBody).hx .hx-r .r1 > .lk[data-trip]::after { content: '\2009›'; color: var(--muted); font-weight: 400; }
+@media (min-width: 761px) { :is(#unit, #dcBody).hx .hx-nc:not(:has(> :nth-child(4))) { justify-content: flex-start; gap: 72px; } }
