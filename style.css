@@ -7327,6 +7327,11 @@ div.tfn:not(:has(> :not(:empty))) { display: none; }
 @media (min-width: 861px) { .pt-2 label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .pt-2 > .tff { position: relative; } .pt-2 > .tf-star::after { content: '*'; position: absolute; right: 10px; top: 50%; translate: 0 -50%; color: var(--bad-fg); font-weight: 700; pointer-events: none; } .pt-2 > .tf-star:has(input:not(:placeholder-shown))::after { content: none; } }
 @media (max-width: 860px) { .pt-t { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; } .pt-t > h3 { font-size: 15px; } .pt-l { flex-wrap: nowrap; gap: 14px; align-items: center; } .tfcard .linkbtn { min-height: 44px; min-width: 44px; font-size: 14px; } .tfsheet .tform .pt-add, .tfsheet .tform .pt-gone, .tfsheet .tform .pt-warn { padding-left: 0; font-size: 14px; } }
 .pt-nw { white-space: nowrap; }
+/* 30.12 (власниця): дії точки — значками в кінці рядка */
+.pt-a { display: flex; gap: 8px; justify-content: flex-end; } .tfsheet .tform .pt-b { display: inline-flex; align-items: center; justify-content: center; width: 32px; min-width: 0; height: var(--tfh); min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); cursor: pointer; } .pt-b:hover { background: var(--line) !important; } .pt-b[data-ptx]:hover { color: var(--bad-fg) !important; } .tfsheet .tform .pt > .tff > input { height: var(--tfh); } .pt-b svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 861px) { #tfPts > .tfpt { grid-template-columns: var(--tfl) minmax(0, 1.1fr) 150px 116px minmax(0, 1.9fr) minmax(0, 1.5fr) 118px 72px; } .pt > .pt-t > h3 { line-height: 19px; } }
+@media (max-height: 640px) and (min-width: 861px) { .pt > .pt-t > h3, .pt > .pt-t > .pt-ok { line-height: 16px; } }
+@media (max-width: 860px) { #tfPts > .tfpt { position: relative; } .pt > .pt-t { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; } .pt-a { position: absolute; right: 0; top: 5px; } .tfsheet .tform .pt-b { width: 44px; height: 44px; } .tfsheet .tform .pt-b:last-child { justify-content: flex-end; } }
 .rlab.rl-pt { text-transform: none; letter-spacing: 0; font-size: 14px; }   /* великими «1 З 2» читалось як «1 3 2» */
 .ptok { margin: 0; font-size: 14px; color: var(--ink-2); } .raddr small { color: var(--muted); font-size: 14px; }
 @media (max-width: 600px) { .tc-hd.tc-pts h1 { grid-column: 1 / -1; } .tc-hd.tc-pts .tc-stg { grid-column: 1 / -1; grid-row: auto; } }
@@ -8688,3 +8693,9 @@ body:has(.dm-dlg) #offline { display: none; }
 .cask-f { font-weight: 700; color: var(--accent-text); }
 @media (max-width: 760px) { .ask.l2-nform.cf-ask .ask-btns button { flex: 1 1 auto; min-height: 44px; } .ask.l2-nform.cf-ask .ask-btns .primary { flex: 1 1 100%; order: -1; } }
 .ask.ask-f .k3-who ~ .ask-btns { margin-top: 6px; }
+/* ── 29.12 (З-138): кнопка «Перевіряю…», поки сервер не погодився ── */
+button[data-h1], button[data-h1]:disabled { opacity: .75; cursor: progress; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+button[data-h1] .spin-s { width: 12px; height: 12px; border-width: 2px; }
+.btn.tq-hno, .btn.primary.tq-hno { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+.tq-hok { color: var(--ok-fg); font-weight: 600; display: inline-flex; align-items: center; min-height: 30px; }
+@media (max-width: 700px) { .tq-hok { min-height: 44px; } }
