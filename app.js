@@ -1738,10 +1738,10 @@
     (x.drivers || []).forEach(dr => { const D = (pk.drivers || []).find(y => y.id === dr.id); ((D && D.docs) || []).forEach(d => add('водій: ', d)); });
     return out.sort((a, b) => a.calm - b.calm || a.left - b.left);   // calm від сервера (код 95, страхування водія) — останні й не червоні
   }
-  const l2xLeft = n => n < 0 ? 'прострочено ' + (-n) + '\u00a0дн.' : n === 0 ? 'спливає сьогодні' : 'ще ' + n + '\u00a0дн.';
+  const l2xLeft = n => n < 0 ? 'прострочено ' + (-n) + '\u00a0дн.' : n === 0 ? 'спливає сьогодні' : 'ще\u00a0' + n + '\u00a0дн.';
   /** Папери рейсу у віконці: те, що вже прислала Дошка (МД, єЧерга, RMPD), номером і датою. По Україні їх немає. */
   function l2xPap(x, t, dirV, todo) {
-    if (!echIntl(t.type, t.cross)) return ''; const m = t.md, no = (m && m.no) || t.mdNo, q = x.ech, L = [], add = (n, ok, v) => L.push('<li class="' + (ok === 1 ? 'ok' : ok === 2 ? 'bad' : '') + '"><span>' + n + '</span><b>' + v + '</b></li>');
+    if (!echIntl(t.type, t.cross)) return ''; const m = t.md, no = (m && m.no) || t.mdNo, q = qE(x), L = [], add = (n, ok, v) => L.push('<li class="' + (ok === 1 ? 'ok' : ok === 2 ? 'bad' : '') + '"><span>' + n + '</span><b>' + v + '</b></li>');
     if (no || dirV === 'експорт') add('МД', no ? 1 : 0, no ? esc(no) + (m && m.at ? ' <small>від ' + esc(dd(isoDay(new Date(m.at)))) + '</small>' : '') : 'ще немає');
     if (!q && dirV === 'експорт' || q && /скасов/.test(q.state)) add('єЧерга', q && q.state !== 'скасовано' ? 1 : 0, q ? esc(q.state) + (q.reg ? ' <small>з ' + esc(dd(isoDay(new Date(q.reg)))) + '</small>' : '') : 'не зареєстровано');
     if (t.rmpd) add('RMPD', t.rmpd === 'ok' ? 1 : todo.some(i => i.k === 'rmpd' && i.now !== false && i.lvl === 'bad') ? 2 : 0, t.rmpd === 'ok' ? 'є, перевірено' : t.rmpd === 'warn' ? 'не збігається з CMR' : t.rmpd === 'none' ? 'не подано' : 'перевіряється');
@@ -1765,7 +1765,7 @@
       /* 30.12 (власниця: «то фізично де машина?»): першим — те, що каже GPS; крок рейсу й черга — нижче, кожне зі своїм джерелом */
       '<section class="l2x-now"><div class="l2x-wh"><span class="l2x-st">' + (P ? '<b>' + esc(x.base ? 'На базі, ' + String(P.place || '').replace(/, UA$/, '') : P.place || 'На карті') + '</b> · ' + (pos.stale ? 'востаннє ' : '') + (P.moving ? (pos.stale ? 'їхала' : 'їде') + (P.speed ? ' ' + esc(P.speed) + '\u00a0км/год' : '') : esc((st && st.stay || 'стоїть').replace(/ /g, '\u00a0'))) + ' ' + gps + (pos.stale ? ' <b class="l2-wtw l2x-old">дані давні</b>' : '') : '<b class="muted">GPS немає</b>') + '</span>' +
         (P && P.lat != null ? '<span class="l2x-wb"><button type="button" class="l2-b" data-l2xmap aria-expanded="false">Карта ▾</button>' + (tr ? '<button type="button" class="l2-b" data-l2xcli>Де машина — клієнту</button>' : '') + '</span>' : '') + '</div>' + (P && P.lat != null ? '<div class="l2x-map" hidden></div>' : '') +
-        l2xKv(tr ? 'Етап' : 'Стан', st ? '<span' + (st.why ? ' title="' + esc(st.why) + '"' : '') + '>' + (st.est ? '≈\u00a0' : '') + esc(st.lab) + (st.sub && !tr ? ', ' + esc(st.sub) : '') + '</span>' + (st.said ? ' <span class="l2x-by">водій відмітив «' + esc(st.said) + '», за GPS — ні</span>' : L2X_FROM[st.src] ? ' <span class="l2x-by">' + L2X_FROM[st.src] + '</span>' : '') : tr ? 'у рейсі' : 'не в рейсі') +
+        l2xKv(tr ? 'Етап' : 'Стан', st ? '<span' + (st.why ? ' title="' + esc(st.why) + '"' : '') + '>' + (st.est ? '≈\u00a0' : '') + esc(st.lab) + (st.sub && !tr ? ', ' + esc(st.sub) : '') + '</span>' + (st.said ? ' <span class="l2x-by">водій відмітив «' + esc(st.said) + '», ' + (st.past ? 'за GPS уже далі' : 'GPS ще не там') + '</span>' : L2X_FROM[st.src] ? ' <span class="l2x-by">' + L2X_FROM[st.src] + '</span>' : '') : tr ? 'у рейсі' : 'не в рейсі') +
         (!tr && S && !(st && st.sub) && (S.when || S.where) ? l2xKv('Вільна', esc([S.when, S.where].filter(Boolean).join(' · '))) : '') +
         (tr && echIntl(tr.type, tr.cross) ? st && st.q ? l2xKv('єЧерга', esc(tr.cross) + ', ' + l2xQ(st, tr.cross)) : l2xKv('Кордон', esc(tr.cross) + (st && st.qw ? ', <b class="l2-wtw">' + esc(st.qw) + '</b>' : st && st.past ? ' <span class="l2x-by">пройдено</span>' : '')) : '') + '</section>' +
       (todo.length ? '<div class="l2x-todo"><span class="l2x-sh">Що зробити</span>' + todo.map((i, n) => { const a = (i.act || []).find(z => z.a !== 'tel');
