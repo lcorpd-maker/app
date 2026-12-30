@@ -13081,28 +13081,54 @@
     if (L.some(x => /помилки/i.test(x.group))) return { t: 'Переглянути найчастіші помилки нижче', tech: '' };
     return null;
   }
-  async function openHealth() {
-    show('health'); const nav = navSeq; $('hlBody').innerHTML = '<p class="muted">Перевіряю…</p>';
+  async function openHealth(again, quiet) {
+    const re = again === true && !!document.querySelector('#hlBody .hl-keys'); if (!re) { show('health'); $('hlBody').innerHTML = '<p class="muted">Перевіряю…</p>'; }   // 29.12: «Перевірити ще раз» не стирає сторінку — місце й введене лишаються
+    const nav = navSeq, sq = ++hlSeq, hits = {}, b = $('hlAgain'); ['hlEq', 'hlDs'].forEach(id => { if ($(id)) hits[id] = $(id)._hit || 0; }); if (re && b) { b.disabled = true; b.textContent = 'Перевіряю…'; }
     // 11.12 (З-052): спершу остання перевірка з пристрою (6 с запиту), свіжа — одразу слідом
-    try { const m = await shcAll(); if (nav === navSeq && m['§health'] && m['§health'].items && /Перевіряю/.test($('hlBody').textContent)) hlDraw(m['§health'], nav); } catch (e) {}
-    try { const r = await api('health'); if (nav !== navSeq) return; shcAll().then(() => shcPut('§health', r)).catch(() => {}); hlDraw(r, nav); }
-    catch (e) { if (nav === navSeq && /Перевіряю/.test($('hlBody').textContent)) $('hlBody').innerHTML = errBox(e); }
+    if (!re) try { const m = await shcAll(); if (nav === navSeq && m['§health'] && m['§health'].items && /Перевіряю/.test($('hlBody').textContent)) hlDraw(m['§health'], nav); } catch (e) {}
+    try { const r = await api('health'); if (nav !== navSeq || sq !== hlSeq) return; shcAll().then(() => shcPut('§health', r)).catch(() => {}); hlLost = 0; const all = hlDraw(r, nav, re, hits); if (re && !quiet) { await all; if (nav === navSeq && sq === hlSeq) toast(hlLost ? 'Програму перевірено, але ' + hlLost + ' ' + plural(hlLost, 'підключення не відповіло', 'підключення не відповіли', 'підключень не відповіли') + '. На екрані попередні дані' : '✔ Перевірено', hlLost ? 'err' : 'ok'); } }
+    catch (e) { if (nav !== navSeq || sq !== hlSeq) return; if (!document.querySelector('#hlBody .hl-keys')) $('hlBody').innerHTML = errBox(e); else { toast(esc(errT(e)), 'err'); const a = $('hlAgain'); if (a) { a.disabled = false; a.textContent = 'Перевірити ще раз'; } } }
   }
-  function hlDraw(r, nav) {
+  /** 29.12: картки стовпцями — коротка не тягнеться за довгою сусідньою. Розклад за висотою робимо раз; свіжі дані лишають картку в її стовпці (keep), інакше сторінка стрибає. */
+  const hlKey = c => c.id || (c.querySelector('h2') || c).textContent;
+  const hlN = box => { const W = box.clientWidth; return W ? Math.max(1, Math.min(W >= 900 ? 3 : W >= 560 ? 2 : 1, box.querySelectorAll('.hl-group').length)) : 0; };
+  function hlCols(box, keep) {
+    const C = [...box.querySelectorAll('.hl-group')].sort((a, b) => a.dataset.i - b.dataset.i), n = hlN(box); if (!C.length || !n) return;
+    const cols = Array.from({ length: n }, () => Object.assign(document.createElement('div'), { className: 'hl-col' }));
+    box.style.setProperty('--hl-n', n); box.replaceChildren(...cols); C.forEach(c => cols[0].append(c));
+    const H = C.map(c => c.offsetHeight + 14), at = keep && keep.n === n ? C.map(c => keep.at[hlKey(c)]) : C.map(() => undefined), sum = cols.map(() => 0); at.forEach((k, i) => { if (k !== undefined) sum[k] += H[i]; });
+    // порядок сталий: розклад цього екрана пам'ятаємо на пристрої й міняємо, лише коли стовпці стали помітно нерівні
+    const mk = 'hlCol_' + (box.classList.contains('hl-keys') ? 'k' : 't') + n, spread = L => { const h = cols.map(() => 0); L.forEach((k, i) => { h[k] += H[i]; }); return Math.max(...h) - Math.min(...h); }, best = () => { const h = cols.map(() => 0), L = []; C.map((c, i) => i).sort((a, b) => H[b] - H[a]).forEach(i => { const k = h.indexOf(Math.min(...h)); L[i] = k; h[k] += H[i]; }); const o = cols.map((c, k) => k).sort((a, b) => L.indexOf(a) - L.indexOf(b)); return L.map(k => o.indexOf(k)); };   // найвищі спершу; перша картка — ліворуч
+    if (at.every(k => k === undefined)) { let was = null; try { was = JSON.parse(store.get(mk) || 'null'); } catch (e) {} const old = was && C.map(c => was[hlKey(c)]), good = best(), use = old && old.every(k => k >= 0 && k < n) && spread(old) <= spread(good) + 120 ? old : good; use.forEach((k, i) => { at[i] = k; }); if (n > 1 && use === good) store.set(mk, JSON.stringify(Object.fromEntries(C.map((c, i) => [hlKey(c), at[i]])))); }
+    else at.forEach((k, i) => { if (k === undefined) { const m = sum.indexOf(Math.min(...sum)); at[i] = m; sum[m] += H[i]; } });
+    C.forEach((c, i) => cols[at[i]].append(c)); box._keep = { n, at: Object.fromEntries(C.map((c, i) => [hlKey(c), at[i]])) };
+  }
+  /** «Перевірити ще раз» читає підключення у фоні (hlNow). Поки відповідь летіла, картку торкались, у ній щось пишуть чи вже зберегли — відповідь стара, відкидаємо; дія людини перемальовує завжди. */
+  const hlTyped = c => (c.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) || [...c.querySelectorAll('input:not([type=checkbox]), textarea')].some(x => x.value !== x.defaultValue);
+  let hlNow = false, hlSeq = 0, hlLost = 0; const hlSoft = c => { if (hlNow) return { h: c._hit || 0 }; c._hit = (c._hit || 0) + 1; return null; }, hlOld = (c, soft) => !!soft && ((c._hit || 0) !== soft.h || hlTyped(c));
+  ['input', 'change', 'click', 'focusin'].forEach(t => $('hlBody').addEventListener(t, e => { const c = e.target.closest && e.target.closest('.hl-keys .hl-group'); if (c) c._hit = (c._hit || 0) + 1; }, true));
+  let hlW = 0; window.addEventListener('resize', () => { clearTimeout(hlW); hlW = setTimeout(() => { if (!$('health').hidden) document.querySelectorAll('#hlBody .hl-cols').forEach(x => { const n = hlN(x); if (n && x._keep && n !== x._keep.n) hlCols(x); }); }, 150); });
+  function hlDraw(r, nav, re, hits) {
     try {
       const ico = { ok: '●', warn: '▲', bad: '■' }, word = { ok: 'гаразд', warn: 'подивитись', bad: 'потрібна дія' }, groups = {};
       r.items.forEach(x => (groups[x.group] = groups[x.group] || []).push(x));
       const hlNoun = g => /запуск/i.test(g) ? ['запуск', 'запуски', 'запусків'] : /нічні роботи/i.test(g) ? ['робота', 'роботи', 'робіт'] : /використання/i.test(g) ? ['група', 'групи', 'груп'] : ['пункт', 'пункти', 'пунктів'];
       const hlAgree = (t, n) => n > 1 ? String(t).replace(/ло(сь)?$/, (m0, m1) => 'ли' + (m1 || '')) : t;   // «4 роботи ще не запускались»
       const worst = r.items.some(x => x.level === 'bad') ? 'bad' : r.items.some(x => x.level === 'warn') ? 'warn' : 'ok';
-      let h = worst === 'bad' ? '<p class="muted small hl-at">перевірено ' + tkTime(r.at) + '</p>' : '<div class="hl-sum lv-' + worst + '">' + ico[worst] + ' ' + (worst === 'ok' ? 'Усе працює' : 'Працює, є що переглянути') + ' <small>перевірено ' + tkTime(r.at) + '</small></div>';
+      let h = '<div class="hl-head">' + (worst === 'bad' ? '<p class="muted small hl-at">перевірено ' + tkTime(r.at) + '</p>' : '<div class="hl-sum lv-' + worst + '">' + ico[worst] + ' ' + (worst === 'ok' ? 'Усе працює' : 'Працює, є що переглянути') + ' <small>перевірено ' + tkTime(r.at) + '</small></div>') + '<button type="button" class="btn" id="hlAgain">Перевірити ще раз</button></div>';
       // крок 3 вкладок (08.12): угорі «Зробити зараз» — лише червоні пункти; групи — сіткою карток; однакові стани в групі (≥3) згорнуто; ключі — секцією «Підключення»
       const row = x => '<div class="hl-row lv-' + x.level + '"><span class="hl-dot" aria-label="' + word[x.level] + '">' + ico[x.level] + '</span><div><b>' + esc(x.label) + '</b><small>' + esc(x.text) + (x.go === 'drivers' ? ' <button type="button" class="link small" data-hlgo="drivers">Хто саме ›</button>' : '') + '</small></div></div>';
       const bad = r.items.filter(x => x.level === 'bad');
       const badG = []; bad.forEach(x => { const k = x.group + '|' + String(x.text).toLowerCase(), g = badG.find(y => y.k === k); if (g) g.L.push(x); else badG.push({ k, L: [x] }); });   // однакові — одним рядком
       if (bad.length) h += '<section class="card hl-now"><h2 id="hlNowT">Зробити зараз <span class="hl-c" title="груп проблем">' + badG.length + '</span></h2>' + badG.map(g => { const x = g.L[0], n = g.L.length;
         const fx = hlFix(g.L); return '<div class="hl-row lv-bad"><span class="hl-dot" aria-hidden="true">' + ico.bad + '</span><div><b>' + (n > 1 ? esc(x.group) + ': ' + n + ' ' + plural(n, hlNoun(x.group)[0], hlNoun(x.group)[1], hlNoun(x.group)[2]) + ' ' + esc(hlAgree(String(x.text).toLowerCase(), n)) : esc(x.label)) + '</b><small>' + (n > 1 ? esc(g.L.map(y => y.label).join(' · ')) : esc(x.group) + ' · ' + esc(x.text)) + '</small>' + (fx ? '<span class="hl-fix muted">Що зробити: ' + esc(fx.t) + '</span>' + (fx.tech ? '<details class="hl-tech"><summary>Технічно ›</summary>' + esc(fx.tech) + '</details>' : '') : '') + '</div></div>'; }).join('') + '</section>';
-      h += '<div class="hl-grid">';
+      const X = {}, near = { 'Помилки': 'err', 'Швидкість': 'spd' }, xDone = k => { const v = X[k] || ''; delete X[k]; return v; };   // докладне — одразу за своєю групою
+      if (r.errTop.length) X.err = '<section class="card hl-group"><h2>Найчастіші помилки (7\u00a0днів)</h2>' + r.errTop.map(e => '<div class="hl-row"><span class="hl-n">' + e.n + '×</span><div>' + esc(e.text) + '<small>останній раз ' + esc(e.last) + '</small></div></div>').join('') + '</section>';
+      if (r.speed.length) X.spd = '<section class="card hl-group"><h2>Швидкість на телефоні (3\u00a0дні)</h2><div class="use-wrap"><table class="hl-tab hl-spd"><tr><th>Дія</th><th>Зазвичай</th><th title="У гірших випадках (5 % найповільніших)">Гірше</th><th>Замірів</th></tr>' + r.speed.map(s => '<tr><td>' + esc(s.action) + '</td><td>' + (s.p50 / 1000).toFixed(1) + ' с</td><td>' + (s.p95 / 1000).toFixed(1) + ' с</td><td>' + s.n + '</td></tr>').join('') + '</table></div></section>';   // 11.12 (цілісність): таблиця виходила за картку й гортала сторінку вбік на 1280
+      if (r.people && r.people.length) X.ppl = '<section class="card hl-group"><h2>Хто працює в програмі (7\u00a0днів)</h2><div class="use-wrap"><table class="hl-tab use-tab"><tr><th>Хто</th><th>Днів</th><th>Дій</th><th>Змін</th></tr>' +
+        r.people.map(p => '<tr><td>' + esc(p.who) + '<small>' + esc([p.role].concat(p.top).join(' · ')) + (p.last ? '<br>востаннє ' + esc(tkTime(p.last).split(',')[0]) : '') + '</small></td><td>' + p.days + '</td><td>' + p.actions + '</td><td>' + p.changes + '</td></tr>').join('') +
+        '</table></div><p class="muted small">Дія — будь-яке звернення до сервера (відкрити екран, зберегти). Зміна — запис у базі через програму. Хто є в довіднику, але не заходив, — у рядках вище «з N».</p></section>';
+      h += '<div class="hl-cols hl-top">';
       // 2-ге коло: червоне — лише в «Зробити зараз»; у картці замість нього один рядок-посилання вгору (без дублювання)
       Object.keys(groups).forEach(g => { const nb = groups[g].filter(x => x.level === 'bad').length, L = groups[g].filter(x => x.level !== 'bad'), by = {}; L.forEach(x => { const k = x.level + '|' + String(x.text).toLowerCase(); (by[k] = by[k] || []).push(x); });
         const done = new Set(); let b = '';
@@ -13112,13 +13138,8 @@
           else b += row(x); });
         if (nb) b = '<a class="hl-row lv-bad hl-up" href="#hlNowT"><span class="hl-dot" aria-hidden="true">' + ico.bad + '</span><div><b>' + nb + ' ' + plural(nb, hlNoun(g)[0], hlNoun(g)[1], hlNoun(g)[2]) + ' — у «Зробити зараз» ↑</b></div></a>' + b;
         if (!b) b = '<div class="hl-row lv-ok"><span class="hl-dot" aria-label="гаразд">' + ico.ok + '</span><div><b>Усе гаразд</b></div></div>';
-        h += '<section class="card hl-group"><h2>' + esc(g) + '</h2>' + b + '</section>'; });
-      if (r.errTop.length) h += '<section class="card hl-group"><h2>Найчастіші помилки (7 днів)</h2>' + r.errTop.map(e => '<div class="hl-row"><span class="hl-n">' + e.n + '×</span><div>' + esc(e.text) + '<small>останній раз ' + esc(e.last) + '</small></div></div>').join('') + '</section>';
-      if (r.speed.length) h += '<section class="card hl-group"><h2>Швидкість на телефоні (3 дні)</h2><div class="use-wrap"><table class="hl-tab hl-spd"><tr><th>Дія</th><th>Зазвичай</th><th title="У гірших випадках (5 % найповільніших)">Гірше</th><th>Замірів</th></tr>' + r.speed.map(s => '<tr><td>' + esc(s.action) + '</td><td>' + (s.p50 / 1000).toFixed(1) + ' с</td><td>' + (s.p95 / 1000).toFixed(1) + ' с</td><td>' + s.n + '</td></tr>').join('') + '</table></div></section>';   // 11.12 (цілісність): таблиця виходила за картку й гортала сторінку вбік на 1280
-      if (r.people && r.people.length) h += '<section class="card hl-group"><h2>Хто працює в програмі (7 днів)</h2><div class="use-wrap"><table class="hl-tab use-tab"><tr><th>Хто</th><th>Днів</th><th>Дій</th><th>Змін</th><th>Востаннє</th></tr>' +
-        r.people.map(p => '<tr><td>' + esc(p.who) + '<small>' + esc([p.role].concat(p.top).join(' · ')) + '</small></td><td>' + p.days + '</td><td>' + p.actions + '</td><td>' + p.changes + '</td><td>' + (p.last ? esc(tkTime(p.last).split(',')[0]) : '—') + '</td></tr>').join('') +
-        '</table></div><p class="muted small">Дія — будь-яке звернення до сервера (відкрити екран, зберегти). Зміна — запис у базі через програму. Хто є в довіднику, але не заходив, — у рядках вище «з N».</p></section>';
-      h += '</div><h2 class="hl-sec">Підключення</h2><div class="hl-grid hl-keys"><section class="card hl-group" id="hlNp"><h2>Нова пошта</h2><p class="muted small">Перевіряю ключ…</p></section>';
+        h += '<section class="card hl-group"><h2>' + esc(g).replace(/\((\d+) /, '($1\u00a0') + '</h2>' + b + '</section>' + xDone(near[g] || (/^Використання/.test(g) ? 'ppl' : '')); }); h += xDone('err') + xDone('spd') + xDone('ppl');
+      h += '</div><h2 class="hl-sec">Підключення</h2><p class="muted small" id="hlWait">Перевіряю підключення…</p><div class="hl-cols hl-keys" hidden><section class="card hl-group" id="hlNp"><h2>Нова пошта</h2><p class="muted small">Перевіряю ключ…</p></section>';
       if (r.eqin && !me.viewAs) h += '<section class="card hl-group" id="hlEq"></section>';   // п. 11: ключ черг на в'їзд
       if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlAi"><h2>RMPD · читання CMR і пошта</h2><p class="muted small">Перевіряю ключ…</p></section>';
       if (['адмін', 'керівник'].indexOf(me.role) >= 0 && !me.viewAs) h += '<section class="card hl-group" id="hlInb"><h2>Заявки з пошти й Telegram</h2><p class="muted small">Перевіряю…</p></section>';
@@ -13127,15 +13148,31 @@
         '<section class="card hl-group" id="hlPay"><h2>Зарплата в кабінеті водія</h2><p class="muted small">Перевіряю…</p></section>';
       if (me.role === 'адмін' && !me.viewAs) h += '<section class="card hl-group" id="hlBk"><h2>Копія бази в інший акаунт</h2><p class="muted small">Перевіряю…</p></section>';
       if (r.docsBot && me.role === 'адмін' && !me.viewAs) h += '<section class="card hl-group" id="hlDs"></section>';
-      h += '</div><button class="btn" id="hlAgain">Перевірити ще раз</button>';
-      $('hlBody').classList.remove('narrow'); $('hlBody').classList.add('hl-wide'); $('hlBody').innerHTML = h; $('hlAgain').onclick = openHealth; hlNpDraw(); hlEqDraw(r.eqin); hlAiDraw(); hlInbDraw(); hlSwDraw(); hlTgDraw(); hlLogDraw(); hlPayDraw(); hlBkDraw(); hlDsDraw(r.docsBot);
+      h += '</div>';
+const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.hl-keys'), keepT = oldT && oldT._keep, opened = [...B.querySelectorAll('.hl-top details[open] > summary')].map(x => x.textContent);
+      // те, на що людина дивиться, лишається на місці, навіть коли вгорі з'явилось «Зробити зараз»
+      const hd = 80, see = oldT && scrollY > 0 ? [...B.querySelectorAll('.hl-group')].filter(c => c.offsetParent && c.getBoundingClientRect().bottom > hd).sort((p, q) => Math.abs(p.getBoundingClientRect().top - hd) - Math.abs(q.getBoundingClientRect().top - hd))[0] : null, seeK = see && hlKey(see), seeY = see && see.getBoundingClientRect().top;
+      B.classList.remove('narrow'); B.classList.add('hl-wide'); const N = document.createElement('div'); N.innerHTML = h; N.querySelectorAll('.hl-cols').forEach(x => [...x.children].forEach((c, i) => { c.dataset.i = i; }));
+      const fresh = [];   // картки підключень, яких на екрані ще не було
+      if (!K) B.replaceChildren(...N.childNodes);
+      else {   // підключення вже на екрані: їх не чіпаємо (введене, фокус), міняємо лише те, що вище
+        const nk = N.querySelector('.hl-keys'), sec = B.querySelector('.hl-sec'), ids = new Set([...nk.children].map(c => c.id)); while (B.firstChild !== sec) B.firstChild.remove(); while (N.firstChild && !(N.firstChild.matches && N.firstChild.matches('.hl-sec'))) sec.before(N.firstChild);
+        K.querySelectorAll('.hl-group').forEach(c => { if (!ids.has(c.id)) c.remove(); }); [...nk.children].forEach(c => { const o = $(c.id); if (o) { o.dataset.i = c.dataset.i; return; }
+          const low = x => x.lastElementChild ? x.lastElementChild.getBoundingClientRect().bottom : -1e9, C = [...K.querySelectorAll('.hl-col')].sort((p, q) => low(p) - low(q)); fresh.push(c.id); (C[0] || K).append(c); });
+      }
+      hlCols(B.querySelector('.hl-top'), keepT); B.querySelectorAll('.hl-top details > summary').forEach(x => { if (opened.includes(x.textContent)) x.parentNode.open = true; });
+      if (see) { const c = [...B.querySelectorAll('.hl-group')].find(x => hlKey(x) === seeK); if (c) scrollBy(0, c.getBoundingClientRect().top - seeY); }
+      $('hlAgain').onclick = () => openHealth(true); [['hlEq', () => hlEqDraw(r.eqin)], ['hlDs', () => hlDsDraw(r.docsBot)]].forEach(([id, f]) => { const c = $(id); if (c && !hlTyped(c) && (!hits || (hits[id] || 0) === (c._hit || 0))) { hlNow = true; f(); hlNow = false; } });
+      const all = [['hlNp', hlNpDraw], ['hlAi', hlAiDraw], ['hlInb', hlInbDraw], ['hlSw', hlSwDraw], ['hlTg', hlTgDraw], ['hlLog', hlLogDraw], ['hlPay', hlPayDraw], ['hlBk', hlBkDraw]].filter(x => $(x[0]) && (!K || re || fresh.includes(x[0]))).map(([id, f]) => { hlNow = !!K && !fresh.includes(id); const q = f(); hlNow = false; return Promise.resolve(q).catch(() => {}); });
+      if (!K) { const k = B.querySelector('.hl-keys'); Promise.race([Promise.all(all), new Promise(z => setTimeout(z, 15000))]).then(() => { if (!k.isConnected) return; k.hidden = false; $('hlWait').hidden = true; hlCols(k); }); }   // усі підключення разом, один раз
+      return Promise.all(all);
     } catch (e) { if (nav === navSeq) $('hlBody').innerHTML = errBox(e); }
   }
 
   /* ── 04.12: ключ Нової пошти задається тут (сервер тримає його у властивостях бази, назад не віддає) + перегляд, що є в кабінеті НП ── */
   /** П. 11 (24.12): черги на в'їзд в Україну — ключ nakordoni.eu. i — стан від сервера (сам ключ не приходить). */
   function hlEqDraw(i) {
-    const box = $('hlEq'); if (!box || !i) return; const ok = i.set && !i.err;
+    const box = $('hlEq'); if (!box || !i) return; hlSoft(box); const ok = i.set && !i.err;
     box.innerHTML = '<h2>Черги на в\'їзд в Україну</h2><div class="hl-row lv-' + (ok ? 'ok' : 'warn') + '"><span class="hl-dot">' + (ok ? '●' : '▲') + '</span><div><b>' + (!i.set ? 'Ключ nakordoni.eu не вказано' : i.err ? 'Черги не прочитано: ' + esc(i.err) : 'Ключ nakordoni.eu вказано') + '</b><small>' + (i.set ? 'оновлюємо раз на годину' + (i.last ? ' · востаннє ' + esc(tkTime(i.last)) : '') + (i.on ? ' · логісти бачать' : i.rows && i.rows.length ? ' · логісти ще не бачать' : '') : 'без ключа логіст не бачить черг на польському боці · <a class="tbrd-a" href="https://nakordoni.eu/en/developers/signup" target="_blank" rel="noopener">отримати безкоштовно ↗</a>') + '</small></div></div>' +
       (i.rows && i.rows.length ? '<table class="hl-tab hl-eq"><thead><tr><th>Пункт</th><th>Чекати</th><th>Станом на</th></tr></thead><tbody>' + i.rows.map(q => '<tr><td title="' + esc(q.name) + '">' + esc(q.name.split(' – ')[0]) + '</td><td class="tnum">' + esc(q.txt) + (q.min >= 60 ? ' <span class="muted nw">(' + Math.round(q.min / 60) + '\u00a0год)</span>' : '') + '</td><td title="' + esc(tkTime(q.at)) + '">' + (dayT(Date.parse(q.at)) ? esc(dayT(Date.parse(q.at))) + ', ' : '') + esc(hhmm(q.at)) + (q.stale ? ' <b class="tw">давні</b>' : '') + '</td></tr>').join('') + '</tbody></table><p class="muted small">Чекання на польському боці, оцінка. <a class="tbrd-a" href="https://nakordoni.eu" target="_blank" rel="noopener">Data by nakordoni.eu</a>' + (i.on ? '' : '<br>Перш ніж показати, звірте два-три пункти з водієм, який стоїть на кордоні.') + '</p>' : '') +
       ((i.miss || []).length || (i.dup || []).length ? '<p class="tw small">' + [(i.miss || []).length ? 'Невідомі пункти: ' + esc(i.miss.join(', ')) : '', (i.dup || []).length ? 'Два рядки на пункт, взято довшу чергу: ' + esc(i.dup.join(', ')) : ''].filter(Boolean).join('. ') + '</p>' : '') +
@@ -13147,9 +13184,9 @@
       try { const q = await api('eqin.key', { key: k }); toast(q.err ? 'Ключ збережено, але черги не прочитано: ' + esc(q.err) : '✔ Ключ працює. Звірте черги, потім покажіть логістам', q.err ? 'err' : 'ok'); hlEqDraw(q); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
   }
   async function hlNpDraw() {
-    const box = $('hlNp'); if (!box) return;
-    let info = null; try { info = await api('np.info', {}); } catch (e) { box.innerHTML = '<h2>Нова пошта</h2><p class="msg">' + esc(errT(e)) + '</p>'; return; }
-    if ($('hlNp') !== box) return;   // сторінку перемалювали, поки чекали відповідь
+    const box = $('hlNp'); if (!box) return; const soft = hlSoft(box);
+    let info = null; try { info = await api('np.info', {}); } catch (e) { if (soft) { hlLost++; return; } box.innerHTML = '<h2>Нова пошта</h2><p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    if ($('hlNp') !== box || hlOld(box, soft)) return;   // сторінку перемалювали, поки чекали відповідь
     box.innerHTML = '<h2>Нова пошта</h2><div class="hl-row lv-' + (info.set ? 'ok' : 'warn') + '"><span class="hl-dot">' + (info.set ? '●' : '▲') + '</span><div><b>Ключ Нової пошти ' + (info.set ? 'вказано' : 'не вказано') + '</b><small>' + (info.set ? 'статуси ТТН оновлюються раз на 3 год' + (info.last ? ' · востаннє ' + esc(tkTime(info.last)) : '') : 'без ключа статуси ТТН і довідник відділень не працюють') + '</small></div></div>' +
       '<div class="hl-npf"><input id="hlNpKey" type="password" autocomplete="off" placeholder="' + (info.set ? 'новий ключ — щоб замінити' : 'вставте ключ з кабінету Нової пошти') + '" aria-label="Ключ API Нової пошти"><button class="primary" id="hlNpSave">Зберегти ключ</button></div>' +
       (info.set && info.make ? '<div class="hl-row lv-' + (info.make.on ? 'ok' : '') + '"><span class="hl-dot">' + (info.make.on ? '●' : '○') + '</span><div><b>Створення накладних з програми ' + (info.make.on ? 'увімкнено' : 'вимкнено') + '</b><small>' + (info.make.on ? 'логіст створює справжні накладні в кабінеті з картки рейсу' : 'накладні створюють у кабінеті Нової пошти. Після ввімкнення логіст зможе створити справжню накладну з картки рейсу') + '</small>' +
@@ -13166,8 +13203,9 @@
        18.12 (раунд 2): стан за кодом останньої помилки (ключ / рахунок / тимчасово) з порадою, що робити; ключ і пошта — окремими групами. ── */
   const HL_AI_T = '<h2>Читання фото (Claude) і пошта для RMPD</h2>';
   async function hlAiDraw() {
-    const box = $('hlAi'); if (!box) return;
-    let i = null; try { i = await api('ai.info', {}); } catch (e) { box.innerHTML = HL_AI_T + '<p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    const box = $('hlAi'); if (!box) return; const soft = hlSoft(box);
+    let i = null; try { i = await api('ai.info', {}); } catch (e) { if (soft) { hlLost++; return; } box.innerHTML = HL_AI_T + '<p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    if ($('hlAi') !== box || hlOld(box, soft)) return; const ord0 = $('hlOrd') ? $('hlOrd').innerHTML : '';
     const er = i.err && i.err.text ? i.err : null, code = er ? String(er.code || '') : '', when = er && er.at ? ' (' + tkTime(er.at) + ')' : '';
     const row = (lv, b, sm) => '<div class="hl-row lv-' + lv + '"><span class="hl-dot">' + (lv === 'ok' ? '●' : lv === 'bad' ? '✕' : '▲') + '</span><div><b>' + b + '</b>' + (sm ? '<small>' + sm + '</small>' : '') + '</div></div>';
     // 18.12 (керівник): усі платні запити, і невдалі теж; хто читав
@@ -13181,17 +13219,17 @@
       : row('ok', 'Ключ Claude задано — CMR читаються', use + ' · ' + lim + (er ? '<br>остання тимчасова помилка' + esc(when) + ': ' + esc(er.text) + ' — робити нічого не треба' : ''));
     const K = i.docKind, w = K && K.wait ? 'чекають: ' + K.wait + (K.waitH ? ', найдавніше ' + K.waitH + ' год' : '') : 'усе свіже прочитано', slow = K && (K.why || (K.waitH >= 6 && K.last && Date.now() - new Date(K.last).getTime() > 6 * 36e5)), never = K && K.wait && !K.last && !K.why;
     const kindRow = !K || !i.set || /^(ключ|рахунок|налаштування)/.test(code) ? '' : row(slow || never || (K && K.lost) ? 'warn' : 'ok', never ? 'Фото документів водіїв ще не починали читати' : !slow && K && K.lost ? 'Фото документів читаються, але ' + K.lost + ' пропущено' : slow ? 'Фото документів водіїв: читання стоїть' : 'Фото документів водіїв читаються', (K.last ? 'востаннє ' + esc(tkTime(K.last)) + ' · ' : '') + w + (K.lost ? ' · читання стояло понад 3 дні, тож ' + K.lost + ' фото подивіться самі' + (K.lostTrips && K.lostTrips.length ? ': ' + K.lostTrips.map(t => '<a href="#" data-trip="' + esc(t) + '">' + esc(t) + '</a>').join(', ') : '') : '') + (i.docKind30 ? ' · за 30 днів: ' + i.docKind30 + (K.cost >= 0.01 ? ', ≈ $' + String(K.cost).replace('.', ',') : ', менше 1 цента США') : '') + (K.why ? ' · ' + esc(K.why) : slow ? ' · якщо завтра так само, скажіть розробнику' : ''));
-    if ($('hlAi') !== box) return;
     box.innerHTML = HL_AI_T + '<p class="muted small" title="Claude — сервіс штучного інтелекту Anthropic. Один CMR — близько 1 цента США, «Перечитати точніше» — кілька центів; невдало одне фото читається не більше двох разів.">Claude (ШІ) читає з фото CMR відправника, одержувача й номер — для вікна «Дані для RMPD» у рейсі, і визначає, що за документ на кожному фото водія ⓘ</p>' +
       '<h3 class="hl-sub">Ключ Claude</h3>' + key + kindRow + (i.set && /^(ключ|рахунок|налаштування)/.test(code) ? '<p class="muted small hl-use">До збою: ' + use + '</p>' : '') +
       '<div class="hl-npf"><input id="hlAiKey" type="password" autocomplete="off" placeholder="' + (i.set ? 'новий ключ' : 'ключ (sk-ant-…)') + '" aria-label="Ключ API Claude"><button class="btn" id="hlAiSave">Зберегти ключ</button>' + (i.set ? '<button class="btn" id="hlAiOff">Прибрати ключ</button>' : '') + '</div>' +
       '<h3 class="hl-sub">Пошта перевізника для RMPD</h3>' + row(i.email ? 'ok' : 'warn', i.email ? esc(i.email) : 'Пошту не вказано', '<span title="Вписуємо в поле «Adres e-mail» форми RMPD — на неї приходять повідомлення, тож це має бути пошта, яку хтось читає">для поля «Adres e-mail» форми RMPD ⓘ</span>') +
       '<div class="hl-npf"><input id="hlAiMail" type="email" autocomplete="off" placeholder="' + (i.email ? 'інша пошта' : 'пошта для RMPD') + '" aria-label="Ел. пошта перевізника для RMPD"><button class="btn" id="hlAiMailSave">Зберегти пошту</button></div><div id="hlOrd"></div>';
-    if (i.set) hlOrdDraw();
+    if (ord0 && $('hlOrd')) $('hlOrd').innerHTML = ord0; const ordP = i.set ? hlOrdDraw() : null;
     const put = async (act, data, ok, inp) => { busy(true); try { await api(act, data); if (inp) $(inp).value = ''; toast(ok); hlAiDraw(); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
     $('hlAiSave').onclick = () => { const k = $('hlAiKey').value.trim(); if (!k) return toast('Вставте ключ', 'err'); busy(true); api('ai.key', { key: k }).then(r => { $('hlAiKey').value = ''; toast(r && r.checked ? '✔ Ключ збережено й перевірено — CMR читатимуться' : '✔ Ключ збережено — перевіримо під час першого читання CMR'); hlAiDraw(); }, e => toast(esc(errT(e)), 'err')).finally(() => busy(false)); };
     if ($('hlAiOff')) $('hlAiOff').onclick = async () => { if (!await ask('Прибрати ключ Claude?', 'Програма перестане читати CMR і розпізнавати фото документів. Логісти вписуватимуть відправника й одержувача вручну.', 'Прибрати', true)) return; put('ai.key', { key: '', clear: true }, '✔ Ключ прибрано'); };
     $('hlAiMailSave').onclick = () => { const m = $('hlAiMail').value.trim(); if (!m) return toast('Вставте пошту', 'err'); put('rmpd.email', { email: m }, '✔ Пошту збережено', 'hlAiMail'); };
+    await ordP;   // чекаємо: інакше картка виростає пізніше й зсуває сусідні
   }
   /* ── 22.12 (З-096): замір, як точно програма читає заявки клієнтів, — на заявках, з яких рейси вже внесли. Рейсів не чіпає. ── */
   async function hlOrdDraw(run) {
@@ -13210,7 +13248,7 @@
   /* ── 11.12 (З-054): щоденна копія бази листом на пошту ІНШОГО акаунта Google — лише адмін; адресу сервер назад віддає скорочено ── */
   /** Чи дописує програма вночі строки документів у «зелену карту», звідки їх бере бот нагадувань. Вмикає лише адмін. */
   function hlDsDraw(s) {
-    const box = $('hlDs'); if (!box || !s) return; const on = s.mode === 'усі', H = s.health || {}, ill = on && !s.first && H.level && H.level !== 'ok', dat = n => n + ' ' + plural(n, 'дату', 'дати', 'дат');
+    const box = $('hlDs'); if (!box || !s) return; hlSoft(box); const on = s.mode === 'усі', H = s.health || {}, ill = on && !s.first && H.level && H.level !== 'ok', dat = n => n + ' ' + plural(n, 'дату', 'дати', 'дат');
     const at = s.when ? ' (перевірено ' + esc(s.when) + ')' : '', dif = '', more = !ill && s.diff ? '<i class="hl-p">Є що перевірити в таблиці:</i>' + (H.parts || []).slice(1).map(x => '<i class="hl-p">' + esc(x) + '</i>').join('') : '', cap = s.max && s.plan > s.max ? ' (до ' + s.max + ' за ніч)' : '', Z = s.done, P = s.plan || 0;   // P — що зміниться цієї ночі; Z — останні зміни в таблиці
     const T = ill ? ['Запис дозволено, але є що перевірити', (s.when ? '<i class="hl-p">Перевірено ' + esc(s.when) + '. Виправлене перевіримо наступної ночі</i>' : '') + (H.parts || [H.text]).map(x => '<i class="hl-p">' + esc(x) + '</i>').join('')]
       : on && s.first ? ['Дозволено: перший запис цієї ночі', (P ? 'програма змінить у таблиці бота ' + dat(P) + cap : 'змінювати поки нічого') + at + dif]
@@ -13226,12 +13264,13 @@
       const back = 'Уже змінені дати самі не повернуться: попередня дата є в примітці на клітинці й у «Журналі змін».';
       if (!await ask(on ? 'Вимкнути запис у таблицю бота?' : 'Дозволити запис у таблицю бота?', on ? 'Програма більше не змінюватиме дат у таблиці «зелена карта», і бот нагадуватиме за тим, що там записано. ' + back
         : (s.plan ? 'Цієї ночі програма змінить ' + (cap ? 'перші ' + s.max + ' дат (усього ' + s.plan + ')' : dat(s.plan)) + ' у таблиці «зелена карта»' + (s.when ? ' (за перевіркою ' + s.when + ')' : '') + ', далі перевірятиме щоночі. ' : 'Щоночі програма оновлюватиме дати в таблиці «зелена карта». ') + 'Дату, новішу в програмі або виправлену в ній, запише в таблицю; новішу з таблиці візьме собі. Вимкнути можна будь-коли. ' + back, on ? 'Вимкнути' : 'Дозволити')) return;
-      busy(true); try { await api('docs.mode', { mode: on ? 'тихо' : 'усі' }); toast(on ? '✔ Запис вимкнено' : '✔ Дозволено, перший запис буде вночі'); openHealth(); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
+      busy(true); try { await api('docs.mode', { mode: on ? 'тихо' : 'усі' }); toast(on ? '✔ Запис вимкнено' : '✔ Дозволено, перший запис буде вночі'); openHealth(true, true); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
     };
   }
   async function hlBkDraw() {
-    const box = $('hlBk'); if (!box) return;
-    let i = null; try { i = await api('backup.info', {}); } catch (e) { box.innerHTML = '<h2>Копія бази в інший акаунт</h2><p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    const box = $('hlBk'); if (!box) return; const soft = hlSoft(box);
+    let i = null; try { i = await api('backup.info', {}); } catch (e) { if (soft) { hlLost++; return; } box.innerHTML = '<h2>Копія бази в інший акаунт</h2><p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    if ($('hlBk') !== box || hlOld(box, soft)) return;
     const bad = /ПОМИЛКА/.test(i.last), when = i.last ? tkTime(i.last.split(' ')[0]) : '';
     const sub = !i.set ? 'щодня о ' + i.hour + ':00 копія бази без паспортів водіїв піде листом на пошту іншого акаунта — вона вціліє, навіть якщо з цим акаунтом щось трапиться'
       : i.pending ? 'пробна копія піде за хвилину — перевірте пошту ' + i.to
@@ -13247,16 +13286,18 @@
   /* ── 11.12 (пілот): номер на кнопці «Логіст» / «Подзвонити логісту» у водіїв — змінюється тут, без викладки сайту ── */
   /* ── 11.12 (власниця): зарплату водіям показуємо; якщо на пілоті будуть сумніви — сховати тут одним перемикачем, без викладки ── */
   async function hlPayDraw() {
-    const box = $('hlPay'); if (!box) return;
-    let i = null; try { i = await api('cfg.drvpay', {}); } catch (e) { box.innerHTML = '<h2>Зарплата в кабінеті водія</h2><p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    const box = $('hlPay'); if (!box) return; const soft = hlSoft(box);
+    let i = null; try { i = await api('cfg.drvpay', {}); } catch (e) { if (soft) { hlLost++; return; } box.innerHTML = '<h2>Зарплата в кабінеті водія</h2><p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    if ($('hlPay') !== box || hlOld(box, soft)) return;
     box.innerHTML = '<h2>Зарплата в кабінеті водія</h2><div class="hl-row lv-' + (i.hidden ? 'warn' : 'ok') + '"><span class="hl-dot">' + (i.hidden ? '▲' : '●') + '</span><div><b>' + (i.hidden ? 'Сховано від водіїв' : 'Водії бачать свою зарплату') + '</b><small>' +
       (i.hidden ? 'водії бачать лише свої рейси; ви в кабінеті водія бачите все' : 'нараховано за рейси, кругорейси, виплати й «до виплати»') + '</small></div></div>' +
       (i.canSet ? '<button class="btn" id="hlPayT">' + (i.hidden ? 'Показати водіям зарплату' : 'Сховати зарплату від водіїв') + '</button>' : '');
     if ($('hlPayT')) $('hlPayT').onclick = async () => { if (!i.hidden && !await ask('Сховати зарплату від водіїв?', 'Усі водії перестануть бачити у своєму кабінеті нараховане, кругорейси, виплати й «до виплати». Самі рейси лишаться. Повернути можна цією ж кнопкою.', 'Так, сховати', 'no')) return; busy(true); try { const r = await api('cfg.drvpay', { hide: !i.hidden }); toast(r.hidden ? '✔ Зарплату сховано від водіїв' : '✔ Водії знову бачать зарплату'); hlPayDraw(); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
   }
   async function hlLogDraw() {
-    const box = $('hlLog'); if (!box) return;
-    let i = null; try { i = await api('cfg.logist', {}); } catch (e) { box.innerHTML = '<h2>Кнопка «Логіст» у водіїв</h2><p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    const box = $('hlLog'); if (!box) return; const soft = hlSoft(box);
+    let i = null; try { i = await api('cfg.logist', {}); } catch (e) { if (soft) { hlLost++; return; } box.innerHTML = '<h2>Кнопка «Логіст» у водіїв</h2><p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    if ($('hlLog') !== box || hlOld(box, soft)) return;
     const cur = i.tel || '', fb = CFG.LOGIST_TEL || '', L = i.logists || [];
     const line = (id, label, val, sub) => '<div class="hl-row lv-' + (val ? 'ok' : 'warn') + '"><span class="hl-dot">' + (val ? '●' : '▲') + '</span><div><b>' + esc(label) + '</b><small>' + sub + '</small>' +
       '<div class="hl-logf"><input data-lname="' + esc(id) + '" type="tel" inputmode="tel" autocomplete="off" placeholder="+380XXXXXXXXX" aria-label="Номер: ' + esc(label) + '" value="' + esc(val) + '"><button class="btn" data-lsave="' + esc(id) + '">Зберегти</button></div></div></div>';
@@ -13270,9 +13311,9 @@
   /* ── 04.12: «Єдине вікно» митниці — токен API (сервер тримає у властивостях, назад не віддає) + перевірка, чи бачимо МД наших рейсів ── */
   /* ── 29.12: МД з бота митниці. Бота фірми під'єднано до Telegram власниці з доступом до одного чату (з ботом митниці); програма передає МД у групу логістів. У рейси поки не пише. Ключ назад не приходить. ── */
   async function hlTgDraw(got) {
-    const box = $('hlTg'); if (!box) return; const T = '<h2 tabindex="-1">Бот митниці в Telegram · проба</h2>';
-    let i = got; if (!i) try { i = await api('tg.info', {}); } catch (e) { box.innerHTML = T + '<p class="msg">' + esc(errT(e)) + '</p>'; return; }
-    if ($('hlTg') !== box) return;   // сторінку перемалювали, поки чекали відповідь
+    const box = $('hlTg'); if (!box) return; const soft = hlSoft(box); const T = '<h2 tabindex="-1">Бот митниці в Telegram · проба</h2>';
+    let i = got; if (!i) try { i = await api('tg.info', {}); } catch (e) { if (soft) { hlLost++; return; } box.innerHTML = T + '<p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    if ($('hlTg') !== box || hlOld(box, soft)) return;   // сторінку перемалювали, поки чекали відповідь
     if (!i.accs) { box.innerHTML = T + '<p class="muted small">Оновлюється, спробуйте за кілька хвилин.</p>'; return; }   // сервер ще попередньої версії
     const row = (lv, b, sm) => '<div class="hl-row lv-' + lv + '"><span class="hl-dot">' + (lv === 'ok' ? '●' : lv === 'bad' ? '✕' : '▲') + '</span><div><b>' + b + '</b>' + (sm ? '<small>' + sm + '</small>' : '') + '</div></div>';
     const cb = '<span class="nw">@' + esc(i.customs) + '</span>', our = i.bot ? '<span class="nw">@' + esc(i.bot) + '</span>' : 'вашого бота', father = '<a class="tbrd-a nw" href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather ↗</a>';
@@ -13325,9 +13366,9 @@
   }
   /* 29.12 (З-096): звідки програма сама бере нові заявки. Усе вимкнено, доки керівник не ввімкне; ключ бота назад не приходить. */
   async function hlInbDraw(got) {
-    const box = $('hlInb'), T = '<h2>Заявки з пошти й Telegram</h2>'; if (!box) return;
-    let i = got || null; if (!i) try { i = await api('order.tg', {}); } catch (e) { box.innerHTML = T + '<p class="msg">' + esc(errT(e)) + '</p>'; return; }
-    if ($('hlInb') !== box) return;   // сторінку перемалювали, поки чекали відповідь
+    const box = $('hlInb'), T = '<h2>Заявки з пошти й Telegram</h2>'; if (!box) return; const soft = hlSoft(box);
+    let i = got || null; if (!i) try { i = await api('order.tg', {}); } catch (e) { if (soft) { hlLost++; return; } box.innerHTML = T + '<p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    if ($('hlInb') !== box || hlOld(box, soft)) return;   // сторінку перемалювали, поки чекали відповідь
     const m = i.mail || {}, at = x => x && x.at ? ' · перевірено ' + esc(tkTime(x.at)) : '', why = x => x && (x.err || x.why) ? ' · <span class="tw">' + esc(x.err || x.why) + '</span>' : '';
     const row = (on, lv, b, sm, id, act) => '<div class="hl-row lv-' + lv + '"><span class="hl-dot">' + (lv === 'warn' ? '▲' : on ? '●' : '○') + '</span><div><b>' + b + '</b><small>' + sm + '</small></div></div>' + (act ? '<button type="button" class="btn" id="' + id + '">' + act + '</button>' : '');
     box.innerHTML = T + (i.ai ? '' : '<p class="tw small">Спершу вкажіть ключ Claude: без нього заявки не читаються.</p>') +
@@ -13346,9 +13387,9 @@
     box.querySelectorAll('[data-tga]').forEach(b => b.onclick = () => go('order.tg', { set: 1, allow: b.dataset.tga }, '✔ Дозволено')); box.querySelectorAll('[data-tgd]').forEach(b => b.onclick = () => go('order.tg', { set: 1, deny: b.dataset.tgd }, '✔ Прибрано'));
   }
   async function hlSwDraw() {
-    const box = $('hlSw'); if (!box) return;
-    let i = null; try { i = await api('sw.info', {}); } catch (e) { box.innerHTML = '<h2>Митниця · Єдине вікно</h2><p class="msg">' + esc(errT(e)) + '</p>'; return; }
-    if ($('hlSw') !== box) return;
+    const box = $('hlSw'); if (!box) return; const soft = hlSoft(box);
+    let i = null; try { i = await api('sw.info', {}); } catch (e) { if (soft) { hlLost++; return; } box.innerHTML = '<h2>Митниця · Єдине вікно</h2><p class="msg">' + esc(errT(e)) + '</p>'; return; }
+    if ($('hlSw') !== box || hlOld(box, soft)) return;
     box.innerHTML = '<h2>Митниця · Єдине вікно</h2><div class="hl-row lv-' + (i.set && i.code ? 'ok' : 'warn') + '"><span class="hl-dot">' + (i.set && i.code ? '●' : '▲') + '</span><div><b>Токен Єдиного вікна ' + (i.set ? 'вказано' : 'не вказано') + (i.code ? ' · ЄДРПОУ ' + esc(i.code) : '') + '</b><small>' +
       (i.last ? 'API відповів ' + esc(tkTime(i.last)) : 'токен — у кабінеті cabinet.customs.gov.ua: «Бізнесу» → «Моя акредитація»') + '</small></div></div>' +
       '<div class="hl-npf"><input id="hlSwCode" inputmode="numeric" autocomplete="off" placeholder="ЄДРПОУ" aria-label="ЄДРПОУ підприємства" value="' + esc(i.code || '') + '" style="max-width:9em"><input id="hlSwTok" type="password" autocomplete="off" placeholder="' + (i.set ? 'новий токен — щоб замінити' : 'вставте токен з кабінету') + '" aria-label="Токен API Єдиного вікна"><button class="primary" id="hlSwSave">Зберегти</button></div>' +
@@ -16071,7 +16112,7 @@
     if (lg) { store.del('panel_' + lg); store.del('buh_' + lg); }
     navBadge = {};
     if (lg) { store.del('tacho_' + lg); kvDel('scr_' + lg); kvDel('draft_exp_' + lg); kvDel('draft_tdoc_' + lg); kvDel('draft_trlph_' + lg); tpD = { plate: '', photos: [] }; kvDel('draft_rpt_' + lg); if (me && me.role) { shcWipe(shcKey(lg, me.role)); shcWipeView(''); kvDel(tfKey(lg, me.role)); kvDel('sync_' + lg + '|' + me.role); kvDel(rdKey(lg, me.role)); } } else shcKill(x => /^(shc|shcv|tf|sync|rd)[_|]/.test(x)).catch(() => {});   // чий був вхід, уже невідомо — стираємо всі копії
-    SHC = null; shcLoadP = null; Object.keys(apiFly).forEach(k => delete apiFly[k]); crD = null; lsWipe(); invOld = false; dmD = null; dmP = {}; dmSt = DM_ST0(); Object.values(FLT).forEach(f => { f.v = {}; f.open = false; }); $('dmFp').innerHTML = ''; $('dmFp')._h = ''; dmGen++; $('dmBody').innerHTML = ''; $('dmBar').innerHTML = ''; $('dmBar')._h = ''; $('dmSearch').value = ''; ux = null; uxS = []; uxSeq++; bzUx = null; $('unit').innerHTML = ''; od = odRet = null; odSeq++; $('old').innerHTML = ''; dcD = null; dcSeq++; dc = DC0(); $('dcBody').innerHTML = ''; $('dcH').textContent = 'Картка водія'; tc = null; pk = null; pkFiles = {}; pdDr = {}; pdOpen = ''; pdEd = ''; RD = null; tfLists = null; kvDel('rmpd'); RMPD_MEM = null; store.del('rmpdFile');   // приватне — не лишаємо на телефоні (безпека-11)
+    SHC = null; shcLoadP = null; Object.keys(apiFly).forEach(k => delete apiFly[k]); crD = null; lsWipe(); invOld = false; dmD = null; dmP = {}; dmSt = DM_ST0(); Object.values(FLT).forEach(f => { f.v = {}; f.open = false; }); $('dmFp').innerHTML = ''; $('dmFp')._h = ''; dmGen++; $('dmBody').innerHTML = ''; $('dmBar').innerHTML = ''; $('dmBar')._h = ''; $('dmSearch').value = ''; ux = null; uxS = []; uxSeq++; bzUx = null; $('unit').innerHTML = ''; od = odRet = null; odSeq++; $('old').innerHTML = ''; $('hlBody').innerHTML = ''; dcD = null; dcSeq++; dc = DC0(); $('dcBody').innerHTML = ''; $('dcH').textContent = 'Картка водія'; tc = null; pk = null; pkFiles = {}; pdDr = {}; pdOpen = ''; pdEd = ''; RD = null; tfLists = null; kvDel('rmpd'); RMPD_MEM = null; store.del('rmpdFile');   // приватне — не лишаємо на телефоні (безпека-11)
     Object.keys(localStorage).filter(k => /^rmpdSeen_|^hint_|^cuSent_/.test(k)).forEach(k => store.del(k));
     me = null; SCR = {};
     showLogin(silent ? 'Сесія завершилась — увійдіть ще раз.' + (OB.length ? ' На телефоні є не надіслані записи (' + OB.length + ') — після входу вони надішлються.' : '') : '');
