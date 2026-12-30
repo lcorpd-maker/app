@@ -9580,7 +9580,7 @@
   function markPanelRow() { { const p = $('bPanel'); if (p && !p.hidden && bPanelX && p.classList.contains('bp-inl')) { const r = document.querySelector('#bRows tr.brow[data-truck="' + String(bPanelX.id).replace(/"/g, '') + '"]'); if (r) bpInlinePut(p, r); } }   // після перемальовування таблиці — розгортка знову під своїм рядком
     document.querySelectorAll('#m51List [data-mid]').forEach(r => r.setAttribute('aria-pressed', String(!$('bPanel').hidden && !!bPanelX && r.dataset.mid === bPanelX.id)));
     m51Side();
-    document.querySelectorAll('#bRows tr.brow').forEach(r => { const on = !$('bPanel').hidden && bPanelX && r.dataset.truck === bPanelX.id; r.classList.toggle('sel', on); const o = r.querySelector('.bopen'); if (o) o.setAttribute('aria-expanded', String(on)); }); }
+    document.querySelectorAll('#bRows tr.brow').forEach(r => { const on = !$('bPanel').hidden && bPanelX && r.dataset.truck === bPanelX.id; r.classList.toggle('sel', on); const o = r.querySelector('.bopen'); if (o) o.setAttribute('aria-expanded', String(on)); }); bpStick(); }
   function bPanelClose() {
     const p = $('bPanel'); if (p.hidden) return; p.hidden = true; p.innerHTML = ''; bpInlineOut(); p.classList.remove('bp-inl', 'bp-free'); document.body.classList.remove('bpanel-on', 'bpanel-full', 'bexp-on'); navAuto(); markPanelRow();
     const rw = bPanelX && bRowOf(String(bPanelX.id)), f = bPanelX && ((rw && rw.querySelector('.bopen, summary')) || document.querySelector('#m51List [data-mid="' + bPanelX.id + '"]')); bPanelX = null; if (f) f.focus(); else if (bPanelFrom) try { bPanelFrom.focus(); } catch (e) {}
@@ -9817,7 +9817,12 @@
     if (bpFocus && p.contains(bpFocus.el)) { try { bpFocus.el.focus({ preventScroll: true }); if (bpFocus.s != null && bpFocus.el.setSelectionRange) bpFocus.el.setSelectionRange(bpFocus.s, bpFocus.e); } catch (e) {} } bpFocus = null;
     const nv = p.querySelector('.bpx-nav'); if (nv) nv.outerHTML = bpNavHtml(row.dataset.truck);   // підписи ‹ › — за свіжим порядком рядків
   }
-  function bpNavHtml(id) { const ids = bpVisIds(), i = ids.indexOf(id); return '<span class="bpx-nav"><button type="button" class="btn small" data-bpnav="-1"' + (i > 0 ? ' title="Попередня машина в списку (клавіша ↑)"' : ' disabled') + '>‹ ' + esc(ids[i - 1] || '') + '</button><button type="button" class="btn small" data-bpnav="1"' + (i >= 0 && i < ids.length - 1 ? ' title="Наступна машина в списку (клавіша ↓)"' : ' disabled') + '>' + esc(ids[i + 1] || '') + ' ›</button></span>'; }
+  /** Рядок відкритої машини лишається під заголовком таблиці, поки видно його розгортку; далі їде вгору разом з нею й не накриває інші машини. */
+  function bpStick() { const xr = $('bxRow'), row = document.querySelector('#bRows tr.brow.sel'), th = document.querySelector('#board .bcompact th'); if (!xr || !row || !th || !xr.isConnected) return;
+    const base = (parseFloat(getComputedStyle(th).top) || 0) + th.offsetHeight, h = row.offsetHeight; row.classList.toggle('stuck', xr.getBoundingClientRect().top < base + h - 1);
+    row.style.setProperty('--bx-top', Math.round(Math.min(base, xr.getBoundingClientRect().bottom - h)) + 'px'); $('bPanel').style.setProperty('--bx-under', Math.round(base + h + 8) + 'px'); }
+  addEventListener('scroll', bpStick, { passive: true }); addEventListener('resize', bpStick);
+  function bpNavHtml(id) { const ids = bpVisIds(), i = ids.indexOf(id); return '<span class="bpx-nav"><button type="button" class="btn small" data-bpnav="-1"' + (i > 0 ? ' title="Попередня машина в списку: ' + esc(ids[i - 1]) + ' (клавіша ↑)"' : ' disabled') + ' aria-label="' + esc('Попередня машина ' + (ids[i - 1] || '')) + '">‹<span class="n"> ' + esc(ids[i - 1] || '') + '</span></button><button type="button" class="btn small" data-bpnav="1"' + (i >= 0 && i < ids.length - 1 ? ' title="Наступна машина в списку: ' + esc(ids[i + 1]) + ' (клавіша ↓)"' : ' disabled') + ' aria-label="' + esc('Наступна машина ' + (ids[i + 1] || '')) + '"><span class="n">' + esc(ids[i + 1] || '') + ' </span>›</button></span>'; }
   let bpFocus = null;
   function bpInlineOut() { const p = $('bPanel'), w = document.querySelector('#board .bwork'), xr = $('bxRow'); const ae = document.activeElement;
     bpFocus = p && ae && p.contains(ae) && ae !== p ? { el: ae, s: ae.selectionStart, e: ae.selectionEnd } : null;   // автооновлення не забирає фокус і курсор
@@ -9834,6 +9839,8 @@
   /** З-018: з панелі машини — у її історію (рейси, кругорейси, ремонти за період). */
   function bpHist(x) { return hzCan() && x && x.id ? ' <button type="button" class="linkbtn bp-hist" data-hsgo="truck" data-hsid="' + esc(x.id) + '">Історія машини ›</button>' : ''; }
   /* 21.12 («Менше шуму»): шапка розгортки — «Подзвонити» і «Документи й історія водія», без повтору водія й причепа (вони в рядку машини) */
+  /** Заголовок розгортки: той самий номер, що в рядку, і поруч «Згорнути» (власниця 30.12, варіант А). Решта — для читача екрана. */
+  const bpxTtl = (x, pre, post) => '<h2 id="bpTitle" class="bpx-ttl"><span class="sr">' + esc(pre) + '</span><span class="plate ua">' + esc(x.id) + '</span>' + (post ? '<span class="sr">' + esc(post) + '</span>' : '') + '</h2><button type="button" class="btn small bp-x bpx-cl" title="Згорнути розгортку (Esc)">Згорнути</button>';
   const bpHdI = (x, dName, ph) => (ph ? '<a class="btn small bpx-call" href="tel:' + esc(ph.replace(/[^\d+]/g, '')) + '" title="' + esc((dName ? dName + ' · ' : '') + ph) + '">Подзвонити</a>' : '<span class="muted">телефону немає' + (isOffice() ? ' · <a href="#" class="link" data-bpph>додати</a>' : '') + '</span>') +
     bpDrvCard(x, dName, ph, 'Документи й історія водія') + (trlCan() && !(me.role === 'керівник' && x.trip) ? '<button type="button" class="linkbtn" data-bptrl title="' + esc('Причіп: ' + (x.trailer || 'не вказано')) + '">Змінити причіп</button>' : '') + (x.trip ? '' : trlAskHtml(x));   // у рейсі — рядком у «Що зробити»
   function bpDrvCard(x, dName, ph, lab) {
@@ -9887,7 +9894,7 @@
       } catch (e) {} }, 50);
     p.hidden = false; if (!inl) { document.body.classList.add('bpanel-on'); document.body.classList.toggle('bpanel-full', !bWide()); } navAuto(); markPanelRow();
     bpFit();
-    if (inl && wasId !== x.id) setTimeout(() => { const r = document.querySelector('#bRows tr.brow[data-truck="' + String(x.id).replace(/"/g, '') + '"]'); if (r) { const tb = document.querySelector('.top'); scrollTo({ top: r.getBoundingClientRect().top + scrollY - ((tb && tb.offsetHeight) || 56) - 40, behavior: nav ? 'auto' : 'smooth' }); } }, 0);   // рядок — під шапку, розгортка видна вся
+    if (inl && wasId !== x.id) setTimeout(() => { const r = document.querySelector('#bRows tr.brow[data-truck="' + String(x.id).replace(/"/g, '') + '"]'); if (r) { const th = document.querySelector('#board .bcompact th'), xr = $('bxRow'); scrollTo({ top: (xr ? xr.getBoundingClientRect().top - r.offsetHeight : r.getBoundingClientRect().top) + scrollY - ((parseFloat(getComputedStyle(th).top) || 56) + th.offsetHeight) - 8, behavior: nav ? 'auto' : 'smooth' }); } }, 0);   // рядок — під шапку, розгортка видна вся
     const navH = inl ? bpNavHtml(x.id) : '';
     if (!tid && inl) {   // З-032: вільна машина в розгортці — ті самі три колонки, що й рейс; усе «зробити» — одним списком
       const l = x.last, dMiss = /class="bdist miss"/.test(drvH), wr0 = office && !ro;
@@ -9902,7 +9909,7 @@
       const acts = (ct ? '<button type="button" class="' + (freeTxt && !nx ? 'btn' : 'primary') + '" data-bpnew="' + esc(x.id) + '" title="Вантаж уже є — завести рейс вручну">+ Новий рейс</button>' : '');   // коло 5: у вільної головна дія — «Підібрати вантаж», «Новий рейс» тихіший
       const qi = qInfo(x), qH = x.ech || qi || holdH ? bpSec('Черга', '<ul class="bp-list">' + echH + holdH + '</ul>') : '', ntS = bpNtI(x);
       const lastH = (l ? bpSec('Останній рейс', '<div>' + tripLink(l) + ' · ' + tripText(l) + '</div>' + (l.unload ? '<div class="muted">розвантаження ' + dd(l.unload) + '</div>' : '')) : '') + qH;   // «листів немає» — не окремою карткою
-      p.innerHTML = '<div class="bpx-top">' + bpHdI(x, dName, ph) + '<h2 id="bpTitle" class="sr">Машина ' + esc(x.id) + '</h2>' + (lgH ? lgH.replace('class="bp-lg"', 'class="bp-lg bpx-lg"') : '') + bpNtBtn(x) + navH + xBtn.replace('Закрити панель (Esc)', 'Згорнути (Esc)') + '</div>' +
+      p.innerHTML = '<div class="bpx-top">' + bpxTtl(x, 'Машина ', '') + navH + bpHdI(x, dName, ph) + (lgH ? lgH.replace('class="bp-lg"', 'class="bp-lg bpx-lg"') : '') + bpNtBtn(x) + '</div>' +
         '<div class="bpx">' +
         '<div class="bpx-a">' + (l && !lHand ? bpHandoff(l, l.id) : '') + bpSec('Що зробити <span class="count-pill' + (todo.length ? ' warn' : ' ok') + '">' + todo.length + '</span>', '<ul class="bp-open">' + (todo.join('') || '<li class="bp-allok"><span class="bpg">' + svgI(BP_ICO.ok) + '</span><span>Усе закрито</span><span></span></li>') + '</ul>' +
           (acts ? '<div class="bpx-act">' + acts + '</div>' : '')) + '</div>' +
@@ -9941,7 +9948,7 @@
       (qH || holdL ? '<div id="bpQBox" hidden>' + qH + holdL + '</div>' : '') + (ntS || '') + '</div>';
     const full = '<button type="button" class="linkbtn bp-fullk" id="bpFull" title="Кроки водія, кордон, рахунок, історія змін — на сторінці рейсу">Повна картка рейсу ↗</button>', asgB = me.role === 'керівник' && (x.logist || x.lead) ? '<button type="button" class="primary bp-asg" id="bpAsg" title="Доручити логісту: текст підставиться з того, чого бракує">Доручити…</button>' : '';
     p.classList.remove('bp-free');
-    if (inl) p.innerHTML = '<div class="bpx-top">' + bpHdI(x, dName, ph) + full + '<h2 id="bpTitle" class="sr">Рейс ' + esc(tid) + ': ' + esc(t.from || '?') + ' → ' + esc(t.to || '?') + '</h2>' + asgB + bpNtBtn(x) + navH + xBtn.replace('Закрити панель (Esc)', 'Згорнути (Esc)') + '</div>' + body;
+    if (inl) p.innerHTML = '<div class="bpx-top">' + bpxTtl(x, 'Машина ', ', рейс ' + tid + ': ' + (t.from || '?') + ' → ' + (t.to || '?')) + navH + bpHdI(x, dName, ph) + full + asgB + bpNtBtn(x) + '</div>' + body;
     else p.innerHTML = back + '<section class="bp-sec bp-top">' + bpWho(x, dName, ph, xBtn) +   // v57.1: спершу машина, водій і зв'язок; рейс — маршрутом, номер дрібно
       '<h2 id="bpTitle" class="bp-rt"><span class="sr">Рейс ' + esc(tid) + ': </span>' + esc(t.from || '?') + ' → ' + esc(t.to || '?') + '</h2>' + (bStage(x) && bStage(x).say ? '<p class="bp-say">' + esc(stgLab(bStage(x))) + '</p>' : '') + '<div class="bp-rsub"><span class="muted">рейс ' + esc(tid) + '</span> · ' + full + '</div>' + now + asgB + '</section>' + body + (lgH ? '<section class="bp-sec">' + lgH + '</section>' : '');
     bindPanel(x, tid); p.scrollTop = 0; p.focus({ preventScroll: true });   // v51: на головній сторінка не стрибає

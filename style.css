@@ -8727,3 +8727,28 @@ button[data-h1] .spin-s { width: 12px; height: 12px; border-width: 2px; }
   .hx-nc > div, .hx-nc > div:first-child, .hx-nc > div:last-child { display: grid; grid-template-columns: 100px minmax(0, 1fr); column-gap: 12px; max-width: none; padding: 9px 0; border-left: 0; } .hx-nc > div + div { border-top: 1px solid var(--line); }
   .hx-nc > div > .mu { font-size: 14px; line-height: 21px; margin: 0; }
 }
+
+/* ── Дошка: рядок машини і його розгортка — одна рамка й один колір (власниця 30.12, варіант А) ── */
+@media (min-width: 1200px) {
+  body.bexp-on #bRows tr.brow.sel > td, body.bexp-on #bRows tr.brow.sel:hover > td, body.bexp-on #bRows tr.bxrow > td, body.bexp-on #bRows tr.bxrow:hover > td { background: var(--sky); }
+  body.bexp-on #bRows tr.brow.sel > td { position: sticky; top: var(--bx-top, 92px); z-index: 2; border-top: 0; border-bottom: 0; box-shadow: inset 0 3px 0 var(--accent-text); }
+  body.bexp-on #bRows tr.brow.sel > td:first-child { box-shadow: inset 3px 0 0 var(--accent-text), inset 0 3px 0 var(--accent-text); }
+  body.bexp-on #bRows tr.brow.sel.s-urg > td:first-child { box-shadow: inset 3px 0 0 var(--accent-text), inset 0 3px 0 var(--accent-text), inset 8px 0 0 var(--bad-fg); }
+  body.bexp-on #bRows tr.brow.sel > td:last-child { box-shadow: inset -3px 0 0 var(--accent-text), inset 0 3px 0 var(--accent-text); }
+  body.bexp-on #bRows tr.bxrow > td { border-bottom: 0; box-shadow: inset 3px 0 0 var(--accent-text), inset -3px 0 0 var(--accent-text), inset 0 -3px 0 var(--accent-text); }
+  body.bexp-on #bRows tr.brow.sel > td:first-child { padding-left: 14px; }
+  body.bexp-on #bRows tr.brow.sel.stuck > td::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--line-strong); } body.bexp-on #bRows tr.brow.sel.stuck > td:first-child::after { left: 8px; } body.bexp-on #bRows tr.brow.sel.stuck > td:last-child::after { right: 3px; }
+  #bPanel.bp-inl .bp-now2 { white-space: normal; }
+  #bPanel.bp-inl { background: none; outline: 0; }
+  #bPanel.bp-inl :is(button, a, input, select, summary, #bpQBox) { scroll-margin-top: var(--bx-under, 170px); } #bRows .bopen { scroll-margin-top: 110px; }
+  /* решта машин блідіша: текст — тихим кольором (контраст лишається), номер і мітка — прозоріші; наведення повертає */
+  body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) > td { background: var(--surface-2); }
+  body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) > td, body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) > td :is(b, div, .badge, .b2-1, .b2-2) { color: var(--muted); }
+  body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) .b2-tk.bad, body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) .b2-tk.bad :is(b, div) { color: var(--bad-fg); }
+  body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) .badge { background: transparent; border-color: var(--line); }
+  body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) :is(.plate, .bprog) { opacity: .7; }
+}
+.bpx-ttl { display: inline-flex; margin: 0; } .bpx-ttl .plate.ua { font-size: 15px; line-height: 24px; }
+#bPanel.bp-inl .bpx-top .bpx-cl { display: inline-flex; align-items: center; min-width: 0; min-height: 36px; margin: 0; padding: 2px 12px; border: 1px solid var(--line-strong); font-size: 14px; }
+#bPanel.bp-inl .bpx-top { gap: 6px 12px; } #bPanel.bp-inl .bpx-nav { margin: 0 8px 0 0; }
+@media (min-width: 1200px) and (max-width: 1400px) { #bPanel.bp-inl .bpx-top { flex-wrap: wrap; gap: 6px 9px; } #bPanel.bp-inl .bpx-top .bpx-cl { padding: 2px 9px; font-size: 13px; } #bPanel.bp-inl .bpx-top .bpx-call { padding: 2px 9px; font-size: 13px; } #bPanel.bp-inl .bpx-top .bpx-drv { font-size: 13.5px; } #bPanel.bp-inl .bpx-nav { gap: 4px; } #bPanel.bp-inl .bpx-nav .btn.small { padding: 2px 11px; font-size: 15px; } #bPanel.bp-inl .bpx-nav .n { display: none; } }
