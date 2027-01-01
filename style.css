@@ -8698,7 +8698,7 @@ body:has(.dm-dlg) #offline { display: none; }
 .l2x-pop .l2x-pf { align-items: center; padding: 8px 12px; } .l2x-pf .l2x-nx { margin: 0 0 0 auto; padding: 0; border: 0; text-align: right; }
 .l2x-two .linkbtn { min-height: 0; padding-top: 0; padding-bottom: 0; } .l2x-fr { margin: 0; }
 .l2x-todo:not(.l2x-dn) + .l2x-rem { border-top: 0; padding-top: 0; } .l2x-todo:not(.l2x-dn) + .l2x-rem > .l2x-sh { display: none; }   /* дзвінок про документ — ще один рядок «Що зробити» */
-.l2x-two .linkbtn { color: var(--ink-2); }
+.l2x-pop .linkbtn { color: var(--ink-2); }
 @media (max-width: 760px) { .l2x-ph .l2x-pl { flex: 1; } .l2x-pop .l2x-ph { flex-wrap: nowrap; } .l2x-pop .l2x-call { order: 0; flex: none; margin-left: 0; } .l2x-cw { display: none; } .l2x-pf { flex-wrap: wrap; } .l2x-pf .l2x-nx { flex: 1 1 100%; margin: 0; text-align: left; order: -1; } .l2x-two .linkbtn { min-height: 44px; }
   .l2x-pop { width: auto; } .l2x-two { grid-template-columns: 1fr; } .l2x-two > .l2x-pb + .l2x-pb { border-left: 0; border-top: 1px solid var(--line); } }
 /* 29.12 (З-138): «Доручити» — хто отримає; механік: поломки першими */
