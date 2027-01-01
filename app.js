@@ -4957,7 +4957,7 @@
       const fr = t && +t.freight > 0 ? (+t.freight).toLocaleString('uk-UA') + ' ' + (DBCUR[String(t.cur || '').toUpperCase()] || t.cur || '') : '';
       const trip1 = t ? (x.trip ? '<span class="b2-unl">\u00a0· ' + (x.trip.unload ? esc(dd(x.trip.unload)) : x.trip.order ? '' : '<button type="button" class="bunl" data-bunl="' + esc(x.id) + '" title="' + esc(cap(bEstWhy(x.trip))) + '. Натисніть, щоб поставити дату">≈ ' + esc(dd(bUnlEst(x))) + '</button>') + '</span>' : '<span class="b2-unl">\u00a0· останній</span>') : '';
       const via = t ? tripVia(t) : '';
-      const tyM = me.role === 'механік' && t && t.tt && TC_LAB[t.tt] ? '<span> · ' + esc(TC_LAB[t.tt]) + '</span>' : '';   // 30.12 (З-147): механіку — тип рейсу, без клієнта й грошей
+      const tyM = me.role === 'механік' && t && t.tt && TC_LAB[t.tt] ? '<span> · ' + esc(TC_LAB[t.tt]) + '</span>' : '';   // 30.12 (З-154): механіку — тип рейсу, без клієнта й грошей
       const crs = x.trip && t.cross && /^(tob|brd)$/.test((bStage(x) || {}).grp || '') && bStage(x).say ? t.cross : '';   // пункт кордону — доки він попереду
       const trip2 = t ? '<span class="b2-cl">' + (via ? '<b>' + esc(via) + '</b> · ' : '') + esc(t.client ? trCl(t.client) : t.id) + tyM + '</span>' + (crs ? '<span class="b2-crs"><span class="c1">\u00a0· </span><span class="c2">через ' + viaX(crs) + '</span><span class="c1">' + esc(crs) + '</span>' + '</span>' : '') + (fr ? '<span class="b2-fr tnum">' + (t.client || t.id ? '\u00a0· ' : '') + esc(fr) + '</span>' : '') : '';   // клієнт скорочується, фрахт — повністю
       const tripT = t ? tripTextP(t) + ' · ' + t.id + (crs ? ' · через ' + crs : '') + (x.trip ? (t.unload ? ' · розвантаження ' + dd(t.unload) : '') : ' · останній') + (t.client ? ' · ' + t.client : '') + (fr ? ' · ' + fr : '') : '';
@@ -12784,7 +12784,7 @@
     const w = tripD && tripD.who && tripD.who[String(r['Рейс ID'])]; if (w) return w;
     const n = current && current.boss && current.boss.logist ? current.boss.logist[String(r['Авто ID'] || '')] : ''; return n ? { login: tbLogin(n), name: tbName(n) } : null;
   }
-  /* З-147 (власниця 30.12): картка за типом рейсу. Тип рахує сервер (tripdoc.card, TripCard.js); поки відповідь у дорозі — за полями рейсу. */
+  /* З-154 (власниця 30.12): картка за типом рейсу. Тип рахує сервер (tripdoc.card, TripCard.js); поки відповідь у дорозі — за полями рейсу. */
   const TC_C = { size: 'Контейнер, футів', seal: 'Пломба', way: 'Контейнер забираємо', doc: 'Документ на вантаж' }, TC_LAB = { intl: 'міжнародний', ua: 'по Україні', exp: 'переїзд на експорт', co: 'контейнеровоз', none: 'вид рейсу не обрано' };
   function tcType(r) {
     const c = tripD && tripD.docs && tripD.docs.card, t = String(r['Тип'] || '') + ' ' + String(r['Перехід'] || ''); if (c && c.type) return c.type;
@@ -12857,7 +12857,7 @@
       : tcHead({ id, route: ptC.map(esc).join(' → '), marks: adr + bot, acts, typ: tcLab(r), truck: v('Авто ID'), trl, drv, lgN });
     h += '<div class="tc-asg" id="tcAsg" hidden><label for="tcAsgT">Що доручити ' + esc(lgN) + '? Логіст побачить нотатку біля машини ' + esc(v('Авто ID')) + '.</label><textarea id="tcAsgT" rows="2" maxlength="300">' + esc(asgT) + '</textarea><div><button type="button" class="primary" id="tcAsgOk">Доручити</button> <button type="button" class="linkbtn" id="tcAsgNo">скасувати</button></div></div>' + (D.asg ? '<p class="muted small" id="tcAsgD">' + esc(D.asg) + '</p>' : '') +
       (dv ? '' : '<section class="tc-ask" id="tcAskW" hidden></section>') + '<div id="tripRsT"></div>' + tcDateHtml(r) + '<div id="tripDup">' + tcDupHtml(id) + '</div><div id="tripXl"></div>';   // З-040: довантаження — над розділами, видно одразу
-    const TY = dv ? '' : tcType(r), t2 = !dv && TY !== 'intl', CT = tcCont(r);   // З-147: по Україні, переїзд, контейнеровоз — «Маршрут і плитки»; міжнародний — як був
+    const TY = dv ? '' : tcType(r), t2 = !dv && TY !== 'intl', CT = tcCont(r);   // З-154: по Україні, переїзд, контейнеровоз — «Маршрут і плитки»; міжнародний — як був
     D.t2 = t2 ? TY : '';
     if (!dv) h += '<section class="tk-now' + (t2 ? ' t2' : '') + '"><div class="tk-st"><strong id="tripBadge">' + tcStage(r) + '</strong><span id="tripPl">' + tcPlace(id, r) + '</span></div><div class="' + (t2 ? 't2-b' : 'tk-do') + '" id="tripTk"></div></section>';
     // розділи
