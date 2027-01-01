@@ -5563,7 +5563,7 @@
     try {
       const { out: r, t0 } = await apiAfter('drvmoney', Object.assign(ym ? { month: ym } : {}, force ? { force: true } : {}));
       if (gone()) return; if (!r || !Array.isArray(r.rows)) throw new Error('Гроші водіїв не завантажились. Спробуйте ще раз');
-      const was = dmView(), same = was && JSON.stringify(was.rows) === JSON.stringify(r.rows), y = window.scrollY;
+      const was = dmView(), same = was && JSON.stringify([was.rows, was.bas]) === JSON.stringify([r.rows, r.bas]), y = window.scrollY;
       if (ym) dmP[ym] = { d: r, t: t0 }; else dmSave(r, t0);
       if (!same || force) { if (!document.querySelector('.ask-wrap') || !was) dmSt.ord = null; dmPaint(); if (was) window.scrollTo(0, y); }
       freshLine(fr, t0, false, again); scr();
@@ -5624,6 +5624,15 @@
     return '<li class="dm-li' + (r.x ? ' dm-off' : '') + '"><span class="tnum muted">' + dd(r.d) + '</span><span class="dm-w1">' + (tg ? '<button type="button" class="linkbtn dm-tg" data-dmt="' + esc(key) + '" aria-expanded="' + on + '">' + esc(t) + ' <span aria-hidden="true">' + (on ? '▾' : '▸') + '</span></button>' : '<b>' + esc(t) + '</b>') +
       '<small>' + w.concat(dmWho(r)).map((s, i) => '<span>' + s + '</span>').join(' · ') + (r.cur && !DM_CASHK[r.k] && !r.x ? ' · <span>у валюті, від гривень не віднято</span>' : '') + (r.dup ? ' · <span class="dm-w">можливо, те саме вже є в «Аналітиці»</span>' : '') + (dmUn(r) ? ' · ' + dmUn(r) : '') + '</small></span><b class="tnum r">' + dmVal(r) + '</b></li>' + (on ? dmTrl(r.T) : '');
   }
+  /** Довідка «за BAS» (власниця 26.12): що виплачено водієві за місяць за даними BAS. Суми, види й застереження — готові з сервера (dmBas_), «До виплати» не змінюють. */
+  function dmBas(r, D) {
+    const B = D.bas; if (!B) return ''; const x = B.by[r.w], who = B.who[r.w], key = 'bas|' + r.w, on = !!x && !!dmSt.trips[key], v = y => (y.approx ? '≈ ' : '') + (y.s < 0 ? '− ' : '') + crC(Math.abs(y.s), y.cur), rep = '(зараховано звітом, не видано)';
+    const sum = x ? x.sums.map(y => '<span>' + esc(y.k) + ' <b class="tnum nowrap">' + v(y) + '</b>' + (y.rep ? ' ' + rep : '') + '</span>').join(' · ') : B.has && !who ? 'виплат за місяць не видно' : '';
+    const t = 'Виплачено за BAS, ' + dmMonT(D.month), note = [who].concat(B.notes || []).filter(Boolean);
+    return '<ul class="dm-l dm-m dm-bas"><li class="dm-li"><span></span><span class="dm-w1">' + (x ? '<button type="button" class="linkbtn dm-tg" data-dmt="' + esc(key) + '" aria-expanded="' + on + '">' + t + ' <span aria-hidden="true">' + (on ? '▾' : '▸') + '</span></button>' : '<b>' + t + '</b>') +
+      (sum ? '<small class="dm-bs">' + sum + '</small>' : '') + note.map(n => '<small class="dm-w">' + esc(n) + '</small>').join('') + '<small>довідка для звірки, на «До виплати» не впливає' + (B.at ? '; прочитано ' + dmAt(B.at) : '') + '</small></span></li>' +
+      (on ? '<li class="dm-tr">' + x.rows.map(y => '<div><span class="tnum">' + dd(y.d) + '</span><span>' + esc(y.k) + (y.days ? ' <small>' + y.days + ' ' + plural(y.days, 'день', 'дні', 'днів') + (y.d1 && y.d2 ? ', ' + dd(y.d1) + '–' + dd(y.d2) : '') + '</small>' : '') + '</span><span class="tnum r">' + v(y) + '</span></div>').join('') + '</li>' : '') + '</ul>';
+  }
   function dmExp(r, D) {
     if (r.err) return '<div class="dm-x"><p class="muted">Розрахунок цього водія не вдався. Натисніть «Повторити»; якщо не допоможе, ми вже бачимо цей збій.</p></div>';
     const sal = r.recs.filter(x => !DM_CASHK[x.k] && (x.k !== 'debt' || x.x)).slice().reverse(), cs = r.recs.filter(x => DM_CASHK[x.k]), debt = r.recs.find(x => x.k === 'debt' && !x.x), due = dmU(r), M = dmMonT(D.month);
@@ -5631,7 +5640,7 @@
     const boss = D.can.debt, fix = r.calc != null ? '<li class="dm-li"><span></span><span class="dm-w1">Виходить за записами' + (D.now ? '<small class="dm-w">сума керівника на ' + dmG(Math.abs(r.due - r.calc)) + (r.due > r.calc ? ' більша' : ' менша') + '; діє вона, доки ' + (boss ? 'не виберете іншу' : 'керівник не вибере іншу') + '</small>' : '') + '</span><span class="tnum r">' + dmN(r.calc) + '</span></li>' : '';
     const left = '<section><h3>Зарплата за ' + M + ', грн</h3><ul class="dm-l">' + open + sal.map(dmLi).join('') + fix + '<li class="dm-li dm-sum"><span class="tnum">' + dd(D.asOf) + '</span><span class="dm-w1"><b>' + (due < 0 ? 'Разом видали наперед' : 'До виплати' + (D.now ? ' сьогодні' : '')) + '</b></span><b class="tnum r">' + (due == null ? '—' : dmN(due)) + '</b></li>' +
       (r.ap || []).map(a => '<li class="dm-li"><span></span><span class="dm-w1"><b>Кругорейс ' + esc(a.c) + '</b><small>' + (D.can.appr ? 'чекає вашого затвердження' : 'чекає затвердження керівника') + ', у суму ще не входить</small></span><span class="tnum r">≈ ' + dmN(a.s) + '</span></li>' + (a.T ? dmTrl(a.T) : '')).join('') + (D.now ? dmSpl(r) : []).map(x => '<li class="dm-li"><span></span><span class="dm-w1"><b>Кругорейс ' + esc(x.c) + '</b><small>чекає поділу' + (x.with ? ' з водієм ' + esc(x.with) : ' між двома водіями') + ', у суму ще не входить</small></span><span class="tnum r">' + (x.s ? '≈ ' + dmN(x.s) + ' на\u00a0двох' : '—') + '</span></li>').join('') + '</ul>' + (r.less || []).map(a => !a.sum ? '<p class="dm-back">Зараховано аванс ' + crC(a.got, a.cur) + ' від ' + dd(a.date) + ', але самого авансу вже немає. Якщо його не видавали, скасуйте «Зараховано аванс у валюті».</p>' : '<p class="dm-back">Аванс від ' + dd(a.date) + ' зменшили до ' + crC(a.sum, a.cur) + ', а в гривнях зараховано ' + crC(a.got, a.cur) + '. Скасуйте «Зараховано аванс у валюті» і зарахуйте ще раз.</p>').join('') +
-      (D.now && r.go ? '<p class="muted small">Кругорейс ' + esc(r.go) + ' у роботі: зарплата за нього додасться, коли її затвердять.</p>' : '') + '</section>';
+      (D.now && r.go ? '<p class="muted small">Кругорейс ' + esc(r.go) + ' у роботі: зарплата за нього додасться, коли її затвердять.</p>' : '') + dmBas(r, D) + '</section>';
     let right = '';
     if (D.now) {
       const C = r.cash, K = C ? ['UAH', 'EUR', 'PLN', 'USD'].filter(k => ['got', 'open', 'spent', 'adv', 'xch', 'left'].some(f => (C[f] || {})[k])) : [], neg = K.filter(k => C.left[k] < 0);
