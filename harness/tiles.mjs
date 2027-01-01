@@ -64,7 +64,7 @@ await job('передача', async () => { const p = await open('логіст',
   const s = n(p, 'save')[0]; ok(s && s.row['Передано в бухгалтерію'], '«Передати» — записано', s && s.row); ok(/передано/.test(await txt(p, tile('hand'))) , 'плитка одразу каже «передано»', await txt(p, tile('hand')));
   await card(p, '1303-101'); await p.click(tile('md') + ' .linkbtn'); await p.waitForTimeout(300); ok(await p.evaluate(() => navigator.clipboard.readText()) === '26UA000000000000F1', 'номер МД скопійовано');
   p.S.fail = 'tripdoc.ask'; await p.click(tile('cmr') + ' .btn'); await p.waitForTimeout(500); ok(await p.isEnabled(tile('cmr') + ' .btn') && /Попросити водія/.test(await txt(p, tile('cmr') + ' .btn')), 'сервер відмовив — кнопка повернулась'); p.S.fail = '';
-  await card(p, '2112-101'); await p.click('#tripTk .tk-add button:has-text("адреса розвантаження")'); await p.locator('.ask-wrap input, .ask-wrap textarea').first().fill('вул. Тестова 1, Київ'); await p.locator('.ask-wrap .primary').click(); await p.waitForTimeout(500); const ad = n(p, 'trip.addr')[0]; ok(ad && ad.addr.unload === 'вул. Тестова 1, Київ', 'адресу розвантаження вписано', ad); await p.context().close(); });
+  await card(p, '2112-101'); await p.click('#tripTk .t2-add button:has-text("адреса розвантаження")'); await p.locator('.ask-wrap input, .ask-wrap textarea').first().fill('вул. Тестова 1, Київ'); await p.locator('.ask-wrap .primary').click(); await p.waitForTimeout(500); const ad = n(p, 'trip.addr')[0]; ok(ad && ad.addr.unload === 'вул. Тестова 1, Київ', 'адресу розвантаження вписано', ad); await p.context().close(); });
 
 // 4. Розгортка Дошки
 await job('розгортка', async () => { const p = await open('логіст', 1536, 730, 'light'); await board(p, '1303');
