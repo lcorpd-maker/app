@@ -8750,6 +8750,43 @@ button[data-h1] .spin-s { width: 12px; height: 12px; border-width: 2px; }
   .hx-nc > div, .hx-nc > div:first-child, .hx-nc > div:last-child { display: grid; grid-template-columns: 100px minmax(0, 1fr); column-gap: 12px; max-width: none; padding: 9px 0; border-left: 0; } .hx-nc > div + div { border-top: 1px solid var(--line); }
   .hx-nc > div > .mu { font-size: 14px; line-height: 21px; margin: 0; }
 }
+
+/* ── Дошка: рядок машини і його розгортка — одна рамка й один колір (власниця 30.12, варіант А) ── */
+:root { --bx-line: color-mix(in srgb, var(--sky-ink) 72%, var(--sky)); }   /* рамка — темно-синя, не фіолетова: фіолетовий лишається посиланням */
+@media (min-width: 1200px) {
+  body.bexp-on #bRows tr.brow.sel > td, body.bexp-on #bRows tr.brow.sel:hover > td, body.bexp-on #bRows tr.bxrow > td, body.bexp-on #bRows tr.bxrow:hover > td { background: var(--sky); }
+  body.bexp-on #bRows tr.brow.sel > td { position: sticky; top: var(--bx-top, 92px); z-index: 1; border-top: 0; border-bottom: 0; box-shadow: inset 0 3px 0 var(--bx-line); }
+  body.bexp-on #bRows tr.brow.sel > td:first-child { box-shadow: inset 3px 0 0 var(--bx-line), inset 0 3px 0 var(--bx-line); }
+  body.bexp-on #bRows tr.brow.sel > td:last-child { box-shadow: inset -3px 0 0 var(--bx-line), inset 0 3px 0 var(--bx-line); }
+  body.bexp-on #bRows tr.bxrow > td { border-bottom: 0; box-shadow: inset 3px 0 0 var(--bx-line), inset -3px 0 0 var(--bx-line), inset 0 -3px 0 var(--bx-line); }
+  body.bexp-on #bRows tr.brow.sel > td:first-child { padding-left: 14px; }
+  @media (max-width: 1399px) { #board .bcompact.b2 tr.brow > td:first-child, body.bexp-on #bRows tr.brow.sel > td:first-child { padding-left: 12px; } body.bexp-on #bRows tr.brow.sel > td:last-child { padding-right: 11px; } #bPanel.bp-inl .bpx-ttl { margin-left: -2px; } }
+  body.bexp-on #bRows tr.brow.sel.stuck > td::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--line-strong); } body.bexp-on #bRows tr.brow.sel.stuck > td:first-child::after { left: 3px; } body.bexp-on #bRows tr.brow.sel.stuck > td:last-child::after { right: 3px; }
+  #bPanel.bp-inl .bp-now2 { white-space: normal; }
+  #bPanel.bp-inl { background: none; outline: 0; }
+  #bPanel.bp-inl :is(button, a, input, select, summary, #bpQBox) { scroll-margin-top: var(--bx-under, 170px); } #bRows :is(.bopen, .bunl, .bpick) { scroll-margin-top: 110px; }
+  /* решта машин блідіша: текст — тихим кольором (контраст лишається), номер і мітка — прозоріші; наведення повертає */
+  body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) > td { background: var(--surface-2); }
+  body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) > td, body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) > td :is(b, div, .badge, .b2-1, .b2-2) { color: var(--muted); }
+  body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) .b2-tk.bad, body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) .b2-tk.bad :is(b, div) { color: var(--bad-fg); }
+  body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) .badge { background: transparent; border-color: var(--line); }
+  body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) :is(.b2-unl, .bunl, .bpick, .b2-tk:not(.bad), .b2-more:not(.bad), .b2-cl, .b2-fr, .b1-fs) { color: var(--muted); }
+  body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) :is(b, .bunl) { font-weight: 500; }
+  body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) .btruck { background: var(--surface-2); }
+  body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) :is(.plate, .bprog) { opacity: .7; }
+  body.bexp-on #bRows tr.brow:not(.sel):not(:hover):not(:focus-within) .nt-chip { opacity: .85; font-weight: 500; }
+}
+.bpx-ttl { display: inline-flex; margin: 0; } .bpx-ttl .plate.ua { font-size: 15px; line-height: 24px; }
+#bPanel.bp-inl .bpx-top .bpx-cl { display: inline-flex; align-items: center; min-width: 0; min-height: 36px; margin: 0; padding: 2px 12px; border: 1px solid var(--line-strong); font-size: 14px; }
+#bPanel.bp-inl .bpx-top { gap: 6px 12px; } #bPanel.bp-inl .bpx-nav { margin: 0 8px 0 0; }
+@media (min-width: 1200px) and (max-width: 1400px) { #bPanel.bp-inl .bpx-top { flex-wrap: wrap; gap: 6px 7px; } #bPanel.bp-inl .bpx-top .bpx-nav { margin-right: 2px; } #bPanel.bp-inl .bpx-top .bp-asg { padding: 4px 9px; font-size: 13px; } #bPanel.bp-inl .bpx-top .bpx-cl { padding: 2px 9px; font-size: 13px; } #bPanel.bp-inl .bpx-top .bpx-call { padding: 2px 9px; font-size: 13px; } #bPanel.bp-inl .bpx-top .bpx-drv { font-size: 13.5px; } #bPanel.bp-inl .bpx-nav { gap: 4px; } #bPanel.bp-inl .bpx-nav .btn.small { padding: 2px 6px; } }
+.bx-fold { display: none; }
+@media (min-width: 1200px) {   /* рядок прилип — «Згорнути» і сусідні машини під рукою; місце зайняте завжди, тому рядок не стрибає */
+  body.bexp-on #bRows tr.brow.sel > td.c-drv { overflow: visible; padding-right: 0; z-index: 2; } #bPanel.bp-inl { isolation: isolate; }
+  body.bexp-on #bRows tr.sel .bx-fold { display: inline-flex; visibility: hidden; margin: 4px 0 0; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); overflow: hidden; } body.bexp-on #bRows tr.sel.stuck .bx-fold { visibility: visible; } body.bexp-on #bRows tr.sel.stuck .c-trip .b2-2 { padding-left: var(--bx-over, 0); }
+  #bRows .bx-fold button { width: auto; min-width: 20px; min-height: 24px; margin: 0; padding: 0 3px; border: 0; border-radius: 0; background: none; color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; line-height: 24px; white-space: nowrap; cursor: pointer; } #bRows .bx-fold button + button { border-left: 1px solid var(--line-strong); } #bRows .bx-fold button:hover { background: var(--surface-2); } #bRows .bx-fold button:disabled { color: var(--muted); opacity: .45; cursor: default; } #bRows .bx-fold button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  body.bexp-on #bRows tr.sel .badge { background: var(--card); } #bPanel.bp-inl .tk-al { background-color: var(--card); }
+}
 .l2x-old { font-size: 13px; margin-left: 4px; }
 
 /* 30.12: «Звірка з BAS» у «Боржниках» */
