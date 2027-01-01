@@ -1081,7 +1081,7 @@
   /* КОРДОН (полірування 08.12) — справжня таблиця: пункт · черга · ↑↓ · мої машини фішками, як у конвеєрі, без переносу посеред рядка.
      Що не влазить у рядок — «+N» з підказкою. Телефон — по рядку на пункт («Краковець 3,1 дн ↑ · 2 мої ›»), торкання розгортає фішки. */
   function l2BrdHtml(h) {
-    const B = h.border, ph = l2Phone(), top = r => B.inn && (r.best || r.bestIn && nkOk(r.inn)) ? 0 : 1, R = B.rows.slice().sort((a, b) => top(a) - top(b));   // з двома напрямками рядки вищі й влазять не всі: найшвидші пункти — першими, щоб не сховались за «ще N»
+    const B = h.border, ph = l2Phone(), top = r => !B.inn ? 0 : r.best || r.bestIn && nkOk(r.inn) ? 0 : r.mine.some(m => !m.plan) ? 1 : 2, R = B.rows.slice().sort((a, b) => top(a) - top(b));   // з двома напрямками рядки вищі й влазять не всі: найшвидші пункти, а тоді ті, де машина вже на кордоні, — першими, щоб не сховались за «ще N»
     const ar = t => t === 'up' ? '<span class="l2-up" title="черга зросла за добу" aria-label="зросла">↑</span>' : t === 'down' ? '<span class="l2-down" title="черга зменшилась за добу" aria-label="зменшилась">↓</span>' : t === 'flat' ? '<span class="l2-flat" title="майже без змін за добу" aria-label="без змін">→</span>' : '';
     const mcap0 = ph ? 99 : window.innerWidth < 1400 ? B.inn ? 1 : 2 : B.inn && window.innerWidth < 1500 ? 1 : 3, opn = r => !ph && !!l2Open['brd:' + r.key];   // 16.12 (зауваження 1.6): «+N» розгортає машини лише свого пункту (той самий ключ, що на телефоні)
     if (!ph) Object.keys(l2Open).forEach(k => { if (/^brd:/.test(k) && !R.some(r => 'brd:' + r.key === k && r.mine.length > mcap0)) delete l2Open[k]; });   // пункт зник або машин стало мало — розгортання не лишається «висіти»
