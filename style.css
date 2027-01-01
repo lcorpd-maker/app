@@ -8670,6 +8670,28 @@ body:has(.dm-dlg) #offline { display: none; }
 @media (max-width: 760px) { .np-r .link { min-height: 44px; } }
 .np-w small { margin-left: 6px; } @media (min-width: 761px) { .hl-row small .link { min-height: 0; padding: 0; } }
 
+/* 29.12 (власниця): віконце машини блоками — де зараз · що зробити · рейс · машина й водій */
+.l2x-pop { width: 640px; }
+.l2x-now { padding: 10px 12px; display: grid; gap: 6px; }
+.l2x-st { font-size: 15px; } .l2x-st > b:first-child { font-size: 17px; font-weight: 800; } .l2x-now .l2x-kv { grid-template-columns: 70px 1fr; }
+.l2x-wh { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; font-size: 13px; } .l2x-wb { display: flex; gap: 6px; }
+.l2x-pop .l2x-todo { border-top: 1px solid var(--line); border-bottom: 0; padding: 8px 12px; gap: 6px; }
+.l2x-pop .l2x-sh { font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.l2x-pop .l2x-tt b { font-weight: 600; }
+.l2x-two { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
+.l2x-two > .l2x-pb { padding: 8px 12px 10px; align-content: start; } .l2x-two > .l2x-pb + .l2x-pb { border-left: 1px solid var(--line); }
+.l2x-two .l2x-kv { grid-template-columns: 70px 1fr; } .l2x-rt { margin: 0; font-size: 15px; font-weight: 800; }
+.l2x-tel { white-space: nowrap; font-weight: 400; }
+.l2x-pap { list-style: none; margin: 4px 0 0; padding: 6px 0 0; border-top: 1px dashed var(--line-strong); display: grid; gap: 3px; }
+.l2x-pap li { display: grid; grid-template-columns: 70px 1fr; gap: 8px; align-items: baseline; font-size: 13px; } .l2x-pap li > span { color: var(--muted); font-size: 12px; } .l2x-pap b { font-weight: 600; overflow-wrap: anywhere; } .l2x-pap small { color: var(--muted); font-weight: 400; white-space: nowrap; }
+.l2x-pap .ok b::before { content: "✓ "; color: var(--ok-fg); } .l2x-pap .bad b { color: var(--bad-fg); }
+.l2x-pop .l2x-call { margin-left: auto; }
+.l2x-pop .l2x-pf { align-items: center; padding: 8px 12px; } .l2x-pf .l2x-nx { margin: 0 0 0 auto; padding: 0; border: 0; text-align: right; }
+.l2x-two .linkbtn { min-height: 0; padding-top: 0; padding-bottom: 0; } .l2x-fr { margin: 0; }
+.l2x-todo:not(.l2x-dn) + .l2x-rem { border-top: 0; padding-top: 0; } .l2x-todo:not(.l2x-dn) + .l2x-rem > .l2x-sh { display: none; }   /* дзвінок про документ — ще один рядок «Що зробити» */
+.l2x-pop .linkbtn { color: var(--ink-2); }
+@media (max-width: 760px) { .l2x-ph .l2x-pl { flex: 1; } .l2x-pop .l2x-ph { flex-wrap: nowrap; } .l2x-pop .l2x-call { order: 0; flex: none; margin-left: 0; } .l2x-cw { display: none; } .l2x-pf { flex-wrap: wrap; } .l2x-pf .l2x-nx { flex: 1 1 100%; margin: 0; text-align: left; order: -1; } .l2x-two .linkbtn { min-height: 44px; }
+  .l2x-pop { width: auto; } .l2x-two { grid-template-columns: 1fr; } .l2x-two > .l2x-pb + .l2x-pb { border-left: 0; border-top: 1px solid var(--line); } }
 /* 29.12 (З-138): «Доручити» — хто отримає; механік: поломки першими */
 .k3-who { margin: 2px 0 8px; font-size: 14px; }
 .mech-l { display: flex; flex-direction: column; gap: 16px; }
@@ -8757,3 +8779,12 @@ button[data-h1] .spin-s { width: 12px; height: 12px; border-width: 2px; }
   .p3-mv select, .p3-mv input, .p3-mvb select, .p3-mvb input, .p3-mg select, .p3-mg input { min-height: 44px; font-size: 16px; } .p3-more, .p3-wt .linkbtn, .p3-cr .p3-t .linkbtn, .p3-lh .linkbtn { min-height: 44px; } .p3-days { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
   .p3-t thead { display: none; } .p3-t tr { display: grid; grid-template-columns: minmax(0, 1fr); padding: 8px 0; border-bottom: 1px solid var(--line); } .p3-t th, .p3-t td { border: 0; padding: 3px 0; } .p3-t td { display: flex; justify-content: space-between; gap: 12px; } .p3-t td::before { content: attr(data-l); color: var(--muted); font-weight: 400; text-align: left; white-space: normal; } .p3-sc { max-height: none; }
 }
+.l2x-old { font-size: 13px; margin-left: 4px; }
+
+/* 30.12: «Звірка з BAS» у «Боржниках» */
+.rc-g .db-lb { align-items: center; color: var(--ink); min-height: 44px; font-size: 16px; } .rc-g .db-lb small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.rc-g .rc-s, .rc-g .rc-s:hover { cursor: default; background: none; }
+.rc-h { margin: 0; padding: 8px 18px 10px; } .rc-why { color: var(--ink-2); overflow-wrap: anywhere; } .rc-m { margin: 0; padding: 10px 18px 14px; } .rc-u { margin: 0; padding: 0 18px 10px; }
+.rc-at { margin: 0 0 10px; font-size: 14px; color: var(--ink-2); } .rc-at.old { padding: 8px 12px; border: 1px solid var(--warn-bd); border-radius: 10px; color: var(--warn-fg); } .rc-t { margin: 0 0 10px; color: var(--ink-2); }
+.rc-f { padding: 14px 18px; } .rc-f { margin-bottom: 12px; } .rc-f label { margin-top: 0; } .rc-f textarea { display: block; width: 100%; margin: 8px 0; padding: 10px 12px; box-sizing: border-box; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--ink-2); border-radius: 10px; } #dbList .err-box { margin-bottom: 10px; } .rc-f p, .rc-w, .rc-sk, .rc-f details { margin: 0 0 8px; overflow-wrap: anywhere; } .rc-w { padding: 8px 12px; border: 1px solid var(--warn-bd); border-radius: 10px; color: var(--warn-fg); font-size: 14px; } .rc-f summary { cursor: pointer; padding: 4px 0; } .rc-b { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .rc-b button.primary, .rc-b button.btn { width: auto; margin: 0; min-height: 44px; padding: 8px 18px; font-size: 15px; }
+@media (max-width: 600px) { .rc-g .btn, .rc-f .btn, #dbList [data-rcf], #dbList [data-rcretry] { min-height: 44px; } }
