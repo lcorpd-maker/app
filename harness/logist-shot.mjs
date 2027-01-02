@@ -52,13 +52,13 @@ for (const s of shots) {
   if (!a.nav.includes('circ')) { bad++; console.log('✗ «Кругорейси» немає в меню логіста', a.nav); }
   if (ROLE === 'логіст' && await page.$('#tripAsg')) { bad++; console.log('✗ у логіста є «Доручити логісту»'); }
   // 21.12: фільтр
-  await page.click('[data-tbfopen]'); await page.waitForSelector('.tq-fp'); await page.selectOption('[data-tbf="kind"]', 'i'); await page.waitForTimeout(200);
+  await page.click('[data-flop]'); await page.waitForSelector('.tq-fp'); await page.selectOption('[data-flk="kind"]', 'i'); await page.waitForTimeout(200);
   await check('рейси-логіст-фільтр', '#trips2 .tq-l', w < 760);
   // 21.12: дата з клавіатури, «Готово» з першого натиску
-  { await page.focus('[data-tbf="d1"]'); await page.keyboard.type('12012026'); await page.click('[data-tbfclose]'); await page.waitForTimeout(500);
+  { await page.focus('[data-flk="d1"]'); await page.keyboard.type('12012026'); await page.click('[data-flclose]'); await page.waitForTimeout(500);
     const st = await page.evaluate(() => ({ open: !!document.querySelector('.tq-fp'), chip: (document.querySelector('.tq-chips') || {}).innerText || '' }));
     const okD = !st.open && /01\.12|12\.01/.test(st.chip); if (!okD) bad++; console.log((okD ? '✓' : '✗') + ' дата з клавіатури й «Готово»', JSON.stringify(st)); }
-  await page.click('[data-tbclr]'); await page.evaluate(() => { const x = document.querySelector('[data-tbfclose]'); if (x) x.click(); });
+  await page.click('[data-flclr]'); await page.evaluate(() => { const x = document.querySelector('[data-flclose]'); if (x) x.click(); });
   // 21.12: повна картка рейсу на весь екран — у дорозі й розвантажений
   for (const [nm, sel] of [['в-дорозі', '.tq-go .tq-r'], ['розвантажений', '.tb-mon:not(.tq-go) .tq-r:not(.tq-g)']]) {
     const ok = await page.evaluate(s => { const x = document.querySelector('#trips2 ' + s); if (x) { x.click(); return true; } }, sel); if (!ok) { if (w >= 760) { console.log('✗ немає рядка ' + nm); bad++; } continue; }
