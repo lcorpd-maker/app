@@ -6975,7 +6975,7 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 .tc-sb .addrc .adtog { margin-left: auto; }
 /* 21.12, друге коло: «Рейси» і картка рейсу — телефон ≥ 44 px, стан словом і кольором, кнопки фільтра одним рядком */
 #trips2 .tb-sel[hidden] { display: none; }
-.tq-fa { justify-content: flex-end; } .tq-fa #tbSv { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-right: auto; } .tq-fa #tbSv:empty { display: none; }
+.tq-fa { justify-content: flex-end; }
 .tq-chips .linkbtn { font-size: 14px; color: var(--accent-text); font-weight: 600; }
 .tc-sec .linkbtn { font-size: 14px; color: var(--accent-text); }
 .tc-sum.bad { color: var(--bad-fg); font-weight: 600; } .tc-mt td.bad { color: var(--bad-fg); }
