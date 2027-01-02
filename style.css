@@ -6975,7 +6975,7 @@ tr.row-upd > td { animation: rowUpdC 3s ease-out; }
 .tc-sb .addrc .adtog { margin-left: auto; }
 /* 21.12, друге коло: «Рейси» і картка рейсу — телефон ≥ 44 px, стан словом і кольором, кнопки фільтра одним рядком */
 #trips2 .tb-sel[hidden] { display: none; }
-.tq-fa { justify-content: flex-end; } .tq-fa #tbSv { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-right: auto; } .tq-fa #tbSv:empty { display: none; }
+.tq-fa { justify-content: flex-end; }
 .tq-chips .linkbtn { font-size: 14px; color: var(--accent-text); font-weight: 600; }
 .tc-sec .linkbtn { font-size: 14px; color: var(--accent-text); }
 .tc-sum.bad { color: var(--bad-fg); font-weight: 600; } .tc-mt td.bad { color: var(--bad-fg); }
@@ -8419,6 +8419,49 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 @media (max-width: 760px) { .bmynote { flex-direction: column; align-items: stretch; gap: 10px; } .bmynote .btn { min-height: 48px; } }
 .ask .lgc-tip, #bMyNote .btn.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); text-align: center; justify-content: center; } .ask .lgc-tip:hover, #bMyNote .btn.primary:hover { background: var(--primary-hover); } #bMyNote .btn.primary { min-height: 44px; padding: 0 18px; font-size: 15px; }
 .ask.tour { max-width: min(520px, calc(100vw - 24px)); }
+/* 26.12, п. 12: «RMPD рейсу» — готовий RMPD поруч із рейсом і CMR */
+.rcsheet { max-width: 760px; }
+.rcsheet.rp-wide { grid-template-columns: minmax(0, 760px) minmax(0, min(520px, calc((92vh - 48px) * .72))); max-width: min(1320px, calc(100vw - 24px)); }
+.rcsheet .rp-main > p { margin: 0; }
+.rcsheet h2, .rcsheet .rp-main > p { margin: 0; } .rcsheet .rp-main { gap: 6px; }
+.rcsheet .rp-main > p.rq-st { padding: 8px 12px; border: 1px solid var(--ok-fg); border-radius: var(--r); background: var(--ok-bg); color: var(--ok-fg); font-size: 14px; line-height: 1.4; }
+.rcsheet .rp-main > p.rq-st.rq-bad { border-color: var(--bad-fg); background: var(--bad-bg); color: var(--bad-fg); } .rcsheet .rp-main > p.rq-st.rq-look { border-color: var(--warn-bd); background: var(--warn-bg); color: var(--warn-fg); }
+.rcsheet .rp-main > p.ec-warn { padding: 8px 12px; font-size: 14px; line-height: 1.4; }
+.rcsheet .rq-lk { display: flex; flex-wrap: wrap; gap: 8px; } .rcsheet .rq-lk .btn { min-height: 36px; }
+.rcsheet .rq-no { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); color: var(--ink-2); font-size: 14px; line-height: 1.45; }
+.rcsheet .rq-t { border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.rcsheet .rq-r { display: grid; grid-template-columns: 20px minmax(0, 150px) minmax(0, 1fr) minmax(0, 1fr); gap: 2px 10px; align-items: baseline; padding: 3px 10px; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.rcsheet .rq-r:last-child { border-bottom: 0; }
+.rcsheet .rq-h { font-size: 12.5px; font-weight: 600; color: var(--muted); background: var(--surface-2); }
+.rcsheet .rq-m i { font-style: normal; font-weight: 800; color: var(--muted); }
+.rcsheet .rq-ok .rq-m i { color: var(--ok-fg); } .rcsheet .rq-look .rq-m i { color: var(--warn-fg); } .rcsheet .rq-bad .rq-m i { color: var(--bad-fg); }
+.rcsheet .rq-r.rq-bad { background: var(--bad-bg); } .rcsheet .rq-r.rq-look { background: var(--warn-bg); }
+.rcsheet .rq-l { color: var(--ink-2); } .rcsheet .rq-r small { margin-left: 6px; font-size: 12px; font-weight: 500; color: var(--ink-2); } .rcsheet .rq-l small { display: block; margin: 0; }
+.rcsheet .rq-b em { font-style: normal; color: var(--muted); }
+.rcsheet .rq-n { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; } .rcsheet .rq-n:last-child { border-bottom: 0; }
+.rcsheet .rq-n > span { flex: 1 1 260px; min-width: 0; } .rcsheet .rq-n small { display: block; color: var(--ink-2); font-size: 13px; overflow-wrap: anywhere; } .rcsheet .rq-n .btn { min-height: 40px; }
+.rcsheet .rq-foot { position: sticky; bottom: calc(-1 * 18px); z-index: 2; display: flex; margin-bottom: calc(-1 * 18px); padding: 10px 0 14px; background: var(--card); box-shadow: none; border-top: 1px solid var(--line); }
+.rcsheet .rq-fix { flex: 1; } .rcsheet .rq-fix label { display: block; margin: 0 0 4px; font-size: 14px; } .rcsheet .rq-fix textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; margin-bottom: 8px; }
+@media (max-width: 700px) {
+  .rcsheet .rq-r { grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr); padding: 6px 8px; } .rcsheet .rq-h { display: none; }
+  .rcsheet .rq-l { grid-column: 2 / -1; font-size: 13px; } .rcsheet .rq-l small { display: inline; margin-left: 6px; }
+  .rcsheet .rq-r > b { grid-column: 2; } .rcsheet .rq-r > b::before, .rcsheet .rq-b::before { content: attr(data-h); display: block; font-size: 11.5px; font-weight: 500; color: var(--muted); } .rcsheet .rq-b small { display: none; }
+  .rcsheet .rq-r.rq-ok { grid-template-columns: 20px minmax(0, 104px) minmax(0, 1fr); } .rcsheet .rq-r.rq-ok .rq-l { grid-column: 2; } .rcsheet .rq-r.rq-ok > b { grid-column: 3; } .rcsheet .rq-r.rq-ok > b::before, .rcsheet .rq-r.rq-ok .rq-b { display: none; }   /* збігається — досить одного значення */
+  .rcsheet .rp-main { padding-right: 0; } .rcsheet h2 { padding-right: 44px; } .rcsheet .rq-lk .btn { min-height: 44px; }
+  .rcsheet .rq-foot > .btn, .rcsheet .rq-foot > .primary { flex: 1 1 40%; justify-content: center; } .rcsheet .rq-foot > .primary { flex-basis: 100%; }
+}
+/* 26.12: «копіювати» й номер RMPD — контраст ≥ 4,5 */
+.rcsheet p .linkbtn, .rcsheet .rq-n .linkbtn { color: var(--accent-text); }
+.rcsheet .rq-fix p { margin: 0 0 6px; font-size: 14px; line-height: 1.4; }
+.rcsheet .rq-fix textarea { display: block; width: 100%; box-sizing: border-box; min-height: 60px; margin: 4px 0 8px; padding: 8px 10px; border: 1px solid var(--field-bd, var(--ink-2)); border-radius: var(--r); background: var(--card); color: var(--ink); font: inherit; font-size: 16px; resize: vertical; }
+.rcsheet .rq-fix p.rq-stop { color: var(--bad-fg); }
+.rcsheet .rq-km { display: block; } .rcsheet .rq-r small.rq-was { display: block; margin: 0; font-weight: 500; font-size: 12px; color: var(--warn-fg, var(--ink-2)); }
+@media (max-width: 599px) { .rcsheet .rq-foot > .btn { flex-basis: 100%; } }
+.rcsheet .rq-own { flex: 1 1 260px; margin: 0; align-self: center; font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+@media (max-width: 599px) { .rcsheet .rq-fix .ec-top button { flex: 1 1 100%; } }
+/* оригінал підтвердження PUESC: сторінка завжди світла, як у листі */
+.ask.rmpdorig { display: flex; flex-direction: column; width: 100%; max-width: 900px; height: calc(100dvh - 24px); max-height: none; padding: 8px; box-sizing: border-box; } .rmpdorig iframe { flex: 1; min-height: 0; width: 100%; border: 0; border-radius: 8px; background: #fff; }
+.ask.rmpdorig .ask-btns { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .rmpdorig .ask-btns button { margin: 0; min-height: 44px; }
 /* 29.12 (З-096): «Здоров'я програми» → чати Telegram, з яких беремо заявки */
 .tg-li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 0; border-bottom: 1px solid var(--line); } .tg-li small { display: block; color: var(--muted); } .tg-li .linkbtn { min-height: 32px; } #hlInb > .btn { margin: 8px 0 12px; }
 .ord-list > .bad { margin: 6px 0; color: var(--bad-fg); }
@@ -8654,6 +8697,21 @@ body:has(.tdview) .toast { top: calc(64px + env(safe-area-inset-top, 0px)); bott
 .hx-rf .nt:empty { display: none; }
 #unit .dc-map .ov .dc-a { border: 0; background: none; padding: 0; margin: 0; min-height: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
 @media (max-width: 760px) { .hx-t .hx-r.g { grid-template-columns: minmax(0, 1fr); gap: 2px; } .hx-t .hx-r.g .r { text-align: left; } }
+.hl-rmb { margin-top: 10px; }
+.rcsheet .rq-at { font-weight: 500; }
+.rcsheet .rq-st .linkbtn { display: block; margin: 0 0 0 -6px; color: inherit; text-decoration: underline; }
+@media (max-width: 599px) { .rcsheet .rq-st .linkbtn { min-height: 44px; } }
+.rcsheet .rq-own.rq-todo { flex: 1 1 100%; }
+.rcsheet .rq-own .linkbtn { display: block; min-height: 32px; padding: 0; text-align: left; }
+@media (max-width: 599px) { .rcsheet .rq-foot > .rq-todo ~ .btn { flex: 1 1 40%; padding-inline: 8px; } }
+.rcsheet .rq-foot.rq-more { box-shadow: 0 -10px 14px -8px color-mix(in srgb, var(--ink) 35%, transparent); }
+.rpsheet .rp-fixs { padding: 8px 12px; font-size: 14px; line-height: 1.4; } .rpsheet .rp-fixs ul { margin: 4px 0; padding-left: 20px; } .rpsheet .rp-fixs li + li { margin-top: 4px; } .rpsheet .rp-fixs p { margin: 4px 0 0; font-size: inherit; color: inherit; }
+.rcsheet .rq-tel { min-height: 44px; margin-top: 6px; }
+@media (max-width: 599px) { .rcsheet .rq-own .linkbtn { min-height: 44px; } }
+@media (max-width: 700px) { .rcsheet .rp-main > p.rp-err, .rcsheet .rp-main > p.rp-note { padding-right: 48px; } }
+.rp-fixs .rp-tel { white-space: nowrap; } @media (max-width: 760px) { .rp-fixs .rp-tel { min-height: 44px; } }
+@media (max-width: 700px) { .rcsheet .rq-n .btn, .rcsheet [data-ecopy], .rp-fixs .btn { min-height: 44px; } }
+.rcsheet .rq-st .rq-tel { display: flex; width: fit-content; margin: 6px 0; }
 /* 29.12: плитка «рахунок ще не виставлено» веде в «До виставлення»; поки відкрите вікно запису грошей, плашка «надішлються самі» не суперечить йому */
 button.db-tile { font: inherit; color: inherit; text-align: left; cursor: pointer; } button.db-tile:hover { border-color: var(--accent); }
 body:has(.dm-dlg) #offline { display: none; }

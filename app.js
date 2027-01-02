@@ -53,10 +53,10 @@
   /* ── Сервер ── */
   const perfQ = [];
   // скільки чекати відповіді (ADR-019, Водій.md §9): довше — вважаємо, що зв'язку немає, і запис лишається в черзі на телефоні
-  const WAIT = { 'debt.nobas': 180000, 'debt.recon': 60000, 'old.import': 330000, 'old.trips': 45000, 'report.odo': 45000, 'cert.pdf': 90000, 'cert.scan': 90000, 'cert.file': 60000, 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'np.new.form': 60000, 'np.new.create': 150000, 'np.new.del': 60000, 'uta.import': 180000, 'truck.give': 45000, 'truck.take': 45000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'rmpd.prep': 90000, 'sent.prep': 90000, 'rmpd.read': 150000, 'order.measure': 330000, 'order.read': 180000, 'order.mail': 330000, 'order.file': 60000, 'order.get': 45000, 'order.list': 45000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'trip.delcheck': 45000, 'trip.del': 60000, 'trip.undel': 60000, 'trip.gone': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000, 'circles.boss': 150000, 'drvmoney': 150000, 'unit': 120000, 'repair.save': 90000, 'drvmoney.add': 90000, 'drvmoney.cancel': 90000, 'drvmoney.debt': 90000, 'money.give': 90000, 'routes.flush': 90000 };   // 11.12: перерахунок «Кругорейсів» після зміни рейсів — до 80 с, раніше обривався на 20 с
+  const WAIT = { 'debt.nobas': 180000, 'debt.recon': 60000, 'old.import': 330000, 'old.trips': 45000, 'report.odo': 45000, 'rmpd.check': 90000, 'rmpd.pull': 180000, 'rmpd.ok': 60000, 'cert.pdf': 90000, 'cert.scan': 90000, 'cert.file': 60000, 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'np.new.form': 60000, 'np.new.create': 150000, 'np.new.del': 60000, 'uta.import': 180000, 'truck.give': 45000, 'truck.take': 45000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'rmpd.prep': 90000, 'sent.prep': 90000, 'rmpd.read': 150000, 'order.measure': 330000, 'order.read': 180000, 'order.mail': 330000, 'order.file': 60000, 'order.get': 45000, 'order.list': 45000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'trip.delcheck': 45000, 'trip.del': 60000, 'trip.undel': 60000, 'trip.gone': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000, 'circles.boss': 150000, 'drvmoney': 150000, 'unit': 120000, 'repair.save': 90000, 'drvmoney.add': 90000, 'drvmoney.cancel': 90000, 'drvmoney.debt': 90000, 'money.give': 90000, 'routes.flush': 90000 };   // 11.12: перерахунок «Кругорейсів» після зміни рейсів — до 80 с, раніше обривався на 20 с
   /* Дії читання (той самий список, що VIEW.READ сервера): однакові одночасні запити склеюються, після них пам'ять синхронізації не скидається */
   const VIEW_RO = ['old.trips', 'debt.recon', 'unit', 'clients.tab', 'fuel.tab', 'debt.trips', 'cert.form', 'cert.file', 'driver.card', 'ft.trip', 'trv.list', 'trv.cfg', 'np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
-    'tripdoc', 'tripdoc.photo', 'rmpd.file', 'rmpd.prep', 'sent.prep', 'ai.info', 'debts', 'my.pay', 'report', 'report.odo', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'km.price', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra', 'notes', 'sync',
+    'tripdoc', 'tripdoc.photo', 'rmpd.file', 'rmpd.check', 'rmpd.prep', 'sent.prep', 'ai.info', 'debts', 'my.pay', 'report', 'report.odo', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'km.price', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra', 'notes', 'sync',
     'trip.next', 'np.pending', 'np.recent', 'clients.req', 'calc.market', 'codes.people', 'dist.exact', 'nbu', 'handover.list', 'circles.boss', 'drvmoney', 'circ.opts', 'pack.list', 'pack.file', 'trip.order', 'order.list', 'order.get', 'order.file'];   // 11.12 (цілісність): доповнено до VIEW.READ сервера — інакше «Кругорейси», «Видати код» тощо в «Подивитися як…» показували «Режим перегляду — зміни вимкнено»
   function viewErr() { const e = new Error('Це в перегляді недоступне: так робить лише сама людина на своєму пристрої.'); e.code = 'viewonly'; return e; }
   /* 15.12 (власниця): у «Подивитися як…» можна змінювати — сервер записує зміну від імені адміна з позначкою «як бухгалтер» тощо. Заблоковано лише те, що робить сама людина зі свого пристрою (сервер: VIEW.BLOCK). */
@@ -88,7 +88,7 @@
      • приймаємо лише вдалу відповідь (ok); помилку, «немає входу», «ще немає такої дії» завжди перевіряє старий сервер;
      • новий не відповів — READ_REST не питаємо його зовсім, щоб кожен запит не чекав двічі. */
   const READ_HOLD = 120000, READ_REST = 60000, READ_WAIT = 10000, READ_SKIP = 600000, readNo = {}; let readRest = 0;
-  const readNew = a => !!CFG.READ_URL && isRead(a) && a !== 'client.err' && a !== 'logout' && Date.now() >= readRest && !(readNo[a] > Date.now()) && !(Math.abs(Date.now() - (+store.get('wrAt') || 0)) < READ_HOLD);
+  const readNew = a => !!CFG.READ_URL && isRead(a) && a !== 'client.err' && a !== 'logout' && !(/^(trip\.status|tripdoc|batch)$/.test(a) && Math.abs(Date.now() - (+store.get('rmpdAt') || 0)) < 15 * 60000) && Date.now() >= readRest && !(readNo[a] > Date.now()) && !(Math.abs(Date.now() - (+store.get('wrAt') || 0)) < READ_HOLD);
   const readWrote = (a, d) => { if (CFG.READ_URL && isWrite(a, d)) store.set('wrAt', String(Date.now())); };
   /** Відповідь нового сервера або null — тоді питаємо старий. */
   async function readAsk(action, data) {
@@ -110,7 +110,7 @@
   let wrSeq = 0;   // лічильник записів на сервер: читання, почате до запису, а отримане після, — уже старе (QA 22.12)
   const isRead = a => VIEW_RO.indexOf(a) >= 0 || SYNC_READ.indexOf(a) >= 0 || a === 'sync' || a === 'client.err';
   async function apiSend(action, data = {}) {
-    const w0 = wrSeq;
+    const w0 = wrSeq, rq = ++rmpdSeq;
     if (me && me.viewAs && (VIEW_BLOCK.indexOf(action) >= 0 || ((action === 'handover.ack' || action === 'hitch.answer') && me.role === 'водій' && !data.as))) throw viewErr();
     if (!CFG.API_URL) throw new Error('Програму ще не підключено до сервера (немає API_URL у config.js)');
     // кожне «Зберегти» має свій opId: якщо зв'язок обірвався і запит повторено, сервер не створить дубль (ADR-038)
@@ -141,6 +141,7 @@
     const old = isRead(action) && w0 !== wrSeq; if (!isRead(action) && !(data && data.dry)) { wrSeq++; dnewSoon(); }
     const mine = store.get('token') === tok0;   // 22.12: поки йшла відповідь, на пристрої змінилась людина — її пам'яті й копій не торкаємось
     if (mine && !old) { try { syncSaw(action, data, out); } catch (e) {} }
+    if (mine) { try { rmpdSaw(out, rq); } catch (e) {} }
     try { apiNorm(action, out); } catch (e) {} if (action === 'debts') out._at = Date.now();   // 23.12: коли прийшло — для напису «Оновлюю… Дані вчорашні»
     if (mine && action === 'save' && data.sheet) { try { shcPatch(data.sheet, out.row); } catch (e) {} }
     if (action === 'save' && data.sheet === 'Рейси' && out.routes) { try { rsSaved(out.row, out.routes); } catch (e) {} }   // 12.12 (З-058): чи дійшла зміна до «Маршрутів»   // 11.12: копія таблиці на пристрої — з цим рядком (раніше скидалась, і наступне відкриття «Рейсів» чекало 4–20 с)
@@ -464,13 +465,16 @@
     if (me && lsReturn()) return;
     if (me && $('home').hidden && $('login').hidden) renderHome();
   });
-  let hidAt = 0;
+  let hidAt = 0, frPend = null;   // frPend — зміна, що прийшла, поки телефон був заблокований
+  const drvRetry = () => { if (!me || me.role !== 'водій' || document.hidden) return; const id = drvTripNow(); if (rmpdStale(id)) rmpdAsk(id); else if (drvStale && !$('home').hidden) loadStatus('', drvStale); };
+  window.addEventListener('online', drvRetry);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hidAt = Date.now(); return; }
     flushOutbox();
+    if (frPend) { const m = frPend; frPend = null; hidAt = 0; return drvFresh(m, 0); }
     if (me && me.role === 'водій' && hidAt && Date.now() - hidAt > 60000 && !$('home').hidden && !document.querySelector('.ask-wrap')) renderHome();   // повернувся з фону — оновити рейс (QA-18)
   });
-  setInterval(() => { if (outbox().length) flushOutbox(); }, 30000);
+  setInterval(() => { if (outbox().length) flushOutbox(); drvRetry(); }, 30000);
   /* З-092 (кілька завантажень і розвантажень): кроки рейсу з точками — сервер (Stops.js) дає їх у points.flow, кожен крок точки зі своїм номером.
      stN кладе їх на місце звичайних steps (step + pt, n, of), next/nextPt — наступний крок; далі всі екрани працюють з одним переліком. */
   function stN(v) {
@@ -1868,6 +1872,7 @@
         '<button type="button" class="l2-b pri" data-l2xgo="close">Закрити й передати в бухгалтерію</button>', { trip: b.dataset.trip }); return true; }
     if (a === 'trip' && lab === 'Подати RMPD' && b.dataset.trip) {
       rmpdPrepOpen(b.dataset.trip); return true; }   // те саме вікно «Дані для RMPD», що в картці рейсу й на Дошці
+    if (a === 'trip' && /^(Перевірити|Звірити) RMPD$/.test(lab) && b.dataset.trip) { rmpdCheckOpen(b.dataset.trip, () => l2Load(true)); return true; }   // п. 12
     if (a === 'np' && b.dataset.trip) {
       l2xForm(b, '<label class="l2x-fl">ТТН Нової пошти <input type="text" class="l2x-in" data-l2xv="ttn" inputmode="numeric" maxlength="20" placeholder="20450000000000" autocomplete="off"></label>' +
         '<button type="button" class="l2-b pri" data-l2xgo="np">Зберегти</button>', { trip: b.dataset.trip }); return true; }
@@ -1998,7 +2003,7 @@
   /** Сходинки рейсу: фрахт → прямі витрати → очікування → утримання → після всіх витрат. */
   function p3Steps(x) {
     const s = x.st3, c = x.cur, row = (a, sub, v, cls) => '<div class="p3-rw' + (cls ? ' ' + cls : '') + '"><span>' + a + (sub ? '<small>' + sub + '</small>' : '') + '</span><b class="tnum' + (/t/.test(cls || '') && v < 0 && x.gr === 'bad' ? ' p3-neg' : '') + '">' + (v ? esc(p3M(v, c)) : 'не було') + '</b></div>';
-    return '<div class="p3-rows">' + (x.fr != null && s.cost != null ? row('Фрахт' + (x.gross ? '' : x.kind === 'U' ? ' без ПДВ' : ''), x.gross ? 'з ПДВ: у рейсі під експорт чи імпорт ПДВ не віднімаємо' : '', x.fr) + row('Прямі витрати', 'пальне, AdBlue, дороги, водій, запчастини, податок, резерв', s.cost, 'm') : '') + row('Після прямих витрат', '', s.dir) +
+    return '<div class="p3-rows">' + (x.fr != null && s.cost != null ? row('Фрахт' + (x.kind === 'U' ? ' без ПДВ' : ''), '', x.fr) + row('Прямі витрати', 'пальне, AdBlue, дороги, водій, запчастини, податок, резерв', s.cost, 'm') : '') + row('Після прямих витрат', '', s.dir) +
       row('Очікування', [s.nW ? p3D(s.nW) : '', s.pay ? 'доплата клієнта ' + esc(p3M(s.pay, c)) : ''].filter(Boolean).join(', '), s.wait) + row('Утримання машини', p3D(s.n), s.keep, 'm') + row('Після всіх витрат', '', x.v, 't') + '</div>';
   }
   /** Рейс, поки причіп з експортом чекав черги: дешевше чи дорожче, ніж стояти. */
@@ -2233,7 +2238,7 @@
     const fr = F.ok ? 'Дані свіжі' : 'Застарілі дані: <span class="l2-amb">' + esc(F.list.map(x => x.t).join(' · ')) + '</span>';   // редактор 08.12
     if (ph) { $('k3Bot').innerHTML = row('', 'Гроші', (ov.length ? '<span class="l2-red">прострочено ' + ov.map(c => k3M(M.overdue[c], c)).join(' · ') + '</span>' : nb ? '' : 'немає прострочених') + (nb ? (ov.length ? ' · ' : '') + 'строк минув, без рахунку ' + nb : ''), '', 'money') +
       '<button type="button" class="k3-fr' + (F.ok ? '' : ' l2-amb') + '" data-k3go="health" title="' + esc(F.rules || '') + '">' + (F.ok ? 'Дані свіжі' : 'Застарілі дані: ' + esc(F.list.map(x => x.t).join(' · '))) + ' ›</button>'; }
-    else $('k3Bot').innerHTML = '<span class="k3-mon" title="' + esc(M ? 'Гроші: прострочено ' + (ov.length ? ov.map(c => k3M(M.overdue[c], c)).join(' · ') : 'немає') + (M.chk ? ' · ' + M.chk.t : ' · понад 60 днів — ' + (M.old.clients || 'немає')) + ' · без рахунку ' + (M.inv.trips || 0) + (nb ? ', з них строк оплати минув: ' + nb + ' (крім підтверджених боргів)' : '') : '') + '">' + (M ? '<a href="#debts" data-k3go="money" title="' + esc((M.labels && M.labels.overdue) || 'прострочено') + ' — «Боржники»">Прострочено ' + ovH + '</a> · <a href="#inv" data-k3go="inv">' + (M.inv.trips ? M.inv.trips + ' ' + plural(M.inv.trips, 'рейс', 'рейси', 'рейсів') + ' без рахунку' + (nb ? ' (строк минув: ' + nb + ')' : '') : 'рахунки виставлено на всі рейси') + ' ›</a> · ' +
+    else $('k3Bot').innerHTML = '<span class="k3-mon" title="' + esc(M ? 'Гроші: прострочено ' + (ov.length ? ov.map(c => k3M(M.overdue[c], c)).join(' · ') : 'немає') + (M.chk ? ' · ' + M.chk.t : ' · понад 60 днів — ' + (M.old.clients || 'немає')) + ' · без рахунку ' + (M.inv.trips || 0) + (nb ? ' · строк оплати минув, а рахунку немає: ' + nb + ' (крім підтверджених боргів)' : '') : '') + '">' + (M ? '<a href="#debts" data-k3go="money" title="' + esc((M.labels && M.labels.overdue) || 'прострочено') + ' — «Боржники»">Прострочено ' + ovH + '</a> · <a href="#inv" data-k3go="inv">' + (M.inv.trips ? M.inv.trips + ' ' + plural(M.inv.trips, 'рейс', 'рейси', 'рейсів') + ' без рахунку' : nb ? 'нових рейсів без рахунку немає' : 'рахунки виставлено на всі рейси') + ' ›</a> · ' + (nb ? '<a href="#inv" data-k3go="invnob" title="Строк оплати минув, а рахунок клієнту ще не виставлено. Разом із рейсами до ' + esc(ddmm(taskFrom())) + '">строк минув без рахунку: ' + nb + ' ›</a> · ' : '') +
         '<a href="#debts" data-k3go="money" title="' + esc(M.chk ? 'Давні рейси (понад 60 днів) без позначки оплати, які логісти ще не позначили «Оплачено» чи «Справді винні». У «Потребує мене» — лише підтверджений логістом борг.' : ((M.labels && M.labels.old) || '')) + '">' + (M.chk ? esc(M.chk.t) : M.old.clients ? 'понад 60 днів — ' + M.old.clients + ' ' + plural(M.old.clients, 'клієнт', 'клієнти', 'клієнтів') : 'давніх боргів (понад 60 днів) немає') + '</a>' : 'Гроші: немає даних') + '</span>' +
       '<a href="#health" class="k3-fr" data-k3go="health" title="' + esc((F.ok ? 'Дані свіжі' : F.list.map(x => x.t).join(' · ')) + ' — ' + (F.rules || '')) + '">' + fr + ' ›</a>';
     k3Fit();
@@ -2242,13 +2247,13 @@
      (обведення, значок, однакова ширина); головна дія одна — весь рядок відкриває справу; «Доручити» — мала вторинна кнопка.
      10.12: на ноутбуці справа в один рядок (як у макеті): заголовок · подробиці (обрізка «…», повний текст у підказці), праворуч кнопка дії («Водій»…) і «Доручити»;
      тег ліворуч — лише на телефоні, там текст у два яруси. */
-  const K3TAG = { driver: ['Водій', '<circle cx="10" cy="6" r="3"/><path d="M4 17c.8-3.4 3.2-5 6-5s5.2 1.6 6 5"/>'], probs: ['Проблема', '<path d="M10 3 2.5 16.5h15z"/><path d="M10 8v4M10 14.2v.1"/>'],
+  const K3TAG = { rmpd: ['RMPD', '<path d="M5 2.5h7l3 3v12H5z"/><path d="M7.5 11l2 2 3.5-4"/>'], driver: ['Водій', '<circle cx="10" cy="6" r="3"/><path d="M4 17c.8-3.4 3.2-5 6-5s5.2 1.6 6 5"/>'], probs: ['Проблема', '<path d="M10 3 2.5 16.5h15z"/><path d="M10 8v4M10 14.2v.1"/>'],
     debtor: ['Боржник', '<circle cx="10" cy="10" r="7"/><path d="M7.5 8.2h5M7.5 11.2h5M11 6.5c-2.6 0-3 1.4-3 3.5s.4 3.5 3 3.5"/>'], trip: ['Рейс', '<path d="M2 13V6h10v7M12 9h3.5l2.5 2.5V13"/><circle cx="6" cy="14.5" r="1.5"/><circle cx="14.5" cy="14.5" r="1.5"/>'],
     truck: ['Машина', '<path d="M2 13V6h10v7M12 9h3.5l2.5 2.5V13"/><circle cx="6" cy="14.5" r="1.5"/><circle cx="14.5" cy="14.5" r="1.5"/>'], report: ['Звіт', '<path d="M5 2.5h7l3 3v12H5z"/><path d="M8 9h5M8 12h5"/>'] };
   const k3Tag = a => { const T = K3TAG[a && a.a] || [(a && a.l) || 'Справа', '<circle cx="10" cy="10" r="6"/>'];
     return '<span class="k3-tag"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + T[1] + '</svg>' + esc(T[0]) + '</span>'; };
   // головна дія справи — кнопка з тим самим словом, що й тег («Водій», «Боржник», «Рейс», «Звіт»), як у макеті 07.12 (справа в один рядок, 10.12)
-  const k3Op = a => a && a.focus ? a.l : (K3TAG[a && a.a] || [(a && a.l) || 'Відкрити'])[0];
+  const k3Op = a => a && (a.focus || a.ck) ? a.l : (K3TAG[a && a.a] || [(a && a.l) || 'Відкрити'])[0];
   /* ГРУПИ (рішення власниці 09.12, сервер віддає h.groups): рядок групи — назва, число і найтерміновіший пункт; клік розгортає список групи
      (одна група за раз — k3G); червона лише «Документи водіїв», решта спокійні; у розгорнутій — «Доручити все логістам». Старий сервер без groups — плоский список. */
   let k3G = '';
@@ -2259,9 +2264,9 @@
     if (G && k3G && !G.some(g => g.k === k3G)) { k3G = ''; l2Open.need = false; }
     const r = (n, i, cls, fit) => { const tip = n.t + (n.s ? ' · ' + n.s : '') + (n.assigned ? ' · ' + k3As(n.assigned) : '') + ' — відкрити';
       return '<div class="k3-r ' + (cls || (n.lvl === 'bad' ? 'k3-bad' : 'k3-warn')) + '"' + (fit === false ? '' : ' data-fit-i') + '>' +
-        '<button type="button" class="k3-rt" data-k3act="' + i + '" title="' + esc(tip) + '">' + k3Tag(n.act) + '<span class="k3-tx"><b class="l2-t1">' + esc(n.t) + '</b>' + (n.s ? '<span class="l2-s l2-t2">' + esc(n.s) + '</span>' : '') + '</span></button>' +
+        '<button type="button" class="k3-rt" data-k3act="' + i + '" title="' + esc(tip) + '">' + k3Tag(n.act && n.act.ck ? { a: 'rmpd' } : n.act) + '<span class="k3-tx"><b class="l2-t1">' + esc(n.t) + '</b>' + (n.s ? '<span class="l2-s l2-t2">' + esc(n.s) + '</span>' : '') + '</span></button>' +
         '<button type="button" class="l2-b pri k3-op" data-k3act="' + i + '" tabindex="-1" aria-hidden="true" title="' + esc(tip) + '">' + esc(n.k === 'cancel' ? n.act.l : k3Op(n.act)) + '</button>' +
-        (n.k === 'cancel' ? '' : '<button type="button" class="k3-asb' + (n.assigned ? ' k3-as' : '') + '" data-k3as="' + i + '" title="' + esc(n.assigned ? k3As(n.assigned) + '. Натисніть, щоб доручити ще раз' : 'Доручити справу логісту з коментарем') + '">' + (!n.assigned ? 'Доручити' : n.assigned.done ? '✓ Зроблено' : 'Доручено') + '</button>') + '</div>'; };
+        (n.own || n.k === 'cancel' ? '' : '<button type="button" class="k3-asb' + (n.assigned ? ' k3-as' : '') + '" data-k3as="' + i + '" title="' + esc(n.assigned ? k3As(n.assigned) + '. Натисніть, щоб доручити ще раз' : 'Доручити справу логісту з коментарем') + '">' + (!n.assigned ? 'Доручити' : n.assigned.done ? '✓ Зроблено' : 'Доручено') + '</button>') + '</div>'; };
     if (!G) return l2H('k3NeedT', 'Потребує мене', 'що інші не вирішать самі · найтерміновіше вгорі', '<span class="l2-mf" data-fitm="need"></span>') + '<div class="k3-rs" data-fit="need">' + N.map((n, i) => r(n, i)).join('') + '</div>';
     let pvN = 0;
     const grow = g => { const top = N[g.top] || {}, open = k3G === g.k, cls = g.lvl === 'bad' ? 'k3-bad' : 'k3-calm';
@@ -2273,7 +2278,7 @@
       if (!open) return head + g.idx.slice(1, 4).map((i, j) => { const n = N[i]; if (!n) return ''; pvN++;
         return '<button type="button" class="k3-pv" data-k3act="' + i + '" data-fit-p="' + (j * 10 + G.indexOf(g)) + '" hidden title="' + esc(n.t + (n.s ? ' · ' + n.s : '') + ' — відкрити') + '"><span class="k3-pvt">' + esc(n.t) + '</span>' + (n.s ? '<span class="l2-s">&nbsp;· ' + esc(n.s) + '</span>' : '') + '</button>'; }).join('');
       const withLg = g.idx.filter(i => k3Free(N[i])).length;   // лише ще не доручені
-      const foot = g.k === 'cancel' ? '' : '<div class="k3-gf">' + (withLg ? '<button type="button" class="k3-asb k3-asall" data-k3ga="' + esc(g.k) + '" title="Кожен логіст отримає сповіщення й завдання зі своїми справами цієї групи">Доручити все логістам' + (withLg < g.n ? ' (' + withLg + ')' : '') + '</button>' : '') +
+      const foot = g.own || g.k === 'cancel' ? '' : '<div class="k3-gf">' + (withLg ? '<button type="button" class="k3-asb k3-asall" data-k3ga="' + esc(g.k) + '" title="Кожен логіст отримає сповіщення й завдання зі своїми справами цієї групи">Доручити все логістам' + (withLg < g.n ? ' (' + withLg + ')' : '') + '</button>' : '') +
         (g.noLg ? '<span class="l2-s">' + (g.noLg === g.n ? 'логіста не визначено — справи лишаються у вас' : g.noLg + ' без логіста — лишаються у вас') + '</span>' : '') + '</div>';
       return head + '<div class="k3-gl" role="group" aria-label="' + esc(g.t) + '">' + g.idx.map(i => r(N[i], i, cls, false)).join('') + foot + '</div>'; };
     return l2H('k3NeedT', 'Потребує мене', 'що інші не вирішать самі · ' + G.length + ' ' + plural(G.length, 'група', 'групи', 'груп'), '<span class="l2-mf" data-fitm="need"></span>') + '<div class="k3-rs" data-fit="need">' + G.map(grow).join('') + '</div>';
@@ -2437,6 +2442,7 @@
   }
   function k3Act(i) {
     const n = k3 && k3.need[i], a = n && n.act; if (!a) return;
+    if (a.ck && a.trip) return rmpdCheckOpen(String(a.trip), () => k3Load(true));   // 29.12: «перевірено» ставить лише власниця
     if (a.a === 'trip' && a.trip) { if (a.focus) tripAsk = { id: String(a.trip), focus: a.focus }; return openTrip(a.trip, 'home'); }   // З-095: «Вписати» — одразу форма на потрібному полі
     if (a.a === 'truck' && a.truck) return boardTruck(a.truck);
     if (a.a === 'driver') return openPark('drivers');
@@ -2469,6 +2475,7 @@
         box.classList.remove('k3-flash'); void box.offsetWidth; box.classList.add('k3-flash'); const f = u.querySelector('button:not([disabled]), a[href]'); if (f) f.focus({ preventScroll: true }); return; }
       if (d.k3go === 'money') return navGo('debts');
       if (d.k3go === 'inv') return invGo();
+      if (d.k3go === 'invnob') return invGo('nob');
       if (d.k3go) return navGo(d.k3go);
       if (d.l2go) return navGo(d.l2go);
       if (d.l2truck) return boardTruck(d.l2truck);
@@ -2755,13 +2762,14 @@
       if (!tc) { try { tc = JSON.parse(store.get('tacho_' + me.login) || 'null'); } catch (e) {} }
       const calls = [{ action: 'truck.state' }, { action: 'trip.status' }, { action: 'tacho' }]; if (!meFresh) calls.push({ action: 'me' });
       apiBatch(calls).then(([st, sv, tr, mr]) => {
-        if (st instanceof Error) throw st; if (sv instanceof Error) sv = null;
+        if (st instanceof Error) throw st; if (sv instanceof Error) sv = null; else drvStale = false;
         if (tr && !(tr instanceof Error)) { tc = tr; saveHomeTc(); if (nav === navSeq) renderTimeBox(); }
         if (mr && !(mr instanceof Error)) { meFresh = true; enter(mr, true); }
         const fresh = JSON.stringify({ login: me.login, st, sv });
         // 22.12: водій пішов у «Гроші» й повернувся, поки рейс вантажився: перша відповідь лише записувалась, друга була «така сама» — і екран назавжди лишався «Завантажую ваш рейс…»
         if (store.get('homeDrv') !== fresh) store.set('homeDrv', fresh);
-        if (drvShown !== fresh && (nav === navSeq || (!drvShown && !$('home').hidden))) { drvShown = fresh; drawDriverHome(st, sv); } else { tk = st; stCur = sv; }
+        if (drvShown !== fresh && (nav === navSeq || (!drvShown && !$('home').hidden))) { drvShown = fresh; drawDriverHome(st, sv); } else { tk = st; stCur = sv; if (sv && sv.trip) rmpdPaint(sv.trip.id); }
+        if (sv && sv.trip && rmpdStale(sv.trip.id)) rmpdAsk(sv.trip.id);   // сповіщення прийшло, поки йшла ця відповідь
       }).catch(e => { if (nav === navSeq && !cache) $('homeWork').innerHTML = errBox(e); });
     }
     show('home'); setTimeout(tour, 700);
@@ -3090,8 +3098,8 @@
     const n = s => cand.filter(x => s.indexOf(x.trip.rmpd || '') >= 0).length;
     const rows = cand.map(mRow).filter(q => q.t && (q.t.rmpd === 'none' || q.t.rmpd === 'warn')).sort((a, b) => (b.nearB - a.nearB) || a.x.id.localeCompare(b.x.id));
     const num = (v, cls, l) => '<span class="b2r ' + (v ? cls : 'zero') + '"><b class="tnum">' + v + '</b> ' + l + '</span>';
-    const short = '<p class="b2rn">' + num(cand.length, '', 'потрібно') + num(n(['none']), 'bad', 'не надіслано') + num(n(['wait', 'ai']), '', 'на перевірці') + num(n(['warn']), 'warn', 'розбіжн.') + num(n(['ok']), 'ok', 'звірено') + '</p>' +
-      (rows.length ? '<ul class="b2rl">' + rows.slice(0, 2).map(q => '<li><button type="button" class="b2rr ' + (q.t.rmpd === 'none' && q.nearB ? 'hot' : '') + '" data-mrmpd="' + esc(q.x.id) + '">' + mPlate(q.x.id) + '<span><b>' + esc(q.who || '—') + '</b> · ' + (q.t.rmpd === 'warn' ? 'розбіжність з CMR' : q.nearB ? 'біля кордону без RMPD' : 'не надіслано') + (q.at && q.at !== '—' ? ' · ' + esc(q.at) : '') + '</span></button></li>').join('') + '</ul>' : '');
+    const short = '<p class="b2rn">' + num(cand.length, '', 'потрібно') + num(n(['none']), 'bad', 'не надіслано') + num(n(['wait', 'ai']), '', 'на перевірці') + num(n(['warn']), 'warn', 'розбіжн.') + num(n(['ok']), 'ok', 'перевірено') + '</p>' +
+      (rows.length ? '<ul class="b2rl">' + rows.slice(0, 2).map(q => '<li><button type="button" class="b2rr ' + (q.t.rmpd === 'none' && q.nearB ? 'hot' : '') + '" data-mrmpd="' + esc(q.x.id) + '">' + mPlate(q.x.id) + '<span><b>' + esc(q.who || '—') + '</b> · ' + (q.t.rmpd === 'warn' ? (q.t.rmpdRv ? 'розбіжність з рейсом' : 'розбіжність з CMR') : q.nearB ? 'біля кордону без RMPD' : 'не надіслано') + (q.at && q.at !== '—' ? ' · ' + esc(q.at) : '') + '</span></button></li>').join('') + '</ul>' : '');
     return hw('rmpd', 'RMPD перед кордоном', '<div class="m51 b2rm">' + r.body + '</div><p class="muted small">' + r.foot.replace(/<\/?span>/g, '') + '</p>',
       { cls: 'bw' + (r.lv === 'bad' ? ' bw-alert' : ''), short, meta: esc(r.meta), smeta: cand.length + ' ' + plural(cand.length, 'рейс', 'рейси', 'рейсів'), act: '<button type="button" class="link hw-lnk" data-bact="board">Деталі</button>' });
   }
@@ -3200,8 +3208,75 @@
   let stCur = null, stPending = false, stLock = 0;
   const ST_LABEL = { 'на завантаженні': 'Я на завантаженні', 'завантажено': 'Завантажився', 'замитнення': 'Замитнився', 'на кордоні': 'Я на кордоні / в черзі',
     'кордон пройдено': 'Перетнув кордон', 'розмитнення': 'Розмитнився', 'на розвантаженні': 'Я на розвантаженні', 'розвантажено': 'Розвантажився' };
-  async function loadStatus(msg) {
-    try { stCur = stN(await api('trip.status')); renderStatus(msg); } catch (e) { if ($('stBox')) $('stBox').innerHTML = errBox(e); }
+  /* Стан RMPD у телефоні водія — в ОДНОМУ місці, окремо для кожного рейсу (30.12). Його пише кожна відповідь сервера (apiSend → rmpdSaw), а «Мій рейс»
+     і «Документи» лише читають (rmpdView): старі копії екранів «перевірено» вже не показують. old — прийшло «RMPD змінили», а свіжої відповіді ще немає. */
+  let drvStale = false;   // причіп змінили, а оновити не вийшло (немає зв'язку) — повторюємо
+  let RN = null;
+  var rmpdSeq = 0;   // лічильник запитів і сповіщень: відповідь на запит, надісланий раніше за сповіщення чи за новішу відповідь, нічого не міняє
+  const rmpdMine = () => !TRAIN && !!me && me.role === 'водій';
+  function rmpdMem() {
+    if (!RN) { try { RN = JSON.parse(store.get('rmpdNow') || 'null'); } catch (e) {} if (!RN || !RN.m) RN = { m: {} }; Object.values(RN.m).forEach(x => { x.q = 0; }); }
+    if (me && RN.login !== me.login) RN = { login: me.login, m: RN.login ? {} : RN.m };
+    return RN.m;
+  }
+  function rmpdPut(id, x) { const m = rmpdMem(); delete m[id]; m[id] = x; Object.keys(m).slice(0, -8).forEach(k => delete m[k]); store.set('rmpdNow', JSON.stringify(RN)); }
+  /** Відповідь сервера: один рейс або пакет. Відповідь без в'їзду в Польщу (rmpdIn — лише в стані рейсу) лишає відомий. */
+  function rmpdSaw(o, q) {
+    if (!rmpdMine() || !o) return; if (Array.isArray(o.results)) return o.results.forEach(x => rmpdSaw(x, q));
+    const id = o.trip && o.trip.id; if (!id || !('rmpd' in o)) return; const w = rmpdMem()[id] || {}; if (q < (w.q || 0)) return;
+    const full = !!o.steps || 'rmpdIn' in o; rmpdPut(id, { r: o.rmpd || null, rin: full ? o.rmpdIn || null : o.rmpd && o.rmpd.state === 'ok' ? w.rin : null, q }); rmpdUnflag(id);
+  }
+  /** «RMPD змінили»: відоме «перевірено» цього рейсу більше не показуємо, а новий запит не склеюється зі старим. */
+  function rmpdHit(id) {
+    if (!id) return; if (CFG.READ_URL) store.set('rmpdAt', String(Date.now()));   // новий сервер дізнається про зміну із запізненням (буває до 10 хв) — чверть години питаємо старий
+    rmpdPut(id, Object.assign({}, rmpdMem()[id], { old: true, q: ++rmpdSeq }));
+    Object.keys(apiFly).forEach(k => { if (/\|(trip\.status|tripdoc)\|/.test(k)) delete apiFly[k]; });
+  }
+  const rmpdStale = id => rmpdMine() && !!((id && rmpdMem()[id]) || {}).old;
+  /** Що показати про RMPD рейсу. r, rin — з копії екрана: годяться, лише поки новішого не знаємо. */
+  function rmpdView(id, r, rin) {
+    if (!rmpdMine()) return { r, rin }; const w = rmpdMem()[id], b = w && w.r !== undefined ? w.r : r, i = w && w.rin !== undefined ? w.rin : rin;
+    if (w && w.old && b && b.state === 'ok') return { r: { state: 'wait', label: 'RMPD щойно змінили', hint: 'Не в\'їжджайте в Польщу. Новий RMPD ще не завантажився. Якщо ви вже в Польщі, не їдьте. Подзвоніть логісту.', file: false }, rin: null };
+    if (w && w.old && b && b.hint) return { r: Object.assign({}, b, { label: 'Є новина про RMPD, вона ще не завантажилась', hint: 'Спіймайте інтернет або подзвоніть логісту. До того не в\'їжджайте в Польщу.', file: false }), rin: null };   // прийшло «перевірено», а зв'язку немає
+    return { r: b, rin: i };
+  }
+  const rmpdShown = {};   // що саме про RMPD зараз на екрані: перемальовуємо лише коли змінилось
+  const rmpdSig = id => { const w = rmpdMem()[id] || {}; return id + JSON.stringify([w.r, w.rin, !!w.old]); };
+  /** Файл RMPD відкрито, а його змінили — кажемо просто в ньому. */
+  function rmpdWarn(id) {
+    const O = document.querySelector('.rmpdorig'); if (O && id === drvTripNow() && !O.querySelector('.rmpdnew')) O.insertAdjacentHTML('afterbegin', '<p class="ec-warn rmpdnew" role="alert"><b>RMPD щойно змінили. Не в\'їжджайте в Польщу.</b> Закрийте файл і прочитайте, що робити.</p>');
+  }
+  function rmpdPaint(id) {
+    const k = rmpdSig(id);
+    if (!$('home').hidden && stCur && stCur.trip && stCur.trip.id === id && $('stBox') && $('stBox').querySelector('.hero') && rmpdShown.home !== k) renderStatus();
+    if (!$('tdoc').hidden && td && td.trip && td.trip.id === id && !tdBusy && rmpdShown.tdoc !== k) { if (!document.querySelector('.ask-wrap')) renderTdoc(); else { rmpdWarn(id); setTimeout(() => rmpdPaint(id), 400); } }   // відкрите вікно не чіпаємо: домалюємо, щойно закриють
+  }
+  /** Рейс, який зараз на екрані водія. */
+  const drvTripNow = () => !$('tdoc').hidden ? td && td.trip && td.trip.id : !$('home').hidden ? stCur && stCur.trip && stCur.trip.id : '';
+  /** Питаємо сервер лише про RMPD цього рейсу; не вийшло — заборона лишається, повторить drvRetry. */
+  const rmpdWaitT = {};
+  async function rmpdAsk(id) {
+    if (!id || id !== drvTripNow()) return;   // інший рейс: його заборона вже записана й покажеться там
+    if (document.querySelector('.ask-wrap')) { rmpdWarn(id); clearTimeout(rmpdWaitT[id]); rmpdWaitT[id] = setTimeout(() => rmpdAsk(id), 400); return; }
+    rmpdPaint(id); if (!$('home').hidden && stCur && stCur.trip && stCur.trip.id === id) return loadStatus('', 'rmpd');
+    try { await api('tripdoc', { tripId: id }); } catch (e) { return; } rmpdPaint(id);
+  }
+  /** Сповіщення «RMPD змінили» прийшло, коли програма була закрита чи спала: позначку з часом лишив sw.js, окрему на кожен рейс. */
+  const RMPD_FLAG = 'rmpd-stale', rmpdFlagT = {};
+  async function rmpdFlag() {
+    if (me && me.role !== 'водій') return; const L = [];
+    try { if (!await caches.has(RMPD_FLAG)) return; const c = await caches.open(RMPD_FLAG); for (const k of await c.keys()) { const id = decodeURIComponent(new URL(k.url).pathname.split('/').pop()).replace(/^rmpd-/, ''), t = await (await c.match(k)).text(); if (id && rmpdFlagT[id] !== t) { rmpdFlagT[id] = t; L.push(id); } } } catch (e) { return; }
+    L.forEach(id => { rmpdHit(id); if (me && id === drvTripNow()) rmpdAsk(id); });
+  }
+  /** Свіжа відповідь є — позначку прибираємо; якщо сповіщення прийшло вже після запиту, у ній інший час: лишаємо й питаємо ще раз. */
+  async function rmpdUnflag(id) {
+    try { if (!await caches.has(RMPD_FLAG)) return; const c = await caches.open(RMPD_FLAG), k = './' + RMPD_FLAG + '/' + encodeURIComponent('rmpd-' + id), x = await c.match(k); if (!x) return; if (await x.text() === rmpdFlagT[id]) await c.delete(k); else rmpdFlag(); } catch (e) {}
+  }
+  rmpdFlag(); document.addEventListener('visibilitychange', () => { if (document.hidden) return; rmpdFlag(); const id = me && drvTripNow(); if (id && rmpdStale(id)) rmpdAsk(id); });
+  async function loadStatus(msg, live) {
+    try { stCur = stN(await api('trip.status')); if (live !== 'rmpd') drvStale = false; renderStatus(msg); } catch (e) { const B = $('stBox');
+      if (live && B && stCur && B.querySelector('.hero')) { if (live === 'trl') drvStale = 'trl'; return; }
+      if ($('stBox')) $('stBox').innerHTML = errBox(e); }
   }
   const ST_HINT = { 'на завантаженні': 'Натисніть, коли приїдете на склад завантаження. Час зафіксується сам.', 'завантажено': 'Натисніть, коли машину завантажили.',
     'замитнення': 'Натисніть, коли пройшли митне оформлення.', 'на кордоні': 'Натисніть, коли стали в чергу або під\'їхали до кордону.', 'кордон пройдено': 'Натисніть, коли перетнули кордон.',
@@ -3370,7 +3445,7 @@
     else if (/^task-/.test(tag)) { l2Open.week = true; l2Open.note = false; renderHome(); }
     else if (/^NT-/.test(trip) && isOffice()) openProbs(); else if (me.role === 'водій') { if (/^(todrv|docs|rmpd|road)-/.test(tag)) openTdoc(trip, /^docs-/.test(tag) ? String(m.title || '') || 'Логіст просить фото документа' : ''); else if (/^hov/.test(tag)) openPay(drvSums() ? 'pay' : 'trips', false, true); else if (/^xask-/.test(tag)) { pyXgo = true; openPay(drvSums() ? 'pay' : 'trips', true); } else if (tag === 'drem') truckDocs(); else if (/^pick/.test(tag)) openTruck(); else if (/^exp|^ex-/.test(tag)) openExp(); else if (/^rpt/.test(tag)) openRpt(); else if (/^(money|payq)/.test(tag)) openPay(drvSums() ? 'pay' : 'trips'); else renderHome(); }
     else if (isOffice() && tag === 'drem') { docGo(m.doc); }
-    else if (isOffice() && trip) { if (/^(hov|pick)/.test(tag)) tripToHv = Date.now(); openTrip(trip, 'home'); } else renderHome();
+    else if (isOffice() && trip) { if (/^(hov|pick)/.test(tag)) tripToHv = Date.now(); openTrip(trip, 'home'); if (/^rmpd[omb]-/.test(tag)) rmpdCheckOpen(trip, () => openTrip(trip, 'home')); } else renderHome();
     window.scrollTo(0, 0);
   }
   /** «trucks|1111|Техогляд» → сам документ; без номера — вкладка документів. */
@@ -3383,7 +3458,13 @@
   let pushWait = null;
   try { const q = new URLSearchParams(location.search); if (q.get('push')) { pushWait = { tag: q.get('push'), trip: q.get('trip') || '', title: String(q.get('say') || '').slice(0, 160), doc: String(q.get('doc') || '').slice(0, 120) }; history.replaceState(history.state, '', location.pathname); } } catch (e) {}
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (TRAIN) { if (e.data && e.data.type === 'push') location.replace('./?push=' + encodeURIComponent(e.data.tag || '') + '&trip=' + encodeURIComponent(e.data.trip || '') + '&say=' + encodeURIComponent(e.data.title || '') + '&doc=' + encodeURIComponent(e.data.doc || '')); return; }   // справжнє сповіщення посеред навчання — у справжній кабінет
-    if (e.data && e.data.type === 'push') pushGo(e.data); else if (e.data && e.data.type === 'fresh' && me && me.role === 'механік' && /^prob-/.test(e.data.tag || '')) { if ($('mechBox') && !$('home').hidden) mechLoad(); } else if (e.data && e.data.type === 'fresh' && me && me.role === 'водій' && !document.hidden && /^trl-/.test(e.data.tag || '') && !document.querySelector('.ask-wrap')) { if (!$('home').hidden) loadStatus(); else if (!$('truck').hidden && !tkMode) openTruck(); } });   // програма відкрита, а логіст змінює причіп — показати одразу
+    if (e.data && e.data.type === 'push') pushGo(e.data); else if (e.data && e.data.type === 'fresh' && me && me.role === 'механік' && /^prob-/.test(e.data.tag || '')) { if ($('mechBox') && !$('home').hidden) mechLoad(); } else if (e.data && e.data.type === 'fresh' && me && me.role === 'водій' && /^(trl|rmpd)-/.test(e.data.tag || '')) { if (/^rmpd-/.test(e.data.tag)) { const id = e.data.tag.slice(5); if (e.data.at) rmpdFlagT[id] = e.data.at; rmpdHit(id); } if (!document.hidden) drvFresh(e.data, 0); else if (!frPend || /^rmpd-/.test(e.data.tag)) frPend = e.data; } });   // програма відкрита, а логіст змінює причіп — показати одразу
+  /** Відкрите вікно не чіпаємо: оновимо, щойно його закриють (водія могли зупинити: «✓ перевірено» не має лишатись). */
+  function drvFresh(m) {
+    if (!me || me.role !== 'водій') return; if (/^rmpd-/.test(m.tag || '')) return rmpdAsk(m.tag.slice(5));   // заборона одразу: відповідь на поганій мережі може йти пів хвилини
+    if (document.querySelector('.ask-wrap')) { setTimeout(() => drvFresh(m), 400); return; }
+    if (!$('home').hidden) loadStatus('', 'trl'); else if (!$('truck').hidden && !tkMode) openTruck();
+  }
   /**
    * 14.12 (пріоритет 5): «Логіст змінив рейс» — що змінено, хто й коли; «Зрозумів» прибирає смужку, логіст у картці рейсу бачить «побачив».
    * Дані — з «Моя машина» (planned[].chg), тож смужка є й без зв'язку; «Зрозумів» без зв'язку чекає в черзі.
@@ -3450,7 +3531,8 @@
   function renderStatus(msg, noUndo) {   // noUndo — повідомлення не про крок: «Скасувати» під ним скасувало б не те
     try { if (logTel()) $('hdrCall').href = 'tel:' + logTel(); } catch (e) {}   // 11.12: номер логіста з сервера (є в копії «Моя машина»)
     const box = $('stBox'); if (!box) return;
-    const v = stN(stCur); if (!v || !v.trip) { box.innerHTML = ''; rptCard(); return; }
+    let v = stN(stCur); if (!v || !v.trip) { box.innerHTML = ''; rptCard(); return; }
+    { const g = rmpdView(v.trip.id, v.rmpd, v.rmpdIn); rmpdShown.home = rmpdSig(v.trip.id); if (v.next || !(g.r && g.r.state === 'wait')) v = Object.assign({}, v, { rmpd: g.r, rmpdIn: g.rin }); }   // найновіше, що знає телефон
     const p = ((tk && tk.planned) || []).find(x => x.id === v.trip.id) || {};
     const doneN = v.steps.filter(x => x.at).length, loaded = stepDoneF(v)('завантажено');   // крок 3: пропущене «завантажено» перед «на кордоні» — уже розвантаження
     const pct = v.done != null ? (v.steps.length && v.steps[v.steps.length - 1].at ? 100 : Math.round(v.done)) : Math.round(doneN / v.steps.length * 100);   // 22.12: км за Freetrack і зроблена робота (сервер, tripDone_); старий сервер — за кроками
@@ -3466,9 +3548,9 @@
     // RMPD один на рейс — і одна плашка (власниця 22.12): файл є — відкрити; ще не перевірено — тут же, чого чекати
     // 23.12: в'їзд у Польщу за RMPD (сервер, RmpdEntry.gs). Свій в'їзд — рядком у тій самій плашці RMPD; червона картка — лише коли GPS показує інший в'їзд
     const E = v.next && v.rmpdIn, eBad = E && E.lvl === 'bad', eTop = E && !eBad, eTel = eBad && logTel(), eTx = E ? esc(E.text).replace(/\n/g, '<br>') : '';
-    const entry = E && (eBad || !(v.rmpd && v.rmpd.file)) ? '<div class="docalert rmpdwait rmpdtop rmpdin' + (eBad ? ' st-over' : E.lvl === 'ok' ? ' st-ok' : '') + '" role="status">' + esc(E.title) + '<small>' + eTx + '</small>' + (eTel ? '<a class="btn" href="tel:' + esc(String(eTel).replace(/[^+\d]/g, '')) + '">Подзвонити логісту</a>' : '') + '</div>' : '';
+    const entry = E && (eBad || !(v.rmpd && v.rmpd.file)) ? '<div class="docalert rmpdwait rmpdtop rmpdin' + (eBad ? ' st-over' : E.lvl === 'ok' ? ' st-ok' : '') + '" role="status">' + (eBad ? '' : '📄 ') + esc(E.title) + '<small>' + eTx + '</small>' + (eTel ? '<a class="btn" href="tel:' + esc(String(eTel).replace(/[^+\d]/g, '')) + '">Подзвонити логісту</a>' : '') + '</div>' : '';
     let rmpdF = ''; if (v.rmpd && v.rmpd.file) { const R = v.rmpd, ok = R.state === 'ok', seen = store.get('rmpdSeen_' + R.ver);
-      rmpdF = '<button class="docalert ' + (rmpdUp && (rmpdBad || eTop) && !eBad ? 'rmpdtop ' : '') + (seen ? 'rmpdbtn' : 'rmpdalert') + ' st-' + (ok ? 'ok' : 'soon') + '" data-rmpd="' + esc(v.trip.id) + '" data-ver="' + esc(R.ver) + '">📄 RMPD' + (seen ? '' : ' готовий') + (ok ? ' · ✓ перевірено' : ' · ще перевіряється') + (rmpdCached(R.ver) ? ' · є на телефоні' : '') + ' — відкрити ›' + (E && !eBad ? '<small class="rmpdin"><b>' + esc(E.title) + '</b>' + (E.km ? ' · ≈\u00a0' + esc(E.km) + '\u00a0км' : '') + '</small>' : '') + (!ok && R.hint && v.next && !eBad ? '<small>' + esc(R.hint) + '</small>' : '') + '</button>'; }
+      rmpdF = '<button class="docalert ' + (rmpdUp && (rmpdBad || eTop) && !eBad ? 'rmpdtop ' : '') + (seen ? 'rmpdbtn' : 'rmpdalert') + ' st-' + (ok ? 'ok' : 'soon') + '" data-rmpd="' + esc(v.trip.id) + '" data-ver="' + esc(R.ver) + '">📄 RMPD' + (ok ? ' · ✓ перевірено' + (rmpdUp && !eBad && v.next !== 'розмитнення' ? ', можна їхати' : '') : ' · ще не перевірено') + '<span data-rmpdhas="' + esc(R.ver) + '">' + (rmpdCached(R.ver) ? ' · є на телефоні' : ok ? ' · завантажується, не вимикайте інтернет' : '') + '</span>' + ' — відкрити ›' + (E && !eBad ? '<small class="rmpdin"><b>' + esc(E.inT || E.title) + '</b>' + (E.km && !/на кордоні/.test(chip) ? ' · ≈\u00a0' + esc(E.km) + '\u00a0км' : '') + '</small>' : '') + (!ok && R.hint && v.next && !eBad ? '<small>' + esc(R.hint) + '</small>' : '') + '</button>'; }
     const fTop = rmpdUp && (rmpdBad || eTop) && !eBad;   // угорі: ще не перевірено або попереду в'їзд у Польщу
     let h = trlDrvCard(v.trlAsk, v.trip.truck) + trlNoCard(v.trlNo) + entry + (rmpdUp && !entry ? rmpdW : '') + (fTop ? rmpdF : '') + chgCard(p) + (ask1 ? '<section class="docask" role="status"><button type="button" class="docask-go" id="daGo"><b>' + (daRest ? 'Додайте митну декларацію' : 'Надішліть ' + (v.docsAsk.ua ? 'ТТН' : (v.docsAsk.must || []).length === 1 ? v.docsAsk.must[0] : 'документи')) + '</b><small>' + (daRest ? 'якщо її ще немає серед фото' : v.docsAsk.early ? 'уже є фото: ' + v.docsAsk.early : v.docsAsk.ua || (v.docsAsk.must || []).length === 1 ? 'фото кожної сторінки' : 'CMR, інвойс, декларація') + '</small></button><button type="button" class="btn" id="daNo">' + (v.docsAsk.early ? 'Усе надіслано' : 'Пізніше') + '</button></section>' : '') + (v.hint && !(CU && v.hint.step === 'замитнення') && !snoozed && !stPending ? '<section class="hintcard" role="status"><b>📍 ' + esc(v.hint.text) + '?</b><span>' + (v.hint.stoppedMin ? 'Машина стоїть тут ' + (v.hint.stoppedMin >= 60 ? Math.floor(v.hint.stoppedMin / 60) + ' год ' : '') + (v.hint.stoppedMin % 60) + ' хв. ' : 'Так показує GPS. ') + 'Якщо так — підтвердіть.</span>' +
       '<div class="ask-btns"><button class="btn" id="hintNo">Ні, ще не там</button><button class="primary" id="hintYes">Так, підтверджую</button></div></section>' : '');
@@ -3488,7 +3570,7 @@
     // 24.12 (власниця): машина стала на митниці (GPS, сервер — v.cust) — не питаємо «чи ви на замитненні»; головна кнопка — документи, надіслав — замитнений
     h += '<div id="tbPre"></div><div class="next-action' + (CU ? ' custgo' : '') + '">' + note + (CU ? '<div class="cugo' + (cuSent ? '' : ' one') + '">' + (cuSent ? '<button type="button" class="primary stgo" data-st="замитнення" data-pt="">' + svgI('M5 12l5 5L20 7') + '<span>Замитнився</span></button><button type="button" class="btn" id="cuDocs">Додати ще фото</button>' : '<button type="button" class="primary stgo" id="cuDocs">' + svgI('M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 100-8 4 4 0 000 8z') + '<span>Додати документи</span></button>') + '</div>' + aheadH : v.next ? '<button class="primary stgo" data-st="' + esc(v.next) + '" data-pt="' + esc(v.nextPt || '') + '"' + (stPending ? ' disabled' : '') + '>' + svgI('M5 12l5 5L20 7') + esc(nx ? stLab(nx) : ST_LABEL[v.next] || v.next) + '</button><p>' + esc(ST_HINT[v.next] || '') + '</p>' + aheadH
       : (msg || (v.last && v.last.canUndo) ? '' : '<div class="cinfo">Усі кроки рейсу відмічено. Дякуємо!</div>') + (v.docsAsk && !v.docsAsk.ua && !((v.docsAsk.must || []).length === 1 && v.docsAsk.have > 0) && !store.get('cmrSent_' + v.trip.id) ? '<button class="primary stgo" id="daEnd">📄 Надіслати підписану CMR</button>' : '')) + '</div>';
-    if (v.rmpd && v.rmpd.file) { const ver = v.rmpd.ver, tid = v.trip.id; setTimeout(() => { if (!rmpdCached(ver) && navigator.onLine) rmpdFetch(tid, ver).catch(() => {}); }, 1500); }   // на кордоні може не бути зв'язку — завантажуємо заздалегідь
+    if (v.rmpd && v.rmpd.file) { const ver = v.rmpd.ver, tid = v.trip.id; rmpdAhead(tid, ver); }   // на кордоні може не бути зв'язку — завантажуємо заздалегідь
     if (!probOpen.length) h += probNotes((v.problems || []).filter(x => v.next || x.answer));   // рейс завершено — «їхати не можу» вже не про зараз
     h += '<details class="card ststeps"><summary>Усі кроки рейсу · ' + doneN + ' з ' + v.steps.length + '</summary><ol class="stlist">' + v.steps.map((x, i) => '<li class="' + (x.at ? 'done' : stIs(x, v.next, v.nextPt) ? 'next' : '') + '"><span>' + (x.at ? '✓' : '○') + '</span><b>' + esc(x.step + ptNum(x)) + '</b>' +
       (x.at ? '<em>' + tkTime(x.at) + '</em>' : (i < lastIdx ? '<button class="link stany" data-miss="' + i + '">пропущено — відмітити</button>' : '')) + '</li>').join('') + '</ol></details>';
@@ -3531,7 +3613,7 @@
     if ($('cuDocs')) $('cuDocs').onclick = () => openTdoc(v.trip.id);
     if ($('daGo')) $('daGo').onclick = () => openTdoc(v.trip.id);
     if ($('daEnd')) $('daEnd').onclick = () => openTdoc(v.trip.id);
-    box.querySelectorAll('.rmpdalert').forEach(b => b.onclick = () => { rmpdOpen(b.dataset.rmpd, b.dataset.ver); b.remove(); });
+    box.querySelectorAll('.rmpdalert').forEach(b => b.onclick = async () => { await rmpdOpen(b.dataset.rmpd, b.dataset.ver); if (store.get('rmpdSeen_' + b.dataset.ver)) b.classList.replace('rmpdalert', 'rmpdbtn'); });   // кнопка лишається: інспектор може попросити ще раз
     box.querySelectorAll('.rmpdbtn').forEach(b => b.onclick = () => rmpdOpen(b.dataset.rmpd, b.dataset.ver));   // UX r2-Н1
     box.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { if (b.dataset.q === 'truck') openTruck(); else if (b.dataset.q === 'exp') openExp(); else if (b.dataset.q === 'fuel') openExp('Пальне'); else if (b.dataset.q === 'tdoc') openTdoc(); else if (b.dataset.q === 'pay') openPay(drvSums() ? 'pay' : 'trips'); else if (b.dataset.q === 'problem') drvProblem(); });
     if ($('hintYes')) $('hintYes').onclick = () => { stLock = 0; send(v.hint.step, undefined, true, undefined, v.hint.pt || (v.hint.step === v.next ? v.nextPt : (v.steps.find(x => x.step === v.hint.step && !x.at) || {}).pt)); };
@@ -3880,7 +3962,7 @@
     for (let i = 0; i < 60; i++) { const g = frGrps(ch).find(el => !done.has(frGKey(el)) && FR_G.get(frGKey(el)).some(id => ch.ids.has(String(id)) && !vis.has(String(id)))); if (!g) break; done.add(frGKey(g)); g.click(); frRows(ch).forEach(el => vis.add(frId(el))); }
     const seen = new Set(), L = frRows(ch).filter(el => !seen.has(frId(el)) && seen.add(frId(el)));
     if (!L.length) { window.scrollTo(0, y);
-      const f = [...sc.querySelectorAll('input[type=search]')].find(x => x.value.trim()), clr = sc.querySelector('[data-tbclr],[data-crclr]'), go = () => setTimeout(() => frShow(ch), 300);
+      const f = [...sc.querySelectorAll('input[type=search]')].find(x => x.value.trim()), clr = sc.querySelector('[data-tbclr],[data-crclr],#trips2 [data-flclr]'), go = () => setTimeout(() => frShow(ch), 300);
       return f ? toast('Змінені рядки сховав пошук.', '', { label: 'Скинути пошук', run: () => { f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true })); f.focus({ preventScroll: true }); go(); } })
         : clr ? toast('Змінені рядки сховав відбір.', '', { label: 'Скинути відбір', run: () => { clr.click(); go(); } }) : toast('Змінених рядків немає в цьому списку: вони чужі, давніші або вже вилучені.'); }
     if (done.size) ch.at = null;
@@ -4070,7 +4152,7 @@
     if (r['Пакет надіслано']) return ['neu', 'документи надіслано'];
     if (r['Акт і рахунок готові']) return ['neu', 'акт і рахунок готові'];
     if (r['Передано в бухгалтерію']) return ['neu', 'у бухгалтерії'];
-    if (u && u <= t) return u >= PACK_FROM ? ['warn', 'розвантажено — передати'] : ['neu', 'розвантажено'];   // передача в бухгалтерію — з 28.11; давніші — просто «розвантажено»
+    if (u && u <= t) return u >= taskFrom() ? ['warn', 'розвантажено — передати'] : ['neu', 'розвантажено'];   // передача в бухгалтерію — від межі справ; давніші — просто «розвантажено»
     if (l && !u && trEnded(r)) return ['neu', 'розвантажено (дату не внесено)'];   // v57.1 (аналітик 01.12): на Дошці в машини вже пізніший рейс
     if (l && !u && l < isoDay(new Date(Date.now() - trRule('activeNoUnload', 21) * 864e5))) return ['neu', 'без дати розвантаження'];   // межа — з сервера (BOARD.ACTIVE_NO_UNLOAD), як на Дошці
     const bq = l && !u && l <= t && board && board.trucks ? board.trucks.find(x => String(x.id) === String(r['Авто ID'] || '')) : null;   // фінальна перевірка 01.12: одне правило з Дошкою
@@ -4151,8 +4233,8 @@
     all.forEach(r => {
       const l = trDay(r['Дата завантаження']), u = trUnl(r), id = String(r['Рейс ID']); if (!l || l < from) return;
       const P = trPack(r), ended = u && u <= t;
-      if (!P.step && ended && u >= PACK_FROM) put(r, { o: 0, lv: trAge(u) >= 3 ? 'bad' : 'warn', st: 'Передати в бухгалтерію', tx: 'розвантажено ' + dd(u) + (trAge(u) ? ' · ' + trAge(u) + ' дн тому' : ' сьогодні'), act: 'hand' });
-      else if (P.step === 'docs') put(r, { o: 1, lv: P.lvl, st: 'Акт готовий', tx: 'зібрати пакет і надіслати' + (trAge(P.since) ? ' · готовий ' + trAge(P.since) + ' дн тому' : '') });
+      if (!P.step && ended && u >= taskFrom()) put(r, { o: 0, lv: trAge(u) >= 3 ? 'bad' : 'warn', st: 'Передати в бухгалтерію', tx: 'розвантажено ' + dd(u) + (trAge(u) ? ' · ' + trAge(u) + ' дн тому' : ' сьогодні'), act: 'hand' });
+      else if (P.step === 'docs') { if (!u || u >= taskFrom() || P.since >= taskFrom()) put(r, { o: 1, lv: P.lvl, st: 'Акт готовий', tx: 'зібрати пакет і надіслати' + (trAge(P.since) ? ' · готовий ' + trAge(P.since) + ' дн тому' : '') }); }
       else if (P.step === 'review' && P.lvl) put(r, { o: 2, lv: 'warn', st: 'У клієнта на перевірці', tx: trAge(P.since) + ' дн — нагадати' });
       else if (P.step === 'sent' && trAge(P.since) > 7 && !/отриман/i.test(P.np || '')) put(r, { o: 2, lv: 'warn', st: /^Накладну/.test(P.label) ? 'Конверт не здано' : 'Пакет у дорозі', tx: P.label.replace('Надіслано клієнту · ', '') + ' · ' + trAge(P.since) + ' дн' });
       else if (P.step === 'got') { const p = trPay(r); if (p[0] === 'bad') put(r, { o: 3, lv: 'bad', st: 'Оплата', tx: p[1] }); }
@@ -4287,7 +4369,7 @@
   /* ── З-035 (власниця 10.12): «Рейси» керівника. Угорі — лічильники-фільтри (рахує сервер: list «Рейси» → boss), випадні списки
        «Машина · Логіст · Рік», рейси за місяцями (давні згорнуті), клік — панель справа: у дорозі спершу хід рейсу, після розвантаження — гроші й документи.
        Сайт нічого не рахує: теги, підсумки місяців, €/км — із сервера (tripsBoss_, kmPrice_). ── */
-  let tbTag = '', tbTruck = store.get('tbTruck') || '', tbLog = store.get('tbLog') || '', tbOpenM = {};
+  let tbTag = '', tbOpenM = {};
   const tbIs = () => !!(current && current.boss && (me.role === 'керівник' || me.role === 'адмін' || me.role === 'логіст'));   // 14.12 (власниця): і логістам — свої дії замість «Доручити»
   const tbLg = () => !!(current && current.boss && current.boss.lg);   // логіст: за замовчуванням її машини (boss.me), фрахт і ціна за км; «Передати», «Редагувати», «+ Новий рейс»
   const tbLogKey = () => tbLg() ? 'tbLogL_' + String(me.login || '') : 'tbLog';   // ключ з логіном: інший вхід на тому ж пристрої не успадковує вибір
@@ -4339,7 +4421,6 @@
     return ['', doc || (p[1] ? p[1] : 'розвантажено')];
   }
   /** 14.12 (команда логістів): у логіста при «Логіст: я» замість однакової колонки «Логіст» — № рейсу (клієнт називає саме його). */
-  const tbOwn = () => tbLg() && tbLog && tbLog === current.boss.me;
   /** Другий рядок дат у логіста: перехід / тип, контейнер — «повернути до». */
   /** «через Раву-Руську»: знахідний відмінок пункту, назва не рветься на дефісі. HTML. */
   const viaX = c => '<span class="nw">' + esc(String(c).replace(/а(?=$|[-\s])/g, 'у').replace(/я(?=$|[-\s])/g, 'ю')) + '</span>';
@@ -4415,16 +4496,11 @@
       '<span class="tq-p">' + (hand ? handBtn(id, 'btn small tq-hand', 'Передати в бухгалтерію') : pc[2] ? '<span class="tq-sw">' + sumWas(pc[2], true) + '</span>' + (tbTag === 'isum' && tbLg() && canTrip() ? '<button type="button" class="btn small tq-hand" data-trfix="' + esc(id) + '" title="Повернути рахунок бухгалтеру на правки">На правки ›</button>' : tbTag === 'isum' ? '<span class="tq-st">чекає логіста</span>' : '') : pc[1] ? '<span class="tq-st ' + pc[0] + '">' + esc(pc[1]) + '</span>' : '') + '</span></div>';
   }
   /* Звичайний фільтр (власниця 21.12): поля списку + «Зберегти відбір…»; збережені відбори — на пристрої цього входу. */
-  let tbF = {}, tbFOpen = false;
-  let tbSvSig = '';   // які збережені відбори вже намальовано в панелі
   const TB_F0 = { drv: '', cl: '', from: '', to: '', kind: '', d1: '', d2: '', stage: '', pay: '' };
-  const tbSavedKey = () => 'tbSaved_' + String((me && me.login) || '');
-  const tbSaved = () => { try { return JSON.parse(store.get(tbSavedKey()) || '[]') || []; } catch (e) { return []; } };
-  const TB_FLAB = { drv: 'водій', cl: 'клієнт', from: 'звідки', to: 'куди', kind: '', d1: 'з', d2: 'по', stage: '', pay: '' };
   const TB_FOPT = { kind: [['i', 'міжнародні'], ['d', 'по Україні']], stage: [['go', 'в дорозі'], ['plan', 'заплановано'], ['done', 'розвантажено']], pay: [['late', 'прострочено'], ['owed', 'чекає оплати'], ['hand', 'не передано в бухгалтерію'], ['paid', 'оплачено']] };
-  const tbFOn = () => Object.keys(TB_F0).filter(k => tbF[k]);
+  const tbFOn = () => Object.keys(TB_F0).filter(k => tbFl.v[k]);
   function tbFMatch(r) {
-    const F = tbF, lo = x => String(x || '').toLowerCase(), tg = tbTags(r), l = trDay(r['Дата завантаження']) || '';
+    const F = tbFl.v, lo = x => String(x || '').toLowerCase(), tg = tbTags(r), l = trDay(r['Дата завантаження']) || '';
     if (F.drv && lo(tbDrv(r)) !== lo(F.drv)) return false;
     if (F.cl && trCl(r['Клієнт (як записано)']) !== F.cl) return false;
     if (F.from && lo(r['Звідки']).indexOf(lo(F.from)) < 0) return false;
@@ -4437,40 +4513,29 @@
     if (F.pay === 'hand' && tg.indexOf('hand') < 0) return false; if (F.pay === 'paid' && trPay(r)[0] !== 'ok') return false;
     return true;
   }
-  function tbFPanel(all) {
-    const uniq = a => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'uk'));
-    const drv = uniq(all.map(tbDrv)), cls = uniq(all.map(r => trCl(r['Клієнт (як записано)'])));
-    const sel = (k, lab, opts) => '<label class="tq-fl"><span>' + lab + '</span><select data-tbf="' + k + '"><option value="">усі</option>' + opts.map(o => '<option value="' + esc(o[0]) + '"' + (String(tbF[k] || '') === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>';
-    const inp = (k, lab, ph, type) => '<label class="tq-fl"><span>' + lab + '</span><input data-tbf="' + k + '"' + (type ? ' type="' + type + '"' : '') + ' value="' + esc(tbF[k] || '') + '" placeholder="' + esc(ph || '') + '" autocomplete="off"></label>';
-    return '<div class="tq-fp" role="group" aria-label="Фільтр рейсів">' + sel('drv', 'Водій', drv.map(x => [x, x])) + sel('cl', 'Клієнт', cls.map(x => [x, x])) + inp('from', 'Звідки', 'будь-звідки') + inp('to', 'Куди', 'будь-куди') +
-      sel('kind', 'Тип', TB_FOPT.kind) + inp('d1', 'Завантаження з', '', 'date') + inp('d2', 'Завантаження по', '', 'date') + sel('stage', 'Етап', TB_FOPT.stage) + sel('pay', 'Оплата', TB_FOPT.pay) +
-      '<div class="tq-fa"><span id="tbSv">' + tbSvHtml() + '</span><button type="button" class="btn small" data-tbfsave' + (tbAny() ? '' : ' hidden') + ' title="Зберегти відбір, щоб повертатись одним натиском">Зберегти…</button><button type="button" class="btn small primary" data-tbfclose>Готово</button></div></div>';
+  /** Фільтр «Рейсів» — спільний tabFilter (створено нижче, tbFl): машина, логіст, поля панелі, збережені відбори. */
+  let tbO = {}, tbN = 0, tbYr = () => '';
+  function tbOpts(B) {
+    const all = current.rows.filter(r => r['Рейс ID']), uniq = a => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'uk'));
+    return (tbO = { trucks: [...new Set(all.map(r => String(r['Авто ID'] || '')).filter(x => /^\d{3,4}$/.test(x)))].sort(), logs: [...new Set(Object.values(B.logist || {}))].sort((a, b) => tbName(a).localeCompare(tbName(b))), drv: uniq(all.map(tbDrv)), cl: uniq(all.map(r => trCl(r['Клієнт (як записано)']))) });
   }
-  /** Чи щось відібрано (є що зберігати й скидати). */
-  const tbAny = () => !!(tbFOn().length || tbTag || tbTruck || (tbLog && !tbOwn()));
-  function tbSvHtml() { const sv = tbSaved(); tbSvSig = JSON.stringify(sv); return sv.length ? '<span class="muted small">Збережені:</span>' + sv.map((s, i) => '<span class="tq-sv"><button type="button" class="linkbtn" data-tbsv="' + i + '">' + esc(s.name) + '</button><button type="button" class="tq-svx" data-tbsvx="' + i + '" aria-label="Прибрати відбір ' + esc(s.name) + '">✕</button></span>').join('') : ''; }
-  /** Відкриту панель фільтра не перемальовуємо: інакше губиться недописана дата й натиск на «Готово» (коло 21.12). Лише значення й кнопки. */
-  function tbFSync(Y, yrOn) {
-    document.querySelectorAll('#tbFp [data-tbf]').forEach(e => { const v = tbF[e.dataset.tbf] || ''; if (e !== document.activeElement && e.value !== v) e.value = v; });
-    const sb = document.querySelector('#tbFp [data-tbfsave]'); if (sb) sb.hidden = !tbAny();
-    if ($('tbSv') && tbSvSig !== JSON.stringify(tbSaved())) $('tbSv').innerHTML = tbSvHtml();
-    const n = tbFOn().length, fb = document.querySelector('#trips2 [data-tbfopen]'); if (fb) fb.textContent = 'Фільтр' + (n ? ' · ' + n : '');
-    if ($('tbTk')) $('tbTk').value = tbTruck; if ($('tbLg')) $('tbLg').value = tbLog; if ($('tbYr')) { $('tbYr').value = yrOn ? Y : ''; }
-  }
-  const tbFChip = k => { const v = tbF[k], o = TB_FOPT[k]; const t = o ? (o.find(x => x[0] === v) || [v, v])[1] : (k === 'd1' || k === 'd2' ? dd(v) : v); return (TB_FLAB[k] ? TB_FLAB[k] + ' ' : '') + t; };
+  let tbWas = {};   // вибір, з яким востаннє намальовано: між входами пам'ятаємо лише те, що людина змінила сама, — машину й логіста окремо
+  const tbSeen = () => { tbWas = { truck: tbFl.v.truck || '', log: tbFl.v.log || '' }; };
+  const tbKeep = all => { const t = tbFl.v.truck || '', l = tbFl.v.log || ''; if (all || t !== tbWas.truck) store.set('tbTruck', t); if (all || l !== tbWas.log) store.set(tbLogKey(), l); };
   let tbQ = '', tbY = 0;   // tbY — місце у списку, куди повернутись із картки
   function renderTripsBoss() {
     if (tbGone) { $('count').textContent = ''; $('trips2').innerHTML = '<div class="tg">' + tbGoneHtml($('search').value.trim().toLowerCase()) + '</div>'; $('view').classList.add('trv'); return; }   // З-100
     const B = current.boss, q = tbQ = $('search').value.trim().toLowerCase(), all = current.rows.filter(r => r['Рейс ID']);
     const yearOf = r => (trDay(r['Дата розвантаження']) || trDay(r['Дата завантаження']) || '').slice(0, 4);   // за розвантаженням — як на сервері й у рейсах до 2026 року
     const years = [...new Set(all.map(yearOf).filter(y => y >= '2020'))].sort().reverse(), Y = years.indexOf(trYear) >= 0 ? trYear : '';
-    const trucks = [...new Set(all.map(r => String(r['Авто ID'] || '')).filter(x => /^\d{3,4}$/.test(x)))].sort(), logs = [...new Set(Object.values(B.logist || {}))].sort((a, b) => tbName(a).localeCompare(tbName(b)));
-    if (tbLg() && tbLgInit !== me.login) { tbLgInit = me.login; const sv = store.get(tbLogKey()); tbLog = sv == null ? (B.me || '') : sv; }   // 14.12: логіст — спершу свої машини, «усі» — вибором
-    if (tbTruck && trucks.indexOf(tbTruck) < 0) tbTruck = ''; if (tbLog && logs.indexOf(tbLog) < 0) tbLog = '';
+    const O = tbOpts(B), logs = O.logs, V = tbFl.v;
+    if (tbLgInit !== me.login) { tbLgInit = me.login; const sv = store.get(tbLogKey()); V.truck = store.get('tbTruck') || ''; V.log = sv == null ? (tbLg() && B.me) || '' : sv; }   // 14.12: логіст — спершу свої машини, «усі» — вибором
+    if (V.truck && O.trucks.indexOf(V.truck) < 0) delete V.truck; if (V.log && logs.indexOf(V.log) < 0) delete V.log;
+    const tbTruck = V.truck || '', tbLog = V.log || ''; tbSeen();
     const fOn = tbFOn();
     let rows = all;
     if (q) rows = rows.filter(r => [r['Рейс ID'], r['Авто ID'], r['Звідки'], r['Куди'], r['Клієнт (як записано)'], tbDrv(r), r['Водій (як записано)'], r['Вантаж'], r['ТТН НП'], r['Референс'], r['Контейнер'], tbTrl(r)].join(' ').toLowerCase().indexOf(q) >= 0);
-    else if (Y && !tbTag && !tbF.d1 && !tbF.d2) rows = rows.filter(r => yearOf(r) === Y || tbTags(r).some(k => k === 'go' || k === 'plan'));   // 28.12: рік звужує лише завершені; без вибору — усі роки, місяці згорнуті
+    else if (Y && !tbTag && !V.d1 && !V.d2) rows = rows.filter(r => yearOf(r) === Y || tbTags(r).some(k => k === 'go' || k === 'plan'));   // 28.12: рік звужує лише завершені; без вибору — усі роки, місяці згорнуті
     if (tbTruck) rows = rows.filter(r => String(r['Авто ID']) === tbTruck);
     if (tbLog) rows = rows.filter(r => tbLogOf(r) === tbLog);
     if (tbTag) rows = rows.filter(r => tbTags(r).indexOf(tbTag) >= 0 || tbTag === 'hand' && handOk[String(r['Рейс ID'])]);
@@ -4486,13 +4551,11 @@
     const goneB = B.gone ? '<button type="button" class="linkbtn tq-gone" data-tbgone>Видалені рейси</button>' : '';
     const oldB = '<button type="button" class="linkbtn tq-gone" data-odopen>Рейси до 2026 року</button>';
     const actRow = '<div class="tq-acts" role="group" aria-label="Чекають дії"><span class="muted">' + (fOn.length || tbTruck ? 'Чекають дії (без фільтра):' : 'Чекають дії:') + '</span>' + (acts.length || waitB ? acts.map(actB).join('') + waitB : '<span class="muted">нічого ✓</span>') + oldB + goneB + '</div>';
-    const yrOn = !q && !tbF.d1 && !tbF.d2 && !tbTag;
+    const yrOn = !q && !V.d1 && !V.d2 && !tbTag;
     const sel = (id, lab, opts, cur, off) => '<label class="tb-sel"' + (id === 'tbYr' ? ' title="рік — для завершених рейсів; «В дорозі» й «Заплановано» видно завжди"' : '') + '><span>' + lab + '</span><select id="' + id + '"' + (off ? ' disabled' : '') + '>' + opts.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>';
-    const bar = '<div class="tb-bar">' + sel('tbTk', 'Машина', [['', 'усі']].concat(trucks.map(t => [t, t])), tbTruck) + sel('tbLg', 'Логіст', [['', tbLg() ? 'усі машини' : 'усі']].concat(logs.map(n => [n, tbLogLab(n)])), tbLog) +
-      (years.length > 1 || odCan() ? sel('tbYr', 'Рік', [['', 'усі з 2026']].concat(yrOn ? years.filter(y => +y > 2025).map(y => [y, y]) : [], odCan() ? [2025, 2024, 2023, 2022, 2021].map(y => ['old' + y, y + ' ›']) : []), yrOn ? Y : '') : '') +
-      '<button type="button" class="btn small tq-fb" data-tbfopen aria-expanded="' + tbFOpen + '">Фільтр' + (fOn.length ? ' · ' + fOn.length : '') + '</button><button type="button" class="btn small tq-pb" data-tbpaid title="Клієнт оплатив один чи кілька рейсів: відмітити одним разом">Оплата клієнта…</button></div>';
-    const chips = fOn.length || tbTag || tbTruck || (tbLog && !(tbLg() && tbLog === B.me)) ? '<div class="tq-chips"><span class="muted">Відбір:</span>' + (tbTag ? '<button type="button" class="tq-chip" data-tbtag="' + tbTag + '">' + esc(tbLab(tbActs().concat(TB_TAGS, LG_ST).find(t => t[0] === tbTag) || [tbTag, [tbTag]], C[tbTag] || 0)) + ' ✕</button>' : '') +
-      fOn.map(k => '<button type="button" class="tq-chip" data-tbfx="' + k + '">' + esc(tbFChip(k)) + ' ✕</button>').join('') + '<button type="button" class="linkbtn" data-tbclr>скинути все</button></div>' : '';
+    tbN = rows.length; tbYr = () => years.length > 1 || odCan() ? sel('tbYr', 'Рік', [['', 'усі з 2026']].concat(yrOn ? years.filter(y => +y > 2025).map(y => [y, y]) : [], odCan() ? [2025, 2024, 2023, 2022, 2021].map(y => ['old' + y, y + ' ›']) : []), yrOn ? Y : '') : '';
+    const bar = '<div class="tb-bar">' + tbFl.bar() + '<button type="button" class="btn small tq-pb" data-tbpaid title="Клієнт оплатив один чи кілька рейсів: відмітити одним разом">Оплата клієнта…</button></div>';
+    const chips = tbFl.chips();
     const byM = []; rows.forEach(r => { const m = trMk(r); let g = byM[byM.length - 1]; if (!g || g.m !== m) byM.push(g = { m, rows: [] }); g.rows.push(r); });
     const m0 = trToday().slice(0, 7), filt = !!(q || tbTag || fOn.length || tbTruck || (tbLog && !(tbLg() && tbLog === B.me)));   // свої машини логіста — звичайний вигляд: давні місяці згорнуті
     const head = '<div class="tq-h" role="row"><span>Машина</span><span>Водій</span><span>Маршрут · клієнт</span><span>Дати</span>' + (tbLg() ? '' : '<span title="за ким машина закріплена зараз">Логіст</span>') + '<span class="r">Фрахт</span><span class="r" title="Ціна за км — як на головній: фрахт на всі км разом із порожніми; з’являється після розвантаження; ≈ — частину км узято з довідника">За км</span><span title="≈ — етап орієнтовний: водій не відмітив, програма визначила за GPS або датами">Етап <small class="st-ap">≈ орієнтовно</small></span><span>Оплата</span></div>';
@@ -4515,10 +4578,10 @@
     tbBoss.rows = goR.concat(plR, rows.filter(r => !goR.includes(r) && !plR.includes(r)));   // порядок для ‹ › у картці — як на екрані
     const noMine = tbLg() && B.me && logs.indexOf(B.me) < 0 ? '<p class="muted small tb-note">За вами не закріплено жодної машини — показано всі машини. <button type="button" class="linkbtn" data-lgadd>' + (lgcAny() ? 'Закріпити авто за логістом' : 'Додати собі авто') + '</button></p>' : '';
     const REST = actRow + chips + noMine + '<div class="tq-l' + (tbLg() ? ' tq-lgv' : '') + '" role="table">' + (rows.length ? head + goB + plB + list : '<p class="hcalm">' + (q ? 'Нічого не знайдено — спробуйте номер машини, місто, клієнта, ТТН чи № заявки' : tbTag && (tbTruck || tbLog) ? 'За ' + esc(tbTruck || tbName(tbLog)) + ' таких рейсів немає; усього по фірмі — ' + (((current.boss || {}).counts || {})[tbTag] || 0) + '. <button type="button" class="linkbtn" data-tbclr2>Показати всі</button>' : 'Рейсів за цим відбором немає. <button type="button" class="linkbtn" data-tbclr>Скинути відбір</button>') + '</p>') + '</div>';
-    const af = document.activeElement, ak = af && $('trips2').contains(af) ? (af.id ? '#' + af.id : (n => n ? '[' + n + '="' + CSS.escape(af.getAttribute(n)) + '"]' : '')([...af.attributes].map(x => x.name).find(n => /^data-tb/.test(n)))) : '';
-    if (tbFOpen && $('tbFp') && $('tbFp').firstChild) { $('tbRest').innerHTML = REST; tbFSync(Y, yrOn); }
-    else $('trips2').innerHTML = '<div class="tb-top">' + bar + '</div><div id="tbFp">' + (tbFOpen ? tbFPanel(all) : '') + '</div><div id="tbRest">' + REST + '</div>';
-    if (ak && document.activeElement !== af) { const n = $('trips2').querySelector(ak) || $('trips2').querySelector('[data-tbfopen]'); if (n) n.focus({ preventScroll: true }); }
+    const af = document.activeElement, ak = af && $('trips2').contains(af) ? (af.id ? '#' + af.id : (n => n ? '[' + n + '="' + CSS.escape(af.getAttribute(n)) + '"]' : '')([...af.attributes].map(x => x.name).find(n => /^data-(tb|fl)/.test(n) && n !== 'data-flt'))) : '';
+    if (!$('tbRest')) $('trips2').innerHTML = '<div class="tb-top"></div><div id="tbFp"></div><div id="tbRest"></div>';
+    const tp = $('trips2').querySelector('.tb-top'); if (tp._h !== bar) { tp.innerHTML = bar; tp._h = bar; } $('tbRest').innerHTML = REST; tbFl.sync($('tbFp'), tp); if ($('tbYr')) $('tbYr').value = yrOn ? Y : '';
+    if (ak && document.activeElement !== af) { const n = $('trips2').querySelector(ak) || $('trips2').querySelector('[data-flop]'); if (n) n.focus({ preventScroll: true }); }
     $('view').classList.add('trv'); $('search').placeholder = 'Клієнт, місто, рейс, ТТН';
     document.body.classList.remove('tb-lock');
     if ($('viewNewTrip')) $('viewNewTrip').hidden = !(tbLg() && canTrip());   // власниця 10.12: керівник рейсів не створює — доручає; логіст створює (14.12)
@@ -4546,33 +4609,16 @@
     const t = e.target.closest('[data-tbtag]'); if (t) { handClr(); tbTag = tbTag === t.dataset.tbtag ? '' : t.dataset.tbtag; return renderTripsBoss(); }
     const gr = e.target.closest('[data-tbgrp]'); if (gr) { tOpen[gr.dataset.tbgrp] = !tOpen[gr.dataset.tbgrp]; return renderTripsBoss(); }
     if (e.target.closest('[data-tbwait]')) { navMark('board'); openBoard().then(() => { const w = $('bWait'); if (w && !w.hidden) w.scrollIntoView({ block: 'start' }); }); return; }
-    if (e.target.closest('[data-tbclr2]')) { tbTruck = ''; tbLog = ''; store.set('tbTruck', ''); store.set(tbLogKey(), ''); return renderTripsBoss(); }
-    if (e.target.closest('[data-tbclr]')) { handClr(); tbTag = ''; tbTruck = ''; tbF = {}; tbLog = tbLg() ? (current.boss.me || '') : ''; store.set('tbTruck', ''); store.set(tbLogKey(), tbLog); return renderTripsBoss(); }   // логіст: «скинути» — назад до своїх машин
-    if (e.target.closest('[data-tbfopen]')) { tbFOpen = !tbFOpen; renderTripsBoss(); const f = document.querySelector('.tq-fp select, .tq-fp input'); if (tbFOpen && f) f.focus(); return; }
+    if (e.target.closest('[data-tbclr2]')) { delete tbFl.v.truck; delete tbFl.v.log; tbKeep(true); return renderTripsBoss(); }
+    if (e.target.closest('[data-tbclr]')) { tbFl.clear(); return renderTripsBoss(); }   // логіст: «скинути» — назад до своїх машин
     if (e.target.closest('[data-tbpaid]')) return paidMany('');
-    if (e.target.closest('[data-tbfclose]')) { tbFOpen = false; return renderTripsBoss(); }
-    const fx = e.target.closest('[data-tbfx]'); if (fx) { delete tbF[fx.dataset.tbfx]; return renderTripsBoss(); }
-    if (e.target.closest('[data-tbfsave]')) { const name = await askText('Назва відбору', 'напр. Альфа — неоплачені', 'Зберегти'); if (!name) return;
-      const L = tbSaved().filter(x => x.name !== name.trim()); L.unshift({ name: name.trim().slice(0, 40), f: Object.assign({}, tbF), truck: tbTruck, tag: tbTag, log: tbLog }); store.set(tbSavedKey(), JSON.stringify(L.slice(0, 12))); toast('✔ Відбір «' + esc(name.trim()) + '» збережено'); return renderTripsBoss(); }
-    const sv = e.target.closest('[data-tbsv]'); if (sv) { const x = tbSaved()[+sv.dataset.tbsv]; if (x) { handClr(); tbF = Object.assign({}, x.f || {}); tbTruck = x.truck || ''; tbTag = x.tag || ''; if (x.log != null) tbLog = x.log; } return renderTripsBoss(); }
-    const svx = e.target.closest('[data-tbsvx]'); if (svx) { const L = tbSaved(), x = L[+svx.dataset.tbsvx]; if (!x || !(await ask('Прибрати відбір «' + x.name + '»?', 'Рейси це не змінює — зникне лише збережений відбір.', 'Прибрати'))) return; L.splice(+svx.dataset.tbsvx, 1); store.set(tbSavedKey(), JSON.stringify(L)); return renderTripsBoss(); }
     const m = e.target.closest('[data-tbm]'); if (m) { const k = m.dataset.tbm, was = m.getAttribute('aria-expanded') === 'true'; tbOpenM[k] = !was; return renderTripsBoss(); }
     const row = e.target.closest('[data-tbid]'); if (row) { tbY = window.scrollY; return openTrip(row.dataset.tbid, 'view'); }   // 21.12 (власниця): повна картка на весь екран
   });
   $('trips2') && $('trips2').addEventListener('change', e => { if (!tbIs()) return;
-    if (e.target.id === 'tbTk') { tbTruck = e.target.value; store.set('tbTruck', tbTruck); renderTripsBoss(); }
-    if (e.target.id === 'tbLg') { tbLog = e.target.value; store.set(tbLogKey(), tbLog); renderTripsBoss(); }
-    if (e.target.id === 'tbYr' && /^old/.test(e.target.value)) { const y = +e.target.value.slice(3); renderTripsBoss(); return odFrom({ y, kind: tbTruck ? 'truck' : '', id: tbTruck, q: $('search') ? $('search').value.trim() : '' }); }   // роки до 2026 — в архіві (З-145)
-    if (e.target.id === 'tbYr') { trYear = e.target.value; renderTripsBoss(); }
-    const f = e.target.closest('[data-tbf]'); if (f) tbFSet(f); });
-  /** Поле фільтра → відбір. Недописана дата (клавіатурою) — ще не відбір; те саме значення — без перемальовування. */
-  function tbFSet(f) {
-    const k = f.dataset.tbf, v = String(f.value || '').trim(); if (f.type === 'date' && ((f.validity && f.validity.badInput) || (v && v < '2000'))) return;
-    if ((tbF[k] || '') === v) return; if (v) tbF[k] = v; else delete tbF[k]; renderTripsBoss();
-  }
-  let tbFT = null;
-  $('trips2') && $('trips2').addEventListener('input', e => { const f = tbIs() && e.target.closest('input[data-tbf]'); if (!f) return; clearTimeout(tbFT); tbFT = setTimeout(() => tbFSet(f), 300); });
-  $('trips2') && $('trips2').addEventListener('keydown', e => { if (!tbIs()) return; if (e.key === 'Escape' && tbFOpen) { tbFOpen = false; renderTripsBoss(); const b = document.querySelector('#trips2 [data-tbfopen]'); if (b) b.focus(); return; } const r = !e.target.closest('button, a') && e.target.closest('[data-tbid],[data-tbgrp]'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); r.click(); } });
+    if (e.target.id === 'tbYr' && /^old/.test(e.target.value)) { const y = +e.target.value.slice(3); renderTripsBoss(); return odFrom({ y, kind: tbFl.v.truck ? 'truck' : '', id: tbFl.v.truck || '', q: $('search') ? $('search').value.trim() : '' }); }   // роки до 2026 — в архіві (З-145)
+    if (e.target.id === 'tbYr') { trYear = e.target.value; renderTripsBoss(); } });
+  $('trips2') && $('trips2').addEventListener('keydown', e => { if (!tbIs()) return; if (e.key === 'Escape' && tbFl.open) return tbFl.close(); const r = !e.target.closest('button, a') && e.target.closest('[data-tbid],[data-tbgrp]'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); r.click(); } });
   function renderTable() {
     const t2 = current && current.sheet === 'Рейси' && store.get('tView') !== 'table';
     if ($('trips2')) { $('trips2').hidden = !t2; $('tableWrap').hidden = t2; }
@@ -4648,19 +4694,20 @@
     if (f) out.push('<button type="button" class="tag ok za-go" data-zafile="' + esc(f.id) + '" data-zat="' + esc(id) + '" data-zan="' + esc(f.name) + '" title="Відкрити PDF: ' + esc(f.name) + '"><span class="za-t">✓ Рахунок і акт <i>PDF</i></span>' +
       '<span class="za-no">рах. № ' + esc(f.inv || '—') + '</span><span class="za-no">акт № ' + esc(f.act || '—') + '</span>' + (F.length > 1 ? '<span class="za-no za-more">ще ' + (F.length - 1) + ' PDF у картці рейсу</span>' : '') + '</button>');   // бухгалтер: для звірки з BAS — завжди обидва №
     if (!bz) return out.join('');
-    const todo = bz.todo.some(t => t.id === id), w = bz.work.find(t => t.id === id);
-    if (f && todo) out.push('<button type="button" class="linkbtn za-wait" data-zatodo="' + esc(id) + '" title="PDF є. Рейс лишається в «Потребують рахунку й акта», доки в «Зробити» не вписано № рахунку з BAS — відкрити картку рейсу в «Зробити»">далі — внести в BAS ›</button>');   // ті самі рейси, що в «Зробити»: PDF зроблено, № з BAS — ще ні
+    const todo = !!bzTodo(id), w = bz.work.find(t => t.id === id);
+    if (f && todo) out.push('<button type="button" class="linkbtn za-wait" data-zatodo="' + esc(id) + '" title="PDF є. Рейс чекає, доки в «Зробити» не впишете № рахунку з BAS — відкрити картку рейсу в «Зробити»">далі — внести в BAS ›</button>');   // ті самі рейси, що в «Зробити»: PDF зроблено, № з BAS — ще ні
     if (bz.closed.some(t => t.id === id)) out.push('<span class="tag ok">оплачено</span>');
     else if (bz.back.some(t => t.id === id)) out.push('<button type="button" class="linkbtn za-wait" data-zatodo="' + esc(id) + '" title="Рахунок повернуто на правки: відкрити в «Зробити»">виправити рахунок ›</button>');
     else if (w && !f) out.push('<span class="tag">' + esc(w.num ? 'рахунок № ' + w.num : (w.label || 'в роботі')) + '</span>');
     else if (todo && !f && zaCanMk()) out.push('<button type="button" class="btn small za-mkb" data-zamk="' + esc(id) + '" title="Сформувати рахунок і акт (PDF)"' + (zaMk === id ? ' aria-expanded="true"' : ' aria-expanded="false"') + '>+ Рахунок і акт</button>');
     else if (todo && !f) out.push('<span class="tag warn">потребує рахунку</span>');
-    else if (!todo && !w && !f) out.push('<span class="muted small za-wait" title="Рахунок і акт — після розвантаження: тоді рейс з\'явиться в «Потребують рахунку й акта»">ще не розвантажено</span>');   // UX: чому немає кнопки
+    if (bz.past.some(t => t.id === id)) out.push('<span class="muted small za-wait" title="Рейс розвантажено до ' + esc(ddmm(bz.from)) + ': у справах і лічильниках його немає, але рахунок зробити можна">до ' + esc(ddmm(bz.from).slice(0, 5)) + ', не нагадуємо</span>');
+    if (!todo && !w && !f && !bz.closed.some(t => t.id === id) && !bz.back.some(t => t.id === id)) out.push('<span class="muted small za-wait" title="Рахунок і акт — після розвантаження: тоді рейс з\'явиться в «Потребують рахунку й акта»">ще не розвантажено</span>');   // UX: чому немає кнопки
     return out.join('');
   }
   /** Рядок під заявкою: покупець і договір, № рахунку й акта (наступні після BAS, як у «Зробити»), дата — розвантаження; та сама дія сервера inv.pdf. Поля — як у картці «Зробити» (bz-fl). */
   function zaMkRow(id) {
-    const t = bz && bz.todo.find(x => x.id === id); if (!t) return '';
+    const t = bz && bzTodo(id); if (!t) return '';
     const today = isoDay(new Date()), V = zaVal && zaVal.id === id ? zaVal : null, d0 = /^\d{4}-\d{2}-\d{2}$/.test(t.day || '') && t.day <= today ? t.day : today, day0 = V && V.date ? V.date : d0, block = !!t.check, P0 = bzNums(day0), P = V || P0 || {};   // QA: № підказуємо лише для року дати рахунку
     const cs = CUR_S[t.cur] || t.cur || '', ctr = bz.bas && bz.bas.by && bz.bas.by[id] ? bz.bas.by[id].ctr : '', busy = zaBusy === id;
     const who = [esc(t.full || t.client || '—'), t.code ? (/^\d{8}$/.test(t.code) ? 'ЄДРПОУ ' : /^\d{10}$/.test(t.code) ? 'РНОКПП ' : 'VAT ') + esc(t.code) : '<b>немає коду клієнта</b>', ctr ? 'договір: ' + esc(ctr) : bz.bas ? 'договору в BAS не знайдено — у PDF буде без договору' : ''].filter(Boolean).join(' · ');   // підпис коду — як у PDF (invCodeLabel_)
@@ -4686,7 +4733,7 @@
   async function zaBz() {
     if (bz || zaLoading || zaTried || !me || me.role !== 'бухгалтер') return; zaLoading = true; zaTried = true;   // одна спроба: збій не повторюємо на кожну літеру пошуку
     try { const asked = Date.now(), I = await api('inv'); if (bz) return; const pk = {};   // pack.list тут не потрібен — «Зробити» підтягне свій
-      bz = { todo: bzTwKeep(bzUah(I.todo).filter(t => !t.ret), asked), back: bzTwKeep(bzUah(I.back), asked), work: (I.work || []).filter(t => !t.ret), closed: I.closed || [], cert: I.cert || { todo: [], done: [] }, from: I.accFrom || '', pk, canMark: !!I.canMark, bas: I.bas || null, pdf: I.pdf || null };
+      bz = { todo: bzTwKeep(bzUah(I.todo).filter(t => !t.ret), asked), past: bzTwKeep(bzUah(I.past || []).filter(t => !t.ret), asked), back: bzTwKeep(bzUah(I.back), asked), work: (I.work || []).filter(t => !t.ret), closed: I.closed || [], cert: I.cert || { todo: [], done: [] }, from: I.accFrom || '', pk, canMark: !!I.canMark, bas: I.bas || null, pdf: I.pdf || null };
       if (current && current.sheet === 'Заявки' && $('table').classList.contains('zat')) renderOrdersAcc(); }
     catch (e) { zaErr = true; if (current && current.sheet === 'Заявки' && $('table').classList.contains('zat')) renderOrdersAcc(); } finally { zaLoading = false; }
   }
@@ -4711,7 +4758,7 @@
     $('count').innerHTML = (zaNoTrv && !q ? esc(nTrv + ' ' + plural(nTrv, 'рейс', 'рейси', 'рейсів') + ' ' + plural(nTrv, 'потребує', 'потребують', 'потребують') + ' маршрутного листа: ' + trvS + ' — лише рейси із заявками') : zaNeed && !q ? esc(nAll + ' ' + plural(nAll, 'рейс', 'рейси', 'рейсів') + ' ' + plural(nAll, 'потребує', 'потребують', 'потребують') + ' рахунку й акта: ' + (nAll - nPdf) + ' без PDF, ' + nPdf + ' — внести в BAS') :
       esc(n + ' ' + plural(n, 'заявка', 'заявки', 'заявок')) + (q ? ' за пошуком' : zaAll ? ' — усі, за датою завантаження: нові зверху' : ' від ' + esc(ddmm(PACK_FROM)) + ', за датою завантаження: нові зверху')) +
       '<span class="za-chips">' + (nAll || zaNeed ? ' <button type="button" class="chip za-need" data-zaneed aria-pressed="' + zaNeed + '" title="' + esc('Рейси із заявками з групи «Потребують рахунку й акта» в «Зробити»' + ((Nd ? Nd.all : bz ? bz.todo.length : nAll) !== nAll ? ' (там усього ' + (Nd ? Nd.all : bz.todo.length) + ', частина — без заявки в програмі)' : '')) + '">' + (zaNeed ? '✕ Скинути фільтр' : 'Потребують рахунку й акта: ' + nAll + (nPdf ? ' (' + (nAll - nPdf) + ' без PDF, ' + nPdf + ' внести в BAS)' : '')) + '</button>' : '') +
-      (nTrv || zaNoTrv ? ' <button type="button" class="chip za-need" data-zanotrv aria-pressed="' + zaNoTrv + '" title="Лише рейси із заявками: розвантажені за останній місяць і ще не внесені в маршрутні листи (у «Виїздах» — ще й рейси без заявок) та рейси в неоформлених листах">' + (zaNoTrv ? '✕ Скинути фільтр' : 'Потребують маршрутного листа: ' + nTrv + ' (' + trvS + ')') + '</button>' : '') +
+      (nTrv || zaNoTrv ? ' <button type="button" class="chip za-need" data-zanotrv aria-pressed="' + zaNoTrv + '" title="Лише рейси із заявками: розвантажені за останній місяць (з поїздок, що почалися від ' + esc(ddmm(taskFrom())) + ') і ще не внесені в маршрутні листи (у «Виїздах» — ще й рейси без заявок) та рейси в неоформлених листах">' + (zaNoTrv ? '✕ Скинути фільтр' : 'Потребують маршрутного листа: ' + nTrv + ' (' + trvS + ')') + '</button>' : '') +
       (zaErr && !bz ? ' <span class="za-err">стан рахунків не завантажився — оновіть сторінку</span>' : '') +
       (current.trvErr ? ' <span class="za-err">стан маршрутних листів не завантажився — оновіть сторінку</span>' : '') +
       (!q && older && !zaNeed && !zaNoTrv ? ' <button type="button" class="linkbtn za-old" data-zaall>' + (zaAll ? 'лише від ' + esc(ddmm(PACK_FROM)) : 'показати давніші (' + older + ')') + '</button>' : '') + '</span>';
@@ -4748,7 +4795,7 @@
     const g = document.querySelector('[data-zamkgo]'); if (g && g.disabled) return toast(esc(g.title || 'Спершу виправте дані рейсу'), 'err');   // Enter не обходить вимкнену кнопку
     const invNum = $('zaInv').value.trim(), actNum = $('zaAct').value.trim(), date = $('zaDt').value;
     if (!invNum || !actNum) return toast('Вкажіть № рахунку й акта', 'err'); if (!date) return toast('Вкажіть дату', 'err');
-    const t0 = bz && bz.todo.find(x => x.id === id), W0 = t0 && bzTwo(t0); if (W0 && W0.on && !bzTwOk(W0)) return toast('Спершу виправте суми до кордону й після у «Зробити»', 'err');   // ті самі суми, що в картці
+    const t0 = bz && bzTodo(id), W0 = t0 && bzTwo(t0); if (W0 && W0.on && !bzTwOk(W0)) return toast('Спершу виправте суми до кордону й після у «Зробити»', 'err');   // ті самі суми, що в картці
     zaVal = { id, inv: invNum, act: actNum, date }; const W = t0 ? await bzTwAsk(t0) : null; if ((t0 && !W) || zaBusy) return; const D0 = bzTwD[id];
     zaVal = { id, inv: invNum, act: actNum, date }; zaBusy = id; zaFErr = null; renderOrdersAcc();
     (async () => { try { const z = await bzPdf(Object.assign({ tripId: id, invNum, actNum, date }, bzTwQ(t0, W))); if (!z) return; const r = z.r; if (bz) bzTwDone(t0, W, D0, z.q.invNum, r.files);
@@ -5439,7 +5486,9 @@
      головні списки поруч із пошуком, кнопка «Фільтр · N», панель полів, збережені відбори, чипи «Відбір: … ✕», «скинути все».
      const F = tabFilter({ key: 'dm', fields: () => [поля], paint: () => перемалювати вкладку, clear?: () => скинути й решту (пошук, позначки), count?: () => [скільки рядків видно, 'водія', 'водіїв', 'водіїв'], saved?: false,
        extra?: () => [{ t, k }] — чинне поза полями (напр. «Чекають дії»): з k — чип, який прибирає off(k), без k — пояснення });
-     поле: { k, lab, opts: [[значення, підпис]] | type: 'date' | 'num' | 'text', main?: список у рядку пошуку, id?, all?: підпис порожнього, chip?: v => текст чипа, nosave?: не зберігати, wide?: на телефоні на весь рядок, sort?: порядок рядків, а не відбір (перший варіант — звичайний) }.
+     поле: { k, lab, opts: [[значення, підпис]] | type: 'date' | 'num' | 'text', main?: список у рядку пошуку, id?, all?: підпис порожнього, chip?: v => текст чипа, nosave?: не зберігати, wide?: на телефоні на весь рядок, sort?: порядок рядків, а не відбір (перший варіант — звичайний),
+       def?: () => звичайне значення — не відбір, до нього вертає «скинути все» (напр. логіст — свої машини) }.
+     mid?: () => розмітка між списками й кнопкою «Фільтр»; keep?: () => що ще зберегти з відбором, back?: x => повернути це.
      Перелік полів може залежати від ролі, місяця чи даних. Рядки відбирає сама вкладка за F.get(); текст, число й дату віддаємо після паузи.
      Вкладка може поставити відбір сама: F.put('поле', значення) — напр. з «Чекають дії».
      У розмітку: F.bar() — списки й кнопка, F.chips(текст) — рядок «Відбір», F.sync(панель, рядок) — після кожного малювання. Відкрита панель не перемальовується, поки в ній пишуть. ── */
@@ -5448,15 +5497,17 @@
     const F = FLT[o.key] = { v: {}, open: false }, at = ' data-flt="' + o.key + '"', key = () => 'flt_' + o.key + '_' + String((me && me.login) || '');
     const list = () => o.fields().filter(Boolean), num = v => { let t = String(v).replace(/\s*(грн|uah|€|eur|zł|pln|\$|usd)\.?$/i, '').replace(/[\s\u00a0]/g, ''); if (/^\d{1,3}([.,]\d{3})+$/.test(t)) t = t.replace(/[.,]/g, ''); const n = apprNum(t); return !t || n == null || isNaN(n) ? null : n; }, ext = () => o.extra ? o.extra() : [];
     const opts = f => { const v = F.v[f.k], L = f.opts; return !v || L.some(x => x[0] === v) ? L : L.concat([[v, v]]); };   // вибраного вже немає в переліку — показуємо, а не ховаємо чинний відбір
-    F.on = () => list().filter(f => F.v[f.k] && !f.sort);
+    const def = f => f.def ? f.def() || '' : '', drop = f => { const d = def(f); if (d) F.v[f.k] = d; else delete F.v[f.k]; };
+    F.on = () => list().filter(f => F.v[f.k] && !f.sort && !(f.def && F.v[f.k] === def(f)));
     F.put = (k, v) => { if (v) F.v[k] = v; else delete F.v[k]; o.paint(); };
     F.get = () => { const r = {}; list().filter(f => F.v[f.k]).forEach(f => { r[f.k] = f.type === 'num' ? num(F.v[f.k]) : F.v[f.k]; }); return r; };
     F.reset = v => { F.v = Object.assign({}, v || {}); };
+    F.clear = () => { F.reset(); list().filter(f => f.def).forEach(drop); if (o.clear) o.clear(); };
     F.saved = () => { try { return JSON.parse(store.get(key()) || '[]') || []; } catch (e) { return []; } };
     const selH = f => '<select data-flk="' + f.k + '"' + (f.id ? ' id="' + f.id + '"' : '') + '>' + (f.sort ? '' : '<option value="">' + (f.all || 'усі') + '</option>') + opts(f).map(x => '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>').join('') + '</select>';
     const fldH = f => '<label class="tq-fl' + (f.wide ? ' tq-fw' : '') + '"><span>' + f.lab + '</span>' + (f.opts ? selH(f) : '<input data-flk="' + f.k + '"' + (f.type === 'date' ? ' type="date"' + (f.min ? ' min="' + f.min + '" max="' + f.max + '"' : '') : f.type === 'num' ? ' inputmode="decimal"' : '') + ' placeholder="' + esc(f.ph || '') + '" autocomplete="off">' + (f.type === 'num' ? '<small class="tq-er" role="alert" hidden>лише число, напр. 5000</small>' : '')) + '</label>';
     const svH = () => { const L = o.saved === false ? [] : F.saved(); return L.length ? '<span class="muted small">Збережені:</span>' + L.map((s, i) => '<span class="tq-sv"><button type="button" class="linkbtn" data-flsv="' + i + '">' + esc(s.name) + '</button><button type="button" class="tq-svx" data-flsvx="' + i + '" aria-label="Прибрати відбір ' + esc(s.name) + '">✕</button></span>').join('') : ''; };
-    F.bar = () => list().filter(f => f.main).map(f => '<label class="tb-sel"' + at + '><span>' + f.lab + '</span>' + selH(f) + '</label>').join('') + (list().some(f => !f.main) ? '<button type="button" class="btn small tq-fb"' + at + ' data-flop aria-expanded="false">Фільтр</button>' : '');
+    F.bar = () => list().filter(f => f.main).map(f => '<label class="tb-sel"' + at + '><span>' + f.lab + '</span>' + selH(f) + '</label>').join('') + (o.mid ? o.mid() : '') + (list().some(f => !f.main) ? '<button type="button" class="btn small tq-fb"' + at + ' data-flop aria-expanded="false">Фільтр</button>' : '');
     const chipT = f => { const v = F.v[f.k]; return f.chip ? f.chip(v) : f.opts ? f.lab.toLowerCase() + ': ' + (opts(f).find(x => x[0] === v) || [v, v])[1] : f.lab.toLowerCase() + ' ' + (f.type === 'date' ? dd(v) : v); };
     F.chips = t => F.on().length || ext().length ? '<div class="tq-chips"' + at + '><span class="muted">Відбір:</span>' + F.on().map(f => '<button type="button" class="tq-chip" data-flx="' + f.k + '" title="Прибрати з відбору">' + esc(chipT(f)) + ' ✕</button>').join('') + ext().map(x => x.k ? '<button type="button" class="tq-chip" data-flxx="' + esc(x.k) + '" title="Прибрати з відбору">' + esc(x.t) + ' ✕</button>' : '<span class="muted">' + esc(x.t) + '</span>').join('') + '<button type="button" class="linkbtn" data-flclr>скинути все</button>' + (t ? '<span class="muted">' + t + '</span>' : '') + '</div>' : '';
     const err = (e, on) => { if (on) e.setAttribute('aria-invalid', 'true'); else e.removeAttribute('aria-invalid'); const m = e.parentNode.querySelector('.tq-er'); if (m) m.hidden = !on; };
@@ -5465,7 +5516,7 @@
       const P = list().filter(f => !f.main), n = F.on().filter(f => !f.main).length, h = F.open && P.length ? '<div class="tq-fp" role="group" aria-label="Фільтр"' + at + '>' + P.map(fldH).join('') + '<div class="tq-fa" style="--fs:' + (P.length % 5 + 1) + '"><span class="tq-svs"></span>' + (o.saved === false ? '' : '<button type="button" class="btn small" data-flsave title="Зберегти відбір, щоб повертатись одним натиском">Зберегти…</button>') + '<button type="button" class="btn small primary" data-flclose>Готово</button></div></div>' : '';
       if (box._h !== h && !(h && box.firstChild && box.contains(document.activeElement) && box.firstChild.dataset.flt === o.key)) { box.innerHTML = h; box._h = h; }
       [box, bar].forEach(b => b.querySelectorAll('[data-flt="' + o.key + '"] [data-flk]').forEach(e => { const f = list().find(x => x.k === e.dataset.flk), v = F.v[e.dataset.flk] || (f && f.sort ? f.opts[0][0] : ''); const live = e === document.activeElement && e.tagName === 'INPUT'; if (e.value !== v && !live) e.value = v; if (e.tagName === 'SELECT') e.title = e.selectedIndex >= 0 ? e.options[e.selectedIndex].text : ''; else if (!live) err(e, false); }));
-      const s = box.querySelector('.tq-svs'), sh = s ? svH() : ''; if (s && s._h !== sh) { s.innerHTML = sh; s._h = sh; } const sb = box.querySelector('[data-flsave]'); if (sb) sb.hidden = !F.on().some(f => !f.nosave);
+      const s = box.querySelector('.tq-svs'), sh = s ? svH() : ''; if (s && s._h !== sh) { s.innerHTML = sh; s._h = sh; } const sb = box.querySelector('[data-flsave]'); if (sb) sb.hidden = !F.on().some(f => !f.nosave) && !(o.keep && ext().length);
       const db = box.querySelector('[data-flclose]'), c = o.count && F.on().length ? o.count() : null; if (db) db.textContent = !c ? 'Готово' : c[0] ? 'Показати ' + c[0] + '\u00a0' + plural(c[0], c[1], c[2], c[3]) : 'Закрити';
       const fb = bar.querySelector('[data-flop]'); if (fb) { fb.textContent = 'Фільтр' + (n ? ' · ' + n : ''); fb.setAttribute('aria-expanded', !!F.open); }
     };
@@ -5482,14 +5533,14 @@
       let b;
       if (h('[data-flop]')) { if (F.open) return F.close(); F.open = true; o.paint(); return focus(' .tq-fl :is(select, input)'); }
       if (h('[data-flclose]')) { F.close(); const c = document.querySelector('.tq-chips[data-flt="' + o.key + '"]'); if (c && window.innerWidth < 761) c.scrollIntoView({ block: 'start' }); return; }
-      if ((b = h('[data-flx]'))) { delete F.v[b.dataset.flx]; o.paint(); return focus(' [data-flx]') || focus('[data-flop]'); }
+      if ((b = h('[data-flx]'))) { const f = list().find(x => x.k === b.dataset.flx); if (f) drop(f); else delete F.v[b.dataset.flx]; o.paint(); return focus(' [data-flx]') || focus('[data-flop]'); }
       if ((b = h('[data-flxx]'))) { o.off(b.dataset.flxx); o.paint(); return focus(' [data-flx]') || focus('[data-flop]'); }
-      if (h('[data-flclr]')) { F.reset(); if (o.clear) o.clear(); o.paint(); return focus('[data-flop]'); }
-      if ((b = h('[data-flsv]'))) { const x = F.saved()[+b.dataset.flsv]; if (x) { if (o.clear) o.clear(); F.reset(x.v); } return o.paint(); }
+      if (h('[data-flclr]')) { F.clear(); o.paint(); return focus('[data-flop]'); }
+      if ((b = h('[data-flsv]'))) { const x = F.saved()[+b.dataset.flsv]; if (x) { if (o.clear) o.clear(); F.reset(x.v); if (o.back) o.back(x.x || {}); } return o.paint(); }
       if (h('[data-flsave]')) {
         const name = String(await askText('Назва відбору', 'напр. ' + (o.ph || 'мої'), 'Зберегти') || '').trim().slice(0, 40); if (!name) return;
         const v = {}; F.on().forEach(f => { if (!f.nosave) v[f.k] = F.v[f.k]; }); 
-        const L = F.saved().filter(x => x.name !== name); L.unshift({ name, v }); store.set(key(), JSON.stringify(L.slice(0, 12))); toast('✔ Відбір «' + esc(name) + '» збережено' + (F.on().some(f => f.nosave) ? ', без дат' : '')); return o.paint();
+        const L = F.saved().filter(x => x.name !== name); L.unshift(Object.assign({ name, v }, o.keep ? { x: o.keep() } : {})); store.set(key(), JSON.stringify(L.slice(0, 12))); toast('✔ Відбір «' + esc(name) + '» збережено' + (F.on().some(f => f.nosave) ? ', без дат' : '')); return o.paint();
       }
       if ((b = h('[data-flsvx]'))) { const L = F.saved(), i = +b.dataset.flsvx; if (!L[i] || !(await ask('Прибрати відбір «' + L[i].name + '»?', 'Записи це не змінює: зникне лише збережений відбір.', 'Прибрати'))) return; L.splice(i, 1); store.set(key(), JSON.stringify(L)); o.paint(); focus('[data-flop]'); }
     };
@@ -5500,6 +5551,17 @@
     document.addEventListener('change', e => { const F = fl(e) && of(e); if (F) { now(); F.set(e.target); } });
     document.addEventListener('input', e => { const F = fl(e) && e.target.tagName === 'INPUT' && of(e); if (!F) return; if (P && P.el !== e.target) now(); clearTimeout(T); P = () => F.set(e.target); P.el = e.target; T = setTimeout(now, 300); });
     document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const F = of(e); if (F && F.open) F.close(); }); }
+
+  /** «Рейси» (З-134, 02.01): фільтр — спільна частина. Логіст за замовчуванням бачить свої машини (def). */
+  const tbFl = tabFilter({ key: 'trips', ph: 'Альфа, неоплачені', count: () => [tbN, 'рейс', 'рейси', 'рейсів'], mid: () => tbYr(), paint: () => { tbKeep(); renderTripsBoss(); }, clear: () => { handClr(); tbTag = ''; },
+    keep: () => ({ tag: tbTag, log: tbFl.v.log || '' }), back: x => { tbTag = x.tag || ''; if (x.log != null) tbFl.v.log = x.log; tbSeen(); },
+    extra: () => tbTag ? [{ k: 'tag', t: tbLab(tbActs().concat(TB_TAGS, LG_ST).find(t => t[0] === tbTag) || [tbTag, [tbTag]], tbN) }] : [], off: () => { handClr(); tbTag = ''; },
+    fields: () => { const O = tbO, L = a => (a || []).map(x => [x, x]); return [
+      { k: 'truck', lab: 'Машина', main: true, id: 'tbTk', opts: L(O.trucks) }, { k: 'log', lab: 'Логіст', main: true, id: 'tbLg', all: tbLg() ? 'усі машини' : 'усі', opts: (O.logs || []).map(n => [n, tbLogLab(n)]), def: () => tbLg() ? current.boss.me : '' },
+      { k: 'drv', lab: 'Водій', opts: L(O.drv) }, { k: 'cl', lab: 'Клієнт', opts: L(O.cl) }, { k: 'from', lab: 'Звідки', type: 'text', ph: 'будь-звідки' }, { k: 'to', lab: 'Куди', type: 'text', ph: 'будь-куди' }, { k: 'kind', lab: 'Тип', opts: TB_FOPT.kind },
+      { k: 'd1', lab: 'Завантаження з', type: 'date' }, { k: 'd2', lab: 'Завантаження по', type: 'date' }, { k: 'stage', lab: 'Етап', opts: TB_FOPT.stage }, { k: 'pay', lab: 'Оплата', opts: TB_FOPT.pay }]; } });
+  /** Відбори, збережені до спільного фільтра, переносимо раз; старий запис лишаємо на випадок повернення попередньої версії. */
+  { const c0 = tbFl.clear; tbFl.clear = () => { c0(); tbKeep(true); }; const s0 = tbFl.saved; tbFl.saved = () => { const lg = String((me && me.login) || ''), k = 'flt_trips_' + lg; if (store.get(k) == null) { let L = []; try { L = JSON.parse(store.get('tbSaved_' + lg) || '[]') || []; } catch (e) {} if (L.length) store.set(k, JSON.stringify(L.map(x => ({ name: x.name, v: Object.assign({}, x.f, x.truck ? { truck: x.truck } : {}, x.log ? { log: x.log } : {}), x: Object.assign({ tag: x.tag || '' }, x.log != null ? { log: x.log } : {}) })))); } return s0(); }; }
 
   /* ── «Гроші водіїв» (З-124; макет погоджено 26.12 14:14, логіст бачить під звіт — 14:15, вносить записи — 14:16, біля змін видно, хто й коли їх вніс — 14:16).
      Одна вкладка замість трьох таблиць «Нарахування», «Виплати й доплати», «Рухи коштів» (бухгалтеру вони лишаються). Керівник, адмін і логіст.
@@ -7670,8 +7732,10 @@
      праворуч — та сама панель рейсу, що на дошці (bPanelOpen), без вибору — «Парк зараз»; решта віджетів — чипи-розгортки зверху
      (вміст — розгорнуті віджети v50 через hwRaw). Дані — ті самі board + home.logist, нових запитів немає (крім truck.logist). ── */
   const M_ST = [['load', 'Завантаження'], ['tob', 'До кордону'], ['brd', 'Кордон'], ['tou', 'Після кордону'], ['dmov', 'По Україні'], ['unl', 'Розвантаження'], ['free', 'Вільні'], ['idle', 'Простій']];
-  const PACK_FROM = '2026-12-05';   // власниця 05.12: рахуємо від сьогодні (до того рахунки були, але не записані) — та сама дата, що на сервері (Pack.gs PACK_FROM)
-  const PACK_FROM_OLD = '2026-11-28';   // v56: «передати в бухгалтерію» — для рейсів, розвантажених від запуску пакетів (старі не «кричать»)
+  const PACK_FROM = '2026-12-05';   // власниця 05.12: відколи папери рейсів ведемо в програмі — межа даних, та сама, що на сервері (Pack.gs PACK_FROM)
+  const STEP_FROM = '2027-01-04';   // кроків від водіїв чекаємо в рейсах, завантажених від цього дня (stepFrom_ на сервері)
+  /** Відлік справ (власниця 02.01.2027): рейс, розвантажений раніше, не просимо передати й не рахуємо. Дату каже сервер (packToHand_), запасна — для старої копії дошки. */
+  function taskFrom() { return (board && board.hand && board.hand.from) || '2027-01-01'; }
   const M_STN = {}; M_ST.forEach(s => M_STN[s[0]] = s[1]);
   const M_AFTER = ['кордон пройдено', 'розмитнення', 'на розвантаженні', 'розвантажено'];
   const mKey = k => 'lcorp.h51.' + k, mMem = {};   // сховище недоступне (приватне вікно) — вибір живе до перезавантаження
@@ -7710,7 +7774,7 @@
     const echCall = !!(qE(x) && /готуйт|виклик/.test(qE(x).state || '')), inQ = !!(qE(x) && /черз/.test(qE(x).state || '')), imp = !!(t && t.dir && t.dir.v === 'імпорт'), loaded = !!ev && ev !== 'на завантаженні';
     if (t && t.order) { const d = t.load ? daysFrom(t.load) : -9; add(d >= -1 ? 'bad' : 'warn', d >= -1 ? 'Створити рейс — завантаження ' + (d >= 0 ? 'сьогодні' : 'завтра') : 'Заявка без рейсу', 'Відкрити'); }
     if (real && k === 'i' && !passed && t.rmpd === 'none' && (echCall || inQ || (imp && loaded))) add('bad', echCall ? 'Немає RMPD — виклик на кордон' : inQ ? 'Немає RMPD — машина в черзі на кордон' : 'Немає RMPD — імпорт завантажено', 'Відкрити', 'rmpd');
-    if (real && k === 'i' && !passed && t.rmpd === 'warn') add(echCall || inQ || nearB ? 'bad' : 'warn', 'RMPD ≠ CMR', 'Звірити', 'rmpd');
+    if (real && k === 'i' && !passed && t.rmpd === 'warn') add(echCall || inQ || nearB ? 'bad' : 'warn', rmpdNe(t), 'Звірити', 'rmpd');
     if (real && t.qh && t.qh.lvl) add(t.qh.lvl === 'bad' ? 'bad' : 'warn', t.qh.text, 'Відкрити', 'q');
     x.problems.filter(p => p.k === 'trl').forEach(() => add('bad', 'Погодьте причіп', 'Відкрити'));
     x.problems.filter(p => p.k === 'drv').forEach(p => add(p.urgent ? 'bad' : 'warn', p.urgent ? 'Нова проблема водія' : 'Проблема водія в роботі', 'Відкрити'));
@@ -7728,10 +7792,11 @@
     else if (real && !t.unload) add('info', 'без дати розвантаження', 'Поставити');
     // пакет документів і розвантаження (v56.2): поточний/останній рейс і попередній, якщо вже почався новий
     [t || x.last, x.prev].forEach(pt => { if (!pt || pt.order) return; const pk = pt.pack, sfx = pt === x.prev ? ' · рейс ' + String(pt.id).replace(/^\d+-/, '№') : '';   // З-021: номер машини вже стоїть поруч — без «4969 … · 4969-219»
+      if (pk && pk.step === 'docs' && pt.unload && pt.unload < taskFrom() && !(pk.since >= taskFrom())) return;   // відлік справ від 1 січня; акт, зроблений уже в січні, — справа (як «docs» у tripsBoss_)
       if (pk && pk.step === 'docs') { const n = Math.max(0, daysFrom(pk.since)); add(n > 5 ? 'bad' : 'warn', 'Акт готовий — надіслати пакет' + (n ? ' · ' + n + ' дн' : '') + sfx, 'Відкрити', 'pack'); }
       else if (pk && pk.step === 'review') add(pk.lvl ? 'warn' : 'info', 'на перевірці в клієнта' + (pk.since ? ' з ' + dd(pk.since) : '') + sfx, 'Відкрити', 'pack');
       else if (pk && pk.step === 'handed') add('info', 'передано, акта ще немає' + sfx, 'Відкрити', 'pack');
-      else if (!pk && !pt.handoff && (pt.unload || isoDay(new Date())) >= PACK_FROM) {
+      else if (!pk && !pt.handoff && (pt.unload || isoDay(new Date())) >= taskFrom()) {
         if (bpDrvUnl(pt)) add('warn', 'Водій розвантажився — підтвердіть' + sfx, 'Підтвердити', 'unl');
         else if (bpUnloaded(pt)) add('warn', 'Розвантажено · не передано в бухгалтерію' + sfx, 'Відкрити', 'pack');
       } });
@@ -8488,9 +8553,9 @@
           (d ? '<i class="wg-d ' + (d > 0 ? 'up' : 'dn') + '">' + (d > 0 ? '↑ ' : '↓ ') + Math.abs(d).toLocaleString('uk-UA', { minimumFractionDigits: 2 }) + '</i>' : d === 0 ? '<i class="wg-d">без змін</i>' : '') + '</div>'; }).join('') + '</div>') : card('wg-nbu', '<h3 class="hw-h3">Курс НБУ</h3>' + hSk(3));
     const A = rows.filter(r => r.t && !r.t.order && r.k === 'i' && kOk(r.x)), c = s => A.filter(r => s.indexOf(r.t.rmpd || '') >= 0);
     const ok = c(['ok']), wt = c(['wait', 'ai']), wr = c(['warn']), no = A.filter(r => r.miss.some(m => m.key === 'rmpd' && /RMPD немає/.test(m.tx)));
-    const todo = wr.map(r => [r, 'RMPD ≠ CMR', 'Звірити']).concat(no.map(r => [r, r.miss.find(m => m.key === 'rmpd' && /RMPD немає/.test(m.tx)).tx, 'Відкрити']));
+    const todo = wr.map(r => [r, rmpdNe(r.t), 'Звірити']).concat(no.map(r => [r, r.miss.find(m => m.key === 'rmpd' && /RMPD немає/.test(m.tx)).tx, 'Відкрити']));
     const rm = card('wg-rmpd', '<h3 class="hw-h3">RMPD <span class="ech-upd">активні міжнародні рейси</span></h3>' +
-      '<div class="wg-n"><div><b>' + ok.length + '</b><span>перевірено</span></div><div class="' + (wt.length ? 'w' : '') + '"><b>' + wt.length + '</b><span>чекає перевірки</span></div><div class="' + (wr.length ? 'b' : '') + '"><b>' + wr.length + '</b><span>розбіжність з CMR</span></div></div>' +
+      '<div class="wg-n"><div><b>' + ok.length + '</b><span>перевірено</span></div><div class="' + (wt.length ? 'w' : '') + '"><b>' + wt.length + '</b><span>чекає перевірки</span></div><div class="' + (wr.length ? 'b' : '') + '"><b>' + wr.length + '</b><span>потрібно звірити</span></div></div>' +
       (todo.length ? '<ul class="wg-l">' + todo.slice(0, 4).map(o => '<li><span>' + mPlate(o[0].x.id) + ' ' + esc(o[1]) + '</span><button type="button" class="btn small" data-mrmpd="' + esc(o[0].x.id) + '">' + o[2] + '</button></li>').join('') + '</ul>' : '<p class="hcalm">' + svgI(ST_ICO.ok) + ' Дій з RMPD зараз немає</p>'));
     return q + rm + n;   // черги — ліворуч на всю висоту; праворуч RMPD і курс одне під одним (без порожніх карток)
   }
@@ -8509,7 +8574,7 @@
     const rows = cand.map(mRow).filter(r => r.t && (r.t.rmpd === 'none' || r.t.rmpd === 'warn')).sort((a, b) => (b.nearB - a.nearB) || ((a.t.rmpd === 'none' ? 0 : 1) - (b.t.rmpd === 'none' ? 0 : 1)) || a.x.id.localeCompare(b.x.id));
     const bad = rows.some(r => r.t.rmpd === 'none' && r.nearB);
     const li = r => '<li><span class="who">' + mPlate(r.x.id) + '<span>' + esc(r.who || '—') + '</span></span><div><div class="t ' + (r.t.rmpd === 'none' && r.nearB ? 'b' : 'w') + '">' +
-      (r.t.rmpd === 'warn' ? 'Розбіжність з CMR' : r.nearB ? 'Біля кордону без RMPD' : 'Не надіслано') + '</div><div class="s">' + esc([r.at, r.mvT, r.x.ech ? echShort(r.x.ech) : r.t.cross ? 'перехід ' + r.t.cross : ''].filter(Boolean).join(' · ')) + '</div></div>' +
+      (r.t.rmpd === 'warn' ? rmpdNe(r.t) : r.nearB ? 'Біля кордону без RMPD' : 'Не надіслано') + '</div><div class="s">' + esc([r.at, r.mvT, r.x.ech ? echShort(r.x.ech) : r.t.cross ? 'перехід ' + r.t.cross : ''].filter(Boolean).join(' · ')) + '</div></div>' +
       '<div class="acts"><button type="button" class="btn small" data-mrmpd="' + esc(r.x.id) + '">' + (r.t.rmpd === 'warn' ? 'Звірити' : 'Відкрити') + '</button></div></li>';
     // v53.2: праворуч — лише живі черги єЧерги (чекає / готуйтесь / викликано за добу); сервер старіше не віддає
     const Q = T.filter(x => x.ech && ['у черзі', 'готуйтесь', 'викликано'].indexOf(x.ech.state) >= 0).sort((a, b) => (b.ech.waited || 0) - (a.ech.waited || 0));
@@ -8901,7 +8966,7 @@
     const X = trv.exits, n = { todo: X.filter(x => x.status === 'todo').length, sug: X.filter(x => x.status === 'sug').length, done: X.filter(x => x.status === 'done').length };
     const list = X.filter(x => x.status === trvTab);
     const PG = tvPendG();   // 05.12 (власниця): рейси за останній місяць, ще не внесені в жоден маршрутний лист
-    const pendH = PG.length ? '<div class="tv-pend"><h3>Не внесено в маршрутні листи <span class="bz-c">' + PG.reduce((a, g) => a + g.trips.length, 0) + '</span></h3><p class="muted small tv-pn">рейси, розвантажені за останній місяць</p>' +
+    const pendH = PG.length ? '<div class="tv-pend"><h3>Не внесено в маршрутні листи <span class="bz-c">' + PG.reduce((a, g) => a + g.trips.length, 0) + '</span></h3><p class="muted small tv-pn">' + (trv.pendFrom === taskFrom() ? 'рейси з поїздок, що почалися від ' + esc(ddmm(taskFrom())) : 'рейси, розвантажені за останній місяць') + '</p>' +
       // крок 3 вкладок (08.12): не обрізаємо прокруткою посеред рядка — перші 4, решта «ще N ›»; номери рейсів — у підказці
       (tvPendAll ? PG : PG.slice(0, 4)).map((g, i) => '<div class="tv-pg' + (tvPF() && g.trips.some(t => t.id === tvPF()) ? ' on' : '') + '" title="' + esc('Рейси: ' + g.trips.map(t => t.id).join(', ')) + '"><span><b>' + mPlate(g.truck, 'pl-s') + ' ' + esc(g.drv || '—') + '</b><small>' + g.trips.length + ' ' + plural(g.trips.length, 'рейс', 'рейси', 'рейсів') + ' · ' + esc(tvD(g.from)) + ' → ' + esc(tvDY(g.to)) + '</small></span>' +
         (trv.canEdit ? '<button type="button" class="btn small" data-tvpend="' + esc(g.truck + '|' + g.worker) + '">Внести</button>' : '') + '</div>').join('') + (PG.length > 4 ? '<button type="button" class="link small tv-pmore" data-tvpall>' + (tvPendAll ? 'згорнути ⌃' : 'ще ' + (PG.length - 4) + ' ' + plural(PG.length - 4, 'машина', 'машини', 'машин') + ' ›') + '</button>' : '') + '</div>' : '';
@@ -9259,7 +9324,9 @@
       m.title = it.slice(n).map(e => e.textContent.replace(/\s+/g, ' ').trim()).join('\n'); it[n - 1].after(m); }
   }
   document.addEventListener('click', e => { const b = e.target.closest('[data-bzcal]'); if (!b) return; bzCalAll = !bzCalAll; const c = b.closest('.bz-cal'); if (c) c.outerHTML = bzCalHtml(); });
-  const bzFind = id => bz.back.find(t => t.id === id) || bz.todo.find(t => t.id === id);   // 26.12: повернуті на правки — та сама картка
+  /** Рейс без рахунку: зі справ (todo) або грудневий (past: не справа, картка 29, 02.01.2027, але рахунок за нього виставляють так само). */
+  const bzTodo = id => bz.todo.find(t => t.id === id) || bz.past.find(t => t.id === id);
+  const bzFind = id => bz.back.find(t => t.id === id) || bzTodo(id);   // 26.12: повернуті на правки — та сама картка
   /**
    * 29.12 (З-138): № рахунку, № акта й дата, вписані бухгалтером, але ще не збережені, — за рейсом (як bzTwD для двох сум): список оновлюється сам раз на ~30 с і перемальовує картку.
    * { inv, act, day } — лише те, що людина змінила; зникає, коли PDF створено, натиснуто «Готово» або повернуто підказане.
@@ -9280,7 +9347,7 @@
     const asked = Date.now(); let I, P; try { [I, P] = await Promise.all([api('inv'), api('pack.list').catch(() => ({ list: [] }))]); } catch (e) { $('bzTl').innerHTML = errBox(e); return; }
     if (nav !== navSeq || $('home').hidden) return;
     const pk = {}; (P.list || []).forEach(t => pk[t.id] = t);
-    bz = { todo: bzTwKeep(bzUah(I.todo).filter(t => !t.ret), asked), back: bzTwKeep(bzUah(I.back), asked), work: (I.work || []).filter(t => !t.ret), closed: I.closed || [], cert: I.cert || { todo: [], done: [] }, from: I.accFrom || '', pk, canMark: !!I.canMark, bas: I.bas || null, pdf: I.pdf || null, un: I.unposted || null }; bzFiles = {};   // З-039: стан чернеток у BAS
+    bz = { todo: bzTwKeep(bzUah(I.todo).filter(t => !t.ret), asked), past: bzTwKeep(bzUah(I.past || []).filter(t => !t.ret), asked), back: bzTwKeep(bzUah(I.back), asked), work: (I.work || []).filter(t => !t.ret), closed: I.closed || [], cert: I.cert || { todo: [], done: [] }, from: I.accFrom || '', pk, canMark: !!I.canMark, bas: I.bas || null, pdf: I.pdf || null, un: I.unposted || null }; bzFiles = {};   // З-039: стан чернеток у BAS
     const bzW = bzSel && !bzFind(bzSel) && bz.work.concat(bz.closed).find(t => t.id === bzSel);   // рахунок уже є (напр. «Виправити рахунок» з картки рейсу) — покажемо його рядок
     if (bzW) bzFx = { id: bzW.id, at: Date.now() };   // список може перечитатись ще раз — рядок не губимо
     if (bzSel && !bzW && !bzFind(bzSel)) toast('Рейсу ' + esc(bzSel) + ' у черзі рахунків немає', 'warn');
@@ -9313,7 +9380,7 @@
     const it = (t, tag) => '<div class="bz-it' + (t.id === bzSel && !bzCt ? ' on' : '') + '" title="' + esc(t.client || '') + '" data-bz="' + esc(t.id) + '" role="button" tabindex="0"><span><b>' + esc(t.trip || t.id) + '</b> · ' + esc(t.client || '— без клієнта —') + '<small>' + esc((t.from || '?') + ' → ' + (t.to || '?')) + ' · ' + esc(bzPr(t)) + '</small></span>' + tag + '</div>';
     // Рішення власниці 05.12: лише робота бухгалтера і лише рейси від bz.from: потребує рахунку й акта → в роботі → закрито (оплачено); довідки для митниці — де позначив логіст
     const bzTag = t => t.idleOnly ? '<span class="tag warn">лише простій</span>' : bz.pk[t.id] ? '<span class="tag' + (parseInt(bzAge(bz.pk[t.id].since)) >= 2 ? ' warn' : '') + '" title="логіст передав ' + esc(ddmm(bz.pk[t.id].since)) + '">' + (a => !a ? 'передано' : a === 'сьогодні' ? 'передано сьогодні' : '<span class="bz-pw">передано </span>' + esc(a) + ' тому')(bzAge(bz.pk[t.id].since)) + '</span>' : /ЄДРПОУ|код/i.test(t.check || '') ? '<span class="tag bad">немає коду</span>' : '<span class="muted small bz-np">розвант. ' + esc(ddmm(t.day).slice(0, 5)) + '</span>';
-    const fromT = bz.from ? ' <span class="muted small" title="рейси, розвантажені з ' + esc(ddmm(bz.from)) + ' — відтоді рахунки ведемо в програмі">з ' + esc(ddmm(bz.from)) + '</span>' : '';
+    const fromT = bz.from ? ' <span class="muted small" title="Справи рахуємо за рейсами, розвантаженими від ' + esc(ddmm(bz.from)) + ' або переданими логістом від цієї дати. Рахунок за давніший рейс зробіть у «Заявках» або з картки рейсу">' + (H.some(t => !t.idleOnly && t.day && t.day < bz.from) ? '' : 'розвант. ') + 'від ' + esc(ddmm(bz.from).slice(0, 5)) + '</span>' : '';
     const wk = t => '<div class="bz-it bz-w"><span><a href="#" class="tlink" data-trip="' + esc(t.trip || t.id) + '"><b>' + esc(t.trip || t.id) + '</b></a> · ' + esc(t.client || '—') + (t.over ? '<small class="st-warn">' + esc(cap(t.over)) + '</small>' + (bz.canMark ? '<button type="button" class="btn small bz-fx" data-bzfix="' + esc(t.id) + '">Рахунок виправлено</button>' : '') : '') + '<small>' + esc(t.label || '') + (t.num ? ' · рахунок № ' + esc(t.num) : '') + ' · ' + esc(bzSum(t)) + '</small></span><span class="muted small">' + esc(t.paid ? ddmm(t.paid) : bzAge(t.since)) + '</span></div>';
     // З-121: довідку складає програма — рядок відкриває її картку праворуч; сервер ще без «cert.form» — лишається «Видано»
     const ctM = (t, tag, cls) => '<div class="bz-it' + (t.id === bzCt ? ' on' : '') + '" title="' + esc((t.from || '?') + ' → ' + (t.to || '?') + (t.cross ? ' · ' + t.cross : '')) + '" data-bzct="' + esc(t.id) + '" role="button" tabindex="0"><span><b>' + esc(t.id) + '</b> · ' + esc(t.client || '—') + '<small>' + esc((t.from || '?') + ' → ' + (t.to || '?')) + '</small></span><span class="' + (cls ? 'tag ' + cls : 'muted small bz-np') + '">' + esc(tag) + '</span></div>';
@@ -9324,6 +9391,7 @@
     const rt = t => { const R = t.ret, y = cap(R.why || R.diff || 'причину не вказано'); return '<div class="bz-it' + (t.id === bzSel && !bzCt ? ' on' : '') + '" title="' + esc((t.client || '') + ': ' + y) + '" data-bz="' + esc(t.id) + '" data-bzbk="1" role="button" tabindex="0"><span><b>' + esc(t.id) + '</b> · ' + esc(trCl(t.client) || '— без клієнта —') + '<small>' + (R.dv ? sumWas(R.dv) : '') + (R.dv && (!R.why || fixAuto(R.why)) ? '' : (R.dv ? ' · ' : '') + esc(y)) + '</small></span><span class="tag warn">' + (R.auto ? 'сума змінилась' : 'повернуто ' + esc(ddmm(R.at).slice(0, 5))) + '</span></div>'; };
     $('bzTl').innerHTML =
       (bz.back.length ? '<h3>Повернуто на правки <span class="bz-c">' + bz.back.length + '</span></h3>' + bz.back.map(rt).join('') : '') +
+      (t => t ? '<div class="bz-past"><h3>Рейс до ' + esc(ddmm(bz.from).slice(0, 5)) + ', не нагадуємо</h3>' + it(t, '') + '</div>' : '')(!bzCt && bz.past.find(t => t.id === bzSel)) +   // відкрито із «Заявок» чи картки рейсу: видно, за що рахунок
       '<h3 id="bzNeedH">Потребують рахунку й акта <span class="bz-c">' + H.length + '</span>' + fromT + '</h3>' + (H.length ? H.slice(0, 60).map(t => it(t, bzTag(t))).join('') : '<p class="hcalm">' + (O.length ? 'Від логістів нових рейсів немає.' : 'Нових рейсів без рахунку немає.') + '</p>') +
       (O.length ? '<details class="bz-g bz-lg"' + (O.some(t => t.id === bzSel) ? ' open' : '') + '><summary><h3>Ще в логіста <span class="bz-c">' + O.length + '</span> </h3></summary><p class="muted small bz-lgn">Розвантажені, але логіст ще не передав документи. Рахунок можна готувати заздалегідь.</p>' + O.slice(0, 60).map(t => it(t, bzTag(t))).join('') + '</details>' : '') +   // 15.12 (власниця): у лічильнику лише передані логістом, решта — згорнуто окремо
       bzUnHtml() +
@@ -9346,7 +9414,7 @@
   let bzLN = 0;   // 21.12: скільки рейсів уміщалось на один екран — коли розгорнуто строки чи «Тиждень», рейси лишаються так само згорнутими
   function bzFitList() {
     const box = $('bzTl'); if (!box || l2Phone()) return false;
-    const al = [...box.querySelectorAll('.bz-it[data-bz]')].filter(e => !e.closest('.bz-lg')), bk = e => e.dataset.bzbk, it = al.filter(bk).concat(al.filter(e => !bk(e))), nd = $('bzNeedH'), de = document.documentElement, ex = bzSAll || bzNAll;
+    const al = [...box.querySelectorAll('.bz-it[data-bz]')].filter(e => !e.closest('.bz-lg, .bz-past')), bk = e => e.dataset.bzbk, it = al.filter(bk).concat(al.filter(e => !bk(e))), nd = $('bzNeedH'), de = document.documentElement, ex = bzSAll || bzNAll;
     if (bzAll) { if (it.length > 2) { const m = document.createElement('button'); m.type = 'button'; m.className = 'bz-more bz-lmore'; m.setAttribute('aria-expanded', 'true'); m.textContent = 'згорнути'; m.onclick = () => { bzAll = false; bzRender(); }; it[it.length - 1].after(m); } return false; }
     const over = k => ex ? k > Math.max(2, bzLN || it.length) : de.scrollHeight > de.clientHeight + 2;
     let n = it.length; const cnt = () => it.filter(e => e.hidden).length;
@@ -9355,7 +9423,7 @@
   }
   /** 26.12: «ще N ›» окремо в кожній групі: повернуті на правки не ховаються за рейсами, яким рахунок ще робити. */
   function bzMore(box, nd) {
-    box.querySelectorAll('.bz-lmore').forEach(x => x.remove()); const A = [...box.querySelectorAll('.bz-it[data-bz]')].filter(e => !e.closest('.bz-lg'));
+    box.querySelectorAll('.bz-lmore').forEach(x => x.remove()); const A = [...box.querySelectorAll('.bz-it[data-bz]')].filter(e => !e.closest('.bz-lg, .bz-past'));
     [1, 0].forEach(k => { const L = A.filter(e => !!e.dataset.bzbk === !!k), v = L.filter(e => !e.hidden), h = L.length - v.length; if (!h) return;
       const m = document.createElement('button'); m.type = 'button'; m.className = 'bz-more bz-lmore'; m.textContent = (v.length ? 'ще ' : 'показати ') + h + ' ' + plural(h, 'рейс', 'рейси', 'рейсів') + ' ›'; m.onclick = () => { bzAll = true; bzRender(); }; (v.length ? v[v.length - 1] : k ? L[0] : nd || L[0]).after(m); });
   }
@@ -9637,7 +9705,7 @@
       (t.check ? '<div class="bz-red">' + esc(t.check) + '</div>' : '') +
       '<div class="bz-sec"><h3>Клієнт <button type="button" class="btn small" id="bzReq">Виправити реквізити</button></h3><dl class="bz-kv"><dt>Назва</dt><dd>' + (uxCan('client') && t.client ? '<button type="button" class="linkbtn" data-hsgo="client" data-hstrip="' + esc(t.id) + '" data-hsname="' + esc(t.full || t.client) + '" title="Рейси, рахунки й оплата клієнта">' + esc(t.full || t.client) + '</button>' : esc(t.full || t.client || '—')) + '</dd><dt>Код</dt><dd>' + (t.code ? esc(t.code) + (/з назви/.test(t.note || '') ? ' <span class="muted small">· узято з назви, допишіть у реквізити</span>' : '') : '<b class="bad-t">немає — рахунок не виставити</b>') + '</dd></dl></div>' +
       '<div class="bz-sec"><h3>Послуга <button type="button" class="btn small" id="bzCopy">Копіювати</button></h3><div class="bz-tx"><span id="bzTx">' + bzTxHtml(t) + '</span>' + (idl ? bzLn(t.idleText, money(t.idle) + ' ' + (CUR_S[t.cur] || t.cur)) : '') + '</div>' +
-      (/не обрав вид рейсу/.test(t.note || '') ? '<p class="small bz-idn st-warn">Логіст ще не обрав вид рейсу. Ставка ПДВ може змінитися, краще зачекайте.</p>' : '') +
+      (/не обрав вид рейсу/.test(t.note || '') ? '<p class="small bz-idn st-warn">Логіст ще не обрав вид рейсу, тому ставка ПДВ попередня: по Україні 20 %, за кордон 0 %. Краще зачекайте.</p>' : '') +
       (/ще не вирішив|окремий рахунок|лише за простій/.test(t.note || '') ? '<p class="small bz-idn' + (/не вирішив/.test(t.note) ? ' st-warn' : ' muted') + '">' + esc(cap(t.note.split('; ').find(x => /ще не вирішив|окремий рахунок|лише за простій/.test(x)) || '')) + '</p>' : '') +
       '<p class="bz-sum">' + esc(ddmm(t.day)) + (t.rate ? ' · ПДВ ' + esc(String(t.rate).replace(/(\d)%/, '$1 %')) : '') + (typeof t.net === 'number' && t.vat ? ' · ' + esc(money(t.net)) + ' + ' + esc(money(t.vat || 0)) + ' = ' : ' · ') + '<b>' + esc(bzSum(t)) + '</b></p>' + (t.fx ? '<p class="bz-note bz-fxn">' + esc(bzFx1(t)) + '</p>' : '') + '</div>' +
       bzBasHtml(t) +
@@ -9864,7 +9932,7 @@
     if (intl && qE(x)) out.push(c(qE(x).state === 'викликано' ? 'ok' : 'neu', '⏳', esc(echTxt(qE(x))) + (x.heldBy ? ' · тримає ' + esc(x.heldBy.by) : ''), 'єЧерга'));
     else { const qi = qInfo(x); if (qi && qi.need && qNear(x)) out.push(c('warn', '⏳', 'у черзі не зареєстровано', 'єЧерга: листів про реєстрацію немає')); else if (qi && !qi.need) out.push(c('neu', '⏳', 'Черга: ' + esc(qi.short), qi.src)); }
     if (!t.rmpd && t.rmpdMaybe && intl) out.push(c('neu', '?', 'RMPD: перевірте, чи потрібен', 'Маршрут не визначено — RMPD потрібен лише через Польщу'));
-    if (t.rmpd) out.push(t.rmpd === 'ok' ? c('ok', '✓', 'RMPD') : t.rmpd === 'warn' ? c('warn', '≠', 'RMPD ≠ CMR') : t.rmpd === 'none' ? c('bad', '✕', 'RMPD немає') : c('neu', '…', 'RMPD перевіряється'));
+    if (t.rmpd) out.push(t.rmpd === 'ok' ? c('ok', '✓', t.rmpdBad ? 'RMPD · ' + t.rmpdBad + ' ' + plural(t.rmpdBad, 'розбіжність', 'розбіжності', 'розбіжностей') : 'RMPD') : t.rmpd === 'warn' ? c('warn', '≠', rmpdNe(t)) : t.rmpd === 'none' ? c('bad', '✕', 'RMPD немає') : c('neu', '…', 'RMPD перевіряється'));
     const P = bProbs(x);
     if (P.some(q => q.k === 'addr')) out.push(c('bad', '✕', 'адрес немає', 'Рейс без адрес для водія'));
     if (!t.unload) out.push(c('warn', '✕', 'дата розвантаження'));
@@ -10595,7 +10663,9 @@
   const sgTodo = g => [!g.cn && 'код', !String(g.name || '').trim() && 'назва', !sgKg(g.qty) && 'кількість'].filter(Boolean);
   const sgNum = n => { const a = String(Math.round(n * 1000) / 1000).split('.'); return a[0].replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + (a[1] ? ',' + a[1] : ''); };
   const sgSum = L => { const o = {}; L.forEach(g => { if (sgKg(g.qty)) o[g.unit] = (o[g.unit] || 0) + sgKg(g.qty); }); const U = { kg: 'кг', l: 'л', 'szt.': 'шт' }; return Object.keys(o).map(u => sgNum(o[u]) + ' ' + (U[u] || u)).join(' + '); };
+  let RP_FIX = null;   // відкрили з вікна звірки: що саме виправити в уже поданому RMPD
   async function rmpdPrepOpen(tid, kind) {
+    const FIX = RP_FIX; RP_FIX = null;
     const SN = kind === 'sent', NM = SN ? 'SENT' : 'RMPD', PREP = SN ? 'sent.prep' : 'rmpd.prep', RK = SN ? tid + '|sent' : tid;
     const goods = () => SG_LIST[tid] || (p.goods && p.goods.list) || [];
     if (!echOffice()) return;
@@ -10661,8 +10731,8 @@
       const x = box.querySelector(':scope > .dlg-x'), sc = box.scrollTop, cps = RP_COPIED[tid] || {}, nval = p.fields.filter(f => f.val).length, ncp = p.fields.filter(f => f.val && cps[f.k]).length;
       box.className = 'ask tsheet echsheet rpsheet' + (ph ? ' rp-wide' : '') + (done ? ' rp-short' : '');
       box.innerHTML = '<div class="rp-main"><h2 id="rpT">Дані для ' + NM + ' · <span class="nw">' + esc(p.tripId) + '</span></h2>' +
-        '<p class="muted small">' + esc((p.route && [p.route.from, p.route.to].filter(Boolean).join(' → ')) || '') + (p.cross ? ' · перехід ' + esc(p.cross) : '') + (c.goods ? ' · вантаж: ' + esc(c.goods) : '') + '. ' + (SN ? '<span title="SENT 300 — польська декларація перевізника на перевезення товарів під контролем (олива, пальне, одяг, зерно…); EX — експортна митна декларація">Програма готує поля й товари, декларацію SENT подаєте ви.</span>' : '<span title="RMPD — польська електронна заявка на проїзд вантажівки через Польщу; CMR — міжнародна накладна на вантаж">RMPD — польська заявка на проїзд, CMR — накладна.</span> Програма готує поля, заявку подаєте ви.') + '</p>' +
-        (done ? '<p class="rp-done" role="status"><b>' + NM + ' на цей рейс уже є</b> — ' + esc(R.label) + (R.who ? ' (' + esc(R.who) + (R.when ? ', ' + esc(R.when) : '') + ')' : '') + (SN ? '. Нову декларацію подавати не треба.</p>' : '. Нову заявку подавати не треба.</p>') : '') +
+        '<p class="muted small">' + esc((p.route && [p.route.from, p.route.to].filter(Boolean).join(' → ')) || '') + (p.cross ? ' · перехід ' + esc(p.cross) : '') + (c.goods ? ' · вантаж: ' + esc(c.goods) : '') + '. ' + (SN ? '<span title="SENT 300 — польська декларація перевізника на перевезення товарів під контролем (олива, пальне, одяг, зерно…); EX — експортна митна декларація">Програма готує поля й товари, декларацію SENT подаєте ви.</span>' : '<span title="RMPD — польська електронна заявка на проїзд вантажівки через Польщу; CMR — міжнародна накладна на вантаж">RMPD — польська заявка на проїзд, CMR — накладна.</span>' + (done ? '' : ' Програма готує поля, заявку подаєте ви.')) + '</p>' +
+        (done && FIX ? '<div class="ec-warn rp-err rp-fixs" role="status"><b>Виправте в поданому RMPD у Freetrack:</b>' + (FIX.rows.length ? '<ul>' + FIX.rows.map((x, i) => '<li>' + esc(x.l) + ': <b id="rpFx' + i + '">' + esc(x.k === 'dates' ? 'продовжте строк' + (x.b ? ', ' + x.b : '') : x.b || 'звірте з документами') + '</b>' + (x.b && x.k !== 'dates' ? ' <button type="button" class="btn small" data-ecopy="rpFx' + i + '">Копіювати</button>' : '') + (x.a ? ' (зараз ' + esc(x.a) + ')' : '') + '</li>').join('') + '</ul>' : '') + (FIX.note ? '<p>' + esc(FIX.by ? FIX.by.charAt(0).toUpperCase() + FIX.by.slice(1) : 'Зауваження') + ': «' + esc(FIX.note) + '»' + (FIX.rows.length ? '' : '. Якщо не вказано, як має бути, уточніть.') + (FIX.telO ? ' <a class="btn small rp-tel" href="tel:' + esc(String(FIX.telO).replace(/[^+\d]/g, '')) + '">Подзвонити власниці</a>' : '') + '</p>' : '') + (FIX.look.length ? '<p><b>Ще звірте очима:</b> ' + FIX.look.map(x => esc(x.l) + (x.why ? ' (' + esc(x.why) + ')' : '') + ': у RMPD ' + esc(x.a || 'порожньо') + (x.b ? ', ' + (/CMR/.test(x.src) ? 'у CMR ' : /довідник/.test(x.src) ? 'у довіднику ' : 'у програмі ') + esc(x.b) : '')).join('; ') + '. Виправляйте, лише якщо помилка в RMPD.</p>' : '') + '<p>Нову заявку не подавайте. Змінений RMPD прийде в програму сам.</p></div>' : done ? '<p class="rp-done" role="status"><b>' + NM + ' на цей рейс уже є</b> — ' + esc(R.label) + (R.who ? ' (' + esc(R.who) + (R.when ? ', ' + esc(R.when) : '') + ')' : '') + (SN ? '. Нову декларацію подавати не треба.</p>' : '. Нову заявку подавати не треба.</p>') : '') +
         (other ? '<p class="ec-warn rp-err">У машини є RMPD (' + esc(R.label) + (R.when ? ', ' + esc(R.when) : '') + '), але не прив\'язаний до цього рейсу — перевірте, чи він для цього рейсу.</p>' : '') +
         (p.tips && p.tips.length && !done ? '<p class="rp-tip">' + p.tips.map(esc).join(' ') + '</p>' : '') +
         (err ? '<p class="ec-warn rp-err" role="alert"><b>' + esc(err) + '</b></p>' : '') +
@@ -10682,7 +10752,7 @@
         // 21.12 (сторонній, дизайнер): що буде після кнопки і де коментар
         (SN && !done && !wide() ? '<p class="muted small">Передати ці дані у Freetrack можна з комп\'ютера, де стоїть розширення.</p>' : '') +
         (!done && !work && wide() ? '<p class="muted small rp-exth">Відкриється Freetrack: на формі ' + (SN ? 'SENT (кнопка «SENT 300»)' : 'RMPD') + ' розширення покаже ці дані плашкою, «Заповнити форму» впише їх, «Надіслати» натискаєте ви.</p>' : '') +
-        (done ? '<details class="rp-same rp-all"><summary class="muted small">Дані ' + (SN ? 'декларації' : 'заявки') + ' — ' + p.fields.length + ' ' + plural(p.fields.length, 'поле', 'поля', 'полів') + ' · <u>показати ▾</u></summary>' + secs.map(sec).join('') + '</details>' : secs.map(sec).join('')) +
+        (done ? '<details class="rp-same rp-all"' + (FIX ? ' open' : '') + '><summary class="muted small">Дані ' + (SN ? 'декларації' : 'заявки') + ' — ' + p.fields.length + ' ' + plural(p.fields.length, 'поле', 'поля', 'полів') + ' · <u>показати ▾</u></summary>' + secs.map(sec).join('') + '</details>' : secs.map(sec).join('')) +
         // 21.12 (власниця): коментар для поля «Коментар» у формі RMPD Freetrack — логіст вписує за потреби
         (done ? '' : '<section class="ec-b rp-cm"><h3>Додаткова інформація</h3><label for="rpCm">Коментар <span class="muted small">— за потреби, піде в поле «Коментар» форми</span></label><textarea id="rpCm" rows="2" maxlength="500">' + esc(RP_NOTE[p.tripId] || '') + '</textarea></section>') +
         '<input type="file" accept="image/*,application/pdf" multiple id="rpFile" hidden><p class="sr" aria-live="polite" id="ecLive">' + esc(work) + '</p>' +
@@ -10819,6 +10889,56 @@
     draw(); dlgOpener = document.activeElement; document.body.appendChild(w);
     if (SN && p.goods && p.goods.photo && wide() && !p.rmpd) showPhoto(p.goods.photo); else if (p.cmr && p.cmr.photo && wide() && !(p.rmpd && p.rmpd.linked && (p.rmpd.has || p.rmpd.state === 'ok'))) showPhoto();
     if (RP_READING[RK]) read(false); else if (RP_READING[RK + '|S']) read(true);   // вікно закривали під час читання — чекаємо те саме читання (read не починає нового), з тим самим підсумком
+  }
+  /** П. 12 (26.12): готовий RMPD з пошти поруч із рейсом і CMR. Звіряє сервер (rmpd.check); людина погоджує — водій отримує файл, або повертає з поясненням. done — оновити те, звідки відкрили. */
+  const RC_DR = {};   // недописане зауваження: вікно закрили хрестиком — текст лишається
+  async function rmpdCheckOpen(tid, done) {
+    if (!echOffice()) return;
+    let p = null, work = '', err = '', note = '', ph = '', phData = null, fix = false, fixTx = '', dirty = false;
+    const wide = () => window.innerWidth >= 1100, w = document.createElement('div'); w.className = 'ask-wrap'; w.innerHTML = '<div class="ask tsheet echsheet rpsheet rcsheet" role="dialog" aria-modal="true" aria-labelledby="rcT"></div>'; const box = w.firstElementChild;
+    busy(true); try { p = await api('rmpd.check', { tripId: tid }); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } if (!p) return;
+    const MK = { bad: ['✕', 'не збігається'], look: ['!', 'звірте'], ok: ['✓', 'збігається'], none: ['–', 'немає з чим звірити'] }, by = (L, k) => L.filter(x => x.st === k), nOf = (n, a, b, c) => n + ' ' + plural(n, a, b, c);
+    const src = x => /CMR/.test(x.src) ? 'CMR' : /довідник/.test(x.src) ? 'довідник' : /EX/.test(x.src) ? 'EX' : x.src === 'правило' ? '' : 'рейс';
+    const tr = x => '<div class="rq-r rq-' + x.st + '" role="row"><span class="rq-m" role="cell"><i title="' + MK[x.st][1] + '">' + MK[x.st][0] + '</i><span class="sr">' + MK[x.st][1] + '</span></span><span class="rq-l" role="cell">' + esc(x.l) + (x.why ? '<small>' + esc(x.why) + '</small>' : '') + '</span><b role="cell" data-h="RMPD">' + esc(x.a || '—') + (x.was ? '<small class="rq-was">змінено, було: ' + esc(x.was) + '</small>' : '') + '</b><span class="rq-b" role="cell" data-h="' + (x.b ? src(x) || 'Має бути' : 'У програмі') + '">' + (x.b ? esc(x.b) + (src(x) ? '<small>' + src(x) + '</small>' : '') : x.st === 'none' ? '<em>не вказано</em>' : '') + '</span></div>';
+    const nearH = p2 => p2.near && p2.near.length ? '<section class="ec-b rq-near"><h3>' + (p2.rm ? 'Інші RMPD машини ' : 'RMPD машини ') + esc(p2.truck) + '</h3>' + p2.near.map(x => '<div class="rq-n"><span><b>' + esc(x.at) + '</b> · ' + esc(x.dir || '') + ' · <button type="button" class="linkbtn" data-rcnf="' + esc(x.num) + '" data-v="' + esc(x.ver) + '">' + esc(x.num) + '</button>' + '<small>' + esc([x.inP, x.outP].filter(Boolean).join(' → ')) + (x.trip ? ' · зараз у рейсі ' + esc(x.trip) : ' · ще без рейсу') + '</small></span><button type="button" class="btn small" data-rclink="' + esc(x.num) + '" data-t="' + esc(x.trip || '') + '">' + (x.trip ? 'Перенести в цей рейс' : 'Це RMPD цього рейсу') + '</button></div>').join('') + '</section>' : '';
+    const draw = () => {
+      const R = p.rm, sc = box.scrollTop, x = box.querySelector(':scope > .dlg-x'), ok = R && R.state === 'ok', nm = k => { const X = by(R.rows, k).map(x => x.l); return esc(X.slice(0, 3).join('; ') + (X.length > 3 ? ' і ще ' + (X.length - 3) : '')); }, L = R ? by(R.rows, 'bad').concat(by(R.rows, 'look'), by(R.rows, 'none'), by(R.rows, 'ok')) : [], ed = box.querySelector('#rcFix'); if (ed) fixTx = ed.value;
+      const st = !R ? '' : ok ? '<p class="rq-st ' + (R.bad ? 'rq-look' : 'rq-ok') + '" role="status"><b>✓ Перевірено' + (R.bad ? ', є ' + nOf(R.bad, 'розбіжність', 'розбіжності', 'розбіжностей') + ' з рейсом' : '') + '</b>, ' + esc([R.who, R.when].filter(Boolean).join(', ')) + (R.bot ? ', у RMPD-боті' : '') + '. Файл відкрито водієві' + (R.drv ? ' ' + esc(R.drv) : '') + '.' + (R.unsaid && !note ? ' <b>Сповіщення йому ще не дійшло.</b>' + telB(R.unsaid.tel, 'Подзвонити водієві') : '') + '</p>'
+        : '<p class="rq-st ' + (R.bad || R.note ? 'rq-bad' : R.look ? 'rq-look' : 'rq-ok') + '" role="status">' + (R.km != null && !R.prev ? '<b class="rq-km">' + (R.km === 0 ? 'Машина вже в Польщі без перевіреного RMPD.' : (R.km < 1 ? 'Водій на кордоні й чекає.' : 'Машина ≈ ' + R.km + ' км до Польщі, водій чекатиме.')) + (R.kmAt && !(R.km > 0 && R.km < 1) ? ' <span class="rq-at">За GPS о ' + esc(String(R.kmAt).slice(-5)) + '.</span>' : '') + '</b>' : '') + '<b>' + (R.closed ? (R.stop && R.may ? 'Водія зупинено. Новий RMPD подає логіст, від вас поки нічого не треба.</b><br><b>' : '') + '✕ RMPD закрито в PUESC, польській системі' + (R.bad > 1 ? ', і ще ' + nOf(R.bad - 1, 'розбіжність', 'розбіжності', 'розбіжностей') : '') : R.bad ? '✕ ' + nOf(R.bad, 'розбіжність', 'розбіжності', 'розбіжностей') : R.note ? 'Потрібно виправити' : R.look ? 'Звірте очима: ' + nm('look') + '. Решта звіреного збігається' : 'Розбіжностей не знайдено') + '</b>' + (R.look && (R.bad || R.note) && !(R.closed && R.may) ? '. Ще ' + nOf(R.look, 'рядок', 'рядки', 'рядків') + ' з «!» звірте очима' : '') + '. ' + (R.none && !R.bad && !R.note ? 'Програма не має з чим звірити: ' + nm('none') + '. ' : '') + (R.prev ? 'RMPD змінено ' + esc(R.mod) + ': водій поки їде за попереднім, перевіреним.' : R.botFile ? 'Водій має файл від RMPD-бота з написом «ще не перевірено».' : R.stop ? (R.stop.lost ? '<b>' + esc(R.drv || 'Водій') + ' ще не знає, що треба чекати: сповіщення не дійшло.</b>' + telB(R.stop.tel, 'Подзвонити водієві') : 'Водій файлу більше не бачить, ' + esc(R.stop.at) + ' йому надіслано «чекайте нового».') : 'Водій файлу ще не бачить.') + (R.may && R.lost ? ' <b>Сповіщення на ваш телефон не дійшло: перевірте їх у меню.</b>' : '') + (R.had ? '<br>У попередній версії просили виправити: «' + esc(R.had) + '».' : '') + (R.note && R.closed && R.noteBy === 'програма' ? (p.telL && me.role !== 'логіст' ? telB(p.telL, 'Подзвонити: ' + p.telLn) : '') : R.note ? '<br>' + esc(R.noteBy ? R.noteBy.charAt(0).toUpperCase() + R.noteBy.slice(1) + (R.noteAt ? ', ' + R.noteAt : '') : 'Зауваження') + ': «' + esc(R.note) + '». ' + (me.role === 'логіст' ? '' : (R.closed ? 'Логіст подає новий RMPD у Freetrack, він прийде сюди сам. ' : 'Логіст виправляє RMPD у Freetrack, новий прийде сюди сам. ') + (p.telL ? telB(p.telL, 'Подзвонити: ' + p.telLn) + ' ' : '')) + (R.may || R.noteBy !== 'власниця' && !R.closed ? '<button type="button" class="linkbtn" data-rcclear="1">Зняти зауваження</button>' : '') : '') + '</p>';
+      const stops = R && (ok || R.prev), todo = R && !ok && !R.may && me.role === 'логіст' && !!(R.bad || R.note), foot = work ? '<button type="button" class="primary" disabled aria-busy="true">' + esc(work) + '</button>' : !R ? '<button type="button" class="primary" data-rcpull="1">Перевірити пошту</button><button type="button" class="btn" data-rcprep="1">Дані для RMPD</button>'
+        : fix ? '<div class="rq-fix"><p class="muted small">' + (me.role === 'логіст' ? 'Виправте RMPD у Freetrack. Новий прийде сюди сам, власниця його перевірить.' : 'Логіст виправить RMPD у Freetrack. Новий прийде сюди сам, ' + (R.may ? 'ви його перевірите.' : 'власниця його перевірить.')) + '</p>' + (stops ? '<p class="rq-stop"><b>Водій перестане бачити файл</b> і отримає сповіщення чекати нового RMPD.</p>' : '') + '<label for="rcFix">Що виправити?' + (me.role === 'логіст' ? '' : ' Побачить логіст машини') + '</label><textarea id="rcFix" placeholder="Що не так і як має бути" maxlength="300" rows="2"></textarea><div class="ec-top"><button type="button" class="primary" data-rcfix="1">' + (stops ? 'Зберегти й зупинити водія' : me.role === 'логіст' ? 'Зберегти зауваження' : 'Надіслати логісту') + '</button><button type="button" class="btn" data-rcno="1">Скасувати</button></div></div>'
+        : ((a, b) => R.may && !ok && (R.bad || R.note) ? b + a : a + b)((ok ? '' : !R.may ? '<p class="rq-own' + (todo ? ' rq-todo' : '') + '">' + (todo ? (R.closed ? '<b>Подайте новий RMPD у Freetrack</b>, він прийде сюди сам до 15 хв, перевірить власниця.' : '<b>Виправте RMPD у Freetrack</b>, новий прийде сам до 15 хв, перевірить власниця.') + (R.rows.some(x => x.st === 'bad' && x.k !== 'st') || !R.closed && !R.bad ? ' <button type="button" class="linkbtn" data-rctrip="1">Помилка в рейсі? Виправити рейс</button>' : '') : 'Перевіреним RMPD позначає власниця.' + (R.bad || R.note ? '' : R.look ? ' Рядок з «!» неправильний? Натисніть «Є помилка в RMPD».' : ' Від вас нічого не треба.')) + (R.lost ? ' <b>Сповіщення їй не дійшло, подзвоніть.</b>' : todo ? '' : R.asked ? ' Її сповіщено ' + esc(R.asked) + (R.km != null ? '; якщо не відповідає, подзвоніть.' : '.') : ' Сповіщення їй ще не надіслано' + (R.km != null ? ', подзвоніть.' : '.')) + (R.lost || (!todo && R.km != null) || R.noteBy === 'власниця' ? telB(p.telO, 'Подзвонити власниці') : '') + '</p>' + (todo ? '<button type="button" class="primary" data-rcprep="1">' + (R.closed ? 'Дані для нового RMPD' : R.bad ? 'Показати правильні дані' : 'Що виправити') + '</button><button type="button" class="btn" data-rcpull="1">Перевірити пошту</button>' : '') : '<button type="button" class="' + (R.bad || R.note ? 'btn' : 'primary') + '" data-rcok="1">' + (R.prev ? R.bad ? 'Усе одно замінити файл водієві' : 'Перевірено, замінити файл водієві' : R.bad ? 'Усе одно надіслати водієві' : 'Перевірено, надіслати водієві') + '</button>'), '<button type="button" class="' + (!ok && R.bad && !R.note && !todo ? 'primary' : 'btn') + '" data-rcedit="1">' + (ok ? 'Знайшли помилку' : R.note ? !R.may && R.noteBy === 'власниця' ? 'Відповісти власниці' : R.noteBy === 'програма' ? 'Доповнити зауваження' : 'Змінити зауваження' : me.role !== 'логіст' ? 'Повернути логісту' : todo ? 'Написати власниці' : 'Є помилка в RMPD') + '</button>');
+      box.className = 'ask tsheet echsheet rpsheet rcsheet' + (ph && wide() ? ' rp-wide' : '');
+      box.innerHTML = '<div class="rp-main"><h2 id="rcT">RMPD рейсу <span class="nw">' + esc(p.tripId) + '</span></h2><p class="muted small">Польська заявка на перевезення · ' + esc([[p.route.from, p.route.to].filter(Boolean).join(' → '), p.truck && 'машина ' + p.truck, R && R.drv && 'водій ' + R.drv].filter(Boolean).join(' · ')) + (R ? ' · <span class="nw" id="rcNo">' + esc(R.num) + '</span> <button type="button" class="linkbtn" data-ecopy="rcNo">копіювати</button> · подано ' + esc(R.at) + (R.mod ? ', змінено ' + esc(R.mod) : '') : '') + '</p>' + (R ? '<p class="rq-lk"><button type="button" class="btn small" data-rcfile="1">Відкрити файл RMPD</button>' + (R.photo && !wide() ? '<button type="button" class="btn small" data-rcph="1">Фото CMR</button>' : '') + (!ok && !todo && !work && !fix && (R.bad || R.note) ? '<button type="button" class="btn small" data-rcpull="1">Перевірити пошту</button>' : '') + '</p>' : '') + st +
+        (err ? '<p class="ec-warn rp-err" role="alert"><b>' + esc(err) + '</b></p>' : '') + (note ? '<p class="' + (/не дійшло/.test(note) ? 'ec-warn rp-err' : 'rp-note') + '" role="status">' + note + '</p>' : '') + (p.errs || []).map(x2 => '<p class="ec-warn rp-err"><b>PUESC не прийняв RMPD</b> ' + esc(x2.at) + ': ' + esc(x2.t) + (x2.any ? '. <b>Машини в листі немає: перевірте, чи це ваш.</b>' : '') + '</p>').join('') +
+        (!R ? '<p class="rq-no"><b>Готового RMPD цього рейсу в пошті ще немає.</b> Програма сама RMPD не подає: подайте його у Freetrack. Після подання підтвердження приходить за кілька хвилин, програма забирає його сама раз на 15 хв.</p>' : '<div class="rq-t" role="table" aria-label="RMPD поруч із рейсом і CMR"><div class="rq-r rq-h" role="row"><span role="columnheader"></span><span role="columnheader">Поле</span><span role="columnheader">У RMPD</span><span role="columnheader">Має бути</span></div>' + L.map(tr).join('') + '</div>' + (R.comment ? '<p class="small rq-cm"><b>Коментар у RMPD:</b> ' + esc(R.comment) + '</p>' : '')) + nearH(p) +
+        '<div class="ec-top rp-foot rq-foot">' + foot + '</div></div>' + (ph && wide() ? '<aside class="rp-ph" aria-label="Фото CMR">' + (phData ? /^image\//.test(phData.mime || 'image/') ? '<img alt="Фото CMR, натисніть, щоб збільшити" title="Натисніть, щоб збільшити" data-rczoom="1" src="data:' + esc(phData.mime) + ';base64,' + phData.data + '">' : '<p><button type="button" class="btn" data-rcpdf="1">Відкрити PDF CMR</button></p>' : '<p class="muted">Завантажую фото CMR…</p>') + '</aside>' : '');
+      if (x) box.prepend(x); box.scrollTop = sc; moreSh(); const e2 = box.querySelector('#rcFix'); if (e2) e2.value = fixTx;
+    };
+    const moreSh = () => { const f = box.querySelector('.rq-foot'); if (f) f.classList.toggle('rq-more', box.scrollHeight - box.clientHeight - box.scrollTop > 12); }; box.addEventListener('scroll', moreSh, { passive: true }); requestAnimationFrame(() => requestAnimationFrame(moreSh));   // тінь над кнопками — таблиця йде далі
+    const load = async pull => { p = await api(pull ? 'rmpd.pull' : 'rmpd.check', { tripId: tid }); }, photo = async () => { if (!p.rm || !p.rm.photo || !wide()) return; ph = p.rm.photo; draw(); try { phData = await api('tripdoc.photo', { id: ph }); } catch (e) { ph = ''; } if (w.isConnected) draw(); };
+    const run = async (t, fn, saved) => { work = t; err = ''; note = ''; draw(); try { await fn(); } catch (e) { err = errT(e); if (e && (e.code === 'changed' || isNet(e))) { try { await load(); if (isNet(e) && saved && saved()) { err = ''; dirty = true; note = '✔ Збережено, зв\'язок переривався.'; } } catch (e2) {} } } work = ''; if (w.isConnected) { draw(); if (err || note) { const m = [...box.querySelectorAll('.rp-err, .rp-note')].find(q => q.textContent.trim()); if (m) box.scrollTop = Math.max(0, m.offsetTop - 60); moreSh(); } } };   // результат — перед очима, хоч би де було прогорнуто
+    const close = () => w.remove(), ob = new MutationObserver(() => { if (w.isConnected) return; ob.disconnect(); if (dirty) { boardStale(); if (done) done(); } });   // закрили будь-як (хрестик, Esc) — оновити плитку
+    const telB = (t, l) => t ? ' <a class="btn rq-tel" href="tel:' + esc(String(t).replace(/[^+\d]/g, '')) + '">' + esc(l) + '</a>' : '';
+    const lostT = r => '<b>' + esc(r.drv || 'Водій') + ' про це ще не знає: сповіщення не дійшло.</b> ' + (r.tel ? '<a class="btn rq-tel" href="tel:' + esc(String(r.tel).replace(/[^+\d]/g, '')) + '">Подзвонити ' + esc(r.tel) + '</a>' : 'Подзвоніть.');
+    const send = (yes, text, clear) => run(yes ? 'Надсилаю водієві…' : 'Зберігаю…', async () => { const r = await api('rmpd.ok', { tripId: tid, num: p.rm.num, ver: p.rm.ver, ok: yes, note: text || '', clear: clear || undefined, sig: p.rm.sig, opId: 'RO-' + newId().slice(0, 16) }); dirty = true;
+      if (yes && r.already) { toast('✔ RMPD уже перевірено' + (r.drv ? ', ' + esc(r.drv) + ' має файл' : ''), 'ok'); return close(); }
+      if (yes && r.drv && !r.sent) { await load(); note = lostT(r); return; }
+      if (yes) { toast('✔ RMPD перевірено. ' + (r.drv ? r.sent ? 'Водію ' + esc(r.drv) + ' надіслано сповіщення' : esc(r.drv) + ' бачить файл, сповіщення не дійшло: подзвоніть' : 'Водія в рейсі ще немає: файл з\'явиться, щойно його призначать'), r.drv && !r.sent ? 'warn' : 'ok'); return close(); }
+      delete RC_DR[p.rm.num]; fix = false; fixTx = ''; if (r.lost) note = lostT(r); if (r.lostLg) note = (note ? note + '<br>' : '') + '<b>Логісту машини сповіщення не дійшло.</b> ' + (telB(p.telL, 'Подзвонити: ' + p.telLn) || 'Подзвоніть.'); toast(clear ? '✔ Зауваження знято' + (p.rm.may ? '' : '. Власницю сповіщено') : '✔ Зауваження збережено' + (me.role === 'логіст' ? '. Власниця його побачить' : r.lostLg ? '' : '. Логісту машини надіслано'), 'ok'); fix = false; await load(); }, () => yes ? p.rm && p.rm.state === 'ok' : clear ? p.rm && !p.rm.note : p.rm && String(p.rm.note).endsWith(text) && (fix = false, fixTx = '', true));
+    w.onclick = async e => { const T = s => e.target.closest(s); if (T('[data-a="0"]')) return close(); const cb = T('[data-ecopy]'); if (cb) return copyBtnDone(cb, await copyTxt($(cb.dataset.ecopy).textContent, $(cb.dataset.ecopy))); if (T('[data-rczoom]')) return tdShowPhoto(ph); if (work) return;
+      if (T('[data-rcok]')) { if (p.rm.note && !await ask(p.rm.closed ? 'Надіслати водієві закритий RMPD?' : 'Зауваження вже виправлено?', p.rm.note + '. ' + (p.rm.bad && !p.rm.closed ? 'Є ' + nOf(p.rm.bad, 'розбіжність', 'розбіжності', 'розбіжностей') + '. ' : '') + 'Водій отримає цей файл як перевірений.', p.rm.closed ? 'Надіслати' : 'Так, надіслати', p.rm.closed)) return; if (!p.rm.note && p.rm.bad && !await ask('Надіслати водієві RMPD з розбіжностями?', p.rm.rows.filter(x => x.st === 'bad').map(x => x.l + ': у RMPD ' + (x.a || 'порожньо') + (x.b ? ', має бути ' + x.b : '')).join('; ') + '. Водій отримає цей файл як перевірений.', 'Надіслати', true)) return; return send(true); }
+      if (T('[data-rctrip]')) { const x = p.rm.rows.find(q => q.st === 'bad') || {}; close(); tripAsk = { id: String(tid), focus: { truck: 'Авто ID', trailer: 'Причіп', in: 'Перехід', out: 'Перехід', cc: 'Звідки', dir: 'Перехід' }[x.k] || '' }; return openTrip(tid, 'home'); }
+      if (T('[data-rcclear]')) { if (p.rm.noteBy && !p.rm.may && p.rm.noteBy !== me.role && !await ask('Зняти зауваження?', 'Його записав ' + p.rm.noteBy + ': «' + p.rm.note + '».', 'Зняти')) return; return send(false, '', true); }
+      if (T('[data-rcedit]')) { fix = true; draw(); const f = box.querySelector('#rcFix'); if (f) { f.oninput = () => { RC_DR[p.rm.num] = f.value; }; if (RC_DR[p.rm.num]) f.value = RC_DR[p.rm.num]; else if (p.rm.note && !p.rm.may && p.rm.noteBy === 'власниця') f.value = ''; else if (p.rm.note) f.value = p.rm.note; else if (p.rm.bad) f.value = p.rm.rows.filter(x => x.st === 'bad').map(x => x.l + ': має бути ' + (x.b || '—')).join('; ').slice(0, 300); f.focus(); } return; }
+      if (T('[data-rcno]')) { delete RC_DR[p.rm.num]; fix = false; draw(); fixTx = ''; return; } if (T('[data-rcfix]')) { const v = box.querySelector('#rcFix').value.trim(); if (!v) { box.querySelector('#rcFix').focus(); return toast('Напишіть, що виправити', 'err'); } return send(false, v); }
+      if (T('[data-rcfile]')) return rmpdOpen(tid, 'M:' + p.rm.num + '@' + p.rm.ver + (p.rm.state === 'ok' ? 'v' : '')); if (T('[data-rcph]')) return tdShowPhoto(p.rm.photo); if (T('[data-rcpdf]')) return openBlob(phData, 'CMR.pdf');
+      const nf = T('[data-rcnf]'); if (nf) return rmpdOpen(tid, 'M:' + nf.dataset.rcnf + '@' + nf.dataset.v + 'n', nf.dataset.rcnf);
+      if (T('[data-rcprep]')) { RP_FIX = p.rm && !p.rm.closed && p.rm.state !== 'ok' && (p.rm.bad || p.rm.note) ? { note: p.rm.note, by: p.rm.noteBy, telO: p.rm.noteBy === 'власниця' && p.telO || '', rows: p.rm.rows.filter(x => x.st === 'bad'), look: p.rm.rows.filter(x => x.st === 'look') } : null; close(); return rmpdPrepOpen(tid); }
+      if (T('[data-rcpull]')) return run('Дивлюсь пошту…', async () => { const v0 = p.rm && p.rm.num + p.rm.ver; await load(true); if (p.rm && p.rm.num + p.rm.ver !== v0) { dirty = true; note = v0 ? '✔ Прийшов новий RMPD, звірку оновлено.' : ''; photo(); } else note = 'Нового RMPD у пошті немає. Після подання лист приходить за кілька хвилин.'; });
+      const lb = T('[data-rclink]'); if (lb) { if (lb.dataset.t && !await ask('Прив\'язати цей RMPD до рейсу ' + tid + '?', 'Зараз програма показує його в рейсі ' + lb.dataset.t + '. Його треба буде перевірити ще раз.', 'Прив\'язати')) return; fix = false; fixTx = ''; draw(); fixTx = ''; return run('Прив\'язую…', async () => { await api('rmpd.link', { tripId: tid, num: lb.dataset.rclink, opId: 'RL-' + newId().slice(0, 16) }); dirty = true; await load(); photo(); }); }
+    };
+    draw(); document.body.appendChild(w); ob.observe(document.body, { childList: true }); photo();
   }
   /** «Підключити розширення»: окремий ключ (лише для надсилання часу черг), код-рядок для вставки в налаштування розширення. */
   async function echExtOpen() {
@@ -11862,9 +11982,9 @@
    */
   function paidMany(trip, after) {
     const w = document.createElement('div'), S = { list: [], on: {}, max: 30, seq: 0, busy: false }, key = x => x.trip + (x.part ? '#' + x.part : ''); w.className = 'ask-wrap';
-    const cl = {}; if (!trip) (current.rows || []).forEach(r => { const id = String(r['Рейс ID'] || ''); if (!(current.pay || {})[id] || (tbLog && tbLogOf(r) !== tbLog)) return;
+    const cl = {}; if (!trip) (current.rows || []).forEach(r => { const id = String(r['Рейс ID'] || ''); if (!(current.pay || {})[id] || (tbFl.v.log && tbLogOf(r) !== tbFl.v.log)) return;
       const n = String(r['Клієнт (як записано)'] || '').trim(), k = String(r['Клієнт ID'] || '') || n.toLowerCase(); if (k && !cl[k]) cl[k] = { id, n: trCl(n) || 'без назви' }; });
-    const C = Object.keys(cl).map(k => cl[k]).sort((a, b) => a.n.localeCompare(b.n, 'uk')), pre = !trip && tbF.cl && C.find(c => c.n === tbF.cl), td = isoDay(new Date());
+    const C = Object.keys(cl).map(k => cl[k]).sort((a, b) => a.n.localeCompare(b.n, 'uk')), pre = !trip && tbFl.v.cl && C.find(c => c.n === tbFl.v.cl), td = isoDay(new Date());
     w.innerHTML = '<div class="ask pm" role="dialog" aria-modal="true" aria-labelledby="pmT"><h2 id="pmT">Оплата клієнта</h2>' +
       (trip ? '<p class="pm-c" id="pmC"></p>' : '<label class="pm-f">Клієнт<select id="pmCl"><option value="">оберіть клієнта</option>' + C.map(c => '<option value="' + esc(c.id) + '"' + (pre === c ? ' selected' : '') + '>' + esc(c.n) + '</option>').join('') + '</select></label>') +
       '<div class="pm-l" id="pmL"></div><div class="pm-b"><label class="bz-fl"><span>Дата оплати</span><span class="bz-dtw"><button type="button" class="bz-dtb" id="pmDB" aria-label="Дата оплати, змінити">' + esc(ddmm(td)) + '</button><input type="date" id="pmD" class="bz-dtin" tabindex="-1" aria-hidden="true" value="' + td + '" max="' + td + '"></span></label><p class="pm-s" id="pmS" aria-live="polite"></p></div><p class="msg" id="pmM"></p>' +
@@ -11933,26 +12053,40 @@
   /** Проміжні точки — ті, чиїх адрес немає серед адрес рейсу. */
   const adMid = P => (P || []).filter(x => x.k === 'l' ? x.n > 1 : x.n < x.of);
   const ADDR_L = { load: 'Завантаження', cOut: 'Замитнення', cIn: 'Розмитнення', unload: 'Розвантаження' };
+  /** Чому RMPD рейсу жовтий: з пошти — зауваження чи розбіжність із рейсом; від бота — розбіжність із CMR. */
+  function rmpdNe(t) { return !t.rmpdRv ? 'RMPD ≠ CMR' : t.rmpdRv.fix ? 'RMPD виправити' : 'RMPD ≠ рейс'; }
   const rmpdMark = st => st === 'ok' ? '✓' : st === 'none' ? '—' : st === 'warn' ? '⚠' : '⏳';
   /** RMPD-файл: спершу з телефона (працює без інтернету на кордоні), інакше — з сервера, і зберігаємо на телефоні. */
   // файл RMPD — у сховищі IndexedDB (не забирає місце в черги); лише один, останній (QA-5)
   function rmpdCached(ver) { const c = RMPD_MEM; return c && (!ver || c.ver === ver) ? c : null; }
-  async function rmpdFetch(tripId, ver) {
+  async function rmpdFetch(tripId, ver, num) {   // num — офісу: саме цей RMPD машини, а не той, що стоїть у рейсі
     const hit = rmpdCached(ver); if (hit) return hit;
-    const r = await api('rmpd.file', { tripId });
-    RMPD_MEM = { ver: r.ver, name: r.name, mime: r.mime, data: r.data, trip: tripId }; kvSet('rmpd', RMPD_MEM); store.del('rmpdFile');
+    const r = await api('rmpd.file', num ? { tripId, num } : { tripId }); if (num) return r;
+    RMPD_MEM = { ver: r.ver, name: r.name, mime: r.mime, data: r.data, orig: r.orig, trip: tripId }; kvSet('rmpd', RMPD_MEM); store.del('rmpdFile');
     return r;
   }
-  async function rmpdOpen(tripId, ver) {
+  /** Оригінал підтвердження PUESC (сторінка з листа) — у вікні програми: працює й без зв'язку. sandbox: сторінка не бачить ні програми, ні входу; CSP: нічого не надсилає в мережу. */
+  function rmpdOrig(r, prev) {
+    if (document.querySelector('.rmpdorig')) return;   // подвійний дотик
+    const w = document.createElement('div'); w.className = 'ask-wrap no-x'; w.innerHTML = '<div class="ask rmpdorig" role="dialog" aria-modal="true" aria-label="Підтвердження PUESC">' + (prev ? '<p class="cnote"><b>Попередній RMPD.</b> Є новіший, цей може вже не діяти.</p>' : '') + '<iframe title="Підтвердження PUESC" sandbox="allow-scripts"></iframe><div class="ask-btns"><button class="btn" data-pdf>PDF</button><button class="primary">Закрити</button></div></div>';
+    w.querySelector('iframe').srcdoc = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:">' + r.orig + '<style>p,div{overflow-wrap:anywhere}</style>';
+    dlgOpener = document.activeElement; document.body.appendChild(w); w.querySelector('[data-pdf]').onclick = () => openBlob(r, 'RMPD.pdf'); w.querySelector('.primary').onclick = () => w.remove(); w.querySelector('.primary').focus();
+  }
+  /** Водій: файл RMPD завантажуємо заздалегідь (на кордоні може не бути зв'язку) і одразу пишемо, що він уже на телефоні. */
+  function rmpdAhead(tid, ver, n) { n = n || 0; const now = [stCur && stCur.rmpd, td && td.rmpd].some(x => x && x.ver === ver); if (n && !now) return; setTimeout(() => { if (rmpdCached(ver)) return; if (!navigator.onLine) { if (n < 5) window.addEventListener('online', () => rmpdAhead(tid, ver, n + 1), { once: true }); return; } rmpdFetch(tid, ver).then(() => { if (rmpdCached(ver)) document.querySelectorAll('[data-rmpdhas]').forEach(x => { if (x.dataset.rmpdhas === ver) x.textContent = ' · є на телефоні'; }); }).catch(() => { if (n < 5) window.addEventListener('online', () => rmpdAhead(tid, ver, n + 1), { once: true }), setTimeout(() => rmpdAhead(tid, ver, n + 1), 60000); }); }, 1500); }
+  async function rmpdOpen(tripId, ver, num) {
     busy(true);
     try {
-      const r = await rmpdFetch(tripId, ver); try { store.set('rmpdSeen_' + ver, '1'); } catch (e) {}
+      const r = await rmpdFetch(tripId, ver, num); try { store.set('rmpdSeen_' + ver, '1'); } catch (e) {}
       if (/^image\//.test(r.mime)) {
         const w = document.createElement('div'); w.className = 'ask-wrap'; w.innerHTML = '<div class="ask exphotobox" role="dialog" aria-modal="true" aria-label="RMPD"><img alt="RMPD" src="data:' + esc(r.mime) + ';base64,' + r.data + '"><div class="ask-btns"><button class="primary">Закрити</button></div></div>';
         document.body.appendChild(w); w.querySelector('button').onclick = () => w.remove(); return;
       }
-      openBlob(r, 'RMPD.pdf');
-    } catch (e) { toast('<b>RMPD не відкрився</b>: ' + esc(errT(e)) + (navigator.onLine ? '' : ' Немає зв\'язку — відкрийте, коли з\'явиться інтернет.'), 'err'); }
+      if (r.orig) return rmpdOrig(r); openBlob(r, 'RMPD.pdf');
+    } catch (e) {
+      const was = !num && me && me.role === 'водій' && RMPD_MEM && RMPD_MEM.trip === tripId && RMPD_MEM.ver !== ver ? RMPD_MEM : null; busy(false);   // новий не завантажився, а попередній є на телефоні
+      if (was && await ask('Новий RMPD не завантажився', (navigator.onLine ? String(errT(e)).replace(/[.\s]*$/, '.') : 'Немає зв\'язку.') + ' На телефоні є попередній файл, але він може вже не діяти. Спробуйте ще раз або подзвоніть логісту.', 'Відкрити попередній', 'no')) { if (was.orig) rmpdOrig(was, true); else openBlob(was, 'RMPD.pdf'); return; }
+      toast('<b>RMPD не відкрився</b>: ' + esc(errT(e)) + (navigator.onLine ? '' : ' Немає зв\'язку — відкрийте, коли з\'явиться інтернет.'), 'err'); }
     finally { busy(false); }
   }
   function rmpdCard(r, tripId, office, lock) {   // lock — немає CMR: кнопка під замком, як на плитці
@@ -12666,7 +12800,7 @@
     return Object.assign(P, t && t.st === 'no' ? { label: 'Рахунок і акт: ' + (t.h[0] || t.v), lvl: 'warn' } : { label: 'Акт і рахунок готові, надсилає логіст', lvl: '' });
   }
   function trPackCard(r) {
-    const u = trUnl(r), P = trPack(r), lg = ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0, bh = ['адмін', 'керівник', 'бухгалтер'].indexOf(me.role) >= 0;
+    const u = trUnl(r), P = trPack(r), calm = !P.step && u < taskFrom(), lg = ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0, bh = ['адмін', 'керівник', 'бухгалтер'].indexOf(me.role) >= 0;
     if (!u || u > trToday() || (!P.step && u < PACK_FROM)) return '';   // пакети ведемо з 28.11 — давні рейси не тягнемо
     const ci = P.step ? PK_STEPS.findIndex(x => x[0] === P.step) : -1;
     const steps = '<ol class="pks">' + PK_STEPS.map((x, i) => '<li class="' + (i < ci || (P.step === 'sent' && x[0] === 'review') || (P.step === 'got' && i <= ci) ? 'done' : i === ci ? 'cur' + (P.lvl ? ' ' + P.lvl : '') : '') + (x[0] === 'review' ? ' opt' : '') + '">' + esc(pkStep(x, P)) + '</li>').join('') + '</ol>';
@@ -12681,8 +12815,8 @@
     const files = String(r['Файли акта'] || '').split(';').map(x => x.split('|')).filter(x => x[1]), fl = files.length ? '<p class="pkf">' + files.map(f => '<button type="button" class="pk-num" data-tpfl="' + esc(f[1]) + '" data-tpn="' + esc(f[0]) + '" title="Відкрити файл">' + esc(f[0]) + '</button>').join(' · ') + '</p>' : '';
     const send = PK_SEND;
     accPk(r, P);
-    const lab = P.step ? P.label + (P.step === 'sent' && P.np && !/^Накладну/.test(P.label) ? ' · НП: ' + P.np : P.since ? ' · з ' + dd(P.since) : '') + (P.why ? ' · ' + P.why : '') : 'Розвантажено ' + dd(u) + (me.role === 'логіст' || me.role === 'адмін' ? ' — передайте в бухгалтерію' : ' — логіст ще не передав у бухгалтерію');
-    return '<section class="card tpack"><h2>Документи для оплати</h2>' + steps + '<p class="pkl' + (P.lvl ? ' ' + P.lvl : !P.step ? ' warn' : '') + '">' + esc(lab) + '</p>' + fl + (A.length ? '<div class="tp-acts">' + A.join('') + '</div>' + send : '') + '</section>';
+    const lab = P.step ? P.label + (P.step === 'sent' && P.np && !/^Накладну/.test(P.label) ? ' · НП: ' + P.np : P.since ? ' · з ' + dd(P.since) : '') + (P.why ? ' · ' + P.why : '') : 'Розвантажено ' + dd(u) + (calm ? ', у бухгалтерію не передано' : me.role === 'логіст' || me.role === 'адмін' ? ' — передайте в бухгалтерію' : ' — логіст ще не передав у бухгалтерію');
+    return '<section class="card tpack"><h2>Документи для оплати</h2>' + steps + '<p class="pkl' + (P.lvl ? ' ' + P.lvl : !P.step && !calm ? ' warn' : '') + '">' + esc(lab) + '</p>' + fl + (A.length ? '<div class="tp-acts">' + A.join('') + '</div>' + send : '') + '</section>';
   }
   /** Повернути рахунок бухгалтеру: що знімаємо з рейсу. Дату й хто повернув ставить сервер (InvDiff.js). */
   const FIX_ROW = { 'Акт і рахунок готові': '', 'Затвердив акт': '', 'На перевірці в клієнта': '', 'Пакет надіслано': '', 'Спосіб надсилання': '', 'ТТН НП': '', 'Статус ТТН': '', 'Отримано клієнтом': '' };
@@ -12821,6 +12955,7 @@
       case 'cmrShow': case 'docShow': return void await tdShowPhoto(a.id);
       case 'rmpdOpen': return rmpdOpen(id, a.ver);
       case 'rmpd': return after(rmpdPrepOpen(id));
+      case 'rmpdCheck': return rmpdCheckOpen(id, () => c.done());
       case 'sent': return after(rmpdPrepOpen(id, 'sent'));
       case 'ech': return after(echPrepOpen(id));
       case 'echMark': if (!await ask('Машину вже зареєстровано в єЧерзі?', 'Запишемо в рейс ' + id + ' позначку «зареєстровано» із сьогоднішньою датою. Коли прийде лист єЧерги, номер з\'явиться сам.', 'Зареєстровано')) return;
@@ -12988,7 +13123,7 @@
     if (!trEnded(r)) tbBoard();
     const id = String(r['Рейс ID']), l = trDay(r['Дата завантаження']), u = trUnl(r), x = board && board.trucks && board.trucks.find(y => String(y.id) === String(r['Авто ID'] || ''));
     const sg = x && x.trip && String(x.trip.id) === id && bStage(x);
-    if (sg) return badge(sg.done ? 'ok' : 'go', stgLab(sg), stgWhy(sg)) + (/^≈/.test(stgLab(sg)) ? ' <small class="tk-ap">водій не відмітив</small>' : '');
+    if (sg) return badge(sg.done ? 'ok' : 'go', stgLab(sg), stgWhy(sg)) + (/^≈/.test(stgLab(sg)) ? ' <small class="tk-ap">' + (trDay(r['Дата завантаження']) < STEP_FROM ? 'орієнтовно' : 'водій не відмітив') + '</small>' : '');
     if (u && u <= trToday() || trEnded(r)) return badge('ok', 'Розвантажено' + (u ? ' ' + (trOdd(r) ? trDy(u) : trDd(u)) : ''));
     if (l && l > trToday()) return badge('plan', 'Заплановано на ' + trDd(l));
     return l ? badge('go', 'В дорозі') : '';
@@ -13069,7 +13204,7 @@
     if (menu.length) acts.push('<details class="tk-menu"><summary class="btn">Ще ▾</summary><div>' + menu.join('') + '</div></details>');
     // текст доручення — з того, чого бракує рейсу на цьому етапі (можна змінити)
     const dupG = (D.dups || []).find(x => x.trips.some(t => t.id === id)), dupO = dupG && dupG.trips.find(t => t.id !== id);
-    const asgT = dupO ? 'перевірити ' + (/дат/.test(dupG.reason) ? 'дати' : 'дубль') + ' з рейсом ' + dupO.id : trOdd(r) ? 'виправити дати рейсу (' + trOddTxt(r) + ')' : miss.length ? 'внести: ' + miss.map(m => m[0]).join(', ') : done && !P.step && u >= PACK_FROM ? 'передати рейс у бухгалтерію' : P.step === 'docs' ? 'надіслати клієнту акт і рахунок' : p[0] === 'bad' ? 'нагадати клієнту про оплату' : '';
+    const asgT = dupO ? 'перевірити ' + (/дат/.test(dupG.reason) ? 'дати' : 'дубль') + ' з рейсом ' + dupO.id : trOdd(r) ? 'виправити дати рейсу (' + trOddTxt(r) + ')' : miss.length ? 'внести: ' + miss.map(m => m[0]).join(', ') : done && !P.step && u >= taskFrom() ? 'передати рейс у бухгалтерію' : P.step === 'docs' ? 'надіслати клієнту акт і рахунок' : p[0] === 'bad' ? 'нагадати клієнту про оплату' : '';
     const PT = ptOf(r['Точки']), ptC = PT ? PT.map(x => x.city || '?').filter((c, i, a) => c !== a[i - 1]) : [v('Звідки') || '?', v('Куди') || '?'];   // З-092: усі точки рейсу
     const adr = r['АДР'] ? '<span class="badge b-warn">' + svgI(PROB.drv) + 'АДР</span>' : '', bot = trBot(r) ? '<span class="tn-bot" title="Рейс записав бот «Заявки → рейси» — перевірте строк оплати, фрахт і клієнта">вніс бот</span>' : '';
     let h = dv ? '<div class="tc-hd' + (PT ? ' tc-pts' : '') + '"><div class="tc-t"><h1>' + ptC.map(esc).join(' → ') + '</h1><p class="tc-sub">Рейс ' + esc(id) + ' · ' + (v('Авто ID') ? mPlate(v('Авто ID')) : '—') + (trl ? ' + причіп ' + esc(trl) : '') + (v('Тип') ? ' · ' + esc(v('Тип')) : '') + (adr ? ' · ' + adr : '') + '</p></div><div class="tc-stg"><span id="tripBadge">' + tcStage(r) + '</span></div></div>'
@@ -13156,7 +13291,7 @@
       const rate = I('rate', 'Ставка', fr != null ? mm(fr) : '', esc(payT) + vat, { no: 'не вказано' }), noKm = ec && !(ec.kmL + ec.empty > 0);
       D.info = acc ? [cl].concat(bill.net ? [I('net', 'Без ПДВ', mm(+bill.net || 0)), I('vat', 'ПДВ' + (bill.rate ? ' ' + esc(String(bill.rate).replace('%', '\u00a0%')) : ''), mm(+bill.vat || 0)), I('sum', 'Разом', mm(bill.sum), bill.no ? 'рахунок № ' + esc(bill.no) : esc(payT))] : [rate], bx.length ? bx : [cg])
         : boss ? [cl].concat(bx.length ? bx : [cg], ec && !noKm ? [I('km', 'Кілометри', (ec.est ? '≈ ' : '') + esc(money0(ec.kmL)) + ' + ' + esc(money0(ec.empty)), 'з вантажем + порожні до завантаження' + (ec.est ? ', за відстанями' : ''))] : [I('km', 'Кілометри', has('Км') ? esc(money0(r['Км'])) : '', has('Км') ? 'з вантажем' : '', { no: 'ще немає' })],
-          ec && ec.fr ? [I('fr', ec.gross ? 'Фрахт з ПДВ' : 'Фрахт без ПДВ', (ec.frCur ? '≈ ' : '') + big(ec.fr), (ec.frCur && fr != null ? mm(fr) + (ec.gross ? '' : vat) + ' за курсом, ' : '') + esc(payT) + (ec.idle ? '<br>і доплата за простій ' + big(ec.idle) : '')), ec.cost != null ? I('cost', 'Витрати', '≈ ' + big(ec.cost), s3 ? [s3.cost ? 'прямі ' + n3(s3.cost) : '', s3.wait - (s3.pay || 0) < 0 ? 'очікування ' + n3(s3.wait - (s3.pay || 0)) : '', s3.keep ? 'утримання ' + n3(s3.keep) : ''].filter(Boolean).join(' + ') : 'пальне, дороги, зарплата') : I('cost', 'Витрати', '', '', { no: 'ще не пораховано' }), prof ? I('prof', 'Прибуток', '≈ ' + big(prof.v).replace(/^-/, '−'), [s3 ? { good: 'після всіх витрат', bit: -s3.wait >= -s3.keep && s3.wait < 0 ? 'з’їло чекання' : 'не покрив утримання машини', bad: 'не покрив власних витрат' }[prof.gr] : '', kmC ? 'ціна за км ' + kmC : '', prof.partial ? 'кругорейс неповний' : ''].filter(Boolean).join('<br>'), { bad: prof.v < 0 && (prof.gr === 'bad' || !prof.st3), warn: prof.gr === 'bit' }) : I('prof', 'Прибуток', '', '', { no: 'ще не пораховано' })] : [bill.net && fr != null && !cash && Math.abs(bill.sum - fr) < 0.01 ? I('fr', 'Фрахт без ПДВ', mm(+bill.net), esc(payT)) : rate, I('cost', 'Витрати', '', done ? '' : 'після розвантаження', { no: 'ще не пораховано' }), I('prof', 'Прибуток', '', done ? '' : 'після розвантаження', { no: 'ще не пораховано' })])
+          ec && ec.fr ? [I('fr', 'Фрахт без ПДВ', (ec.frCur ? '≈ ' : '') + big(ec.fr), (ec.frCur && fr != null ? mm(fr) + vat.replace(',', '') + ' за курсом, ' : '') + esc(payT) + (ec.idle ? '<br>і доплата за простій ' + big(ec.idle) : '')), ec.cost != null ? I('cost', 'Витрати', '≈ ' + big(ec.cost), s3 ? [s3.cost ? 'прямі ' + n3(s3.cost) : '', s3.wait - (s3.pay || 0) < 0 ? 'очікування ' + n3(s3.wait - (s3.pay || 0)) : '', s3.keep ? 'утримання ' + n3(s3.keep) : ''].filter(Boolean).join(' + ') : 'пальне, дороги, зарплата') : I('cost', 'Витрати', '', '', { no: 'ще не пораховано' }), prof ? I('prof', 'Прибуток', '≈ ' + big(prof.v).replace(/^-/, '−'), [s3 ? { good: 'після всіх витрат', bit: -s3.wait >= -s3.keep && s3.wait < 0 ? 'з’їло чекання' : 'не покрив утримання машини', bad: 'не покрив власних витрат' }[prof.gr] : '', kmC ? 'ціна за км ' + kmC : '', prof.partial ? 'кругорейс неповний' : ''].filter(Boolean).join('<br>'), { bad: prof.v < 0 && (prof.gr === 'bad' || !prof.st3), warn: prof.gr === 'bit' }) : I('prof', 'Прибуток', '', '', { no: 'ще не пораховано' })] : [bill.net && fr != null && !cash && Math.abs(bill.sum - fr) < 0.01 ? I('fr', 'Фрахт без ПДВ', mm(+bill.net), esc(payT)) : rate, I('cost', 'Витрати', '', done ? '' : 'після розвантаження', { no: 'ще не пораховано' }), I('prof', 'Прибуток', '', done ? '' : 'після розвантаження', { no: 'ще не пораховано' })])
         : [cl, cg, rate].concat(bx);
       D.t2R = '<div class="t2-r"><h2><span>Маршрут</span>' + ed('route') + '</h2>' + routeR + '</div>'; D.t2W = idWarn;
       if (boss && D.days) { const q = (D.prof || {})[id]; B.prof = [p3Trip(D, id, r, 1), q ? '≈ ' + p3M(q.v, q.cur) + ' після всіх витрат' : '']; }
@@ -13520,13 +13655,21 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
       '<h3 class="hl-sub">Ключ Claude</h3>' + key + kindRow + (i.set && /^(ключ|рахунок|налаштування)/.test(code) ? '<p class="muted small hl-use">До збою: ' + use + '</p>' : '') +
       '<div class="hl-npf"><input id="hlAiKey" type="password" autocomplete="off" placeholder="' + (i.set ? 'новий ключ' : 'ключ (sk-ant-…)') + '" aria-label="Ключ API Claude"><button class="btn" id="hlAiSave">Зберегти ключ</button>' + (i.set ? '<button class="btn" id="hlAiOff">Прибрати ключ</button>' : '') + '</div>' +
       '<h3 class="hl-sub">Пошта перевізника для RMPD</h3>' + row(i.email ? 'ok' : 'warn', i.email ? esc(i.email) : 'Пошту не вказано', '<span title="Вписуємо в поле «Adres e-mail» форми RMPD — на неї приходять повідомлення, тож це має бути пошта, яку хтось читає">для поля «Adres e-mail» форми RMPD ⓘ</span>') +
-      '<div class="hl-npf"><input id="hlAiMail" type="email" autocomplete="off" placeholder="' + (i.email ? 'інша пошта' : 'пошта для RMPD') + '" aria-label="Ел. пошта перевізника для RMPD"><button class="btn" id="hlAiMailSave">Зберегти пошту</button></div><div id="hlOrd"></div>';
+      '<div class="hl-npf"><input id="hlAiMail" type="email" autocomplete="off" placeholder="' + (i.email ? 'інша пошта' : 'пошта для RMPD') + '" aria-label="Ел. пошта перевізника для RMPD"><button class="btn" id="hlAiMailSave">Зберегти пошту</button></div><div id="hlRm"></div><div id="hlOrd"></div>';
+    hlRmDraw(i.rmpdMail);
     if (ord0 && $('hlOrd')) $('hlOrd').innerHTML = ord0; const ordP = i.set ? hlOrdDraw() : null;
     const put = async (act, data, ok, inp) => { busy(true); try { await api(act, data); if (inp) $(inp).value = ''; toast(ok); hlAiDraw(); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
     $('hlAiSave').onclick = () => { const k = $('hlAiKey').value.trim(); if (!k) return toast('Вставте ключ', 'err'); busy(true); api('ai.key', { key: k }).then(r => { $('hlAiKey').value = ''; toast(r && r.checked ? '✔ Ключ збережено й перевірено — CMR читатимуться' : '✔ Ключ збережено — перевіримо під час першого читання CMR'); hlAiDraw(); }, e => toast(esc(errT(e)), 'err')).finally(() => busy(false)); };
     if ($('hlAiOff')) $('hlAiOff').onclick = async () => { if (!await ask('Прибрати ключ Claude?', 'Програма перестане читати CMR і розпізнавати фото документів. Логісти вписуватимуть відправника й одержувача вручну.', 'Прибрати', true)) return; put('ai.key', { key: '', clear: true }, '✔ Ключ прибрано'); };
     $('hlAiMailSave').onclick = () => { const m = $('hlAiMail').value.trim(); if (!m) return toast('Вставте пошту', 'err'); put('rmpd.email', { email: m }, '✔ Пошту збережено', 'hlAiMail'); };
     await ordP;   // чекаємо: інакше картка виростає пізніше й зсуває сусідні
+  }
+  /** П. 12: читання готових RMPD з пошти PUESC — стан і вмикач. */
+  function hlRmDraw(m) {
+    const box = $('hlRm'); if (!box || !m) return; const l = m.last || {}, bad = m.on && l.err;
+    box.innerHTML = '<h3 class="hl-sub">Готові RMPD з пошти</h3><div class="hl-row lv-' + (bad ? 'bad' : m.on ? 'ok' : 'warn') + '"><span class="hl-dot">' + (bad ? '✕' : m.on ? '●' : '▲') + '</span><div><b>' + (bad ? 'Пошта не читається' : m.on ? 'Програма сама забирає RMPD, які надіслав PUESC' : 'Читання вимкнено: готові RMPD — лише через RMPD-бот') + '</b><small>' +
+      (bad ? esc(l.err) + ' · ' : '') + 'за 30 днів: ' + m.n30 + (m.err30 ? ', не прийнято: ' + m.err30 : '') + ' · чекають перевірки: ' + m.wait + (l.at ? ' · востаннє ' + esc(tkTime(l.at)) : ' · ще не читали') + '. Безкоштовно, без ШІ. <b>Сам RMPD програма не подає</b>: доступу до PUESC у неї немає, подає логіст у Freetrack</small></div></div><p class="hl-rmb"><button class="btn" id="hlRmSw">' + (m.on ? 'Вимкнути читання' : 'Увімкнути читання') + '</button></p>';
+    $('hlRmSw').onclick = async () => { if (m.on && !await ask('Вимкнути читання RMPD з пошти?', 'Логісти й водії бачитимуть лише те, що є в RMPD-боті. Погоджене в програмі збережеться.', 'Вимкнути', true)) return; busy(true); try { const r = await api('rmpd.mail', { on: !m.on }); toast(r.mail.on ? '✔ Читання увімкнено' : '✔ Читання вимкнено'); hlRmDraw(r.mail); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
   }
   /* ── 22.12 (З-096): замір, як точно програма читає заявки клієнтів, — на заявках, з яких рейси вже внесли. Рейсів не чіпає. ── */
   async function hlOrdDraw(run) {
@@ -13600,9 +13743,10 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
       '<div class="hl-logf"><input data-lname="' + esc(id) + '" type="tel" inputmode="tel" autocomplete="off" placeholder="+380XXXXXXXXX" aria-label="Номер: ' + esc(label) + '" value="' + esc(val) + '"><button class="btn" data-lsave="' + esc(id) + '">Зберегти</button></div></div></div>';
     box.innerHTML = '<h2>Кнопка «Логіст» у водіїв</h2><p class="muted small">Водій дзвонить логістці, за якою закріплена його машина (вона закріплює машини сама: «Закріпити за мною»). Інакше — спільний номер.</p>' +
       L.map(l => line(l.name, l.name, l.tel, l.trucks.length ? 'машини: ' + esc(l.trucks.join(', ')) : 'машин ще не закріпила')).join('') +
-      line('', 'Спільний номер', cur, cur ? 'для машин, які ні за ким не закріплені' : 'не вказано — зараз це тестовий номер ' + esc(fb || '—') + ' із налаштувань сайту');
+      line('', 'Спільний номер', cur, cur ? 'для машин, які ні за ким не закріплені' : 'не вказано — зараз це тестовий номер ' + esc(fb || '—') + ' із налаштувань сайту') +
+      line('*owner', 'Номер власниці', i.owner || '', 'для логістів: кнопка «Подзвонити власниці» у вікні «RMPD рейсу». Водії його не бачать');
     box.querySelectorAll('[data-lsave]').forEach(b => b.onclick = async () => { const name = b.dataset.lsave, inp = [...box.querySelectorAll('[data-lname]')].find(x => x.dataset.lname === name), t = inp ? inp.value.trim() : ''; busy(true);
-      try { const r = await api('cfg.logist', { tel: t, name }); toast(r.saved ? '✔ ' + esc(name || 'Спільний номер') + ': ' + esc(r.saved) : '✔ Номер прибрано'); hlLogDraw(); }
+      try { const r = await api('cfg.logist', name === '*owner' ? { tel: t, owner: true } : { tel: t, name }); toast(r.saved ? '✔ ' + esc(name === '*owner' ? 'Номер власниці' : name || 'Спільний номер') + ': ' + esc(r.saved) : '✔ Номер прибрано'); hlLogDraw(); }
       catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } });
   }
   /* ── 04.12: «Єдине вікно» митниці — токен API (сервер тримає у властивостях, назад не віддає) + перевірка, чи бачимо МД наших рейсів ── */
@@ -14037,7 +14181,7 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
     const want = curTrip || (stCur && stCur.trip) || null, fit = x => x && (!want || (x.trip && x.trip.id === want.id)); if (!curTrip || !fit(td)) td = fit(SCR.tdoc) ? SCR.tdoc : null;
     tdSay = push && tripId ? { id: tripId, t: push, at: Date.now() } : null; if (tdSay && !td) td = { trip: { id: tripId, truck: curTrip.truck, from: curTrip.from, to: curTrip.to }, list: [], kinds: TD_KINDS, undoMin: 15, rmpd: null, stub: true };
     if (!td) $('tdBody').innerHTML = '<p class="muted">Завантажую…</p>'; else { renderTdoc(); tdRestore(nav); }
-    try { const s0 = tdSends, x = await api('tripdoc', tripId ? { tripId } : {}); if (nav !== navSeq || tdBusy || s0 !== tdSends) return; if ((tdDraft.photos.length || tdDraft.proc) && tdDraft.trip && x.trip && x.trip.id !== tdDraft.trip) return; td = x; tdSay = null; scrSet('tdoc', td); renderTdoc(); tdRestore(nav); (async () => { for (const y of (td.list || []).filter(y => y.toDriver && y.photo).slice(0, 4)) await tdFile(y.id); })().catch(() => {}); }   // поки водій знімав, рейс на екрані не міняємо
+    try { const s0 = tdSends, x = await api('tripdoc', tripId ? { tripId } : {}); if (nav !== navSeq || tdBusy || s0 !== tdSends) return; if ((tdDraft.photos.length || tdDraft.proc) && tdDraft.trip && x.trip && x.trip.id !== tdDraft.trip) return; td = x; tdSay = null; scrSet('tdoc', td); renderTdoc(); tdRestore(nav); if (x.trip && rmpdStale(x.trip.id)) rmpdAsk(x.trip.id); if (me.role === 'водій' && x.rmpd && x.rmpd.file && x.trip) rmpdAhead(x.trip.id, x.rmpd.ver); (async () => { for (const y of (td.list || []).filter(y => y.toDriver && y.photo).slice(0, 4)) await tdFile(y.id); })().catch(() => {}); }   // поки водій знімав, рейс на екрані не міняємо
     catch (e) {
       if (nav !== navSeq) return; if (/не ваш/.test(e.message || '')) tdSay = null; const c = curTrip || (stCur && stCur.trip);
       if (!td && c) td = { trip: { id: c.id, truck: c.truck, from: c.from, to: c.to }, list: [], kinds: TD_KINDS, undoMin: 15, stub: true, rmpd: stCur && stCur.trip && stCur.trip.id === c.id && stCur.rmpd || null };
@@ -14158,7 +14302,8 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
     if (multi) h += '<section class="card tdtrips"><h2>Якого рейсу документи?</h2><div role="group" aria-label="Рейс">' + TR.map(x => '<button type="button" class="btn tdtrip" data-ttr="' + esc(x.id) + '" aria-pressed="' + (x.id === td.trip.id) + '"><b>' + esc(x.from || '—') + ' → ' + esc(x.to || '—') + '</b><small>' + (x.want && (x.id !== td.trip.id || (td.want && !tdPending().length)) ? '<b>логіст просить фото</b> · ' : '') + (x.unloaded ? 'розвантажено' : x.now ? 'зараз' : 'далі') + (x.load ? ' · завантаження ' + dd(x.load) : '') + '</small></button>').join('') + '</div></section>';
     else h += '<p class="muted">Рейс <b>' + esc(td.trip.id) + '</b>' + (td.trip.from || td.trip.to ? ' · ' + esc(td.trip.from || '—') + ' → ' + esc(td.trip.to || '—') : '') + '</p>';
     const want = tdPending().some(x => !/^(Вантаж|Пошкодження|Проблема|Причіп)$/.test(x.kind)) ? [] : td.want || [], say = tdSay && tdSay.id === td.trip.id && !tdPending().concat((td.list || []).filter(x => !x.toDriver && x.at > tdSay.at)).some(x => !/^(Вантаж|Пошкодження|Проблема|Причіп)$/.test(x.kind)) ? tdSay.t : '';   // логіст просить документ, якого не знайшли на фото; уже зняв — не просимо
-    const rm = td.rmpd && !td.rmpd.file && (TR.find(x => x.id === td.trip.id) || {}).unloaded ? '' : rmpdCard(td.rmpd, td.trip.id, false); if (!want.length) h += rm;   // рейс уже розвантажено — «чекайте RMPD» зайве
+    const RV = rmpdView(td.trip.id, td.rmpd).r; rmpdShown.tdoc = rmpdSig(td.trip.id);
+    const rm = RV && !RV.file && (TR.find(x => x.id === td.trip.id) || {}).unloaded ? '' : rmpdCard(RV, td.trip.id, false); if (!want.length) h += rm;   // рейс уже розвантажено — «чекайте RMPD» зайве
     h += roadCard(td.road, td.trip.id, (td.list || []).some(x => !x.toDriver && !/^(Проблема|Причіп)$/.test(x.kind)) || tdPending().some(x => x.kind !== 'Причіп'));
     const n0 = d.photos.length, dAsk = td.ask || (stCur && stCur.trip && stCur.trip.id === td.trip.id && stCur.docsAsk) || {}, one = (dAsk.must || []).length === 1 ? dAsk.must[0] : '', ua = !!dAsk.ua, cmrMode = !ua && !!(TR.find(x => x.id === td.trip.id) || {}).unloaded || !ua && (cmrGet() || {}).id === td.trip.id;   // після розвантаження просимо лише підписану CMR
     h += tdocCard(td.list || [], false, 'from');
@@ -15376,24 +15521,26 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
   const ibSum = L => { const o = {}; L.forEach(t => { if (typeof t.sum === 'number') o[t.cur] = (o[t.cur] || 0) + t.sum; }); const z = L.filter(t => typeof t.sum !== 'number').length; return [lsSum(o).join(' і '), z ? lsQty(z, ['рейс', 'рейси', 'рейсів']) + ' без суми' : ''].filter(Boolean).join(', '); };
   function ibDraw(d) {
     const S = LS.inv, F = S.F.get(), q = S.q().value.trim().toLowerCase(), todo = invTab === 'todo', A = todo ? d.todo : d.done, B = d.boss && d.boss.rows, flt = !!(S.F.on().length || q), W = ['рейс', 'рейси', 'рейсів'];
-    let L = A.filter(t => { const r = ibR(t); return (!F.truck || String(t.trip || t.id).split('-')[0] === F.truck) && (!F.cl || t.client === F.cl) && (!F.d1 || t.day >= F.d1) && (!F.d2 || t.day <= F.d2) && (!B || !todo || ((!F.lg || (F.lg === '-' ? !r.logist : r.logist === F.lg)) && (!F.who || r.who === F.who) && (!F.due || (F.due === 'nob' ? !!r.nob : ibDue(t) === F.due)) && (!F.kind || r.kind === F.kind) && (!F.blk || (F.blk === '-' ? !r.block.length : r.block.indexOf(F.blk) >= 0)) && (!F.asg || !!r.asg === (F.asg === 'y')) || S.keep[t.id])) &&
-      lsHas(q, [t.client, t.code, t.id, t.from, t.to, t.truck, t.num]); });
+    const hit = t => { const r = ibR(t); return (!F.truck || String(t.trip || t.id).split('-')[0] === F.truck) && (!F.cl || t.client === F.cl) && (!F.d1 || t.day >= F.d1) && (!F.d2 || t.day <= F.d2) && (!B || !todo || ((!F.lg || (F.lg === '-' ? !r.logist : r.logist === F.lg)) && (!F.who || r.who === F.who) && (!F.due || (F.due === 'nob' ? !!r.nob : ibDue(t) === F.due)) && (!F.kind || r.kind === F.kind) && (!F.blk || (F.blk === '-' ? !r.block.length : r.block.indexOf(F.blk) >= 0)) && (!F.asg || !!r.asg === (F.asg === 'y')) || S.keep[t.id])) &&
+      lsHas(q, [t.client, t.code, t.id, t.from, t.to, t.truck, t.num]); };
+    let L = A.filter(hit); const PL = todo ? (d.past || []).filter(hit) : [];   // грудневі без рахунку (картка 29): не справа, у лічильники не входять, але знайти їх тут можна
     const by = { day: (a, b) => String(a.day).localeCompare(String(b.day)), sum: (a, b) => todo && B ? (ibR(b).eur || 0) - (ibR(a).eur || 0) : a.cur.localeCompare(b.cur) || (+b.sum || 0) - (+a.sum || 0) }, due = (a, b) => (ibR(a).due || '9').localeCompare(ibR(b).due || '9'); L = L.slice().sort(by[F.sort] || (todo && B ? due : (a, b) => String(b.date || b.day).localeCompare(String(a.date || a.day)))); S.n = L.length;
     const k = L => lsQty(L.length, W) + (L.length ? ' · ' + ibSum(L) : ''), ph = lsPh(), g = w => L.filter(t => ibR(t).who === w), hot = t => ['over', 'soon'].indexOf(ibDue(t)) >= 0, n = f => A.filter(f).length, asg = A.filter(t => ibDue(t) === 'over' && ibR(t).asg).length;
     const head = lsHead([['Машина'], ['Маршрут · клієнт'], ['Розвантажено'], [todo ? 'Строк оплати' : 'Рахунок від'], ['Сума рахунку', 1], [todo ? 'Що зараз' : 'Рахунок']]);
     let h = todo && B ? lsActs(S, [[n(t => ibDue(t) === 'over'), IB_D.over + ', а рахунку немає' + (asg ? ' (з них нагадано про ' + asg + ')' : ''), 'due', 'over', 1], [n(t => ibR(t).who === 'boss'), IB_W.boss, 'who', 'boss'], [n(t => ibDue(t) === 'soon'), IB_D.soon, 'due', 'soon']]) : '';
     if (todo && !B) h += '<p class="ls-hint">Не вдалося дізнатись, у кого зараз рейси і який у них строк оплати. <button type="button" class="linkbtn" data-lsre>Спробувати ще раз</button></p>';
-    h += S.F.chips('Показано ' + L.length + ' з ' + A.length) + '<div class="tb-l ls ls-in">' + (L.length ? head : lsNone(S, flt && A.length, todo ? 'Рахунки за всі розвантажені рейси виставлено ✓' : 'Виставлених рахунків ще немає.'));
+    h += S.F.chips('Показано ' + L.length + ' з ' + A.length + (PL.length ? ', ще ' + lsQty(PL.length, ['давніший', 'давніші', 'давніших']) : '')) + '<div class="tb-l ls ls-in">' + (L.length || PL.length ? head : lsNone(S, flt && A.length, todo ? 'Рахунки за всі розвантажені рейси виставлено ✓' : 'Виставлених рахунків ще немає.'));
     if (todo && B) h += lsGrp(S, 'x', 'Потрібне ваше рішення', k(g('boss')), g('boss'), ibRow, { fix: 1 }) + lsGrp(S, 'y', 'Ще в логіста', k(g('log')), g('log'), ibRow, { all: flt, cut: ph && !flt && g('log').some(hot) ? hot : null, cutT: n => 'ще ' + lsQty(n, W) + ', де строк ще не горить' }) + lsGrp(S, 'z', 'У бухгалтера', k(g('acc')), g('acc'), ibRow, { all: flt }) + lsGrp(S, 'w', 'Рейсу вже немає в програмі', k(g('')), g(''), ibRow, { all: flt });
     else h += lsGrp(S, 'd', todo ? 'Без рахунку' : 'Виставлені нещодавно', k(L) + (!todo && d.done.length >= 40 ? ' · показано останні 40' : ''), L, ibRow, { fix: 1 });
+    h += lsGrp(S, 'past', 'Розвантажені до ' + lsDd(d.accFrom) + ', не нагадуємо', k(PL), PL.slice().sort(B ? due : by.day), t => ibRow(t, 1), { all: flt, shut: true });
     const file = d.todo.length ? '<button type="button" class="btn" data-lsfile>Файл для BAS: усі ' + lsQty(d.todo.length, W) + '</button>' : '';
     return h + '</div>' + (todo ? '<p class="muted small ls-note">«≈» біля строку: дати оплати в рейсі ще немає, тому рахуємо від дня розвантаження плюс відстрочка.' + (B ? '<br>«Нагадати» ставить завдання в календар: логісту передати рейс у бухгалтерію, бухгалтеру виставити чи виправити рахунок. Воно зникає саме, коли рейс піде далі; доти вдруге не ставиться. Кнопка є, коли строк минув, близько чи невідомий або рейс чекає від 7 днів.' : '') + (d.canMark ? ' <button type="button" class="linkbtn" data-lsold>Позначити виставленим, як бухгалтер ›</button>' : '') + '</p>' : '') + (ph && todo && file ? '<p class="ls-note">' + file + '</p>' : '');
   }
-  function ibRow(t) {
+  function ibRow(t, past) {
     const r = ibR(t), done = invTab !== 'todo', du = ibDue(t), id = String(t.trip || t.id), age = t.day ? Math.round((new Date(isoDay(new Date()) + 'T00:00:00') - new Date(t.day + 'T00:00:00')) / 864e5) : null, ph = lsPh(), ago = age == null ? '' : age <= 0 ? 'сьогодні' : age === 1 ? 'вчора' : lsQty(age, ['день', 'дні', 'днів']) + ' тому';
     const bill = (t.files || []).some(f => /рахунок/i.test(f.name)), st = done ? '<b>№ ' + esc(t.num) + '</b>' : r.who === 'boss' ? '<span class="warn">простій: чи доплачує клієнт?</span>' : r.who === 'acc' ? (t.ret ? 'на правках' : bill ? 'рахунок створено, ще не виставлено' : 'чекає рахунку') + (r.since && !bill ? ' з ' + lsDd(r.since) : '') : r.who === 'log' ? 'не передано в бухгалтерію' : '', lg = r.logist ? esc(r.logist) : 'машина без логіста, нагадування побачать усі';
     const sub = done ? [] : [r.paid ? 'клієнт уже заплатив' : '', r.asg ? '<span class="ls-ok">нагадано ' + (r.who === 'acc' ? 'бухгалтеру ' : r.asg.all ? 'усім логістам ' : 'логісту ') + lsDd(r.asg.at) + '</span>' + (r.who === 'log' && !r.asg.all ? ' · ' + lg : '') : r.who === 'log' ? (r.logist ? 'логіст ' : '') + lg : '', r.block.indexOf('trailer') >= 0 ? 'причіп інший, ніж у «Зчіпці»' : '', r.block.indexOf('code') >= 0 ? 'немає ЄДРПОУ клієнта' : '', r.block.indexOf('other') >= 0 ? esc(String(t.check).split('; ').filter(x => !/ЄДРПОУ|причіп|простій/i.test(x)).join(', ')) : ''].filter(Boolean);
-    const b = done ? '' : r.who === 'boss' ? '<button type="button" class="btn small" data-lsidle="' + esc(id) + '">Вирішити</button>' : (r.who === 'log' || r.who === 'acc') && (du === 'over' || du === 'soon' || du === 'na' || age >= 7) && !r.asg && !r.paid ? '<button type="button" class="btn small" data-lsasg="' + esc(t.id) + '" title="Поставить завдання в календар ' + (r.who === 'acc' ? 'бухгалтера: ' + (t.ret ? 'виправити' : 'виставити') + ' рахунок' : 'логіста: передати рейс у бухгалтерію') + '" aria-label="Нагадати ' + (r.who === 'acc' ? 'бухгалтеру' : 'логісту') + ' про рейс ' + esc(id) + '"' + (ibBusy[id] ? ' disabled' : '') + '>' + (ibBusy[id] ? 'Нагадую…' : 'Нагадати') + '</button>' : '';
+    const b = done || past ? '' : r.who === 'boss' ? '<button type="button" class="btn small" data-lsidle="' + esc(id) + '">Вирішити</button>' : (r.who === 'log' || r.who === 'acc') && (du === 'over' || du === 'soon' || du === 'na' || age >= 7) && !r.asg && !r.paid ? '<button type="button" class="btn small" data-lsasg="' + esc(t.id) + '" title="Поставить завдання в календар ' + (r.who === 'acc' ? 'бухгалтера: ' + (t.ret ? 'виправити' : 'виставити') + ' рахунок' : 'логіста: передати рейс у бухгалтерію') + '" aria-label="Нагадати ' + (r.who === 'acc' ? 'бухгалтеру' : 'логісту') + ' про рейс ' + esc(id) + '"' + (ibBusy[id] ? ' disabled' : '') + '>' + (ibBusy[id] ? 'Нагадую…' : 'Нагадати') + '</button>' : '';
     return lsRow('trip', id, 'Рейс ' + id + ': відкрити картку', '<span class="i-m">' + mPlate(id.split('-')[0]) + (t.trailer ? '<small>' + esc(t.trailer) + '</small>' : '') + '</span><span class="i-rt"><b>' + esc(t.from + ' → ' + t.to) + '</b><small>' + esc(t.client || 'клієнта не вказано') + ' · <span class="nb">' + esc(id) + '</span>' + (t.idleOnly ? ' · лише простій' : t.idle ? ' · <span class="nb">з простоєм ' + lsN(t.idle) + ' ' + esc(DBCUR[t.cur] || t.cur) + '</span>' : '') + '</small></span>' +
       '<span class="i-d lsq n">' + (t.day ? lsDd(t.day) + '<small>' + ago + '</small>' : lsE) + '</span>' +
       '<span class="i-du">' + (done ? lsL('рахунок від') + '<span class="lsq n">' + (t.date ? lsDd(t.date) : '—') + '</span>' : lsL('строк') + (r.late == null ? lsE : r.late > 0 ? '<b class="bad n">минув ' + (r.guessed ? '≈ ' : '') + lsDd(r.due) + '</b>' : du === 'soon' ? '<b class="warn n">' + (r.guessed ? '≈ ' : '') + (r.late === 0 ? 'сьогодні' : (r.late === -1 ? 'завтра, ' : '') + lsDd(r.due)) + '</b>' : '<span class="lsq n">' + (r.guessed ? '≈ ' : '') + lsDd(r.due) + '</span>')) + '</span>' +
@@ -15415,7 +15562,7 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
   /** Заголовок, сегменти й кнопки спільної секції «До виставлення» у вигляді керівника. */
   function ibTop() {
     const d = inv, S = LS.inv, ph = lsPh(), pd = d.todo.filter(t => ibR(t).paid).length, un = basSt && basSt.unmatched ? basSt.unmatched.length : 0; S.D = d;
-    $('invSub').textContent = d.todo.length ? 'усього ' + lsQty(d.todo.length, ['рейс', 'рейси', 'рейсів']) + ' без рахунку з ' + lsDd(d.accFrom) + ' на ' + ibSum(d.todo) + (pd ? ' · ' + pd + ' з них клієнт уже оплатив' : '') + ' · рахунки виставляє бухгалтер' : 'рахунки виставляє бухгалтер';
+    $('invSub').textContent = d.todo.length ? lsQty(d.todo.length, ['рейс', 'рейси', 'рейсів']) + ' без рахунку, розвантажені ' + (d.todo.some(t => !t.idleOnly && t.day && t.day < d.accFrom) ? 'або передані ' : '') + 'від ' + lsDd(d.accFrom) + ', на ' + ibSum(d.todo) + (pd ? ' · ' + pd + ' з них клієнт уже оплатив' : '') + ' · рахунки виставляє бухгалтер' : 'рахунки виставляє бухгалтер';
     $('invChips').innerHTML = [['todo', 'Без рахунку · ' + d.todo.length], ['done', 'Виставлені · ' + (d.done.length >= 40 ? 'останні 40' : d.done.length)], ['bas', (ph ? 'BAS' : 'Рахунки з BAS') + (un ? ' · ' + (ph ? '' : 'без рейсу ') + un : '')]].map(x => '<button type="button" class="chip" data-ivtab="' + x[0] + '" aria-pressed="' + (invTab === x[0]) + '">' + x[1] + '</button>').join('');
     $('invSearch').placeholder = invTab === 'bas' ? 'Клієнт, №, рейс, машина' : 'Клієнт, рейс, місто'; $('invNote').hidden = true; $('invRefresh').hidden = invTab !== 'bas';
     $('invCsv').hidden = ph || invTab !== 'todo' || !d.todo.length; $('invCsv').className = 'btn'; $('invCsv').textContent = 'Файл для BAS: усі ' + lsQty(d.todo.length, ['рейс', 'рейси', 'рейсів']);
@@ -15702,7 +15849,7 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
     const btns = c2Can() && (t.late > 0 || t.noBill) ? '<div class="c2-act">' + (t.noBill ? '' : t.ok ? '<button type="button" class="btn small" data-c2unowe="' + esc(c2Key(t)) + '">зняти «винні»</button>' : '<button type="button" class="btn small" data-c2owe="' + esc(c2Key(t)) + '" title="Клієнт справді не оплатив — борг підтверджено">Справді винні</button>') +
       '<button type="button" class="btn small" data-c2paid="' + esc(c2Key(t)) + '" title="Оплату вже отримано — позначити рейс оплаченим">Оплачено</button></div>' : '';
     return '<div class="dbr-w c2-tr"><a href="#" class="drow dbrow" data-dtrip="' + esc(t.trip) + '"><div class="dmain"><b>' + esc(t.trip) + ' <span class="dgo" aria-hidden="true">›</span></b> <span class="muted small">' + esc(t.route) + '</span>' + c2Part(t) + (st ? ' ' + st : '') +
-      '<div class="muted small">строк ' + (t.noBill ? 'був ' : '') + esc(dmy(t.due)) + (t.guessed && !t.part ? ' (розвантаження + відстрочка)' : '') + (t.rem ? ' · нагадано ' + esc(dmy(t.rem)) : '') + '</div>' + bas + '</div><div class="dwhen"><b>' + esc(money(t.sum)) + ' ' + esc(DBCUR[t.cur] || t.cur) + '</b><span class="pill ' + (t.noBill ? 'st-none' : t.late > 0 ? 'st-bad' : t.late >= -D.soonDays ? 'st-idle' : 'st-none') + '">' + (t.noBill ? 'рахунок ще не виставлено' : t.late < 0 ? 'через ' + (-t.late) + ' дн' : t.late === 0 ? 'сьогодні' : t.late + ' дн прострочки') + '</span></div></a>' + btns + '</div>';
+      '<div class="muted small">строк ' + (t.noBill ? 'був ' : '') + esc(dmy(t.due)) + (t.guessed && !t.part ? ' (розвантаження + відстрочка)' : '') + (t.unb ? ' · рахунок ще не виставлено' : '') + (t.rem ? ' · нагадано ' + esc(dmy(t.rem)) : '') + '</div>' + bas + '</div><div class="dwhen"><b>' + esc(money(t.sum)) + ' ' + esc(DBCUR[t.cur] || t.cur) + '</b><span class="pill ' + (t.noBill ? 'st-none' : t.late > 0 ? 'st-bad' : t.late >= -D.soonDays ? 'st-idle' : 'st-none') + '">' + (t.noBill ? 'рахунок ще не виставлено' : t.late < 0 ? 'через ' + (-t.late) + ' дн' : t.late === 0 ? 'сьогодні' : t.late + ' дн прострочки') + '</span></div></a>' + btns + '</div>';
   }
   const c2Key = t => t.trip + (t.part ? '#' + t.part : '');   // З-095: рахунок за простій — окремий рядок того самого рейсу
   const c2Part = t => t.part ? ' <span class="tag">' + (t.part === 'wait' ? 'простій, рахунку ще немає' : 'простій' + (t.no ? ', рахунок № ' + esc(t.no) : '')) + '</span>' : '';
@@ -15941,13 +16088,13 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
         '<p class="muted small">' + (late ? 'прострочено: ' + dbSums(g.recent) + (dbOld && Object.keys(g.old).length ? ' · старіші: ' + dbSums(g.old) : '') : '') + (Object.keys(g.soon).length ? (late ? ' · ' : '') + 'скоро строк: ' + dbSums(g.soon) : '') + (Object.keys(g.noBill || {}).length ? (late || Object.keys(g.soon).length ? ' · ' : '') + 'рахунок ще не виставлено: ' + dbSums(g.noBill) : '') + (g.contact ? ' · ' + esc(g.contact) : '') + '</p></div>' +
         (late ? '<button class="btn" data-remind="' + gi + '">Копіювати нагадування</button>' : '') + '</div>' +
         g.show.map(t => '<div class="dbr-w"><a href="#" class="drow dbrow" data-dtrip="' + esc(t.trip) + '"><div class="dmain"><b>' + esc(t.trip) + ' <span class="dgo" aria-hidden="true">›</span></b> <span class="muted small">' + esc(t.route) + '</span>' + c2Part(t) +
-          '<div class="muted small">строк ' + (t.noBill ? 'був ' : '') + esc(t.due.split('-').reverse().join('.')) + (t.noBill && t.lag ? ', ' + lsQty(t.lag, ['день', 'дні', 'днів']) + ' тому' : '') + (t.guessed && !t.part ? ' (розвантаження + відстрочка)' : '') + (t.noInv ? ' · борг підтверджено, рахунку немає' : '') + (t.note && !t.flagged ? ' · ' + esc(t.note) : '') + '</div></div>' +
+          '<div class="muted small">строк ' + (t.noBill ? 'був ' : '') + esc(t.due.split('-').reverse().join('.')) + (t.noBill && t.lag ? ', ' + lsQty(t.lag, ['день', 'дні', 'днів']) + ' тому' : '') + (t.guessed && !t.part ? ' (розвантаження + відстрочка)' : '') + (t.unb ? ' · рахунок ще не виставлено' : '') + (t.noInv ? ' · борг підтверджено, рахунку немає' : '') + (t.note && !t.flagged ? ' · ' + esc(t.note) : '') + '</div></div>' +
           '<div class="dwhen"><b>' + esc(money(t.sum)) + ' ' + esc(DBCUR[t.cur] || t.cur) + '</b><span class="pill ' + (t.noBill ? 'st-none' : t.late > 0 ? 'st-bad' : t.late >= -d.soonDays ? 'st-idle' : 'st-none') + '">' +
           (t.noBill ? 'рахунок ще не виставлено' : t.late < 0 ? 'через ' + (-t.late) + ' дн' : t.late === 0 ? 'сьогодні' : t.late + ' дн прострочки') + '</span></div></a>' + (dbCanPaid() && t.part !== 'wait' ? '<button type="button" class="btn small dbpaid" data-dpaid="' + esc(c2Key(t)) + '" aria-label="Відмітити оплату' + (t.part ? ' простою' : '') + ' рейсу ' + esc(t.trip) + '">Оплачено</button>' : '') + '</div>').join('') + '</section>';
     });
     const LT = S && S.later && S.later.trips ? S.later : null;   // 08.12 (фінансист): рейси зі строком пізніше — одним рядком, щоб «строк ще не настав» у шапці сходився з видимим
     // 2-ге коло: «ще N рейсів зі строком пізніше» — кнопка, що розгортає summary.later.list (рядки як звичайні рейси, клік — у рейс)
-    if (LT && !q) { const LL = LT.list || [], dRow = t => '<a href="#" class="drow dbrow" data-dtrip="' + esc(t.trip) + '"><div class="dmain"><b>' + esc(t.trip) + ' <span class="dgo" aria-hidden="true">›</span></b> <span class="muted small">' + esc(t.client || t.route || '') + '</span>' + c2Part(t) + '<div class="muted small">строк ' + esc(String(t.due || '').split('-').reverse().join('.')) + (t.guessed && !t.part ? ' (розвантаження + відстрочка)' : '') + '</div></div><div class="dwhen"><b>' + esc(money(t.sum)) + ' ' + esc(DBCUR[t.cur] || t.cur) + '</b><span class="pill st-none">через ' + (-t.late) + ' дн</span></div></a>';
+    if (LT && !q) { const LL = LT.list || [], dRow = t => '<a href="#" class="drow dbrow" data-dtrip="' + esc(t.trip) + '"><div class="dmain"><b>' + esc(t.trip) + ' <span class="dgo" aria-hidden="true">›</span></b> <span class="muted small">' + esc(t.client || t.route || '') + '</span>' + c2Part(t) + '<div class="muted small">строк ' + esc(String(t.due || '').split('-').reverse().join('.')) + (t.guessed && !t.part ? ' (розвантаження + відстрочка)' : '') + (t.unb ? ' · рахунок ще не виставлено' : '') + '</div></div><div class="dwhen"><b>' + esc(money(t.sum)) + ' ' + esc(DBCUR[t.cur] || t.cur) + '</b><span class="pill st-none">' + 'через ' + (-t.late) + ' дн' + '</span></div></a>';
       const txt = 'ще ' + LT.trips + ' ' + plural(LT.trips, 'рейс', 'рейси', 'рейсів') + ' зі строком пізніше ' + (d.soonDays || 7) + ' дн · ' + dbSums(LT.cur);
       h += LL.length ? '<section class="card dgroup db-later' + (dbLater ? ' open' : '') + '"><button type="button" class="db-lb" data-dblater aria-expanded="' + dbLater + '">' + esc(txt) + ' <span aria-hidden="true">' + (dbLater ? '⌃' : '›') + '</span></button>' + (dbLater ? LL.map(dRow).join('') : '') + '</section>' : '<p class="muted small db-later">' + esc(txt) + '</p>'; }
     $('dbList').innerHTML = h || '<p class="muted">Боржників немає' + (dbOld ? '' : ' (за останні ' + R + ' днів)') + '.</p>';
@@ -16487,12 +16634,12 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
     const lg = me && me.login;
     ntCache = { d: null, at: 0, p: null };   resD = null; resLoad++; uta = null;   // нотатки приватні, «Результат» — гроші: не лишаємо після виходу
     // 3-тє коло: останні розрахунки — фінансові, не лишаємо після виходу
-    syncMem = {}; syncArgs = {}; store.del('token'); store.del('me'); store.del('homeDrv'); store.del('boardCache'); store.del('calcHist'); store.del('calcDraft'); if (lg) { store.del('homeL_' + lg); store.del('boss2_' + lg); store.del('k3_' + lg); store.del('l2_' + lg); } k3 = null; board = null; homeL = null; panel = null; boss2 = null; boss2Err = ''; boss2At = 0;   // v51: борги клієнтів (home.boss2) не лишаються на пристрої
+    syncMem = {}; syncArgs = {}; store.del('token'); store.del('me'); store.del('homeDrv'); store.del('rmpdNow'); RN = null; store.del('boardCache'); store.del('calcHist'); store.del('calcDraft'); if (lg) { store.del('homeL_' + lg); store.del('boss2_' + lg); store.del('k3_' + lg); store.del('l2_' + lg); } k3 = null; board = null; homeL = null; panel = null; boss2 = null; boss2Err = ''; boss2At = 0;   // v51: борги клієнтів (home.boss2) не лишаються на пристрої
     debts = null; rc = null; rcOn = false; rcF = null; rcUndo = false; rcSeq++; rcBusy = false; rcErr = ''; inv = null; basSt = null; c2 = null; pay = null; bz = null; bzCt = ''; bzCtD = false; bzCtB = null; [bzTwD, bzTwM, bzNoD].forEach(o => Object.keys(o).forEach(k => delete o[k])); zaTried = false; zaErr = false; zaAll = false; zaFErr = null; zaMk = ''; zaVal = null; zaNeed = false; zaNoTrv = false; tvPendFocus = ''; trvWant = trvMiss = trvLast = null; zaBusy = ''; trv = null; trvCur = null; ex = null; bk = null; probs = null; cMktR = null; cMktKey = ''; l2 = null; calcInit = null; cTrips = [];
     if (lg) { store.del('panel_' + lg); store.del('buh_' + lg); }
     navBadge = {};
     if (lg) { store.del('tacho_' + lg); kvDel('scr_' + lg); kvDel('draft_exp_' + lg); kvDel('draft_tdoc_' + lg); kvDel('draft_trlph_' + lg); tpD = { plate: '', photos: [] }; kvDel('draft_rpt_' + lg); if (me && me.role) { shcWipe(shcKey(lg, me.role)); shcWipeView(''); kvDel(tfKey(lg, me.role)); kvDel('sync_' + lg + '|' + me.role); kvDel(rdKey(lg, me.role)); } } else shcKill(x => /^(shc|shcv|tf|sync|rd)[_|]/.test(x)).catch(() => {});   // чий був вхід, уже невідомо — стираємо всі копії
-    SHC = null; shcLoadP = null; Object.keys(apiFly).forEach(k => delete apiFly[k]); crD = null; lsWipe(); invOld = false; dmD = null; dmP = {}; dmSt = DM_ST0(); Object.values(FLT).forEach(f => { f.v = {}; f.open = false; }); $('dmFp').innerHTML = ''; $('dmFp')._h = ''; dmGen++; $('dmBody').innerHTML = ''; $('dmBar').innerHTML = ''; $('dmBar')._h = ''; $('dmSearch').value = ''; ux = null; uxS = []; uxSeq++; bzUx = null; $('unit').innerHTML = ''; od = odRet = null; odSeq++; $('old').innerHTML = ''; $('hlBody').innerHTML = ''; dcD = null; dcSeq++; dc = DC0(); $('dcBody').innerHTML = ''; $('dcH').textContent = 'Картка водія'; tc = null; pk = null; pkFiles = {}; pdDr = {}; pdOpen = ''; pdEd = ''; RD = null; tfLists = null; kvDel('rmpd'); RMPD_MEM = null; store.del('rmpdFile');   // приватне — не лишаємо на телефоні (безпека-11)
+    SHC = null; shcLoadP = null; Object.keys(apiFly).forEach(k => delete apiFly[k]); crD = null; lsWipe(); invOld = false; dmD = null; dmP = {}; dmSt = DM_ST0(); Object.values(FLT).forEach(f => { f.v = {}; f.open = false; }); tbLgInit = false; tbO = {}; tbTag = ''; $('dmFp').innerHTML = ''; $('dmFp')._h = ''; dmGen++; $('dmBody').innerHTML = ''; $('dmBar').innerHTML = ''; $('dmBar')._h = ''; $('dmSearch').value = ''; ux = null; uxS = []; uxSeq++; bzUx = null; $('unit').innerHTML = ''; od = odRet = null; odSeq++; $('old').innerHTML = ''; $('hlBody').innerHTML = ''; dcD = null; dcSeq++; dc = DC0(); $('dcBody').innerHTML = ''; $('dcH').textContent = 'Картка водія'; tc = null; pk = null; pkFiles = {}; pdDr = {}; pdOpen = ''; pdEd = ''; RD = null; tfLists = null; kvDel('rmpd'); RMPD_MEM = null; store.del('rmpdFile');   // приватне — не лишаємо на телефоні (безпека-11)
     Object.keys(localStorage).filter(k => /^rmpdSeen_|^hint_|^cuSent_/.test(k)).forEach(k => store.del(k));
     me = null; SCR = {};
     showLogin(silent ? 'Сесія завершилась — увійдіть ще раз.' + (OB.length ? ' На телефоні є не надіслані записи (' + OB.length + ') — після входу вони надішлються.' : '') : '');
