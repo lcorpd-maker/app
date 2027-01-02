@@ -16160,7 +16160,7 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
     if (!calcInit) {
       $('cSub').textContent = 'Завантажую довідники…';
       const cp = await devGet('§calc');   // 11.12 (З-052): довідники калькулятора з пристрою (було 5 с), свіжі — у фоні для наступних розрахунків
-      if (cp && cp.trucks) { calcInit = cp; api('calc.init').then(r => { if (r && r.trucks) { calcInit = r; devPut('§calc', r); cNormPh(); cRateDraw(); } }).catch(() => {}); }
+      if (cp && cp.trucks) { if (cp.rates) delete cp.rates.warn;   /* копія вчорашня — чи є курс зараз, скаже сервер */ calcInit = cp; api('calc.init').then(r => { if (r && r.trucks) { calcInit = r; devPut('§calc', r); cNormPh(); cRateDraw(); } }).catch(() => {}); }
       else { try { calcInit = await api('calc.init'); devPut('§calc', calcInit); } catch (e) { $('cSub').textContent = errT(e); return; } }
     }
     const ci = calcInit, sel = $('cTruck'), want = sel.value || sel.dataset.want || '';
@@ -16174,9 +16174,9 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
   }
   /** Рядок курсу під заголовком. Д11 (02.01.2027): rates.warn (готовий текст із сервера) — курс запасний чи застарілий, видно ще до розрахунку. */
   function cRateDraw() {
-    const ci = calcInit || {}, r = ci.rates || {}, p = ci.params || {}, fx = v => v ? (+v).toFixed(2).replace('.', ',') : '?';
-    $('cSub').innerHTML = esc('Курс: 1 € = ' + fx(r.EUR) + ' грн · 1 zł = ' + fx(r.PLN) + ' грн · 1 $ = ' + fx(r.USD) + ' грн') + ' ' + (r.warn ? '<span class="cstale cs-warn">' + esc(r.warn) + '</span>' : '<span class="cs-src">' + esc(r.src === 'НБУ' ? 'НБУ' + (r.date ? ', ' + r.date : '') : 'курс із параметрів') + '</span>') +
-      esc(' · паливо ' + fx(p.fuel) + ' грн/л після ПДВ · дані від ' + (p.updated ? new Date(p.updated).toLocaleDateString('uk-UA') : '?'));
+    const ci = calcInit || {}, r = ci.rates || {}, p = ci.params || {}, fx = v => v ? (+v).toFixed(2).replace('.', ',') : '?', k = (s, v) => '1\u00a0' + s + '\u00a0=\u00a0' + fx(v) + '\u00a0грн';
+    $('cSub').innerHTML = esc('Курс: ' + k('€', r.EUR) + ' · ' + k('zł', r.PLN) + ' · ' + k('$', r.USD)) + ' ' + (r.warn ? '<span class="cstale cs-warn">' + esc(r.warn) + '</span>' : '<span class="cs-src">' + esc(r.src === 'НБУ' ? 'НБУ' + (r.date ? ', ' + r.date : '') : 'курс із параметрів') + '</span>') +
+      esc(' · паливо ' + fx(p.fuel) + ' грн/л після ПДВ · витрати станом на ' + (p.updated ? new Date(p.updated).toLocaleDateString('uk-UA') : '?'));
   }
   /* 16.12 (етап 3, Калькулятор 1): у полі «Норма» — норма, з якою рахує сервер: машини з «Даних для логістів» або середня по парку (calc.init → normUse / params.fleetNorm) */
   function cNormPh() {
