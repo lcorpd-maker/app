@@ -13,9 +13,10 @@ await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
 let bad = 0;
 async function run(role, w, h, theme, cs) {
-  const R = FX.roles[role], C = FX.calc; let sent = null;
+  const R = FX.roles[role], C = Object.assign({ 'адмін': FX.calc['керівник'] }, FX.calc); let sent = null;
   const answer = d => { if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me); if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(answer) };
     if (d.action === 'calc') { sent = d; return C[role][cs]; } if (d.action === 'calc.market') return { ok: true, n: 0 };
+    if (d.action === 'calc.init' && /^без-(курсу|долара)/.test(cs)) return Object.assign({}, R[d.action], { rates: C[role][cs].rates });   // Д11: у рядку курсу — те саме попередження
     return R[d.action === 'list' ? 'list:' + d.sheet : d.action] || (d.action === 'list' ? { ok: true, rows: [] } : { ok: true }); };
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' });
   await ctx.addInitScript(([t, r, dr]) => { localStorage.setItem('theme', t); localStorage.setItem('calcDraft', dr); localStorage.setItem('navhint_v47', '1'); localStorage.setItem('tour1_' + r, '1'); localStorage.setItem('tour2_' + r, '1');
@@ -32,14 +33,17 @@ async function run(role, w, h, theme, cs) {
     await page.evaluate(() => { document.querySelectorAll('.toast').forEach(t => t.remove()); scrollTo(0, 0); }); if (w > 760) await page.screenshot({ path: name('') });
     await page.evaluate(() => document.querySelectorAll('#cOut details').forEach(d => d.open = true)); await page.setViewportSize({ width: w, height: 2600 }); await page.waitForTimeout(200);
     await page.locator('#cOut').screenshot({ path: name('-деталі') });
+    if (w < 760) { await page.setViewportSize({ width: w, height: h }); await page.evaluate(() => document.querySelector('#cOut').scrollIntoView()); await page.screenshot({ path: name('') }); await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: name('-верх') }); }
+    const warn = await page.evaluate(() => [!!document.querySelector('#cOut > .crate'), !!document.querySelector('#cSub .cs-warn')].join()), wOk = warn === (/^без-(курсу|долара)/.test(cs) ? 'true,true' : 'false,false');
     const a = await page.evaluate(() => { const sm = [...document.querySelectorAll('#cOut .cd-r, #cOut .cm')].filter(e => e.scrollWidth > e.clientWidth + 1).length; return { h: document.documentElement.scrollWidth - document.documentElement.clientWidth, cut: sm, bad: /undefined|NaN|\[object/.test(document.querySelector('#cOut').innerText) }; });
-    const idleOk = String(sent.idle || '') === String(C.cases[cs].idle || ''), f = a.h > 0 || a.cut || a.bad || errs.length || !idleOk; if (f) bad++;
-    console.log((f ? '✗ ' : '✓ ') + role + ' ' + cs + ' ' + w + ' ' + theme, f ? JSON.stringify({ a, errs, idleOk }) : '');
+    const idleOk = String(sent.idle || '') === String(C.cases[cs].idle || ''), f = a.h > 0 || a.cut || a.bad || errs.length || !idleOk || !wOk; if (f) bad++;
+    console.log((f ? '✗ ' : '✓ ') + role + ' ' + cs + ' ' + w + ' ' + theme, f ? JSON.stringify({ a, errs, idleOk, warn }) : '');
   } catch (e) { bad++; console.log('✗ ' + role + ' ' + cs + ' ' + w + ': ' + e.message.slice(0, 300)); }
   await ctx.close();
 }
 const L = [['логіст', 1536, 730, 'light', 'фрахт'], ['логіст', 1536, 730, 'dark', 'кругорейс'], ['логіст', 1536, 730, 'light', 'без-ціни'], ['логіст', 1536, 730, 'light', 'простій'], ['логіст', 1536, 730, 'light', 'україна'],
   ['керівник', 1536, 730, 'light', 'фрахт'], ['керівник', 1280, 600, 'light', 'кругорейс'], ['керівник', 1536, 730, 'dark', 'простій'], ['керівник', 390, 844, 'light', 'фрахт'], ['керівник', 390, 844, 'dark', 'без-ціни'], ['керівник', 1280, 600, 'light', 'україна'], ['керівник', 1280, 600, 'dark', 'один-без-ціни'], ['керівник', 1280, 600, 'light', 'фрахт'], ['логіст', 390, 844, 'light', 'фрахт']];
+L.push(['логіст', 1536, 730, 'light', 'без-курсу'], ['логіст', 1536, 730, 'dark', 'без-курсу-ціна'], ['логіст', 1536, 730, 'light', 'без-долара'], ['керівник', 1280, 600, 'light', 'без-курсу'], ['керівник', 1536, 730, 'dark', 'без-долара'], ['керівник', 390, 844, 'light', 'без-курсу'], ['керівник', 390, 844, 'dark', 'без-курсу-ціна'], ['адмін', 1440, 790, 'light', 'без-курсу']);
 const Q = L.filter(x => !process.env.ONLY || process.env.ONLY.split(',').includes(x[0] + ':' + x[4]));
 await Promise.all([0, 1, 2].map(async () => { while (Q.length) await run(...Q.shift()); }));   // по 3 сторінки одночасно
 await browser.close(); s.close(); process.exit(bad ? 1 : 0);
