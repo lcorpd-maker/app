@@ -16174,10 +16174,11 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
   }
   /** Курси, паливо й дата витрат під заголовком — підписаними частинами («Основи» 3.14). Д11 (02.01.2027): rates.warn (готовий текст із сервера) — курс запасний чи застарілий, видно ще до розрахунку. */
   function cRateDraw() {
-    const ci = calcInit || {}, r = ci.rates || {}, p = ci.params || {}, fx = v => v ? (+v).toFixed(2).replace('.', ',') : '?', part = (k, v) => '<span><small>' + k + '</small>' + v + '</span>';
-    $('cSub').innerHTML = '<span class="cfx">' + part('Курс євро', fx(r.EUR) + '\u00a0грн') + part('Курс злотого', fx(r.PLN) + '\u00a0грн') + part('Курс долара', fx(r.USD) + '\u00a0грн') +
-      part('Джерело курсу', r.warn ? '<span class="cstale cs-warn">' + esc(r.warn) + '</span>' : esc(r.src === 'НБУ' ? 'НБУ' + (r.date ? ', ' + r.date : '') : r.src ? 'з налаштувань' : r.EUR ? 'збережений раніше' : 'курсу немає')) +
-      part('Паливо без ПДВ', fx(p.fuel) + '\u00a0грн/л') + part('Витрати фірми станом на', p.updated ? new Date(p.updated).toLocaleDateString('uk-UA') : 'дати немає') + '</span>';
+    const ci = calcInit || {}, r = ci.rates || {}, p = ci.params || {}, fx = v => v ? (+v).toFixed(2).replace('.', ',') : '?', part = (k, v, c) => '<span' + (c ? ' class="' + c + '"' : '') + '><small>' + k + '</small>' + v + '</span>';
+    const miss = r.src === 'НБУ' && r.miss && r.miss.length ? r.miss : [], cur = (k, n) => part('Курс ' + n, fx(r[k]) + '\u00a0грн' + (miss.indexOf(k) >= 0 ? ' <span class="cstale cs-warn" title="' + esc(r.warn || '') + '">запасний</span>' : ''));   // немає лише однієї валюти — позначка біля неї, джерело решти лишається
+    $('cSub').innerHTML = '<span class="cfx">' + cur('EUR', 'євро') + cur('PLN', 'злотого') + cur('USD', 'долара') +
+      part('Джерело курсу', r.warn && !miss.length ? '<span class="cstale cs-warn">' + esc(r.warn) + '</span>' : esc(r.src === 'НБУ' ? 'НБУ' + (r.date ? ', ' + r.date : '') : r.src ? 'з налаштувань' : r.EUR ? 'збережений раніше' : 'курсу немає'), r.warn && !miss.length ? 'cfw' : 'cfh') +
+      part('Паливо без ПДВ', fx(p.fuel) + '\u00a0грн/л', 'cfh') + part('Витрати фірми станом на', p.updated ? new Date(p.updated).toLocaleDateString('uk-UA') : 'дати немає', 'cfh') + '</span>';
   }
   /* 16.12 (етап 3, Калькулятор 1): у полі «Норма» — норма, з якою рахує сервер: машини з «Даних для логістів» або середня по парку (calc.init → normUse / params.fleetNorm) */
   function cNormPh() {
