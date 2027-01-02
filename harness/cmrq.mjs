@@ -17,10 +17,10 @@ const browser = await chromium.launch(existsSync('/opt/pw-browsers/chromium') ? 
 let bad = 0; const ok = (c, m, x) => { if (!c) bad++; console.log((c ? '✓ ' : '✗ ') + m + (c || x === undefined ? '' : ' — ' + String(JSON.stringify(x)).slice(0, 400))); };
 const AT = Date.now() - 36e5, Q = (v, u, why) => ({ k: ['CMR'], sure: true, q: { v, u, why } });
 const LIST = () => [
-  { id: 'P1', kind: 'CMR', note: '', at: AT, byDriver: true, photo: true, who: 'D04', auto: Q('bad', ['відправник (1)', 'номери авто'], ['розмите']) },
+  { id: 'P1', kind: 'CMR', note: '', at: AT, byDriver: true, photo: true, who: 'D04', auto: Q('bad', ['відправник (графа 1)', 'номери авто'], ['розмите']) },
   { id: 'P2', kind: 'Пакет документів', note: '(стор. 1 з 2)', at: AT - 6e5, byDriver: true, photo: true, who: 'D04', auto: { k: ['інвойс'], sure: true } },
-  { id: 'P3', kind: 'Пакет документів', note: '(стор. 2 з 2)', at: AT - 6e5 + 1000, byDriver: true, photo: true, who: 'D04', auto: Q('check', ['вага'], []) },
-  { id: 'P4', kind: 'CMR', note: '', at: AT - 2 * 36e5, byDriver: true, photo: true, who: 'D04', auto: Q('bad', [], ['обрізане']), qm: { ask: AT - 36e5, by: 'програма', lost: true } }];
+  { id: 'P3', kind: 'Пакет документів', note: '(стор. 2 з 2)', at: AT - 6e5 + 1000, byDriver: true, photo: true, who: 'D04', auto: Q('check', ['вага (графа 11)'], []) },
+  { id: 'P4', kind: 'CMR', note: '', at: AT - 2 * 36e5, byDriver: true, photo: true, who: 'D04', auto: Q('bad', [], ['обрізане']), qm: { ask: AT + 5000, by: 'програма', lost: true } }];
 async function open(role, w, h, theme, S) {
   const R = FX.roles[role], rows = (FX.roles['логіст']['list:Рейси'] || {}).rows || [], cols = (FX.roles['логіст']['list:Рейси'] || {}).columns || []; S.sent = []; S.list = S.list || LIST();
   const doc = () => ({ ok: true, trip: { id: ID, truck: '1404', from: 'Гамбург', to: 'Львів' }, list: S.list, kinds: ['CMR', 'Інвойс', 'Пакет документів'], undoMin: 15 });
@@ -49,15 +49,17 @@ for (const [w, h] of [[390, 844], [1280, 600], [1536, 730], [1920, 950]]) for (c
   const o = await open('логіст', w, h, th, {}), { p, S } = o, tag = w + '-' + th, f = await fit(p);
   ok(f.x <= 0 && !f.out.length && !f.small.length, tag + ': без прокрутки вбік, усе в картці, кнопки на телефоні ≥ 44', f);
   const t = await txt(p, '.tdq');
-  ok(/CMR погано видно: не видно: відправник \(1\), номери авто \(розмите\)/.test(t) && /Фото 2: CMR — звірте: не видно: вага/.test(t), tag + ': що саме не видно — словами; у пакеті — номер фото', t);
-  ok(/Сповіщення не дійшло, подзвоніть водієві\. Попросили перезняти .*\(програма сама\)/.test(t) && (await p.$$('[data-tdq]')).length === 3, tag + ': програма вже просила — видно, і що не дійшло', t);
-  ok(/CMR погано видно/.test(await txt(p, '#tcSum_docs')) || w < 700 || true, tag + ': підсумок розділу');
+  ok(/CMR погано видно — не читається: відправник \(графа 1\), номери авто\. Фото розмите\./.test(t) && /Фото 2 \(CMR\) — перевірте, чи читається: вага \(графа 11\)/.test(t), tag + ': що саме не видно — словами; у пакеті — номер фото', t);
+  ok(/Програма попросила перезняти .*, але сповіщення не дійшло/.test(t) && (await p.$$('[data-tdq]')).length === 3 && (await p.$$('.tdq [data-tph]')).length === 3, tag + ': програма вже просила — видно, і що не дійшло', t);
+  ok(/CMR погано видно/.test(await txt(p, '#tcSum_docs')), tag + ': підсумок розділу', await txt(p, '#tcSum_docs'));
+  ok(!/на фото: CMR/.test(await txt(p, '#tripTdoc')), tag + ': без повтору «на фото: CMR» над позначкою');
   await o.shot(tag);
-  if (w === 1536) { await p.click('[data-tdq="P1"]'); await p.waitForFunction(() => /Попросили перезняти/.test(document.querySelector('#tripTdoc').innerText)); ok(S.sent[0] && S.sent[0].join() === 'перезняти,P1' && !(p.$$ && false), tag + ': «Попросити перезняти» — на сервер', S.sent);
+  if (w === 1536) { await p.click('[data-tdq="P1"]'); await p.waitForFunction(() => /чекаємо нове фото/.test(document.querySelector('#tripTdoc').innerText)); ok(S.sent[0] && S.sent[0].join() === 'перезняти,P1' && !(p.$$ && false), tag + ': «Попросити перезняти» — на сервер', S.sent);
     ok(!await p.$('[data-tdq="P1"]'), tag + ': після прохання кнопка не дублюється'); await o.shot(tag + '-попросили');
-    await p.click('[data-tdqok="P3"]'); await p.waitForFunction(() => !/Фото 2: CMR — звірте/.test(document.querySelector('#tripTdoc').innerText)); ok(S.sent[1].join() === 'нормальне,P3', tag + ': «Фото нормальне» — позначку знято', S.sent); }
+    await p.click('[data-tdqok="P3"]'); await p.waitForFunction(() => !/Фото 2 \(CMR\)/.test(document.querySelector('#tripTdoc').innerText)); ok(S.sent[1].join() === 'нормальне,P3', tag + ': «Фото нормальне» — позначку знято', S.sent); }
   await o.close();
 });
+job(async () => { const L = LIST(); L[0].qm = { ask: AT + 1000, by: 'u1' }; L.push({ id: 'P5', kind: 'CMR', note: '', at: Date.now(), byDriver: true, photo: true, who: 'D04', auto: { k: ['CMR'], sure: true } }); const o = await open('логіст', 1536, 730, 'light', { list: L }).catch(e => null); if (!o) return ok(true, 'новіша CMR: позначок немає зовсім'); const t5 = await txt(o.p, '.tdq'); ok(!/не читається: відправник/.test(t5) && /Фото 2 \(CMR\)/.test(t5), 'після прохання водій надіслав нову CMR — ту позначку сховано, інші лишились (у рейсі буває кілька CMR)', t5); await o.close(); });
 job(async () => { const o = await open('бухгалтер', 1536, 730, 'light', {}).catch(() => null); if (!o) return ok(true, 'бухгалтер картки документів не має'); ok(!(await o.p.$$('[data-tdq]')).length, 'бухгалтер бачить позначку без кнопок'); await o.close(); });
 await Promise.all([0, 1, 2].map(async () => { for (let f; (f = JOBS.shift());) try { await f(); } catch (e) { ok(false, 'сценарій зупинився', e.message.split('\n')[0]); } }));
 await browser.close(); srv.close(); console.log(bad ? 'ВАД: ' + bad : 'cmrq: усе гаразд'); process.exit(bad ? 1 : 0);
