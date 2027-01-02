@@ -27,7 +27,7 @@ async function open(role, w, h, theme, S) {
   const ans = d => {
     if (d.action === 'login.code' || d.action === 'me') return Object.assign({ token: 'mock' }, R.me); if (d.action === 'batch') return { ok: true, results: (d.calls || []).map(ans) };
     if (d.action === 'tripdoc') return doc();
-    if (d.action === 'tripdoc.cmrq') { S.sent.push([d.ok ? 'нормальне' : 'перезняти', d.doc]); S.list = S.list.map(x => x.id !== d.doc ? x : Object.assign({}, x, { qm: d.ok ? { ok: Date.now() } : { ask: Date.now(), by: R.me.me.login } })); return { ok: true, sent: d.ok ? undefined : 1, list: S.list }; }
+    if (d.action === 'tripdoc.cmrq') { S.sent.push([d.undo ? 'повернути' : d.ok ? 'нормальне' : 'перезняти', d.doc]); S.list = S.list.map(x => x.id !== d.doc ? x : Object.assign({}, x, { qm: d.undo ? {} : d.ok ? { ok: Date.now() } : { ask: Date.now(), by: R.me.me.login } })); return { ok: true, sent: d.ok ? undefined : 1, list: S.list }; }
     if (role !== 'водій' && d.action === 'list' && d.sheet === 'Рейси' && d.filter) return { ok: true, columns: cols, rows: rows.filter(x => String(x['Рейс ID']) === ID) };
     return R[d.action === 'list' ? 'list:' + d.sheet : d.action] || (d.action === 'list' ? { ok: true, rows: [], columns: [] } : { ok: true });
   };
@@ -50,13 +50,13 @@ for (const [w, h] of [[390, 844], [1280, 600], [1536, 730], [1920, 950]]) for (c
   ok(f.x <= 0 && !f.out.length && !f.small.length, tag + ': без прокрутки вбік, усе в картці, кнопки на телефоні ≥ 44', f);
   const t = await txt(p, '.tdq');
   ok(/CMR погано видно — не читається: відправник \(графа 1\), номери авто\. Фото розмите\./.test(t) && /Фото 2 \(CMR\) — перевірте, чи читається: вага \(графа 11\)/.test(t), tag + ': що саме не видно — словами; у пакеті — номер фото', t);
-  ok(/Програма попросила перезняти .*, але сповіщення не дійшло/.test(t) && (await p.$$('[data-tdq]')).length === 3 && (await p.$$('.tdq [data-tph]')).length === 3, tag + ': програма вже просила — видно, і що не дійшло', t);
+  ok(/Програма попросила перезняти .*, але сповіщення не дійшло/.test(t) && (await p.$$('[data-tdq]')).length === 3 && (await p.$$('.tdq [data-tph]')).length === 1, tag + ': програма вже просила — видно, і що не дійшло', t);
   ok(/CMR погано видно/.test(await txt(p, '#tcSum_docs')), tag + ': підсумок розділу', await txt(p, '#tcSum_docs'));
   ok(!/на фото: CMR/.test(await txt(p, '#tripTdoc')), tag + ': без повтору «на фото: CMR» над позначкою');
   await o.shot(tag);
   if (w === 1536) { await p.click('[data-tdq="P1"]'); await p.waitForFunction(() => /чекаємо нове фото/.test(document.querySelector('#tripTdoc').innerText)); ok(S.sent[0] && S.sent[0].join() === 'перезняти,P1' && !(p.$$ && false), tag + ': «Попросити перезняти» — на сервер', S.sent);
     ok(!await p.$('[data-tdq="P1"]'), tag + ': після прохання кнопка не дублюється'); await o.shot(tag + '-попросили');
-    await p.click('[data-tdqok="P3"]'); await p.waitForFunction(() => !/Фото 2 \(CMR\)/.test(document.querySelector('#tripTdoc').innerText)); ok(S.sent[1].join() === 'нормальне,P3', tag + ': «Фото нормальне» — позначку знято', S.sent); }
+    await p.click('[data-tdqok="P3"]'); await p.waitForFunction(() => !/Фото 2 \(CMR\)/.test(document.querySelector('#tripTdoc').innerText)); ok(S.sent[1].join() === 'нормальне,P3', tag + ': «Фото нормальне» — позначку знято', S.sent); ok(/Фото 2: позначку прибрано, фото нормальне/.test(await txt(p, '#tripTdoc')) && !!(await p.$('[data-undo]')), tag + ': можна повернути позначку'); await o.shot(tag + '-нормальне'); }
   await o.close();
 });
 job(async () => { const L = LIST(); L[0].qm = { ask: AT + 1000, by: 'u1' }; L.push({ id: 'P5', kind: 'CMR', note: '', at: Date.now(), byDriver: true, photo: true, who: 'D04', auto: { k: ['CMR'], sure: true } }); const o = await open('логіст', 1536, 730, 'light', { list: L }).catch(e => null); if (!o) return ok(true, 'новіша CMR: позначок немає зовсім'); const t5 = await txt(o.p, '.tdq'); ok(!/не читається: відправник/.test(t5) && /Фото 2 \(CMR\)/.test(t5), 'після прохання водій надіслав нову CMR — ту позначку сховано, інші лишились (у рейсі буває кілька CMR)', t5); await o.close(); });
