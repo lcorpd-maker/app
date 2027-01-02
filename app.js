@@ -2019,7 +2019,7 @@
   const p3T = v => p3M(v, 'EUR');   // цілі євро: рядки складаються в підсумок без розбіжностей від округлення
   const p3N = n => n + ' ' + plural(n, 'рейс', 'рейси', 'рейсів');
   function p3Res(P) {
-    const S = P.sum3, A = S && S.all; if (!A) return ''; const Z = P.days3 || { free: [] };
+    const S = P.sum3, A = S && S.all; if (!A) { const u = p3Lost(); return u ? '<section class="p3-res">' + u + '</section>' : ''; } const Z = P.days3 || { free: [] };
     const nf = S.nofr, wq = A.wait - (A.pay || 0), sg = v => (v > 0 ? '+' : '') + p3T(v);
     const W = [['Після прямих витрат', A.dir, 0], ['Очікування', A.wait, A.dir, '', A.pay ? 'черга й слоти ' + p3T(wq) + ', доплати клієнтів ' + sg(A.pay) : ''], ['Утримання машини в рейсах', A.keep, A.dir + A.wait], ['Рейси після всіх витрат', A.sum, 0, 't']]
       .concat(S.free.n ? [[p3D(S.free.n) + ' без рейсу', S.free.sum, A.sum, '', 'усі машини разом']] : [], S.move.n ? [[p3D(S.move.n) + ' руху без рейсу', S.move.sum, A.sum + S.free.sum]] : [], nf ? [[p3N(nf.n) + ' без фрахту', nf.sum, A.sum + S.free.sum + S.move.sum, '', nf.move === nf.n ? 'переїзди' : nf.move ? 'з них переїздів ' + nf.move : 'впишіть суму']] : [], [['Лишилось фірмі', S.total, 0, 't']]);
@@ -2030,10 +2030,67 @@
     const H = ['Тип', 'Рейсів', 'Після прямих витрат', 'Очікування', 'Утримання машини', 'Після всіх витрат'], tr = (n, q, c) => '<tr' + (c ? ' class="sum"' : '') + '><th scope="row">' + n + '</th>' + [q.n, q.dir, q.wait, q.keep, q.sum].map((v, i) => '<td class="tnum' + (i && v < 0 && i === 4 ? ' p3-neg' : '') + '" data-l="' + H[i + 1] + '">' + (i ? v ? (i === 2 && v > 0 ? '+' : i === 4 ? '≈ ' : '') + p3T(v) : '0' : v) + '</td>').join('') + '</tr>';
     const types = '<table class="p3-t"><thead><tr>' + H.map(t => '<th scope="col">' + t + '</th>').join('') + '</tr></thead><tbody>' + ['E', 'I', 'U'].filter(k => S.types[k].n).map(k => tr(cap(P3K[k]), S.types[k])).join('') + tr('Разом', A, 1) + '</tbody></table>';
     const note = [S.od ? 'Ще ' + p3N(S.od.n) + ', розвантажені до 1 листопада, пораховано за старими правилами: ' + esc(k3M(S.od.sum, 'EUR')) + '. Тут їх немає.' : '', S.skip ? p3N(S.skip) + ' без км не враховано зовсім: ні фрахт, ні витрати.' : '', S.idle ? 'Не враховано ' + (S.idle.length > 1 ? 'машини' : 'машину') + ' без жодного рейсу з жовтня: ' + esc(S.idle.join(', ')) + '.' : '', 'Суми оцінні: частину доріг і зарплат ще не затверджено. Рейси по Україні перераховано в євро за курсом НБУ.'].filter(Boolean).join(' ');
-    const FT = S.free.trucks || [], fR = x => esc(x.k) + ' — ' + p3D(x.n) + ', ' + p3T(x.sum), ft = !FT.length ? '' : '<p class="p3-ft"><b>Найбільше днів без рейсу:</b> ' + FT.slice(0, 3).map(x => '<span class="nowrap">' + fR(x) + '</span>').join('; ') + '. ' + (FT.length > 3 ? '<button type="button" class="linkbtn" data-p3ft aria-expanded="' + p3St.ft + '">' + (p3St.ft ? 'Згорнути' : 'Усі машини (' + FT.length + ')') + '</button>' : '') + '</p>' + (p3St.ft ? '<ul class="p3-fl">' + FT.map(x => '<li><b>' + esc(x.k) + '</b><span>' + p3D(x.n) + '</span><span class="tnum">' + p3T(x.sum) + '</span></li>').join('') + '</ul>' : '');
+    const FT = S.free.trucks || [], fR = x => esc(x.k) + ' — ' + p3D(x.n) + ', ' + p3T(x.sum), ft = !FT.length ? '' : '<p class="p3-ft"><b>Найбільше днів без рейсу, утримання за ці дні:</b> ' + FT.slice(0, 3).map(x => '<span class="nowrap">' + fR(x) + '</span>').join('; ') + '. ' + (FT.length > 3 ? '<button type="button" class="linkbtn" data-p3ft aria-expanded="' + p3St.ft + '">' + (p3St.ft ? 'Згорнути' : 'Усі машини (' + FT.length + ')') + '</button>' : '') + '</p>' + (p3St.ft ? '<ul class="p3-fl">' + FT.map(x => '<li><b>' + esc(x.k) + '</b><span>' + p3D(x.n) + '</span><span class="tnum">' + p3T(x.sum) + '</span></li>').join('') + '</ul>' : '');
     const ck = S.chk ? '<p class="p3-ft"><b>Перевірити ' + p3N(S.chk.n) + ':</b> разом ' + p3T(S.chk.sum) + ' у цьому підсумку, причини — у списках рейсів.</p>' : '';
-    return '<section class="p3-res" aria-label="Прибуток усього парку"><div class="p3-g2"><div class="card"><h2>Увесь парк: звідки береться прибуток</h2>' + wf + ft + ck + '<p class="muted small">' + note + '</p></div><div class="p3-col"><div class="card p3-gr"><h2>Рейси за результатом</h2>' + grp + '</div>' + p3Ahead(Z) + '</div></div>' + p3List(P) +
+    return '<section class="p3-res" aria-label="Прибуток усього парку"><div class="p3-g2"><div class="card"><h2>Увесь парк: звідки береться прибуток</h2>' + wf + ft + ck + '<p class="muted small">' + note + '</p></div><div class="p3-col"><div class="card p3-gr"><h2>Рейси за результатом</h2>' + grp + '</div>' + p3Ahead(Z) + '</div></div>' + p3List(P) + p3Lost() +
       '<div class="card"><h2>Увесь парк: за типом рейсу</h2>' + types + '</div>' + p3Free(Z) + '</section>';
+  }
+  /* З-159: «Упущений прибуток» за місяць — поле lost відповіді 'km.price' (Lost.js на сервері; сайт нічого не складає). Потрібні цілі місяці, тому за коротший період беремо відповідь за 91 день. */
+  const P3MG = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'], P3ML = ['січні', 'лютому', 'березні', 'квітні', 'травні', 'червні', 'липні', 'серпні', 'вересні', 'жовтні', 'листопаді', 'грудні'];
+  const upSt = { m: '', t: '', all: false, how: false }; let upD = null, upW = -1, upBusy = false, upErr = '';   // upD — відповідь за 91 день, коли обрано коротший період
+  const upMi = k => +k.slice(5, 7) - 1, upE = v => '≈\u00a0' + p3T(v), upUp = v => 'до\u00a0' + upE(v), upNb = x => esc(x).replace(/-/g, '\u2011');
+  async function upLoad() {
+    if (upBusy || !resD || resD.pDays >= 91 || (upD && upW === wrSeq)) return; upBusy = true; upErr = ''; const w = wrSeq;
+    try { if (!upD) { const cp = await rdGet('km|91'); if (cp && cp.lost && cp.today === resD.today) { upD = cp; upPaint(); } } const d = await api('km.price', { days: 91 }); upD = d; upW = w; rdPut('km|91', d); }
+    catch (e) { upErr = errT(e); upW = w; } finally { upBusy = false; }
+    upPaint();
+  }
+  const upList = () => { const P = resD && resD.pDays >= 91 ? resD : upD; return P ? P.lost || null : undefined; };   // null — старий сервер, картки немає
+  function upPaint() { const el = $('upLost'), h = p3Lost(); if (el) el.outerHTML = h || '<span id="upLost" hidden></span>'; }
+  function upKeep(sel) { upPaint(); const f = sel && document.querySelector('#upLost ' + sel); if (f) f.focus({ preventScroll: true }); }
+  function p3Lost() {
+    const L = upList(); if (L === undefined) { if (!upErr) setTimeout(upLoad, 0); return '<section class="card up" id="upLost"' + (upErr ? '' : ' aria-busy="true"') + '><h2>Упущений прибуток</h2><p class="muted">' + (upErr ? 'Не вдалося порахувати: ' + esc(upErr) + ' <button type="button" class="linkbtn" data-up="retry">Повторити</button>' : 'Рахую за місяцями…') + '</p></section>'; }
+    if (!L || !L.length) return ''; if (resD.pDays < 91 && upW !== wrSeq && !upErr) setTimeout(upLoad, 0);
+    const full = L.filter(x => !x.cur), m = L.find(x => x.k === upSt.m) || full[full.length - 1] || L[L.length - 1], i = L.indexOf(m), prev = L[i - 1], mi = upMi(m.k), nm = P3MN[mi].toLowerCase(), g = P3MG[mi], yr = new Set(L.map(x => x.k.slice(0, 4))).size > 1 && L.length > 4;
+    const seg = L.length < 2 ? '' : L.length > 4 ? '<label class="up-sel"><span class="sr">Місяць</span><select id="upM">' + L.slice().reverse().map(x => '<option value="' + x.k + '"' + (x === m ? ' selected' : '') + '>' + P3MN[upMi(x.k)] + (yr ? ' ' + x.k.slice(0, 4) : '') + '</option>').join('') + '</select></label>' :
+      '<span class="l4-pm" role="group" aria-label="Місяць">' + L.map(x => '<button type="button" data-upm="' + x.k + '" aria-pressed="' + (x === m) + '">' + P3MN[upMi(x.k)] + '</button>').join('') + '</span>';
+    const old = upErr && resD.pDays < 91 ? '<p class="up-nt">Не вдалося оновити ці числа. <button type="button" class="linkbtn" data-up="retry">Повторити</button></p>' : '', head = '<div class="up-h"><h2>Упущений прибуток за ' + nm + '</h2>' + seg + '</div>', wrap = b => '<section class="card up" id="upLost">' + head + old + b + '</section>', on = m.cur ? ' Станом на ' + +m.today.slice(8, 10) + '\u00a0' + g + '.' : '';
+    const ng = m.ng ? '<p class="up-nt">Ще за ' + p3D(m.ng) + ' немає GPS' + (m.ngT.length < 4 ? ' (' + esc(m.ngT.join(', ')) + ')' : '') + ', їх не враховано.</p>' : '';
+    const nr = m.nr ? '<p class="up-nt">Ще ' + p3D(m.nr) + ' стоянки (' + esc(m.nrT.join(', ')) + ') без суми: замало рейсів, щоб порахувати середній день.</p>' : '';
+    if (!m.d) return wrap('<p>' + (m.ng ? 'Днів стоянки за GPS немає.' : 'Машини не стояли: днів без рейсу й очікування немає.') + on + '</p>' + nr + ng);
+    const ok = m.sum != null, R = m.rate || {}, ua = (m.uaT || []).join(', '), uaN = (m.uaT || []).length;
+    const why = { w: ['Стояли із завантаженим причепом', 'до виїзду за кордон'], n: ['Стояли без рейсу', ''], q: ['Чекали завантаження чи розвантаження', ''] };
+    const rows = '<div class="up-rs">' + m.rows.map(x => '<div class="up-r"><i class="up-k ' + x.k + '"></i><span>' + why[x.k][0] + (why[x.k][1] || x.we ? '<small>' + [why[x.k][1], x.we ? x.we + '\u00a0у\u00a0вихідні' : ''].filter(Boolean).join(', ') + '</small>' : '') + '</span><span class="tnum">' + p3D(x.n) + '</span>' + (ok ? '<b class="tnum">' + upE(x.sum) + '</b>' : '') + '</div>').join('') + '</div>';
+    const avg = R.i == null && R.u != null ? '<li>День у рейсі по Україні в середньому приносить <b>' + p3T(R.u) + '</b> після пального, доріг і зарплати водія.</li>' : '<li>День у рейсі в середньому приносить <b>' + p3T(R.i) + '</b> після пального, доріг і зарплати водія.' + (R.u != null && uaN ? ' Для ' + esc(ua) + ', що ' + (uaN > 1 ? 'їздять' : 'їздить') + ' лише по Україні, <b>' + p3T(R.u) + '</b>.' : '') + '</li>';
+    const top = ok ? '<p class="up-big"><b class="tnum">' + upUp(m.sum) + '</b></p><p>Гроші, яких фірма не заробила, бо машини стояли.' + on + '</p><ul class="up-ul"><li>Усі машини разом простояли <b>' + p3D(m.d) + '</b>.</li>' + avg + '<li>Якщо рахувати лише будні: <b>' + upUp(m.wk) + '</b>.</li></ul>' + (prev && prev.sum != null ? '<p class="up-nt muted">У\u00a0' + P3ML[upMi(prev.k)] + ': ' + upUp(prev.sum) + ', у\u00a0будні ' + upUp(prev.wk) + '.</p>' : '') :
+      '<p>Усі машини разом простояли <b>' + p3D(m.d) + '</b>.' + on + ' Суму порахувати ще не можна: замало розвантажених рейсів, щоб знати, скільки приносить день у рейсі.</p>';
+    const off = m.off ? [m.off.rp ? 'ремонт ' + p3D(m.off.rp) : '', m.off.vc ? 'відпустки ' + p3D(m.off.vc) : ''].filter(Boolean).join(', ') : '', rec = t => '<button type="button" class="linkbtn" data-up="abs">' + t + '</button>';
+    const note = '<p class="up-nt">' + (ok ? '<b>Чому «до»:</b> зовсім без стоянок не буває, є черга на кордоні, свята й ремонти. ' : '') + (off ? 'Не враховано: ' + off + '. ' + rec('Записати ще') : 'Ремонтів і відпусток за ' + nm + ' у програмі не записано; ' + rec('запишіть їх') + ', і ці дні звідси зникнуть.') + '</p>';
+    const B = m.bad || [], how = !ok ? '' : '<button type="button" class="up-how" data-up="how" aria-expanded="' + upSt.how + '"><b>Як рахуємо</b>' + (B.length ? '<span>' + p3N(B.length) + ' перевірити</span>' : '') + W_CHEV + '</button>' + (upSt.how ? '<div class="up-nt"><p>Дні стоянки множимо на те, що в середньому приносить день у рейсі цього місяця. Утримання машини не додаємо: його вже віднято в картці «Увесь парк».</p>' +
+      (B.length ? '<p>До середнього не взято ' + p3N(B.length) + ', де треба перевірити дні, км або фрахт:</p><p class="up-bad">' + B.map(x => '<button type="button" class="linkbtn" data-restrip="' + esc(x) + '">' + upNb(x) + '</button>').join('') + '</p>' : '') + '</div>' : '');
+    const T = upSt.all ? m.trucks : m.trucks.slice(0, 6), mx = Math.max(...L.map(x => Math.max(0, ...x.trucks.map(t => t.d)))), pc = v => (v / mx * 100).toFixed(1) + '%', more = m.trucks.length - 6;
+    const rg = q => +q[1].slice(8, 10) + (q[1] === q[2] ? '' : '–' + +q[2].slice(8, 10)) + '\u00a0' + g + ', ' + p3D(q[3]);
+    const cars = T.map(t => { const o = upSt.t === t.k, seg = ['w', 'n', 'q'].filter(k => t[k]).map(k => '<i class="' + k + '" style="width:' + pc(t[k]) + '"></i>').join(''), sub = [t.now ? '<b>досі стоїть</b>' : '', t.ua ? 'лише по Україні' : ''].filter(Boolean).join(', ');
+      return '<button type="button" class="up-t" data-upt="' + esc(t.k) + '" aria-expanded="' + o + '"><b>' + esc(t.k) + '</b><span class="up-x"><span class="up-b">' + seg + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</span><span class="tnum">' + p3D(t.d) + '</span><b class="tnum r">' + (ok ? upE(t.sum) : '') + '</b>' + W_CHEV + '</button>' +
+        (o ? '<div class="up-d">' + t.runs.map(q => '<p>' + (q[0] ? '<button type="button" class="linkbtn" data-restrip="' + esc(q[0]) + '">Рейс ' + upNb(q[0]) + '</button>' : '<span>Без рейсу</span>') + '<span>' + rg(q) + '</span></p>').join('') +
+          (t.asked ? '<p class="up-as">Запитано ' + esc(t.asked.dd) + (t.asked.by ? ', ' + esc(t.asked.by) : '') + (t.asked.text ? ': ' + esc(t.asked.text) : '') + '</p>' : '') + (t.now ? '<button type="button" class="btn up-ask" data-upask="' + esc(t.k) + '">' + (t.asked ? 'Запитати ще раз' : 'Запитати логіста') + '</button>' : '') + '</div>' : ''); }).join('');
+    return wrap('<div class="p3-g2"><div class="up-a"><div class="up-1">' + top + rows + '</div><div class="up-2">' + note + nr + ng + how + '</div></div><div class="up-m"><h3>По машинах <small>довжина смуги = дні стоянки</small></h3>' + cars + (more > 0 ? '<button type="button" class="linkbtn p3-more" data-up="all" aria-expanded="' + upSt.all + '">' + (upSt.all ? 'Згорнути' : 'Ще ' + more + ' ' + plural(more, 'машина', 'машини', 'машин')) + '</button>' : '') + '</div></div>');
+  }
+  async function upAsk(k) {
+    const m = (upList() || []).find(x => x.trucks.some(t => t.k === k && t.now) && (x.k === upSt.m || !upSt.m)) || (upList() || []).find(x => x.trucks.some(t => t.k === k && t.now)), t = m && m.trucks.find(q => q.k === k); if (!t) return;
+    const v = await askForm('Запитати логіста', [{ id: 't', label: 'Питання', value: 'Чому ' + k + ' стоїть і коли поїде?', req: true, max: 300 }], 'Запитати', k + ' · ' + P3MN[upMi(m.k)].toLowerCase() + ', стояла ' + p3D(t.d) + ', досі стоїть', k3Who('Логіст цієї машини отримає сповіщення й завдання на головній.'));
+    if (!v || !v.t) return; const was = t.asked, put = a => { [resD, upD].forEach(P => (P && P.lost || []).forEach(x => { if (x.k === m.k) x.trucks.forEach(q => { if (q.k === k) q.asked = a; }); })); upPaint(); };
+    bgDo('boss.assign', { key: 'l:' + k + ':' + m.k, items: [{ key: 'l:' + k + ':' + m.k, lg: '', truck: k, t: k + ' досі стоїть, у ' + P3ML[upMi(m.k)] + ' ' + p3D(t.d).replace(/\u00a0/g, ' ') }], text: v.t, opId: newId() }, { what: 'питання логісту',
+      apply: () => put({ dd: dd(isoDay(new Date())), by: me.name, text: v.t }), undo: () => put(was), done: q => { if (q && q.dd) put({ dd: q.dd, by: q.by, text: v.t }); toast(k3Told(q && q.told)); } });
+  }
+  function upClick(b) {
+    const d = b.dataset;
+    if (d.upm) { upSt.m = d.upm; upSt.all = false; upKeep('[data-upm="' + d.upm + '"]'); }
+    else if (d.upt) { upSt.t = upSt.t === d.upt ? '' : d.upt; upKeep('[data-upt="' + d.upt + '"]'); }
+    else if (d.upask) upAsk(d.upask);
+    else if (d.up === 'abs') lhAbsAdd(() => { if (resD && !$('result').hidden) resFresh(); });
+    else if (d.up === 'retry') { upErr = ''; upW = -1; upPaint(); }
+    else { const k = d.up === 'all' ? 'all' : 'how'; upSt[k] = !upSt[k]; upKeep('[data-up="' + k + '"]'); }
   }
   function p3List(P) {
     const se = t => (t.e3 || {}).sum || 0, L = p3St.g ? (P.trips || []).filter(t => t.gr === p3St.g).sort((a, b) => p3St.g === 'good' ? se(b) - se(a) : se(a) - se(b)) : []; if (!L.length) return ''; const H = ['Після прямих витрат', 'Очікування', 'Утримання машини', 'Після всіх витрат'];
@@ -2058,6 +2115,7 @@
   function p3Click(e) {
     const q = s => e.target.closest(s); let b;
     if ((b = q('[data-p3g]'))) { const g = b.dataset.p3g, off = p3St.g === g; p3St.g = off ? '' : g; resPaint(); const f = off ? document.querySelector('.p3-gb[data-p3g="' + g + '"]') : document.querySelector('#p3List h2'); if (f) { f.focus({ preventScroll: true }); if (!off) $('p3List').scrollIntoView({ block: 'nearest', behavior: smooth() }); } return true; }
+    if ((b = q('[data-up],[data-upm],[data-upt],[data-upask]'))) { upClick(b); return true; }
     if (q('[data-p3tr]')) { p3St.tr = !p3St.tr; resPaint(); return true; }
     if (q('[data-p3ft]')) { p3St.ft = !p3St.ft; resPaint(); const f = document.querySelector('[data-p3ft]'); if (f) f.focus({ preventScroll: true }); return true; }
     if (q('[data-p3free]')) { p3St.free = !p3St.free; resPaint(); return true; }
@@ -2724,6 +2782,7 @@
     if (d.restrip) { resY = window.scrollY; return openTrip(d.restrip, 'result'); }
   }
   $('resBody') && $('resBody').addEventListener('click', resClick);
+  $('resBody') && $('resBody').addEventListener('change', e => { if (e.target.id === 'upM') { upSt.m = e.target.value; upSt.all = false; upKeep('#upM'); } });
   $('resBody') && $('resBody').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('tr[data-restrip],[data-resgo][role="button"],[data-ress][role="button"]')) { e.preventDefault(); resClick(e); } });
   let drvShown = '';   // дані рейсу водія, які зараз намальовані на «Мій рейс»
   function renderHome() {
@@ -7520,9 +7579,7 @@
       '<div class="plgs ut-lg">' + MF_K.filter(x => c[x[0]]).map(x => '<span class="plg"><i class="' + x[2] + '"></i>' + x[1] + ' <b>' + c[x[0]] + '</b></span>').join('') + '</div>' +
       (c.check > (c.trucks * L.days) * 0.1 ? '<p class="mf-warn">' + svgI(PROB.trip) + '<span><b>' + c.check + ' ' + plural(c.check, 'машино-день', 'машино-дні', 'машино-днів') + ' не ясні</b> — машини стоять понад 14 днів без рейсу. Поки логісти не внесуть рейси, відсоток неточний.</span></p>' : '') +
       '<p class="mf-sum">Простоїв <b>' + idleT + ' ' + plural(idleT, 'машино-день', 'машино-дні', 'машино-днів') + '</b>' + (idleT ? ': ' + [c.rp ? 'ремонт ' + c.rp : '', c.vc ? 'відпустки ' + c.vc : '', c.idle ? 'без вантажу ' + c.idle : ''].filter(Boolean).join(', ') : '') + (c.check ? ' · не ясно ще ' + c.check : '') + ' · рейсів завантажено ' + c.trips + (Object.keys(c.fr || {}).length ? ' · фрахт розвантажених ' + b2Sum(c.fr) : '') + (c.idleE ? '. «Без вантажу» включає ' + c.idleE + ' днів за оцінкою — рейси без дати розвантаження після очікуваного кінця' : '') + '.' + (c.rp ? ' Дні ремонту й «не ясні» у відсоток не входять.' : ' «Не ясні» дні у відсоток не входять.') + '</p>' +
-      (homeL.bench && (c.idle || c.rp || c.vc) ? '<div class="mf-lost"><div class="mf-lost-t">Недоотримано ≈ <b class="tnum">' + b2Sum({ UAH: c.idle * homeL.bench }) + '</b> <span class="mf-beta">оцінка, перевіряємо</span></div>' +
-        '<small>без вантажу ' + c.idle + ' дн × ' + b2Sum({ UAH: homeL.bench }) + ' — середній прибуток машини за день' + (c.idleE ? ' (з них ' + c.idleE + ' дн за оцінкою кінця рейсу)' : '') +
-        (c.rp + c.vc ? '. Окремо ремонти й відпустки: ' + (c.rp + c.vc) + ' дн ≈ ' + b2Sum({ UAH: (c.rp + c.vc) * homeL.bench }) : '') + (c.check ? '. «Не ясні» ' + c.check + ' дн не враховано' : '') + '.</small></div>' : '') +
+      '<p class="mf-sum">Скільки це в грошах, видно в розділі «Результат», картка «Упущений прибуток».</p>' +
       '</div><div>' + (rows ? '<h3 class="l4-sh">По машинах · найдовший простій без вантажу вгорі</h3><div class="mf-list">' + rows + (T.length > 8 ? '<button type="button" class="link mf-more" data-mfall="1">' + (mfAll ? 'Згорнути' : 'Ще ' + (T.length - 8) + ' ›') + '</button>' : '') + '</div>' : '') + '</div></div>' +
       '<p class="l4-note">Ремонти й відпустки — з «Відсутностей» (вносить логіст на головній). Простій без запису — «без вантажу».</p>';
     const short = '<div class="mf-top"><div><div class="ut-big tnum">' + (c.util == null ? '—' : c.util + '<small>%</small>') + '</div><div class="ut-sub">' + sub + '</div></div><div class="mf-cmp"><small>раніше</small>' + cmp + '</div></div>' + bar(c) + '<p class="mf-sum">Простоїв <b>' + idleT + '</b> машино-днів' + (c.check ? ', не ясно ' + c.check : '') + (c.rp + c.vc ? ', з них ремонт і відпустки ' + (c.rp + c.vc) : '') + '</p>';
@@ -8437,7 +8494,8 @@
       '<div class="p14-leg"><span><i class="dc"></i>документ спливає</span><span><i class="hol"></i>свято / заборона</span><span><i class="vc"></i>відпустка</span><span><i class="rp"></i>ремонт / техогляд</span><button type="button" class="linkbtn" data-labs>+ Відпустка або ремонт</button></div>' +
       (pk ? '' : '<p class="l4-note">Документи підвантажуються…</p>');
   }
-  async function lhAbsAdd() {
+  async function lhAbsAdd(done) {   // done — викликано не з головної логіста («Упущений прибуток»)
+    if (done && !board) { busy(true); try { board = await boardGet(); } catch (e) { return toast(esc(errT(e)), 'err'); } finally { busy(false); } }
     const trucks = (board && board.trucks || []).map(x => x.id), drv = [].concat(...(board && board.trucks || []).map(x => (x.drivers || []).map(d => [d.id, d.name])));
     const v = await askForm('Відпустка або ремонт', [
       { id: 't', label: 'Що', opts: [['відпустка', 'Відпустка водія'], ['ремонт', 'Ремонт машини'], ['техогляд', 'Техогляд']] },
@@ -8449,7 +8507,7 @@
     if (v.t !== 'відпустка' && !v.a) return toast('Оберіть машину', 'err');
     const wn = (drv.find(d => String(d[0]) === String(v.w)) || [])[1] || '';
     busy(true); try { await api('save', { sheet: 'Відсутності', row: { 'Тип': v.t, 'Авто ID': v.a, 'Водій ID': v.w, 'Водій (як записано)': wn, 'З': v.f, 'До': v.u || v.f, 'Примітка': v.n } });
-      lhAbs = null; lhDraw._ab = 0; toast('✔ Записано: ' + esc(ABS_T[v.t] || v.t) + ' ' + esc(v.a || wn) + ' з ' + esc(dd(v.f))); lhDraw(); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
+      lhAbs = null; lhDraw._ab = 0; toast('✔ Записано: ' + esc(ABS_T[v.t] || v.t) + ' ' + esc(v.a || wn) + ' з ' + esc(dd(v.f))); if (done) done(); else lhDraw(); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); }
   }
   function lhBind() {
     $('lh').addEventListener('click', e => {
