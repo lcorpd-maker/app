@@ -23,8 +23,8 @@
   const DONE = [0, 5, 20, 40, 45, 60, 85, 90, 100], day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const ME = { login: 'train', name: 'Навчання', role: 'водій', workerId: 'D00' }, now = () => new Date().toISOString();
   const S = { at: {}, ids: {}, how: {}, tick: 0, fixed: false, ord: [], docs: [], photos: {}, probs: [], exp: [], chg: null, chgSeen: false, take: true, trailer: 'ВС7002ХТ', cust: 0, n: 0, cmr: false };
-  /* 02.01.2027: етапи записує програма (config.js → AUTO_STAGE), водій лише додає фото й виправляє. Вимкнено — навчання з кнопками, як було */
-  const AUTO = !!(window.APP_CONFIG && window.APP_CONFIG.AUTO_STAGE), HOW = { 'на завантаженні': 'за GPS', 'на кордоні': 'за GPS', 'кордон пройдено': 'за GPS', 'на розвантаженні': 'за GPS' };
+  /* 02.01.2027: етапи записує програма, водій лише додає фото й виправляє. Чи ввімкнено — каже сервер при вході (me.autoStage); вимкнено — навчання з кнопками, як було */
+  const AUTO = (() => { try { return !!JSON.parse(real('me') || '{}').me.autoStage; } catch (e) { return false; } })(), HOW = { 'на завантаженні': 'за GPS', 'на кордоні': 'за GPS', 'кордон пройдено': 'за GPS', 'на розвантаженні': 'за GPS' };
   const has = s => !!S.at[s], nextStep = () => STEPS[STEPS.reduce((m, s, i) => has(s) ? i : m, -1) + 1] || '';
   const papers = () => S.docs.filter(x => !/^(Вантаж|Пошкодження|Проблема|Причіп)$/.test(x.kind));
   const rmpd = () => has('на кордоні') || has('кордон пройдено') ? { state: 'ok', label: 'RMPD готовий, перевірено', hint: '', issues: '', file: true, ver: 'train-1' }

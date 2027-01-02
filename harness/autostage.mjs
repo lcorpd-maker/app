@@ -18,7 +18,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mNk+M9Qz0A
 const wide = p => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
 async function open(role, w, h, th, z, k) {
-  const R = FX.roles[role], S = { k, sent: [], off: false }, ua = k === 'ua';
+  const R = Object.assign({}, FX.roles[role], role === 'водій' ? { me: Object.assign({}, FX.roles[role].me, { me: Object.assign({}, FX.roles[role].me.me, { autoStage: true }) }) } : {}), S = { k, sent: [], off: false }, ua = k === 'ua';
   const ans = d => { const a = d.action;
     if (a === 'login.code' || a === 'me') return Object.assign({ token: 'mock' }, R.me); if (a === 'batch') return { ok: true, results: (d.calls || []).map(ans) };
     if (a === 'trip.status' && (role === 'водій' || d.tripId === ID)) return AX[role === 'водій' ? 'driver' : 'office'][S.k];
