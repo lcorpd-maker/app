@@ -3880,7 +3880,7 @@
     for (let i = 0; i < 60; i++) { const g = frGrps(ch).find(el => !done.has(frGKey(el)) && FR_G.get(frGKey(el)).some(id => ch.ids.has(String(id)) && !vis.has(String(id)))); if (!g) break; done.add(frGKey(g)); g.click(); frRows(ch).forEach(el => vis.add(frId(el))); }
     const seen = new Set(), L = frRows(ch).filter(el => !seen.has(frId(el)) && seen.add(frId(el)));
     if (!L.length) { window.scrollTo(0, y);
-      const f = [...sc.querySelectorAll('input[type=search]')].find(x => x.value.trim()), clr = sc.querySelector('[data-tbclr],[data-crclr]'), go = () => setTimeout(() => frShow(ch), 300);
+      const f = [...sc.querySelectorAll('input[type=search]')].find(x => x.value.trim()), clr = sc.querySelector('[data-tbclr],[data-crclr],#trips2 [data-flclr]'), go = () => setTimeout(() => frShow(ch), 300);
       return f ? toast('Змінені рядки сховав пошук.', '', { label: 'Скинути пошук', run: () => { f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true })); f.focus({ preventScroll: true }); go(); } })
         : clr ? toast('Змінені рядки сховав відбір.', '', { label: 'Скинути відбір', run: () => { clr.click(); go(); } }) : toast('Змінених рядків немає в цьому списку: вони чужі, давніші або вже вилучені.'); }
     if (done.size) ch.at = null;
@@ -4287,7 +4287,7 @@
   /* ── З-035 (власниця 10.12): «Рейси» керівника. Угорі — лічильники-фільтри (рахує сервер: list «Рейси» → boss), випадні списки
        «Машина · Логіст · Рік», рейси за місяцями (давні згорнуті), клік — панель справа: у дорозі спершу хід рейсу, після розвантаження — гроші й документи.
        Сайт нічого не рахує: теги, підсумки місяців, €/км — із сервера (tripsBoss_, kmPrice_). ── */
-  let tbTag = '', tbTruck = store.get('tbTruck') || '', tbLog = store.get('tbLog') || '', tbOpenM = {};
+  let tbTag = '', tbOpenM = {};
   const tbIs = () => !!(current && current.boss && (me.role === 'керівник' || me.role === 'адмін' || me.role === 'логіст'));   // 14.12 (власниця): і логістам — свої дії замість «Доручити»
   const tbLg = () => !!(current && current.boss && current.boss.lg);   // логіст: за замовчуванням її машини (boss.me), фрахт і ціна за км; «Передати», «Редагувати», «+ Новий рейс»
   const tbLogKey = () => tbLg() ? 'tbLogL_' + String(me.login || '') : 'tbLog';   // ключ з логіном: інший вхід на тому ж пристрої не успадковує вибір
@@ -4339,7 +4339,6 @@
     return ['', doc || (p[1] ? p[1] : 'розвантажено')];
   }
   /** 14.12 (команда логістів): у логіста при «Логіст: я» замість однакової колонки «Логіст» — № рейсу (клієнт називає саме його). */
-  const tbOwn = () => tbLg() && tbLog && tbLog === current.boss.me;
   /** Другий рядок дат у логіста: перехід / тип, контейнер — «повернути до». */
   /** «через Раву-Руську»: знахідний відмінок пункту, назва не рветься на дефісі. HTML. */
   const viaX = c => '<span class="nw">' + esc(String(c).replace(/а(?=$|[-\s])/g, 'у').replace(/я(?=$|[-\s])/g, 'ю')) + '</span>';
@@ -4415,16 +4414,11 @@
       '<span class="tq-p">' + (hand ? handBtn(id, 'btn small tq-hand', 'Передати в бухгалтерію') : pc[2] ? '<span class="tq-sw">' + sumWas(pc[2], true) + '</span>' + (tbTag === 'isum' && tbLg() && canTrip() ? '<button type="button" class="btn small tq-hand" data-trfix="' + esc(id) + '" title="Повернути рахунок бухгалтеру на правки">На правки ›</button>' : tbTag === 'isum' ? '<span class="tq-st">чекає логіста</span>' : '') : pc[1] ? '<span class="tq-st ' + pc[0] + '">' + esc(pc[1]) + '</span>' : '') + '</span></div>';
   }
   /* Звичайний фільтр (власниця 21.12): поля списку + «Зберегти відбір…»; збережені відбори — на пристрої цього входу. */
-  let tbF = {}, tbFOpen = false;
-  let tbSvSig = '';   // які збережені відбори вже намальовано в панелі
   const TB_F0 = { drv: '', cl: '', from: '', to: '', kind: '', d1: '', d2: '', stage: '', pay: '' };
-  const tbSavedKey = () => 'tbSaved_' + String((me && me.login) || '');
-  const tbSaved = () => { try { return JSON.parse(store.get(tbSavedKey()) || '[]') || []; } catch (e) { return []; } };
-  const TB_FLAB = { drv: 'водій', cl: 'клієнт', from: 'звідки', to: 'куди', kind: '', d1: 'з', d2: 'по', stage: '', pay: '' };
   const TB_FOPT = { kind: [['i', 'міжнародні'], ['d', 'по Україні']], stage: [['go', 'в дорозі'], ['plan', 'заплановано'], ['done', 'розвантажено']], pay: [['late', 'прострочено'], ['owed', 'чекає оплати'], ['hand', 'не передано в бухгалтерію'], ['paid', 'оплачено']] };
-  const tbFOn = () => Object.keys(TB_F0).filter(k => tbF[k]);
+  const tbFOn = () => Object.keys(TB_F0).filter(k => tbFl.v[k]);
   function tbFMatch(r) {
-    const F = tbF, lo = x => String(x || '').toLowerCase(), tg = tbTags(r), l = trDay(r['Дата завантаження']) || '';
+    const F = tbFl.v, lo = x => String(x || '').toLowerCase(), tg = tbTags(r), l = trDay(r['Дата завантаження']) || '';
     if (F.drv && lo(tbDrv(r)) !== lo(F.drv)) return false;
     if (F.cl && trCl(r['Клієнт (як записано)']) !== F.cl) return false;
     if (F.from && lo(r['Звідки']).indexOf(lo(F.from)) < 0) return false;
@@ -4437,40 +4431,28 @@
     if (F.pay === 'hand' && tg.indexOf('hand') < 0) return false; if (F.pay === 'paid' && trPay(r)[0] !== 'ok') return false;
     return true;
   }
-  function tbFPanel(all) {
-    const uniq = a => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'uk'));
-    const drv = uniq(all.map(tbDrv)), cls = uniq(all.map(r => trCl(r['Клієнт (як записано)'])));
-    const sel = (k, lab, opts) => '<label class="tq-fl"><span>' + lab + '</span><select data-tbf="' + k + '"><option value="">усі</option>' + opts.map(o => '<option value="' + esc(o[0]) + '"' + (String(tbF[k] || '') === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>';
-    const inp = (k, lab, ph, type) => '<label class="tq-fl"><span>' + lab + '</span><input data-tbf="' + k + '"' + (type ? ' type="' + type + '"' : '') + ' value="' + esc(tbF[k] || '') + '" placeholder="' + esc(ph || '') + '" autocomplete="off"></label>';
-    return '<div class="tq-fp" role="group" aria-label="Фільтр рейсів">' + sel('drv', 'Водій', drv.map(x => [x, x])) + sel('cl', 'Клієнт', cls.map(x => [x, x])) + inp('from', 'Звідки', 'будь-звідки') + inp('to', 'Куди', 'будь-куди') +
-      sel('kind', 'Тип', TB_FOPT.kind) + inp('d1', 'Завантаження з', '', 'date') + inp('d2', 'Завантаження по', '', 'date') + sel('stage', 'Етап', TB_FOPT.stage) + sel('pay', 'Оплата', TB_FOPT.pay) +
-      '<div class="tq-fa"><span id="tbSv">' + tbSvHtml() + '</span><button type="button" class="btn small" data-tbfsave' + (tbAny() ? '' : ' hidden') + ' title="Зберегти відбір, щоб повертатись одним натиском">Зберегти…</button><button type="button" class="btn small primary" data-tbfclose>Готово</button></div></div>';
+  /** Фільтр «Рейсів» — спільний tabFilter (створено нижче, tbFl): машина, логіст, поля панелі, збережені відбори. Списки рахуємо раз на свіжі рядки, не на кожне малювання. */
+  let tbO = {}, tbN = 0, tbYr = () => '';
+  function tbOpts(B) {
+    if (tbO.rows === current.rows && tbO.n === current.rows.length && tbO.B === B) return tbO;
+    const all = current.rows.filter(r => r['Рейс ID']), uniq = a => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'uk'));
+    return (tbO = { rows: current.rows, n: current.rows.length, B, trucks: [...new Set(all.map(r => String(r['Авто ID'] || '')).filter(x => /^\d{3,4}$/.test(x)))].sort(), logs: [...new Set(Object.values(B.logist || {}))].sort((a, b) => tbName(a).localeCompare(tbName(b))), drv: uniq(all.map(tbDrv)), cl: uniq(all.map(r => trCl(r['Клієнт (як записано)']))) });
   }
-  /** Чи щось відібрано (є що зберігати й скидати). */
-  const tbAny = () => !!(tbFOn().length || tbTag || tbTruck || (tbLog && !tbOwn()));
-  function tbSvHtml() { const sv = tbSaved(); tbSvSig = JSON.stringify(sv); return sv.length ? '<span class="muted small">Збережені:</span>' + sv.map((s, i) => '<span class="tq-sv"><button type="button" class="linkbtn" data-tbsv="' + i + '">' + esc(s.name) + '</button><button type="button" class="tq-svx" data-tbsvx="' + i + '" aria-label="Прибрати відбір ' + esc(s.name) + '">✕</button></span>').join('') : ''; }
-  /** Відкриту панель фільтра не перемальовуємо: інакше губиться недописана дата й натиск на «Готово» (коло 21.12). Лише значення й кнопки. */
-  function tbFSync(Y, yrOn) {
-    document.querySelectorAll('#tbFp [data-tbf]').forEach(e => { const v = tbF[e.dataset.tbf] || ''; if (e !== document.activeElement && e.value !== v) e.value = v; });
-    const sb = document.querySelector('#tbFp [data-tbfsave]'); if (sb) sb.hidden = !tbAny();
-    if ($('tbSv') && tbSvSig !== JSON.stringify(tbSaved())) $('tbSv').innerHTML = tbSvHtml();
-    const n = tbFOn().length, fb = document.querySelector('#trips2 [data-tbfopen]'); if (fb) fb.textContent = 'Фільтр' + (n ? ' · ' + n : '');
-    if ($('tbTk')) $('tbTk').value = tbTruck; if ($('tbLg')) $('tbLg').value = tbLog; if ($('tbYr')) { $('tbYr').value = yrOn ? Y : ''; }
-  }
-  const tbFChip = k => { const v = tbF[k], o = TB_FOPT[k]; const t = o ? (o.find(x => x[0] === v) || [v, v])[1] : (k === 'd1' || k === 'd2' ? dd(v) : v); return (TB_FLAB[k] ? TB_FLAB[k] + ' ' : '') + t; };
+  const tbKeep = () => { store.set('tbTruck', tbFl.v.truck || ''); store.set(tbLogKey(), tbFl.v.log || ''); };   // машину й логіста пам'ятаємо між входами
   let tbQ = '', tbY = 0;   // tbY — місце у списку, куди повернутись із картки
   function renderTripsBoss() {
     if (tbGone) { $('count').textContent = ''; $('trips2').innerHTML = '<div class="tg">' + tbGoneHtml($('search').value.trim().toLowerCase()) + '</div>'; $('view').classList.add('trv'); return; }   // З-100
     const B = current.boss, q = tbQ = $('search').value.trim().toLowerCase(), all = current.rows.filter(r => r['Рейс ID']);
     const yearOf = r => (trDay(r['Дата розвантаження']) || trDay(r['Дата завантаження']) || '').slice(0, 4);   // за розвантаженням — як на сервері й у рейсах до 2026 року
     const years = [...new Set(all.map(yearOf).filter(y => y >= '2020'))].sort().reverse(), Y = years.indexOf(trYear) >= 0 ? trYear : '';
-    const trucks = [...new Set(all.map(r => String(r['Авто ID'] || '')).filter(x => /^\d{3,4}$/.test(x)))].sort(), logs = [...new Set(Object.values(B.logist || {}))].sort((a, b) => tbName(a).localeCompare(tbName(b)));
-    if (tbLg() && tbLgInit !== me.login) { tbLgInit = me.login; const sv = store.get(tbLogKey()); tbLog = sv == null ? (B.me || '') : sv; }   // 14.12: логіст — спершу свої машини, «усі» — вибором
-    if (tbTruck && trucks.indexOf(tbTruck) < 0) tbTruck = ''; if (tbLog && logs.indexOf(tbLog) < 0) tbLog = '';
+    const O = tbOpts(B), logs = O.logs, V = tbFl.v;
+    if (tbLgInit !== me.login) { tbLgInit = me.login; const sv = store.get(tbLogKey()); V.truck = store.get('tbTruck') || ''; V.log = sv == null ? (tbLg() && B.me) || '' : sv; }   // 14.12: логіст — спершу свої машини, «усі» — вибором
+    if (V.truck && O.trucks.indexOf(V.truck) < 0) delete V.truck; if (V.log && logs.indexOf(V.log) < 0) delete V.log;
+    const tbTruck = V.truck || '', tbLog = V.log || '';
     const fOn = tbFOn();
     let rows = all;
     if (q) rows = rows.filter(r => [r['Рейс ID'], r['Авто ID'], r['Звідки'], r['Куди'], r['Клієнт (як записано)'], tbDrv(r), r['Водій (як записано)'], r['Вантаж'], r['ТТН НП'], r['Референс'], r['Контейнер'], tbTrl(r)].join(' ').toLowerCase().indexOf(q) >= 0);
-    else if (Y && !tbTag && !tbF.d1 && !tbF.d2) rows = rows.filter(r => yearOf(r) === Y || tbTags(r).some(k => k === 'go' || k === 'plan'));   // 28.12: рік звужує лише завершені; без вибору — усі роки, місяці згорнуті
+    else if (Y && !tbTag && !V.d1 && !V.d2) rows = rows.filter(r => yearOf(r) === Y || tbTags(r).some(k => k === 'go' || k === 'plan'));   // 28.12: рік звужує лише завершені; без вибору — усі роки, місяці згорнуті
     if (tbTruck) rows = rows.filter(r => String(r['Авто ID']) === tbTruck);
     if (tbLog) rows = rows.filter(r => tbLogOf(r) === tbLog);
     if (tbTag) rows = rows.filter(r => tbTags(r).indexOf(tbTag) >= 0 || tbTag === 'hand' && handOk[String(r['Рейс ID'])]);
@@ -4486,13 +4468,11 @@
     const goneB = B.gone ? '<button type="button" class="linkbtn tq-gone" data-tbgone>Видалені рейси</button>' : '';
     const oldB = '<button type="button" class="linkbtn tq-gone" data-odopen>Рейси до 2026 року</button>';
     const actRow = '<div class="tq-acts" role="group" aria-label="Чекають дії"><span class="muted">' + (fOn.length || tbTruck ? 'Чекають дії (без фільтра):' : 'Чекають дії:') + '</span>' + (acts.length || waitB ? acts.map(actB).join('') + waitB : '<span class="muted">нічого ✓</span>') + oldB + goneB + '</div>';
-    const yrOn = !q && !tbF.d1 && !tbF.d2 && !tbTag;
+    const yrOn = !q && !V.d1 && !V.d2 && !tbTag;
     const sel = (id, lab, opts, cur, off) => '<label class="tb-sel"' + (id === 'tbYr' ? ' title="рік — для завершених рейсів; «В дорозі» й «Заплановано» видно завжди"' : '') + '><span>' + lab + '</span><select id="' + id + '"' + (off ? ' disabled' : '') + '>' + opts.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>';
-    const bar = '<div class="tb-bar">' + sel('tbTk', 'Машина', [['', 'усі']].concat(trucks.map(t => [t, t])), tbTruck) + sel('tbLg', 'Логіст', [['', tbLg() ? 'усі машини' : 'усі']].concat(logs.map(n => [n, tbLogLab(n)])), tbLog) +
-      (years.length > 1 || odCan() ? sel('tbYr', 'Рік', [['', 'усі з 2026']].concat(yrOn ? years.filter(y => +y > 2025).map(y => [y, y]) : [], odCan() ? [2025, 2024, 2023, 2022, 2021].map(y => ['old' + y, y + ' ›']) : []), yrOn ? Y : '') : '') +
-      '<button type="button" class="btn small tq-fb" data-tbfopen aria-expanded="' + tbFOpen + '">Фільтр' + (fOn.length ? ' · ' + fOn.length : '') + '</button><button type="button" class="btn small tq-pb" data-tbpaid title="Клієнт оплатив один чи кілька рейсів: відмітити одним разом">Оплата клієнта…</button></div>';
-    const chips = fOn.length || tbTag || tbTruck || (tbLog && !(tbLg() && tbLog === B.me)) ? '<div class="tq-chips"><span class="muted">Відбір:</span>' + (tbTag ? '<button type="button" class="tq-chip" data-tbtag="' + tbTag + '">' + esc(tbLab(tbActs().concat(TB_TAGS, LG_ST).find(t => t[0] === tbTag) || [tbTag, [tbTag]], C[tbTag] || 0)) + ' ✕</button>' : '') +
-      fOn.map(k => '<button type="button" class="tq-chip" data-tbfx="' + k + '">' + esc(tbFChip(k)) + ' ✕</button>').join('') + '<button type="button" class="linkbtn" data-tbclr>скинути все</button></div>' : '';
+    tbN = rows.length; tbYr = () => years.length > 1 || odCan() ? sel('tbYr', 'Рік', [['', 'усі з 2026']].concat(yrOn ? years.filter(y => +y > 2025).map(y => [y, y]) : [], odCan() ? [2025, 2024, 2023, 2022, 2021].map(y => ['old' + y, y + ' ›']) : []), yrOn ? Y : '') : '';
+    const bar = '<div class="tb-bar">' + tbFl.bar() + '<button type="button" class="btn small tq-pb" data-tbpaid title="Клієнт оплатив один чи кілька рейсів: відмітити одним разом">Оплата клієнта…</button></div>';
+    const chips = tbFl.chips();
     const byM = []; rows.forEach(r => { const m = trMk(r); let g = byM[byM.length - 1]; if (!g || g.m !== m) byM.push(g = { m, rows: [] }); g.rows.push(r); });
     const m0 = trToday().slice(0, 7), filt = !!(q || tbTag || fOn.length || tbTruck || (tbLog && !(tbLg() && tbLog === B.me)));   // свої машини логіста — звичайний вигляд: давні місяці згорнуті
     const head = '<div class="tq-h" role="row"><span>Машина</span><span>Водій</span><span>Маршрут · клієнт</span><span>Дати</span>' + (tbLg() ? '' : '<span title="за ким машина закріплена зараз">Логіст</span>') + '<span class="r">Фрахт</span><span class="r" title="Ціна за км — як на головній: фрахт на всі км разом із порожніми; з’являється після розвантаження; ≈ — частину км узято з довідника">За км</span><span title="≈ — етап орієнтовний: водій не відмітив, програма визначила за GPS або датами">Етап <small class="st-ap">≈ орієнтовно</small></span><span>Оплата</span></div>';
@@ -4515,10 +4495,10 @@
     tbBoss.rows = goR.concat(plR, rows.filter(r => !goR.includes(r) && !plR.includes(r)));   // порядок для ‹ › у картці — як на екрані
     const noMine = tbLg() && B.me && logs.indexOf(B.me) < 0 ? '<p class="muted small tb-note">За вами не закріплено жодної машини — показано всі машини. <button type="button" class="linkbtn" data-lgadd>' + (lgcAny() ? 'Закріпити авто за логістом' : 'Додати собі авто') + '</button></p>' : '';
     const REST = actRow + chips + noMine + '<div class="tq-l' + (tbLg() ? ' tq-lgv' : '') + '" role="table">' + (rows.length ? head + goB + plB + list : '<p class="hcalm">' + (q ? 'Нічого не знайдено — спробуйте номер машини, місто, клієнта, ТТН чи № заявки' : tbTag && (tbTruck || tbLog) ? 'За ' + esc(tbTruck || tbName(tbLog)) + ' таких рейсів немає; усього по фірмі — ' + (((current.boss || {}).counts || {})[tbTag] || 0) + '. <button type="button" class="linkbtn" data-tbclr2>Показати всі</button>' : 'Рейсів за цим відбором немає. <button type="button" class="linkbtn" data-tbclr>Скинути відбір</button>') + '</p>') + '</div>';
-    const af = document.activeElement, ak = af && $('trips2').contains(af) ? (af.id ? '#' + af.id : (n => n ? '[' + n + '="' + CSS.escape(af.getAttribute(n)) + '"]' : '')([...af.attributes].map(x => x.name).find(n => /^data-tb/.test(n)))) : '';
-    if (tbFOpen && $('tbFp') && $('tbFp').firstChild) { $('tbRest').innerHTML = REST; tbFSync(Y, yrOn); }
-    else $('trips2').innerHTML = '<div class="tb-top">' + bar + '</div><div id="tbFp">' + (tbFOpen ? tbFPanel(all) : '') + '</div><div id="tbRest">' + REST + '</div>';
-    if (ak && document.activeElement !== af) { const n = $('trips2').querySelector(ak) || $('trips2').querySelector('[data-tbfopen]'); if (n) n.focus({ preventScroll: true }); }
+    const af = document.activeElement, ak = af && $('trips2').contains(af) ? (af.id ? '#' + af.id : (n => n ? '[' + n + '="' + CSS.escape(af.getAttribute(n)) + '"]' : '')([...af.attributes].map(x => x.name).find(n => /^data-(tb|fl)/.test(n) && n !== 'data-flt'))) : '';
+    if (!$('tbRest')) $('trips2').innerHTML = '<div class="tb-top"></div><div id="tbFp"></div><div id="tbRest"></div>';
+    const tp = $('trips2').querySelector('.tb-top'); if (tp._h !== bar) { tp.innerHTML = bar; tp._h = bar; } $('tbRest').innerHTML = REST; tbFl.sync($('tbFp'), tp); if ($('tbYr')) $('tbYr').value = yrOn ? Y : '';
+    if (ak && document.activeElement !== af) { const n = $('trips2').querySelector(ak) || $('trips2').querySelector('[data-flop]'); if (n) n.focus({ preventScroll: true }); }
     $('view').classList.add('trv'); $('search').placeholder = 'Клієнт, місто, рейс, ТТН';
     document.body.classList.remove('tb-lock');
     if ($('viewNewTrip')) $('viewNewTrip').hidden = !(tbLg() && canTrip());   // власниця 10.12: керівник рейсів не створює — доручає; логіст створює (14.12)
@@ -4546,33 +4526,16 @@
     const t = e.target.closest('[data-tbtag]'); if (t) { handClr(); tbTag = tbTag === t.dataset.tbtag ? '' : t.dataset.tbtag; return renderTripsBoss(); }
     const gr = e.target.closest('[data-tbgrp]'); if (gr) { tOpen[gr.dataset.tbgrp] = !tOpen[gr.dataset.tbgrp]; return renderTripsBoss(); }
     if (e.target.closest('[data-tbwait]')) { navMark('board'); openBoard().then(() => { const w = $('bWait'); if (w && !w.hidden) w.scrollIntoView({ block: 'start' }); }); return; }
-    if (e.target.closest('[data-tbclr2]')) { tbTruck = ''; tbLog = ''; store.set('tbTruck', ''); store.set(tbLogKey(), ''); return renderTripsBoss(); }
-    if (e.target.closest('[data-tbclr]')) { handClr(); tbTag = ''; tbTruck = ''; tbF = {}; tbLog = tbLg() ? (current.boss.me || '') : ''; store.set('tbTruck', ''); store.set(tbLogKey(), tbLog); return renderTripsBoss(); }   // логіст: «скинути» — назад до своїх машин
-    if (e.target.closest('[data-tbfopen]')) { tbFOpen = !tbFOpen; renderTripsBoss(); const f = document.querySelector('.tq-fp select, .tq-fp input'); if (tbFOpen && f) f.focus(); return; }
+    if (e.target.closest('[data-tbclr2]')) { delete tbFl.v.truck; delete tbFl.v.log; tbKeep(); return renderTripsBoss(); }
+    if (e.target.closest('[data-tbclr]')) { tbFl.clear(); tbKeep(); return renderTripsBoss(); }   // логіст: «скинути» — назад до своїх машин
     if (e.target.closest('[data-tbpaid]')) return paidMany('');
-    if (e.target.closest('[data-tbfclose]')) { tbFOpen = false; return renderTripsBoss(); }
-    const fx = e.target.closest('[data-tbfx]'); if (fx) { delete tbF[fx.dataset.tbfx]; return renderTripsBoss(); }
-    if (e.target.closest('[data-tbfsave]')) { const name = await askText('Назва відбору', 'напр. Альфа — неоплачені', 'Зберегти'); if (!name) return;
-      const L = tbSaved().filter(x => x.name !== name.trim()); L.unshift({ name: name.trim().slice(0, 40), f: Object.assign({}, tbF), truck: tbTruck, tag: tbTag, log: tbLog }); store.set(tbSavedKey(), JSON.stringify(L.slice(0, 12))); toast('✔ Відбір «' + esc(name.trim()) + '» збережено'); return renderTripsBoss(); }
-    const sv = e.target.closest('[data-tbsv]'); if (sv) { const x = tbSaved()[+sv.dataset.tbsv]; if (x) { handClr(); tbF = Object.assign({}, x.f || {}); tbTruck = x.truck || ''; tbTag = x.tag || ''; if (x.log != null) tbLog = x.log; } return renderTripsBoss(); }
-    const svx = e.target.closest('[data-tbsvx]'); if (svx) { const L = tbSaved(), x = L[+svx.dataset.tbsvx]; if (!x || !(await ask('Прибрати відбір «' + x.name + '»?', 'Рейси це не змінює — зникне лише збережений відбір.', 'Прибрати'))) return; L.splice(+svx.dataset.tbsvx, 1); store.set(tbSavedKey(), JSON.stringify(L)); return renderTripsBoss(); }
     const m = e.target.closest('[data-tbm]'); if (m) { const k = m.dataset.tbm, was = m.getAttribute('aria-expanded') === 'true'; tbOpenM[k] = !was; return renderTripsBoss(); }
     const row = e.target.closest('[data-tbid]'); if (row) { tbY = window.scrollY; return openTrip(row.dataset.tbid, 'view'); }   // 21.12 (власниця): повна картка на весь екран
   });
   $('trips2') && $('trips2').addEventListener('change', e => { if (!tbIs()) return;
-    if (e.target.id === 'tbTk') { tbTruck = e.target.value; store.set('tbTruck', tbTruck); renderTripsBoss(); }
-    if (e.target.id === 'tbLg') { tbLog = e.target.value; store.set(tbLogKey(), tbLog); renderTripsBoss(); }
-    if (e.target.id === 'tbYr' && /^old/.test(e.target.value)) { const y = +e.target.value.slice(3); renderTripsBoss(); return odFrom({ y, kind: tbTruck ? 'truck' : '', id: tbTruck, q: $('search') ? $('search').value.trim() : '' }); }   // роки до 2026 — в архіві (З-145)
-    if (e.target.id === 'tbYr') { trYear = e.target.value; renderTripsBoss(); }
-    const f = e.target.closest('[data-tbf]'); if (f) tbFSet(f); });
-  /** Поле фільтра → відбір. Недописана дата (клавіатурою) — ще не відбір; те саме значення — без перемальовування. */
-  function tbFSet(f) {
-    const k = f.dataset.tbf, v = String(f.value || '').trim(); if (f.type === 'date' && ((f.validity && f.validity.badInput) || (v && v < '2000'))) return;
-    if ((tbF[k] || '') === v) return; if (v) tbF[k] = v; else delete tbF[k]; renderTripsBoss();
-  }
-  let tbFT = null;
-  $('trips2') && $('trips2').addEventListener('input', e => { const f = tbIs() && e.target.closest('input[data-tbf]'); if (!f) return; clearTimeout(tbFT); tbFT = setTimeout(() => tbFSet(f), 300); });
-  $('trips2') && $('trips2').addEventListener('keydown', e => { if (!tbIs()) return; if (e.key === 'Escape' && tbFOpen) { tbFOpen = false; renderTripsBoss(); const b = document.querySelector('#trips2 [data-tbfopen]'); if (b) b.focus(); return; } const r = !e.target.closest('button, a') && e.target.closest('[data-tbid],[data-tbgrp]'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); r.click(); } });
+    if (e.target.id === 'tbYr' && /^old/.test(e.target.value)) { const y = +e.target.value.slice(3); renderTripsBoss(); return odFrom({ y, kind: tbFl.v.truck ? 'truck' : '', id: tbFl.v.truck || '', q: $('search') ? $('search').value.trim() : '' }); }   // роки до 2026 — в архіві (З-145)
+    if (e.target.id === 'tbYr') { trYear = e.target.value; renderTripsBoss(); } });
+  $('trips2') && $('trips2').addEventListener('keydown', e => { if (!tbIs()) return; const r = !e.target.closest('button, a') && e.target.closest('[data-tbid],[data-tbgrp]'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); r.click(); } });
   function renderTable() {
     const t2 = current && current.sheet === 'Рейси' && store.get('tView') !== 'table';
     if ($('trips2')) { $('trips2').hidden = !t2; $('tableWrap').hidden = t2; }
@@ -5439,7 +5402,9 @@
      головні списки поруч із пошуком, кнопка «Фільтр · N», панель полів, збережені відбори, чипи «Відбір: … ✕», «скинути все».
      const F = tabFilter({ key: 'dm', fields: () => [поля], paint: () => перемалювати вкладку, clear?: () => скинути й решту (пошук, позначки), count?: () => [скільки рядків видно, 'водія', 'водіїв', 'водіїв'], saved?: false,
        extra?: () => [{ t, k }] — чинне поза полями (напр. «Чекають дії»): з k — чип, який прибирає off(k), без k — пояснення });
-     поле: { k, lab, opts: [[значення, підпис]] | type: 'date' | 'num' | 'text', main?: список у рядку пошуку, id?, all?: підпис порожнього, chip?: v => текст чипа, nosave?: не зберігати, wide?: на телефоні на весь рядок, sort?: порядок рядків, а не відбір (перший варіант — звичайний) }.
+     поле: { k, lab, opts: [[значення, підпис]] | type: 'date' | 'num' | 'text', main?: список у рядку пошуку, id?, all?: підпис порожнього, chip?: v => текст чипа, nosave?: не зберігати, wide?: на телефоні на весь рядок, sort?: порядок рядків, а не відбір (перший варіант — звичайний),
+       def?: () => звичайне значення — не відбір, до нього вертає «скинути все» (напр. логіст — свої машини) }.
+     mid?: () => розмітка між списками й кнопкою «Фільтр»; keep?: () => що ще зберегти з відбором, back?: x => повернути це.
      Перелік полів може залежати від ролі, місяця чи даних. Рядки відбирає сама вкладка за F.get(); текст, число й дату віддаємо після паузи.
      Вкладка може поставити відбір сама: F.put('поле', значення) — напр. з «Чекають дії».
      У розмітку: F.bar() — списки й кнопка, F.chips(текст) — рядок «Відбір», F.sync(панель, рядок) — після кожного малювання. Відкрита панель не перемальовується, поки в ній пишуть. ── */
@@ -5448,15 +5413,17 @@
     const F = FLT[o.key] = { v: {}, open: false }, at = ' data-flt="' + o.key + '"', key = () => 'flt_' + o.key + '_' + String((me && me.login) || '');
     const list = () => o.fields().filter(Boolean), num = v => { let t = String(v).replace(/\s*(грн|uah|€|eur|zł|pln|\$|usd)\.?$/i, '').replace(/[\s\u00a0]/g, ''); if (/^\d{1,3}([.,]\d{3})+$/.test(t)) t = t.replace(/[.,]/g, ''); const n = apprNum(t); return !t || n == null || isNaN(n) ? null : n; }, ext = () => o.extra ? o.extra() : [];
     const opts = f => { const v = F.v[f.k], L = f.opts; return !v || L.some(x => x[0] === v) ? L : L.concat([[v, v]]); };   // вибраного вже немає в переліку — показуємо, а не ховаємо чинний відбір
-    F.on = () => list().filter(f => F.v[f.k] && !f.sort);
+    const def = f => f.def ? f.def() || '' : '', drop = f => { const d = def(f); if (d) F.v[f.k] = d; else delete F.v[f.k]; };
+    F.on = () => list().filter(f => F.v[f.k] && !f.sort && !(f.def && F.v[f.k] === def(f)));
     F.put = (k, v) => { if (v) F.v[k] = v; else delete F.v[k]; o.paint(); };
     F.get = () => { const r = {}; list().filter(f => F.v[f.k]).forEach(f => { r[f.k] = f.type === 'num' ? num(F.v[f.k]) : F.v[f.k]; }); return r; };
     F.reset = v => { F.v = Object.assign({}, v || {}); };
+    F.clear = () => { F.reset(); list().filter(f => f.def).forEach(drop); if (o.clear) o.clear(); };
     F.saved = () => { try { return JSON.parse(store.get(key()) || '[]') || []; } catch (e) { return []; } };
     const selH = f => '<select data-flk="' + f.k + '"' + (f.id ? ' id="' + f.id + '"' : '') + '>' + (f.sort ? '' : '<option value="">' + (f.all || 'усі') + '</option>') + opts(f).map(x => '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>').join('') + '</select>';
     const fldH = f => '<label class="tq-fl' + (f.wide ? ' tq-fw' : '') + '"><span>' + f.lab + '</span>' + (f.opts ? selH(f) : '<input data-flk="' + f.k + '"' + (f.type === 'date' ? ' type="date"' + (f.min ? ' min="' + f.min + '" max="' + f.max + '"' : '') : f.type === 'num' ? ' inputmode="decimal"' : '') + ' placeholder="' + esc(f.ph || '') + '" autocomplete="off">' + (f.type === 'num' ? '<small class="tq-er" role="alert" hidden>лише число, напр. 5000</small>' : '')) + '</label>';
     const svH = () => { const L = o.saved === false ? [] : F.saved(); return L.length ? '<span class="muted small">Збережені:</span>' + L.map((s, i) => '<span class="tq-sv"><button type="button" class="linkbtn" data-flsv="' + i + '">' + esc(s.name) + '</button><button type="button" class="tq-svx" data-flsvx="' + i + '" aria-label="Прибрати відбір ' + esc(s.name) + '">✕</button></span>').join('') : ''; };
-    F.bar = () => list().filter(f => f.main).map(f => '<label class="tb-sel"' + at + '><span>' + f.lab + '</span>' + selH(f) + '</label>').join('') + (list().some(f => !f.main) ? '<button type="button" class="btn small tq-fb"' + at + ' data-flop aria-expanded="false">Фільтр</button>' : '');
+    F.bar = () => list().filter(f => f.main).map(f => '<label class="tb-sel"' + at + '><span>' + f.lab + '</span>' + selH(f) + '</label>').join('') + (o.mid ? o.mid() : '') + (list().some(f => !f.main) ? '<button type="button" class="btn small tq-fb"' + at + ' data-flop aria-expanded="false">Фільтр</button>' : '');
     const chipT = f => { const v = F.v[f.k]; return f.chip ? f.chip(v) : f.opts ? f.lab.toLowerCase() + ': ' + (opts(f).find(x => x[0] === v) || [v, v])[1] : f.lab.toLowerCase() + ' ' + (f.type === 'date' ? dd(v) : v); };
     F.chips = t => F.on().length || ext().length ? '<div class="tq-chips"' + at + '><span class="muted">Відбір:</span>' + F.on().map(f => '<button type="button" class="tq-chip" data-flx="' + f.k + '" title="Прибрати з відбору">' + esc(chipT(f)) + ' ✕</button>').join('') + ext().map(x => x.k ? '<button type="button" class="tq-chip" data-flxx="' + esc(x.k) + '" title="Прибрати з відбору">' + esc(x.t) + ' ✕</button>' : '<span class="muted">' + esc(x.t) + '</span>').join('') + '<button type="button" class="linkbtn" data-flclr>скинути все</button>' + (t ? '<span class="muted">' + t + '</span>' : '') + '</div>' : '';
     const err = (e, on) => { if (on) e.setAttribute('aria-invalid', 'true'); else e.removeAttribute('aria-invalid'); const m = e.parentNode.querySelector('.tq-er'); if (m) m.hidden = !on; };
@@ -5465,7 +5432,7 @@
       const P = list().filter(f => !f.main), n = F.on().filter(f => !f.main).length, h = F.open && P.length ? '<div class="tq-fp" role="group" aria-label="Фільтр"' + at + '>' + P.map(fldH).join('') + '<div class="tq-fa" style="--fs:' + (P.length % 5 + 1) + '"><span class="tq-svs"></span>' + (o.saved === false ? '' : '<button type="button" class="btn small" data-flsave title="Зберегти відбір, щоб повертатись одним натиском">Зберегти…</button>') + '<button type="button" class="btn small primary" data-flclose>Готово</button></div></div>' : '';
       if (box._h !== h && !(h && box.firstChild && box.contains(document.activeElement) && box.firstChild.dataset.flt === o.key)) { box.innerHTML = h; box._h = h; }
       [box, bar].forEach(b => b.querySelectorAll('[data-flt="' + o.key + '"] [data-flk]').forEach(e => { const f = list().find(x => x.k === e.dataset.flk), v = F.v[e.dataset.flk] || (f && f.sort ? f.opts[0][0] : ''); const live = e === document.activeElement && e.tagName === 'INPUT'; if (e.value !== v && !live) e.value = v; if (e.tagName === 'SELECT') e.title = e.selectedIndex >= 0 ? e.options[e.selectedIndex].text : ''; else if (!live) err(e, false); }));
-      const s = box.querySelector('.tq-svs'), sh = s ? svH() : ''; if (s && s._h !== sh) { s.innerHTML = sh; s._h = sh; } const sb = box.querySelector('[data-flsave]'); if (sb) sb.hidden = !F.on().some(f => !f.nosave);
+      const s = box.querySelector('.tq-svs'), sh = s ? svH() : ''; if (s && s._h !== sh) { s.innerHTML = sh; s._h = sh; } const sb = box.querySelector('[data-flsave]'); if (sb) sb.hidden = !F.on().some(f => !f.nosave) && !(o.keep && ext().length);
       const db = box.querySelector('[data-flclose]'), c = o.count && F.on().length ? o.count() : null; if (db) db.textContent = !c ? 'Готово' : c[0] ? 'Показати ' + c[0] + '\u00a0' + plural(c[0], c[1], c[2], c[3]) : 'Закрити';
       const fb = bar.querySelector('[data-flop]'); if (fb) { fb.textContent = 'Фільтр' + (n ? ' · ' + n : ''); fb.setAttribute('aria-expanded', !!F.open); }
     };
@@ -5482,14 +5449,14 @@
       let b;
       if (h('[data-flop]')) { if (F.open) return F.close(); F.open = true; o.paint(); return focus(' .tq-fl :is(select, input)'); }
       if (h('[data-flclose]')) { F.close(); const c = document.querySelector('.tq-chips[data-flt="' + o.key + '"]'); if (c && window.innerWidth < 761) c.scrollIntoView({ block: 'start' }); return; }
-      if ((b = h('[data-flx]'))) { delete F.v[b.dataset.flx]; o.paint(); return focus(' [data-flx]') || focus('[data-flop]'); }
+      if ((b = h('[data-flx]'))) { const f = list().find(x => x.k === b.dataset.flx); if (f) drop(f); else delete F.v[b.dataset.flx]; o.paint(); return focus(' [data-flx]') || focus('[data-flop]'); }
       if ((b = h('[data-flxx]'))) { o.off(b.dataset.flxx); o.paint(); return focus(' [data-flx]') || focus('[data-flop]'); }
-      if (h('[data-flclr]')) { F.reset(); if (o.clear) o.clear(); o.paint(); return focus('[data-flop]'); }
-      if ((b = h('[data-flsv]'))) { const x = F.saved()[+b.dataset.flsv]; if (x) { if (o.clear) o.clear(); F.reset(x.v); } return o.paint(); }
+      if (h('[data-flclr]')) { F.clear(); o.paint(); return focus('[data-flop]'); }
+      if ((b = h('[data-flsv]'))) { const x = F.saved()[+b.dataset.flsv]; if (x) { if (o.clear) o.clear(); F.reset(x.v); if (o.back) o.back(x.x || {}); } return o.paint(); }
       if (h('[data-flsave]')) {
         const name = String(await askText('Назва відбору', 'напр. ' + (o.ph || 'мої'), 'Зберегти') || '').trim().slice(0, 40); if (!name) return;
         const v = {}; F.on().forEach(f => { if (!f.nosave) v[f.k] = F.v[f.k]; }); 
-        const L = F.saved().filter(x => x.name !== name); L.unshift({ name, v }); store.set(key(), JSON.stringify(L.slice(0, 12))); toast('✔ Відбір «' + esc(name) + '» збережено' + (F.on().some(f => f.nosave) ? ', без дат' : '')); return o.paint();
+        const L = F.saved().filter(x => x.name !== name); L.unshift(Object.assign({ name, v }, o.keep ? { x: o.keep() } : {})); store.set(key(), JSON.stringify(L.slice(0, 12))); toast('✔ Відбір «' + esc(name) + '» збережено' + (F.on().some(f => f.nosave) ? ', без дат' : '')); return o.paint();
       }
       if ((b = h('[data-flsvx]'))) { const L = F.saved(), i = +b.dataset.flsvx; if (!L[i] || !(await ask('Прибрати відбір «' + L[i].name + '»?', 'Записи це не змінює: зникне лише збережений відбір.', 'Прибрати'))) return; L.splice(i, 1); store.set(key(), JSON.stringify(L)); o.paint(); focus('[data-flop]'); }
     };
@@ -5500,6 +5467,17 @@
     document.addEventListener('change', e => { const F = fl(e) && of(e); if (F) { now(); F.set(e.target); } });
     document.addEventListener('input', e => { const F = fl(e) && e.target.tagName === 'INPUT' && of(e); if (!F) return; if (P && P.el !== e.target) now(); clearTimeout(T); P = () => F.set(e.target); P.el = e.target; T = setTimeout(now, 300); });
     document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const F = of(e); if (F && F.open) F.close(); }); }
+
+  /** «Рейси» (З-134, 02.01): фільтр — спільна частина. Логіст за замовчуванням бачить свої машини (def). */
+  const tbFl = tabFilter({ key: 'trips', ph: 'Альфа, неоплачені', count: () => [tbN, 'рейс', 'рейси', 'рейсів'], mid: () => tbYr(), paint: () => { tbKeep(); renderTripsBoss(); }, clear: () => { handClr(); tbTag = ''; },
+    keep: () => ({ tag: tbTag, log: tbFl.v.log || '' }), back: x => { tbTag = x.tag || ''; if (x.log != null) tbFl.v.log = x.log; },
+    extra: () => tbTag ? [{ k: 'tag', t: tbLab(tbActs().concat(TB_TAGS, LG_ST).find(t => t[0] === tbTag) || [tbTag, [tbTag]], tbN) }] : [], off: () => { handClr(); tbTag = ''; },
+    fields: () => { const O = tbO, L = a => (a || []).map(x => [x, x]); return [
+      { k: 'truck', lab: 'Машина', main: true, id: 'tbTk', opts: L(O.trucks) }, { k: 'log', lab: 'Логіст', main: true, id: 'tbLg', all: tbLg() ? 'усі машини' : 'усі', opts: (O.logs || []).map(n => [n, tbLogLab(n)]), def: () => tbLg() ? current.boss.me : '' },
+      { k: 'drv', lab: 'Водій', opts: L(O.drv) }, { k: 'cl', lab: 'Клієнт', opts: L(O.cl) }, { k: 'from', lab: 'Звідки', type: 'text', ph: 'будь-звідки' }, { k: 'to', lab: 'Куди', type: 'text', ph: 'будь-куди' }, { k: 'kind', lab: 'Тип', opts: TB_FOPT.kind },
+      { k: 'd1', lab: 'Завантаження з', type: 'date' }, { k: 'd2', lab: 'Завантаження по', type: 'date' }, { k: 'stage', lab: 'Етап', opts: TB_FOPT.stage }, { k: 'pay', lab: 'Оплата', opts: TB_FOPT.pay }]; } });
+  /** Відбори, збережені до спільного фільтра, переносимо раз; старий запис лишаємо на випадок повернення попередньої версії. */
+  { const s0 = tbFl.saved; tbFl.saved = () => { const lg = String((me && me.login) || ''), k = 'flt_trips_' + lg; if (store.get(k) == null) { let L = []; try { L = JSON.parse(store.get('tbSaved_' + lg) || '[]') || []; } catch (e) {} if (L.length) store.set(k, JSON.stringify(L.map(x => ({ name: x.name, v: Object.assign({}, x.f, x.truck ? { truck: x.truck } : {}, x.log ? { log: x.log } : {}), x: Object.assign({ tag: x.tag || '' }, x.log != null ? { log: x.log } : {}) })))); } return s0(); }; }
 
   /* ── «Гроші водіїв» (З-124; макет погоджено 26.12 14:14, логіст бачить під звіт — 14:15, вносить записи — 14:16, біля змін видно, хто й коли їх вніс — 14:16).
      Одна вкладка замість трьох таблиць «Нарахування», «Виплати й доплати», «Рухи коштів» (бухгалтеру вони лишаються). Керівник, адмін і логіст.
@@ -11862,9 +11840,9 @@
    */
   function paidMany(trip, after) {
     const w = document.createElement('div'), S = { list: [], on: {}, max: 30, seq: 0, busy: false }, key = x => x.trip + (x.part ? '#' + x.part : ''); w.className = 'ask-wrap';
-    const cl = {}; if (!trip) (current.rows || []).forEach(r => { const id = String(r['Рейс ID'] || ''); if (!(current.pay || {})[id] || (tbLog && tbLogOf(r) !== tbLog)) return;
+    const cl = {}; if (!trip) (current.rows || []).forEach(r => { const id = String(r['Рейс ID'] || ''); if (!(current.pay || {})[id] || (tbFl.v.log && tbLogOf(r) !== tbFl.v.log)) return;
       const n = String(r['Клієнт (як записано)'] || '').trim(), k = String(r['Клієнт ID'] || '') || n.toLowerCase(); if (k && !cl[k]) cl[k] = { id, n: trCl(n) || 'без назви' }; });
-    const C = Object.keys(cl).map(k => cl[k]).sort((a, b) => a.n.localeCompare(b.n, 'uk')), pre = !trip && tbF.cl && C.find(c => c.n === tbF.cl), td = isoDay(new Date());
+    const C = Object.keys(cl).map(k => cl[k]).sort((a, b) => a.n.localeCompare(b.n, 'uk')), pre = !trip && tbFl.v.cl && C.find(c => c.n === tbFl.v.cl), td = isoDay(new Date());
     w.innerHTML = '<div class="ask pm" role="dialog" aria-modal="true" aria-labelledby="pmT"><h2 id="pmT">Оплата клієнта</h2>' +
       (trip ? '<p class="pm-c" id="pmC"></p>' : '<label class="pm-f">Клієнт<select id="pmCl"><option value="">оберіть клієнта</option>' + C.map(c => '<option value="' + esc(c.id) + '"' + (pre === c ? ' selected' : '') + '>' + esc(c.n) + '</option>').join('') + '</select></label>') +
       '<div class="pm-l" id="pmL"></div><div class="pm-b"><label class="bz-fl"><span>Дата оплати</span><span class="bz-dtw"><button type="button" class="bz-dtb" id="pmDB" aria-label="Дата оплати, змінити">' + esc(ddmm(td)) + '</button><input type="date" id="pmD" class="bz-dtin" tabindex="-1" aria-hidden="true" value="' + td + '" max="' + td + '"></span></label><p class="pm-s" id="pmS" aria-live="polite"></p></div><p class="msg" id="pmM"></p>' +
@@ -16492,7 +16470,7 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
     if (lg) { store.del('panel_' + lg); store.del('buh_' + lg); }
     navBadge = {};
     if (lg) { store.del('tacho_' + lg); kvDel('scr_' + lg); kvDel('draft_exp_' + lg); kvDel('draft_tdoc_' + lg); kvDel('draft_trlph_' + lg); tpD = { plate: '', photos: [] }; kvDel('draft_rpt_' + lg); if (me && me.role) { shcWipe(shcKey(lg, me.role)); shcWipeView(''); kvDel(tfKey(lg, me.role)); kvDel('sync_' + lg + '|' + me.role); kvDel(rdKey(lg, me.role)); } } else shcKill(x => /^(shc|shcv|tf|sync|rd)[_|]/.test(x)).catch(() => {});   // чий був вхід, уже невідомо — стираємо всі копії
-    SHC = null; shcLoadP = null; Object.keys(apiFly).forEach(k => delete apiFly[k]); crD = null; lsWipe(); invOld = false; dmD = null; dmP = {}; dmSt = DM_ST0(); Object.values(FLT).forEach(f => { f.v = {}; f.open = false; }); $('dmFp').innerHTML = ''; $('dmFp')._h = ''; dmGen++; $('dmBody').innerHTML = ''; $('dmBar').innerHTML = ''; $('dmBar')._h = ''; $('dmSearch').value = ''; ux = null; uxS = []; uxSeq++; bzUx = null; $('unit').innerHTML = ''; od = odRet = null; odSeq++; $('old').innerHTML = ''; $('hlBody').innerHTML = ''; dcD = null; dcSeq++; dc = DC0(); $('dcBody').innerHTML = ''; $('dcH').textContent = 'Картка водія'; tc = null; pk = null; pkFiles = {}; pdDr = {}; pdOpen = ''; pdEd = ''; RD = null; tfLists = null; kvDel('rmpd'); RMPD_MEM = null; store.del('rmpdFile');   // приватне — не лишаємо на телефоні (безпека-11)
+    SHC = null; shcLoadP = null; Object.keys(apiFly).forEach(k => delete apiFly[k]); crD = null; lsWipe(); invOld = false; dmD = null; dmP = {}; dmSt = DM_ST0(); Object.values(FLT).forEach(f => { f.v = {}; f.open = false; }); tbLgInit = false; tbO = {}; tbTag = ''; $('dmFp').innerHTML = ''; $('dmFp')._h = ''; dmGen++; $('dmBody').innerHTML = ''; $('dmBar').innerHTML = ''; $('dmBar')._h = ''; $('dmSearch').value = ''; ux = null; uxS = []; uxSeq++; bzUx = null; $('unit').innerHTML = ''; od = odRet = null; odSeq++; $('old').innerHTML = ''; $('hlBody').innerHTML = ''; dcD = null; dcSeq++; dc = DC0(); $('dcBody').innerHTML = ''; $('dcH').textContent = 'Картка водія'; tc = null; pk = null; pkFiles = {}; pdDr = {}; pdOpen = ''; pdEd = ''; RD = null; tfLists = null; kvDel('rmpd'); RMPD_MEM = null; store.del('rmpdFile');   // приватне — не лишаємо на телефоні (безпека-11)
     Object.keys(localStorage).filter(k => /^rmpdSeen_|^hint_|^cuSent_/.test(k)).forEach(k => store.del(k));
     me = null; SCR = {};
     showLogin(silent ? 'Сесія завершилась — увійдіть ще раз.' + (OB.length ? ' На телефоні є не надіслані записи (' + OB.length + ') — після входу вони надішлються.' : '') : '');
