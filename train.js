@@ -75,7 +75,7 @@
     if (a === 'trip.status.undo') { const s = STEPS.find(x => S.ids[x] === d.id); if (!s) return no('Крок не знайдено'); delete S.at[s]; delete S.ids[s]; S.ord = S.ord.filter(x => x !== s); return status(); }
     if (a === 'trip.seen') { S.chgSeen = true; return { ok: true, n: 1 }; }
     if (a === 'tripdoc') return docs();
-    if (a === 'tripdoc.add') { const o = d.op || {}; if (has('розвантажено')) S.cmr = true; S.photos[o.id] = o.photo; S.docs.push({ id: o.id, kind: o.kind || 'Інше', note: o.note || '', at: Date.now(), who: ME.workerId, byDriver: true, photo: true }); return docs(); }
+    if (a === 'tripdoc.add') { const o = d.op || {}; if (has('розвантажено')) S.cmr = true; S.photos[o.id] = o.photo; if (AUTO) S.back = true; S.docs.push({ id: o.id, kind: o.kind || 'Інше', note: o.note || '', at: Date.now(), who: ME.workerId, byDriver: true, photo: true }); return docs(); }
     if (a === 'tripdoc.undo') { S.docs = S.docs.filter(x => x.id !== d.id); return docs(); }
     if (a === 'tripdoc.photo' || a === 'expense.photo') return S.photos[d.id] ? { ok: true, id: d.id, mime: 'image/jpeg', data: S.photos[d.id] } : no('Фото не знайдено');
     if (a === 'tripdoc.seen') return { ok: true, seen: 0 };
@@ -115,12 +115,13 @@
   function coach() {
     const nx = nextStep(), n = nx ? STEPS.indexOf(nx) + 1 : 9, x = nx ? n : 0;   // x: рейс уже пройдено — далі за бажанням, без номера кроку
     if (vis('tdoc')) {
-      const ph = document.querySelector('#tdSave'), need = nx === 'замитнення' || (!nx && !S.cmr) || (AUTO && (nx === 'завантажено' || nx === 'розвантажено')), did = { 'завантажено': 'Завантажився', 'розвантажено': 'Розвантажився' }[nx] || 'Замитнився', cmr = !nx || nx === 'розвантажено';
+      const ph = document.querySelector('#tdSave'), need = S.back && !ph ? false : nx === 'замитнення' || (!nx && !S.cmr) || (AUTO && (nx === 'завантажено' || nx === 'розвантажено')), did = { 'завантажено': 'Завантажився', 'розвантажено': 'Розвантажився' }[nx] || 'Замитнився', cmr = !nx || nx === 'розвантажено';
       if (need && ph) return [n, 'Фото вже тут', nx ? 'Перевірте їх і натисніть «' + did + ', надіслати».' : 'Перевірте й натисніть «Надіслати».', '#tdSave'];
       if (need) return [n, cmr ? 'Підписана CMR' : nx === 'завантажено' ? 'Фото CMR' : 'Фото паперів', 'Сфотографуйте будь-який папір або візьміть зразок.', '', 'sample'];
       return [n, S.docs.length ? 'Папери надіслано' : 'Документи рейсу', 'Поверніться до рейсу.', '', 'home'];
     }
     if (vis('exp')) return [x, 'Гроші', 'За що, сума, валюта, чим платили → «Записати». Спробуйте або поверніться до рейсу.', '', 'home'];
+    S.back = false;
     if (!vis('home')) return [x, 'Подивіться, що тут є', vis('truck') ? 'Сіли на машину — «Прийняти машину». Поверніться до рейсу.' : 'Потім поверніться до рейсу.', '', 'home'];
     if (S.chg && !S.chgSeen && document.querySelector('[data-chgok]')) return [n, 'Рейс змінився', 'Нова адреса розвантаження — нижче. Прочитайте й натисніть «Зрозумів».', '[data-chgok]'];
     if (nx === 'кордон пройдено' && !S.rmpdSeen && document.querySelector('#stBox [data-rmpd]')) return [n, 'RMPD готовий', 'Ось зелене «перевірено». Натисніть і подивіться.', '#stBox [data-rmpd]'];
