@@ -32,7 +32,7 @@ jobs:
       - name: Автоматичні етапи водія й навчальний рейс (штучний сервер)
         # 02.01.2027: головна водія на кожному стані, «Змінити етап», фото = етап; знімки — harness/out/auto_*.png
         if: always()
-        run: mkdir -p harness/out && node harness/autostage.mjs 2>&1 | tee harness/out/autostage.txt; test ${PIPESTATUS[0]} -eq 0
+        run: mkdir -p harness/out && B64=${{ github.event_name == 'workflow_dispatch' && '1' || '' }} node harness/autostage.mjs 2>&1 | tee harness/out/autostage.txt; test ${PIPESTATUS[0]} -eq 0
       - name: Знімки й звіт
         if: always()
         uses: actions/upload-artifact@v4

@@ -22,7 +22,7 @@ async function open(role, w, h, th, z, k) {
   const ans = d => { const a = d.action;
     if (a === 'login.code' || a === 'me') return Object.assign({ token: 'mock' }, R.me); if (a === 'batch') return { ok: true, results: (d.calls || []).map(ans) };
     if (a === 'trip.status' && (role === 'водій' || d.tripId === ID)) return AX[role === 'водій' ? 'driver' : 'office'][S.k];
-    if (a === 'trip.status.set') { S.sent.push(d); return AX.fix; } if (a === 'trip.status.add') { S.sent.push(d); S.k = d.event === 'розвантажено' ? 'done' : 'road'; return AX.driver[S.k]; }
+    if (a === 'trip.status.set') { S.sent.push(d); return AX.driver.back; } if (a === 'trip.status.add') { S.sent.push(d); S.k = d.event === 'розвантажено' ? 'done' : 'road'; return AX.driver[S.k]; }
     if (a === 'truck.state' && role === 'водій') return ua ? AX.uaState : AX.loadState;
     if (a === 'tripdoc.add') { S.sent.push(d); return { ok: true, trip: AX.driver.load.trip, trips: [], list: [{ id: d.op.id, kind: d.op.kind, note: '', at: Date.now(), byDriver: true, photo: true }], kinds: ['CMR', 'Інвойс', 'Інше'], undoMin: 15 }; }
     if (a === 'tripdoc' && role === 'водій') return { ok: true, trip: AX.driver[S.k].trip, trips: [], list: [], kinds: ['CMR', 'Інвойс', 'Накладна / ТТН', 'Митні (T1 / EX / TIR)', 'Вантаж', 'Пошкодження', 'Інше'], undoMin: 15, rmpd: null, ask: ua ? { must: ['ТТН'], ua: true } : { must: ['CMR', 'інвойс', 'митна декларація'] } };
@@ -36,7 +36,8 @@ async function open(role, w, h, th, z, k) {
   await p.goto(URL0, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('#code', { state: 'visible' }); await p.fill('#code', '1234567890'); await p.press('#code', 'Enter');
   await p.waitForFunction(() => !!document.body.dataset.role, null, { timeout: 30000 }); if (role === 'водій') await p.waitForSelector('#stBox .hero'); await p.waitForTimeout(1300); return p;
 }
-const shot = (p, n, o) => p.screenshot(Object.assign({ path: join(OUT, 'auto_' + n + '.png') }, o));
+// B64=1 — ще й у журнал запуску (рядки «IMG назва дані»): так знімки видно без скачування архіву
+const shot = async (p, n, o) => { await p.screenshot(Object.assign({ path: join(OUT, 'auto_' + n + '.png') }, o)); if (process.env.B64) console.log('IMG ' + n + ' ' + (await p.screenshot(Object.assign({ type: 'jpeg', quality: 55, scale: 'css' }, o))).toString('base64')); };
 const row = p => p.evaluate(() => (document.querySelector('.aurow > div') || {}).innerText || ''), big = p => p.evaluate(() => { const g = document.querySelector('#stBox .stgo'); return g ? g.textContent.trim() : ''; });
 
 /* Водій: стани */
