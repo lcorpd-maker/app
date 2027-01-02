@@ -491,13 +491,17 @@
     return set((!stGone(S) && pend('l')) || after || pend('u'));
   }
   /** «Змінити етап» на екрані (так само, як stSet_ на сервері): пізніші кроки знято, цей — поставлено чи з новим часом. */
-  function stSetLocal(o, step, pt, at, id) {
+  function stSetLocal(o, step, pt, at, id, tap) {
     const i = step ? o.steps.findIndex(x => stIs(x, step, pt)) : -1; if (step && i < 0) return o;
     o.steps.forEach((x, j) => { if (j > i && x.at) { x.at = ''; x.id = ''; delete x.how; delete x.rough; delete x.fix; } });
-    if (i >= 0) { const x = o.steps[i], was = x.at; if (!was || (at && Math.abs(new Date(was) - at) >= 6e4)) { x.at = new Date(at || Date.now()).toISOString(); x.id = id; x.fix = true; delete x.how; delete x.rough; } }
-    if (o.auto) { o.auto = Object.assign({}, o.auto, { left: undefined }); const p = o.auto.paper; if (p && (o.steps.find(x => x.step === p.step && x.at) || !p.late)) o.auto.paper = undefined; }
-    return stNextSet(o);
+    if (i >= 0) { const x = o.steps[i], was = x.at; if (!was || (at && Math.abs(new Date(was) - at) >= 6e4)) { x.at = new Date(at || tap || Date.now()).toISOString(); x.id = id; x.fix = true; delete x.how; delete x.rough; } }
+    return auPaper(stNextSet(o));
   }
+  /** Етап змінився на телефоні: фото просимо лише те, якого він ще чекає (сервер скаже точніше). */
+  function auPaper(o) {
+    const p = o.auto && o.auto.paper; if (p && !(o.next === p.step || (p.late && !o.steps.some(x => x.step === p.step && x.at)))) o.auto = Object.assign({}, o.auto, { paper: undefined, left: undefined }); return o;
+  }
+  const stSeen = v => v.steps.filter(x => x.at).map(x => x.step + '|' + (x.pt || ''));   // які етапи водій бачив, коли виправляв
   /** Межі часу кроку i: сусідні відмічені; між різними точками час не порівнюємо — їх могли проїхати не за планом. */
   const stLoHi = (v, i) => { const x = v.steps[i] || {}, ok = y => y.at && !(x.pt && y.pt && x.pt !== y.pt); return [v.steps.slice(0, i).filter(ok).pop(), v.steps.slice(i + 1).find(ok)]; };
   const stIs = (x, step, pt) => x.step === step && (x.pt || '') === (pt || '');
@@ -516,8 +520,8 @@
     const q = outbox().filter(x => /^trip\.status\.(add|set)$/.test(x.action) && x.data.tripId === sv.trip.id && x.data.event !== 'проблема');
     if (!q.length) return sv;
     const o = JSON.parse(JSON.stringify(sv));
-    let lx = null, lq = null; q.forEach(x => { if (x.action === 'trip.status.set') { stSetLocal(o, x.data.step, x.data.point, x.data.at || x.data.clientAt, 'q:' + x.data.opId); lx = null; lq = null; return; } lq = x; const st = o.steps.find(y => y.step === x.data.event && !y.at && (!x.data.point || (y.pt || stPt0(y.step)) === x.data.point)); if (st) { st.at = new Date(x.data.clientAt).toISOString(); st.id = 'q:' + x.data.opId; } lx = st || null; });
-    stNextSet(o); if (!lq) { o.last = null; return o; }
+    let lx = null, lq = null; q.forEach(x => { if (x.action === 'trip.status.set') { stSetLocal(o, x.data.step, x.data.point, x.data.at, 'q:' + x.data.opId, x.data.clientAt); lx = null; lq = null; return; } lq = x; const st = o.steps.find(y => y.step === x.data.event && !y.at && (!x.data.point || (y.pt || stPt0(y.step)) === x.data.point)); if (st) { st.at = new Date(x.data.clientAt).toISOString(); st.id = 'q:' + x.data.opId; } lx = st || null; });
+    auPaper(stNextSet(o)); if (!lq) { o.last = null; return o; }
     o.last = { event: lq.data.event, pt: ptNum(lx).trim(), at: new Date(lq.data.clientAt).toISOString(), id: 'q:' + lq.data.opId, canUndo: !obSending(lq) };
     return o;
   }
@@ -3468,29 +3472,34 @@
   const AU_BACK = { 'на завантаженні': 'Ще їду на завантаження', 'завантажено': 'Ще не завантажили', 'замитнення': 'Ще не замитнився', 'на кордоні': 'Ще не на кордоні', 'кордон пройдено': 'Ще не перетнув кордон', 'розмитнення': 'Ще не розмитнився', 'на розвантаженні': 'Ще їду на розвантаження', 'розвантажено': 'Ще не розвантажили' };
   const AU_FWD = { 'завантажено': 'Завантажився, їду далі', 'замитнення': 'Замитнився, їду далі', 'кордон пройдено': 'Перетнув кордон, їду далі', 'розмитнення': 'Розмитнився, їду далі' };
   /** «Який зараз етап?» — назад, далі, інший етап, інший час. Нічого не натиснув — нічого не змінилось. */
-  function stFixSheet(v) {
+  function stFixSheet(v, send) {   // send — звичайна відмітка наступного кроку (renderStatus): вона нічого не стирає
     const S = v.steps, i = S.reduce((m, x, j) => x.at ? j : m, -1), cur = S[i], prev = S.slice(0, Math.max(0, i)).filter(x => x.at).pop(), nx = stNextX(v), lab = x => stLab(x).replace('Я на', 'На'), w = document.createElement('div'); w.className = 'ask-wrap';
     const b = (a, t, sub) => '<button type="button" class="btn aub" data-x="' + a + '"><b>' + esc(t) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</button>';
     w.innerHTML = '<div class="ask tsheet aufix" role="dialog" aria-modal="true" aria-labelledby="afT"><h2 id="afT">Який зараз етап?</h2><p class="muted">' + (cur ? 'Записано: <b>' + esc(AU_NOW[cur.step] + ptNum(cur)) + '</b> ' + esc(stAt(cur)) + (stFrom(cur) ? ', ' + esc(stFrom(cur).replace('записано ', '')) : '') : 'Поки нічого не записано.') + '</p>' +
-      (cur ? b('back', AU_BACK[cur.step] + (ptNum(cur) ? ' (' + ptNum(cur).trim() + ')' : '')) : '') + (nx ? b('fwd', (AU_FWD[nx.step] || lab(nx)) + (AU_FWD[nx.step] ? ptNum(nx) : '')) : '') + (cur ? b('time', 'Етап той, час інший') : '') + b('all', 'Інший етап') +
+      (cur ? b('back', AU_BACK[cur.step] + (ptNum(cur) ? ' (' + ptNum(cur).trim() + ')' : '')) : '') + (nx ? b('fwd', (AU_FWD[nx.step] || lab(nx)) + (AU_FWD[nx.step] ? ptNum(nx) : '')) : '') + (cur ? b('time', 'Виправити час') : '') + b('all', 'Інший етап ▾') +
       '<div class="aulist" id="afL" hidden>' + S.map((x, j) => j === i || x === nx ? '' : b('s' + j, AU_NOW[x.step] + ptNum(x), x.at ? stAt(x) : '')).join('') + '</div><div class="ask-btns one"><button type="button" class="btn" data-a="0">Нічого не міняти</button></div></div>';
-    const close = () => w.remove();
+    const close = () => w.remove(), t0 = Date.now(), same = () => { if (stCur && stCur.trip && stCur.trip.id === v.trip.id && stSeen(stCur).join() === stSeen(v).join()) return true; toast('Етап тим часом змінився — перевірте.'); if ($('stBox')) renderStatus(); return false; };
     w.onclick = async e => {
+      if (Date.now() - t0 < 400) return;   // другий дотик подвійного натиску
       if (e.target === w || e.target.closest('[data-a="0"]')) return close(); const t = e.target.closest('[data-x]'); if (!t) return; const a = t.dataset.x;
       if (a === 'all') { const L = $('afL'); L.hidden = !L.hidden; t.setAttribute('aria-expanded', String(!L.hidden)); if (!L.hidden) L.scrollIntoView({ block: 'nearest', behavior: smooth() }); return; }
-      let to = a === 'back' ? prev || null : a === 'fwd' ? nx : a === 'time' ? cur : S[+a.slice(1)], at; close();
+      let to = a === 'back' ? prev || null : a === 'fwd' ? nx : a === 'time' ? cur : S[+a.slice(1)], at; close(); if (!same()) return;
+      if (a === 'fwd') return send(nx.step, '', false, undefined, nx.pt);
       if (a === 'time') { const [lo, hi] = stLoHi(v, i); at = await askWhen(cur.step, lo && lo.at, hi && hi.at, cur.at, cur); if (!at || Math.abs(at - new Date(cur.at)) < 6e4) return; }
-      const fin = to && to.step === 'розвантажено' && !to.at; if (fin && !await ask('Машину розвантажили?', 'Рейс буде закрито без фото. Підписану ' + ((v.auto.paper || {}).doc || 'CMR') + ' додайте, щойно зможете.', 'Так, розвантажили')) return;
+      const fin = to && to.step === 'розвантажено' && !to.at, end = fin && !S.some(x => x.step === 'розвантажено' && !x.at && x !== to); if (fin && !await ask('Машину розвантажили?', (end ? 'Рейс буде закрито без фото. ' : 'Це розвантаження' + ptNum(to) + '. ') + 'Підписану ' + ((v.auto.paper || {}).doc || 'CMR') + ' додайте, щойно зможете.', 'Так, розвантажили')) return;
       const gone = S.filter((x, j) => x.at && j > S.indexOf(to)).length; if (a[0] === 's' && gone && !await ask('Повернути етап?', 'Пізніші етапи буде знято: ' + gone + '. Логіст це побачить.', 'Так, повернути')) return;
+      if (!same()) return; if (end) cmrAskSet(v);
       stSetSend(v, to, at);
     };
     document.body.appendChild(w); const f = w.querySelector('[data-x]'); if (f) f.focus();
   }
+  /** Рейс закрито без підписаної CMR — нагадаємо, навіть коли на екрані вже наступний рейс. */
+  const cmrAskSet = v => { if (me.role === 'водій' && !me.viewAs && !((v.docsAsk && v.docsAsk.must || []).length === 1 && v.docsAsk.have > 0)) store.set('cmrAsk', JSON.stringify({ doc: v.docsAsk && v.docsAsk.ua ? 'ТТН' : undefined, login: me.login, id: v.trip.id, from: v.trip.from, to: v.trip.to, at: Date.now() })); };
   function stSetSend(v, to, at) {
     if (stPending) { toast('Зачекайте секунду — попередня відмітка ще зберігається.'); return; }
     const prev = stCur, o = JSON.parse(JSON.stringify(v)), lab = to ? AU_NOW[to.step] + ptNum(to) : 'Їдете на завантаження'; stSetLocal(o, to ? to.step : '', to ? to.pt : '', at, 'new'); o.last = null;
     stCur = o; stPending = true; vib(30); renderStatus('Етап: <b>' + esc(lab) + '</b> · <span class="muted">надсилаю логісту…</span>', true); window.scrollTo(0, 0);
-    apiQ('trip.status.set', { tripId: v.trip.id, step: to ? to.step : '', point: (to && to.pt) || undefined, at: at || undefined }, 'етап: ' + lab.toLowerCase())
+    apiQ('trip.status.set', { tripId: v.trip.id, step: to ? to.step : '', point: (to && to.pt) || undefined, at: at || undefined, seen: stSeen(v) }, 'етап: ' + lab.toLowerCase())
       .then(r => { stPending = false; if (r.queued) { o.steps.forEach(x => { if (x.id === 'new') x.id = 'q:' + r.opId; }); if ($('stBox')) renderStatus('Етап: <b>' + esc(lab) + '</b> · <b>надішлеться само</b>', true); return; }
         stCur = stN(r); if ($('stBox')) renderStatus(TRAIN ? '✔ Етап змінено' : '✔ Етап змінено, логіст бачить', true); })
       .catch(e => { stPending = false; stCur = prev; if ($('stBox')) renderStatus(); toast('<b>Етап не змінено</b>: ' + esc(errT(e)), 'err', !isTemp(e) && logTel() ? { label: 'Подзвонити логісту', run: callLog } : { label: 'Спробувати ще раз', run: () => stSetSend(v, to, at) }); });
@@ -3506,7 +3515,7 @@
     const ahead = nextIdx >= 0 ? v.steps.slice(nextIdx + 1).filter(x => !x.at) : [], lastT = v.last ? v.last.event + (v.last.pt ? ' ' + v.last.pt : '') : '';
     const CU = v.cust && (v.next === 'замитнення' || (v.auto && v.next === 'завантажено')) && me.role === 'водій' ? v.cust : null, sent0 = v.trip && !!store.get('cuSent_' + v.trip.id), cuSent = CU && sent0, daRest = sent0 && v.docsAsk && v.docsAsk.early && !v.docsAsk.ua;   // пакет надіслано ще до замитнення — просимо лише те, чого могло бракувати
     const AU = me.role === 'водій' && v.auto ? v.auto : null, paper = AU && AU.paper, auKey = 'hint_au_' + v.trip.id, auAsk = paper && AU.left && !CU && !stPending && +(store.get(auKey) || 0) < Date.now() && !outbox().some(x => x.action === 'tripdoc.add' && x.data.tripId === v.trip.id);   // 02.01: етапи пише програма (сервер, AutoStage.gs)
-    const chip = CU ? (CU.left ? 'поїхав з митниці' : 'на замитненні') : v.last ? (many && nx && nx.pt && nx.step === ST_LU.u[0] && !v.last.pt ? 'їде на розвантаження' : lastT) : (p.state === 'зараз' ? 'в роботі' : 'заплановано');
+    const chip = CU ? (CU.left ? 'поїхав з митниці' : 'на замитненні') : v.last ? (many && nx && nx.pt && nx.step === ST_LU.u[0] && !v.last.pt ? 'їде на розвантаження' : lastT) : AU && v.steps.some(x => x.at) ? (x => x.step + ptNum(x))(v.steps.filter(x => x.at).pop()) : (p.state === 'зараз' ? 'в роботі' : 'заплановано');
     const facts = ['машина ' + esc(v.trip.truck) + (v.trailer ? ' · причіп ' + esc(v.trailer) : '') + (v.trlAsk && v.trlAsk.side === 'водій' ? ' (логіст ще погоджує: ' + esc(v.trlAsk.plate || 'без причепа') + ')' : ''), p.cargo ? esc(p.cargo) : '', v.trip.crossing ? 'перехід ' + esc(v.trip.crossing) : '', p.adr ? '<b>АДР</b>' : ''].filter(Boolean).join(' · ');
     // підказка за GPS (Hints.gs): «Схоже, ви на кордоні — підтвердіть»; «Ні, ще не там» — ховаємо на 3 год для цього кроку
     const hk = v.hint ? 'hint_' + v.trip.id + '_' + v.hint.step + (v.hint.pt || '') : '', snoozed = hk && +(store.get(hk) || 0) > Date.now();
@@ -3521,7 +3530,7 @@
     const fTop = rmpdUp && (rmpdBad || eTop) && !eBad;   // угорі: ще не перевірено або попереду в'їзд у Польщу
     let h = trlDrvCard(v.trlAsk, v.trip.truck) + trlNoCard(v.trlNo) + entry + (rmpdUp && !entry ? rmpdW : '') + (fTop ? rmpdF : '') + chgCard(p) + (ask1 ? '<section class="docask" role="status"><button type="button" class="docask-go" id="daGo"><b>' + (daRest ? 'Додайте митну декларацію' : 'Надішліть ' + (v.docsAsk.ua ? 'ТТН' : (v.docsAsk.must || []).length === 1 ? v.docsAsk.must[0] : 'документи')) + '</b><small>' + (daRest ? 'якщо її ще немає серед фото' : v.docsAsk.early ? 'уже є фото: ' + v.docsAsk.early : v.docsAsk.ua || (v.docsAsk.must || []).length === 1 ? 'фото кожної сторінки' : 'CMR, інвойс, декларація') + '</small></button><button type="button" class="btn" id="daNo">' + (v.docsAsk.early ? 'Усе надіслано' : 'Пізніше') + '</button></section>' : '') + (v.hint && !(CU && v.hint.step === 'замитнення') && !snoozed && !stPending ? '<section class="hintcard" role="status"><b>📍 ' + esc(v.hint.text) + '?</b><span>' + (v.hint.stoppedMin ? 'Машина стоїть тут ' + (v.hint.stoppedMin >= 60 ? Math.floor(v.hint.stoppedMin / 60) + ' год ' : '') + (v.hint.stoppedMin % 60) + ' хв. ' : 'Так показує GPS. ') + 'Якщо так — підтвердіть.</span>' +
       '<div class="ask-btns"><button class="btn" id="hintNo">Ні, ще не там</button><button class="primary" id="hintYes">Так, підтверджую</button></div></section>' : '') +
-      (auAsk ? '<section class="hintcard auask" role="status"><b>' + (paper.step === 'завантажено' ? 'Завантажились' : 'Розвантажились') + '? Додайте ' + esc(paper.doc) + '</b><span>Машина вже поїхала зі складу. Сфотографуйте ' + esc(paper.doc) + ' кнопкою внизу.</span><div class="ask-btns one"><button class="btn" id="auNo">Ще ні, чекаю</button></div></section>' : '');
+      (auAsk ? '<section class="hintcard auask" role="status"><b>' + (paper.late ? 'Немає фото ' + esc(paper.doc) + ' із завантаження' : (paper.step === 'завантажено' ? 'Завантажились' : 'Розвантажились') + '? Додайте ' + esc(paper.doc)) + '</b><span>' + (paper.late ? 'Сфотографуйте її на стоянці, кнопка внизу.' : 'Машина вже поїхала зі складу. Сфотографуйте ' + esc(paper.doc) + ' кнопкою внизу.') + '</span><div class="ask-btns one"><button class="btn" id="auNo">' + (paper.late ? 'Пізніше' : 'Ще ні, чекаю') + '</button></div></section>' : '');
     h += '<article class="hero">' +
       '<div class="meta"><span>Рейс ' + esc(v.trip.id) + '</span><span class="st">' + esc(chip) + '</span></div>' +
       '<div><div class="to">' + (cp ? esc(ptLbl(cp)) : loaded ? 'Розвантаження' : 'Завантаження') + '</div><div class="city">' + esc(cp ? cp.city : loaded ? v.trip.to : v.trip.from) + '</div>' +
@@ -3536,7 +3545,7 @@
     const probOpen = v.next ? (v.problems || []).filter(x => x.state !== 'вирішено') : [], note = '<div class="stnote">' + (msg ? '<div class="stmsg" role="status">' + msg + '</div>' : v.last && v.last.canUndo ? '<div class="stmsg">✔ Відмічено: <b>' + esc(lastT) + '</b></div>' : '') + (v.last && v.last.canUndo && !noUndo ? '<div class="undo-line"><button class="link" id="stUndo">' + svgI('M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3') + '<span>Скасувати' + (left ? '<i> · ' + left + '\u00a0хв</i>' : '') + '<small>' + (left ? 'ще ' + left + '\u00a0хв<br>' : '') + '«' + esc(lastT) + '»</small></span></button></div>' : '') + '</div>';   // З-085: над кнопкою кроку — її видно одразу
     const aheadH = (ahead.length ? '<p><button class="link" id="stAhead">Пропустити крок</button></p><div id="stAheadBox" class="stahead" hidden><p class="muted small">Попередні кроки лишаться невідміченими — їх можна дописати потім.</p>' + ahead.map(x => '<button class="btn" data-st="' + esc(x.step) + '" data-pt="' + esc(x.pt || '') + '">' + esc(stLab(x)) + '</button>').join('') + '</div>' : '');
     // 24.12 (власниця): машина стала на митниці (GPS, сервер — v.cust) — не питаємо «чи ви на замитненні»; головна кнопка — документи, надіслав — замитнений
-    h += '<div id="tbPre"></div><div class="next-action' + (CU || paper ? ' custgo' : '') + '">' + note + (CU ? '<div class="cugo' + (cuSent ? '' : ' one') + '">' + (cuSent ? '<button type="button" class="primary stgo" data-st="замитнення" data-pt="">' + svgI('M5 12l5 5L20 7') + '<span>Замитнився</span></button><button type="button" class="btn" id="cuDocs">Додати ще фото</button>' : '<button type="button" class="primary stgo" id="cuDocs">' + svgI('M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 100-8 4 4 0 000 8z') + '<span>Додати документи</span></button>') + '</div>' + (AU ? '' : aheadH) : paper ? '<div class="cugo' + (paper.late && v.next ? '' : ' one') + '"><button type="button" class="primary stgo" id="auDoc">' + svgI('M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 100-8 4 4 0 000 8z') + '<span>Додати ' + esc(paper.doc) + '</span></button>' + (paper.late && v.next ? '<button type="button" class="btn" data-st="' + esc(v.next) + '" data-pt="' + esc(v.nextPt || '') + '">' + esc(nx ? stLab(nx) : ST_LABEL[v.next] || v.next) + '</button>' : '') + '</div><p>' + (paper.step === 'завантажено' ? 'Фото підтвердить, що вас завантажили.' : 'Фото з підписом отримувача закриє ' + (many && nx && nx.of > 1 ? 'це розвантаження.' : 'рейс.')) + '</p>' : v.next ? '<button class="' + (AU && (AU_SELF.includes(v.next) || v.next === 'розмитнення') ? 'btn' : 'primary') + ' stgo" data-st="' + esc(v.next) + '" data-pt="' + esc(v.nextPt || '') + '"' + (stPending ? ' disabled' : '') + '>' + svgI('M5 12l5 5L20 7') + esc(nx ? stLab(nx) : ST_LABEL[v.next] || v.next) + '</button><p>' + esc(AU && AU_SELF.includes(v.next) ? 'Програма запише це сама. Кнопка — якщо вона не помітила.' : ST_HINT[v.next] || '') + '</p>' + (AU ? '' : aheadH)
+    h += '<div id="tbPre"></div><div class="next-action' + (CU || paper ? ' custgo' : '') + '">' + note + (CU ? '<div class="cugo' + (cuSent ? '' : ' one') + '">' + (cuSent ? '<button type="button" class="primary stgo" data-st="замитнення" data-pt="">' + svgI('M5 12l5 5L20 7') + '<span>Замитнився</span></button><button type="button" class="btn" id="cuDocs">Додати ще фото</button>' : '<button type="button" class="primary stgo" id="cuDocs">' + svgI('M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 100-8 4 4 0 000 8z') + '<span>Додати документи</span></button>') + '</div>' + (AU ? '' : aheadH) : paper ? '<div class="cugo' + (paper.late && v.next ? '' : ' one') + '"><button type="button" class="primary stgo" id="auDoc">' + svgI('M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 100-8 4 4 0 000 8z') + '<span>Додати ' + (paper.step === 'розвантажено' ? 'підписану ' : '') + esc(paper.doc) + '</span></button>' + (paper.late && v.next ? '<button type="button" class="btn" data-st="' + esc(v.next) + '" data-pt="' + esc(v.nextPt || '') + '">' + esc(nx ? stLab(nx) : ST_LABEL[v.next] || v.next) + '</button>' : '') + '</div><p>' + (paper.step === 'завантажено' ? 'Фото підтвердить, що вас завантажили.' : 'Фото з підписом отримувача закриє ' + (many && nx && nx.of > 1 ? 'це розвантаження.' : 'рейс.')) + '</p>' : v.next ? '<button class="' + (AU && (AU_SELF.includes(v.next) || /мит/.test(v.next)) ? 'btn' : 'primary') + ' stgo" data-st="' + esc(v.next) + '" data-pt="' + esc(v.nextPt || '') + '"' + (stPending ? ' disabled' : '') + '>' + svgI('M5 12l5 5L20 7') + esc(nx ? stLab(nx) : ST_LABEL[v.next] || v.next) + '</button><p>' + esc(AU && AU_SELF.includes(v.next) ? 'Програма запише це сама. Кнопка — якщо вона не помітила.' : ST_HINT[v.next] || '') + '</p>' + (AU ? '' : aheadH)
       : (msg || (v.last && v.last.canUndo) ? '' : '<div class="cinfo">Усі кроки рейсу відмічено. Дякуємо!</div>') + (v.docsAsk && !v.docsAsk.ua && !((v.docsAsk.must || []).length === 1 && v.docsAsk.have > 0) && !store.get('cmrSent_' + v.trip.id) && !(AU && /^за фото/.test((v.steps[lastIdx] || {}).how || '')) ? '<button class="primary stgo" id="daEnd">📄 Надіслати підписану CMR</button>' : '')) + '</div>';
     if (v.rmpd && v.rmpd.file) { const ver = v.rmpd.ver, tid = v.trip.id; setTimeout(() => { if (!rmpdCached(ver) && navigator.onLine) rmpdFetch(tid, ver).catch(() => {}); }, 1500); }   // на кордоні може не бути зв'язку — завантажуємо заздалегідь
     if (!probOpen.length) h += probNotes((v.problems || []).filter(x => v.next || x.answer));   // рейс завершено — «їхати не можу» вже не про зараз
@@ -3562,11 +3571,11 @@
       const prev = stCur, now = new Date(when || Date.now()).toISOString(), o = JSON.parse(JSON.stringify(v));
       { o.steps.forEach(x => { if (stIs(x, event, pt)) { x.at = now; x.id = 'new'; } });
         if (o.done != null) { o.done0 = o.done; o.done = Math.min(99, o.done + stgW(event, v)); }   // поки сервер не відповів — той самий внесок етапу
-        stNextSet(o); if (!when) o.last = { event, pt: ptNum(sx).trim(), at: now, id: 'new', canUndo: false }; }
-      if (all && me.role === 'водій' && !me.viewAs && !((v.docsAsk && v.docsAsk.must || []).length === 1 && v.docsAsk.have > 0)) store.set('cmrAsk', JSON.stringify({ doc: v.docsAsk && v.docsAsk.ua ? 'ТТН' : undefined, login: me.login, id: v.trip.id, from: v.trip.from, to: v.trip.to, at: Date.now() }));
+        auPaper(stNextSet(o)); if (!when) o.last = { event, pt: ptNum(sx).trim(), at: now, id: 'new', canUndo: false }; }
+      if (all) cmrAskSet(v);
       stCur = o; stPending = true;
       renderStatus('✔ Відмічено: <b>' + esc(evT) + '</b> · <span class="muted">надсилаю логісту…</span>'); if (!when) window.scrollTo(0, 0);
-      apiQ('trip.status.add', { tripId: v.trip.id, event, point: pt || stPt0(event), text, clientAt: when || undefined }, evT)
+      apiQ('trip.status.add', { tripId: v.trip.id, event, point: pt || stPt0(event), text, clientAt: when || undefined, doc: AU && cuSent && event === 'замитнення' ? 1 : undefined }, evT)
         .then(r => { stPending = false;
           if (r.queued) { if (!when) stCur.last = { event, pt: ptNum(sx).trim(), at: now, id: 'q:' + r.opId, canUndo: true }; stCur.steps.forEach(x => { if (x.id === 'new') x.id = 'q:' + r.opId; });
             if ($('stBox')) renderStatus('✔ Відмічено: <b>' + esc(evT) + '</b> · <b>надішлеться само</b>'); return; }
@@ -3581,7 +3590,7 @@
     if ($('cuDocs')) $('cuDocs').onclick = () => openTdoc(v.trip.id);
     if ($('auDoc')) $('auDoc').onclick = () => openTdoc(v.trip.id);
     if ($('auNo')) $('auNo').onclick = () => { store.set(auKey, String(Date.now() + 3 * 3600000)); renderStatus(); };
-    if ($('stFix')) $('stFix').onclick = () => stFixSheet(v);
+    if ($('stFix')) $('stFix').onclick = () => stFixSheet(v, send);
     if ($('daGo')) $('daGo').onclick = () => openTdoc(v.trip.id);
     if ($('daEnd')) $('daEnd').onclick = () => openTdoc(v.trip.id);
     box.querySelectorAll('.rmpdalert').forEach(b => b.onclick = () => { rmpdOpen(b.dataset.rmpd, b.dataset.ver); b.remove(); });
@@ -12592,8 +12601,8 @@
     if (!tripOn() || !$('tripSt')) return;
     const D = tripD, id = D.id, r = D.r, v = stN(D.st);
     if (!v) { tcStopsPaint({ steps: [] }); if ($('tcSum_go')) $('tcSum_go').textContent = 'кроків водія ще немає'; $('tripSt').innerHTML = '<p class="muted small">Кроків водія ще немає.</p>'; tcShut('go'); return; }
-        const any = v.steps.some(x => x.at) || (v.problems || []).length, last = v.steps.map(x => !!x.at).lastIndexOf(true);
-        { const sg = $('tcSum_go'), lp = last >= 0 ? v.steps[last] : null, np = (v.problems || []).filter(p => p.state !== 'вирішено').length; if (sg) sg.textContent = [lp ? cap(lp.step) + ptNum(lp) + ' · ' + tkTime(lp.at) : (me.role === 'водій' ? 'кроків не відмічали' : 'водій ще нічого не відмітив'), np ? np + ' ' + plural(np, 'проблема', 'проблеми', 'проблем') + ' водія' : ''].filter(Boolean).join(' · '); }
+        const AS = v.autoSt, any = v.steps.some(x => x.at) || (v.problems || []).length, last = v.steps.map(x => !!x.at).lastIndexOf(true);
+        { const sg = $('tcSum_go'), lp = last >= 0 ? v.steps[last] : null, np = (v.problems || []).filter(p => p.state !== 'вирішено').length; if (sg) sg.textContent = [lp ? cap(lp.step) + ptNum(lp) + ' · ' + tkTime(lp.at) : (me.role === 'водій' ? 'кроків не відмічали' : AS ? 'етапів ще немає' : 'водій ще нічого не відмітив'), np ? np + ' ' + plural(np, 'проблема', 'проблеми', 'проблем') + ' водія' : ''].filter(Boolean).join(' · '); }
         if (last >= 0 && $('tripBadge')) { const lx = v.steps[last], ev = lx.step, part = v.points && v.points.text && /^(розвантажено|завантажено)$/.test(ev) && v.next; $('tripBadge').innerHTML = tcSaid(id, ev) || (part ? badge('go', 'В дорозі · ' + v.points.text) : '') || badge(ST_GRP[ev] || 'go', cap(ev) + ptNum(lx)); }
         tcStopsPaint(v);
         const office = ['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0, ST_W = { 'нова': 'нова', 'в роботі': 'в роботі', 'вирішено': 'вирішено' };   // v51: перегляд — без «Відмітити за водія» / відповідей
@@ -12604,10 +12613,11 @@
         const unlSt = v.points && v.steps.some(x => x.step === 'розвантажено' && !x.at) ? null : v.steps.filter(x => x.step === 'розвантажено' && x.at).pop(),   // З-092: дата кінця рейсу — лише коли розвантажено всі точки
           unlD = unlSt ? new Date(unlSt.at) : null, unlIso = unlD ? unlD.getFullYear() + '-' + String(unlD.getMonth() + 1).padStart(2, '0') + '-' + String(unlD.getDate()).padStart(2, '0') : '';
         const unlBtn = office && unlSt && !r['Дата розвантаження'] && canTrip() ? '<p><button class="btn" id="tripUnl">Поставити дату розвантаження: ' + esc(unlIso.split('-').reverse().join('.')) + '</button></p>' : '';   // логіст №12
-        const done0 = !!r['Дата розвантаження'] || trEnded(r), mark1 = v.next && (!done0 || (any && !unlSt && Date.now() - new Date(r['Дата розвантаження'] || r['Дата завантаження'] || 0) < 7 * 864e5)), markBtn = (office && mark1 ? '<p><button class="btn" id="tripMark">Відмітити за водія: «' + esc(stLab(stNextX(v) || { step: v.next })) + '»</button></p>' : '') + unlBtn;   // логіст №11
+        const done0 = !!r['Дата розвантаження'] || trEnded(r), mark1 = v.next && (!done0 || (any && !unlSt && Date.now() - new Date(r['Дата розвантаження'] || r['Дата завантаження'] || 0) < 7 * 864e5)), markBtn = (office && mark1 ? '<p><button class="btn" id="tripMark">Відмітити за водія: «' + esc(stLab(stNextX(v) || { step: v.next })) + '»</button></p>' : '') + (AS && office && canTrip() && last >= 0 ? '<p><button type="button" class="link" id="tripBack">Зняти останній етап</button></p>' : '') + unlBtn;   // логіст №11
         if (!any && done0) { $('tripSt').innerHTML = '<p class="muted small">Водій кроків не відмічав.</p>'; tcShut('go'); return; }   // закритий рейс без кроків — коротко, без порожнього блоку
-        $('tripSt').innerHTML = '<section class="card tsteps"><h2>Кроки рейсу від водія</h2>' + (any ? '<ol class="tl">' + v.steps.map((x, i) => '<li class="' + (i === last ? 'now' : x.at ? 'done' : 'todo') + '"><span class="dot" aria-hidden="true"></span><span class="tl-t">' + esc(cap(x.step)) + (ptNum(x) ? ' <span class="pt-nw">' + esc(ptNum(x).trim()) + '</span>' : '') + (i === last ? '<span class="sr"> — зараз</span>' : '') + '</span>' + (x.at ? '<small>' + (office && canTrip() && x.id ? '<button type="button" class="tl-fix" data-stt="' + esc(x.id) + '" title="Виправити час" aria-label="Виправити час: ' + esc(x.step + ptNum(x)) + ', ' + tkTime(x.at) + '">' + (x.rough ? '≈\u00a0' : '') + tkTime(x.at) + ' ✎</button>' : tkTime(x.at)) + (x.how || x.fix ? '<i class="tl-how">' + esc(x.fix ? 'виправлено' + (x.by === 'водій' ? ' водієм' : '') : x.how) + '</i>' : '') + '</small>' : i < last ? '<small>пропущено</small>' : '') + '</li>').join('') + '</ol>' +
-          (v.problems || []).map(probH).join('') : '<p class="muted">Водій ще нічого не відмітив.</p>') + (office ? chgOffice(v.drvChg) : '') + markBtn + '</section>';
+        $('tripSt').innerHTML = '<section class="card tsteps"><h2>Кроки рейсу від водія</h2>' + (any ? '<ol class="tl">' + v.steps.map((x, i) => '<li class="' + (i === last ? 'now' : x.at ? 'done' : 'todo') + '"><span class="dot" aria-hidden="true"></span><span class="tl-t">' + esc(cap(x.step)) + (ptNum(x) ? ' <span class="pt-nw">' + esc(ptNum(x).trim()) + '</span>' : '') + (i === last ? '<span class="sr"> — зараз</span>' : '') + '</span>' + (x.at ? '<small>' + (office && canTrip() && x.id ? '<button type="button" class="tl-fix" data-stt="' + esc(x.id) + '" title="Виправити час" aria-label="Виправити час: ' + esc(x.step + ptNum(x)) + ', ' + tkTime(x.at) + '">' + (x.rough ? '≈\u00a0' : '') + tkTime(x.at) + ' ✎</button>' : tkTime(x.at)) + (x.how || x.fix ? '<i class="tl-how">' + esc(x.fix ? 'виправлено' + (x.by === 'водій' ? ' водієм' : '') : x.how) + '</i>' : '') + '</small>' : i < last || (AS && x.step === AS.step && AS.left) ? '<small>' + (AS ? (x.step === AS.step ? (AS.left ? 'виїхав, ' + esc(AS.doc) + ' немає' : 'чекаємо ' + esc(AS.doc)) : 'не записано') + (office && canTrip() && i < last ? '<button type="button" class="tl-fix tl-add" data-stm="' + i + '">відмітити</button>' : '') : 'пропущено') + '</small>' : '') + '</li>').join('') + '</ol>' +
+          (AS && AS.off ? '<p class="muted small">Водій зняв етап «' + esc(cap(AS.off)) + '», ' + tkTime(AS.at) + '</p>' : '') +
+          (v.problems || []).map(probH).join('') : '<p class="muted">' + (AS ? 'Етапів ще немає.' + (AS.off ? ' Водій зняв «' + esc(cap(AS.off)) + '», ' + tkTime(AS.at) + '.' : '') : 'Водій ще нічого не відмітив.') + '</p>') + (office ? chgOffice(v.drvChg) : '') + markBtn + '</section>';
     if (Date.now() - tripToPb < 6000) tcShow('go');
     if (Date.now() - tripToPb < 6000) [80, 500].forEach(ms => setTimeout(() => { const x = $('tripPb'); if (x && Date.now() - tripToPb < 7000) x.scrollIntoView({ block: 'center' }); }, ms));
     $('tripSt').querySelectorAll('[data-pph]').forEach(b => b.onclick = async () => { if (await tdShowPhoto(b.dataset.pph)) tdSeen(b.dataset.pph); });
@@ -12629,11 +12639,17 @@
     $('tripSt').querySelectorAll('[data-stt]').forEach(b => b.onclick = async () => { const i = v.steps.findIndex(x => x.id === b.dataset.stt), x = v.steps[i], [lo, hi] = stLoHi(v, i); if (!x) return;
       const t = await askWhen(x.step, lo && lo.at, hi && hi.at, x.at, x); if (!t || Math.abs(t - new Date(x.at)) < 60000) return; const was = x.at;
       bgDo('trip.status.time', { tripId: id, id: x.id, at: t, opId: 'ST-' + newId().slice(0, 16) }, { what: 'час кроку', ok: '✔ Час виправлено: «' + esc(x.step + ptNum(x)) + '» — ' + tkTime(new Date(t).toISOString()), apply: () => { x.at = new Date(t).toISOString(); tripStPaint(); }, undo: () => { x.at = was; tripStPaint(); }, done: () => { boardStale(); tripStRefresh(); } }); });
-    if ($('tripMark')) $('tripMark').onclick = async () => { const s0 = stNextX(v), [lo, hi] = stLoHi(v, v.steps.indexOf(s0)), when = await askWhen(v.next, lo && lo.at, hi && hi.at, undefined, s0); if (!when || !s0) return;   // не «зараз»: логіст часто відмічає вчорашнє
-      const ev = v.next, pt = v.nextPt || '', lab = stLab(s0);
+    const markSt = async s0 => { if (!s0) return; const nx0 = stIs(s0, v.next, v.nextPt), ev = s0.step, pt = s0.pt || '', lab = stLab(s0), was = [v.next, v.nextPt], [lo, hi] = stLoHi(v, v.steps.indexOf(s0)), when = await askWhen(ev, lo && lo.at, hi && hi.at, undefined, s0); if (!when) return;   // не «зараз»: логіст часто відмічає вчорашнє
       bgDo('trip.status.add', { tripId: id, event: ev, point: pt || stPt0(ev), clientAt: when, opId: 'OM-' + newId().slice(0, 16) }, { what: 'крок «' + lab + '»', ok: '✔ Відмічено за водія: «' + esc(lab) + '»',
         apply: () => { s0.at = new Date(when).toISOString(); stNextSet(v); tripStPaint(); },
-        undo: () => { s0.at = ''; v.next = ev; v.nextPt = pt; tripStPaint(); }, done: () => { boardStale(); tripStRefresh(); } }); };
+        undo: () => { s0.at = ''; v.next = was[0]; v.nextPt = was[1]; tripStPaint(); }, done: () => { boardStale(); tripStRefresh(); } }); };
+    if ($('tripMark')) $('tripMark').onclick = () => markSt(stNextX(v));
+    $('tripSt').querySelectorAll('[data-stm]').forEach(b => b.onclick = () => markSt(v.steps[+b.dataset.stm]));
+    if ($('tripBack')) $('tripBack').onclick = async () => { const i = v.steps.reduce((m, x, j) => x.at ? j : m, -1), x = v.steps[i], to = v.steps.slice(0, i).filter(y => y.at).pop(); if (!x) return;   // той самий «Змінити етап», що й у водія: зняти хибний останній етап
+      if (!await ask('Зняти «' + cap(x.step + ptNum(x)) + '»?', 'Поточним етапом стане ' + (to ? '«' + cap(to.step + ptNum(to)) + '»' : '«їде на завантаження»') + '. Водій це побачить.', 'Так, зняти')) return;
+      const keep0 = JSON.stringify([v.steps, v.next, v.nextPt]);
+      bgDo('trip.status.set', { tripId: id, step: to ? to.step : '', point: (to && to.pt) || undefined, seen: stSeen(v), opId: 'OB-' + newId().slice(0, 16) }, { what: 'етап рейсу', ok: '✔ Етап «' + esc(x.step + ptNum(x)) + '» знято',
+        apply: () => { stSetLocal(v, to ? to.step : '', to ? to.pt : '', 0, 'new'); tripStPaint(); }, undo: () => { const k = JSON.parse(keep0); v.steps = k[0]; v.next = k[1]; v.nextPt = k[2]; tripStPaint(); }, done: () => { boardStale(); tripStRefresh(); } }); };
   }
   /* З-040 (15.12): довантаження. Власниця: «інший клієнт докладає вантаж», рідко → окремий рейс із позначкою «Довантаження до № N»
      у «Примітках». Сервер (trip.status → xload, лише офіс) каже, до якого рейсу це довантаження і які довантаження є в цьому рейсі. */
@@ -14079,7 +14095,7 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
   const tdCustOn = (id, kind) => !!(stCur && stCur.cust && (stCur.next === 'замитнення' || (stCur.auto && stCur.next === 'завантажено')) && stCur.trip && stCur.trip.id === id && me && me.role === 'водій' && !/^(Вантаж|Пошкодження|Причіп)$/.test(kind || ''));
   /** 02.01: який крок підтверджує це фото: на митниці — «замитнення», інакше — «завантажено» чи «розвантажено», якого чекає програма. Фото вантажу чи пошкодження — ніякого. */
   const TD_DID = { 'замитнення': 'Замитнився', 'завантажено': 'Завантажився', 'розвантажено': 'Розвантажився' };
-  const tdStepOf = (id, kind) => { if (tdCustOn(id, kind)) return 'замитнення'; const p = stCur && stCur.auto && stCur.auto.paper; return p && stCur.trip && stCur.trip.id === id && me && me.role === 'водій' && !/^(Вантаж|Пошкодження|Причіп)$/.test(kind || '') ? p.step : ''; };
+  const tdStepOf = (id, kind) => { if (tdCustOn(id, kind)) return 'замитнення'; const p = stCur && stCur.auto && stCur.auto.paper; return p && stCur.trip && stCur.trip.id === id && me && me.role === 'водій' && (!kind || /^(CMR|Накладна \/ ТТН)$/.test(kind) || kind === TD_PACK) ? p.step : ''; };
   /** «Замитнився» з екрана документів записано (чи лягло в чергу телефона) — одразу показуємо наступний крок. */
   function tdCustSet(r, tripId, step) {
     step = step || 'замитнення';
@@ -14220,7 +14236,7 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
     h += roadCard(td.road, td.trip.id, (td.list || []).some(x => !x.toDriver && !/^(Проблема|Причіп)$/.test(x.kind)) || tdPending().some(x => x.kind !== 'Причіп'));
     const n0 = d.photos.length, dAsk = td.ask || (stCur && stCur.trip && stCur.trip.id === td.trip.id && stCur.docsAsk) || {}, one = (dAsk.must || []).length === 1 ? dAsk.must[0] : '', ua = !!dAsk.ua, cmrMode = !ua && !!(TR.find(x => x.id === td.trip.id) || {}).unloaded || !ua && (cmrGet() || {}).id === td.trip.id;   // після розвантаження просимо лише підписану CMR
     h += tdocCard(td.list || [], false, 'from');
-    const cuSt = !want.length && !say ? tdStepOf(td.trip.id, d.kind) : '', cuOn = !!cuSt, auP = cuOn && cuSt !== 'замитнення' ? stCur.auto.paper : null;   // відповідь на прохання логіста кроку не ставить
+    const auD = (stCur && stCur.auto && stCur.auto.paper || {}).doc, auW = !!auD && (want.indexOf(auD) >= 0 || say.indexOf(auD) >= 0), cu0 = (!want.length && !say) || auW ? tdStepOf(td.trip.id, d.kind) : '', cuSt = auW && cu0 === 'замитнення' ? '' : cu0, cuOn = !!cuSt, auP = cuOn && cuSt !== 'замитнення' ? stCur.auto.paper : null;   // відповідь на прохання логіста кроку не ставить — хіба що просить саме того фото, якого чекає етап
     const paper = x => !x.toDriver && !/^(Вантаж|Пошкодження|Проблема|Причіп)$/.test(x.kind), sent = !want.length && !say && !n0 && !cmrMode && !auP ? tdPending().some(paper) ? 'На телефоні, надішлеться само' : (td.list || []).some(x => paper(x) && Date.now() - x.at < 2 * 36e5) ? 'Фото надіслано, логіст перевірить' : '' : '';   // щойно надіслав — не просимо все заново
     const cuHas = tdCustOn(td.trip.id, '') && !n0 && !say && !want.length && tdPending().concat(td.list || []).some(paper);   // папери вже надіслано — «Замитнився» без нового фото
     if (cuHas) h += '<section class="card exform"><h2>Замитнились?</h2><p class="muted">Фото паперів цього рейсу вже є. Чогось бракує — додайте нижче.</p><button type="button" class="primary" id="tdCleared">Замитнився, усе надіслано</button></section>';
@@ -14290,7 +14306,7 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
       if (!err && !/^(Вантаж|Пошкодження)$/.test(d.kind)) tdSay = null;
       if (err) { tdNext = null; renderTdoc(); $('tdMsg').textContent = (ok ? 'Збережено ' + ok + ' з ' + n + '. ' : '') + 'Не записано: ' + err + '. Фото, що лишились, на екрані — спробуйте ще раз.' + (noRoad ? ' Дорогу теж не записано: ' + noRoad : ''); return; }
       if (!other && (cmrGet() || {}).id === tripId) store.del('cmrAsk');
-      toast(queued ? 'Збережено на телефоні: ' + n + ' фото' + (cleared && !stepErr ? ' і «' + TD_DID[cleared].toLowerCase() + '»' : '') + ' — надішлеться само.' + (cuBtn && !cleared ? tdLater(cuBtn) : '') : '✔ Надіслано логісту: ' + n + ' фото' + (road && !noRoad ? ' і дорогу' : '') + (cleared && !stepErr ? '. Етап: ' + cleared : cuBtn && !cleared ? '.' + tdLater(cuBtn).replace(/\.$/, '') : '')); if (stepErr) toast('Фото надіслано. ' + stepErr, 'err'); if (noRoad) toast('Фото надіслано. <b>Дорогу не записано</b>: ' + esc(noRoad), 'err');
+      toast(queued ? 'Збережено на телефоні: ' + n + ' фото' + (cleared && !stepErr ? ' і «' + TD_DID[cleared].toLowerCase() + '»' : '') + ' — надішлеться само.' + (cuBtn && !cleared ? tdLater(cuBtn) : '') : '✔ Надіслано логісту: ' + n + ' фото' + (road && !noRoad ? ' і дорогу' : '') + (cleared && !stepErr ? (cleared === 'замитнення' ? '. Рейс: замитнений' : '. Етап: ' + cleared) : cuBtn && !cleared ? '.' + tdLater(cuBtn).replace(/\.$/, '') : '')); if (stepErr) toast('Фото надіслано. ' + stepErr, 'err'); if (noRoad) toast('Фото надіслано. <b>Дорогу не записано</b>: ' + esc(noRoad), 'err');
       d.had = ''; if (tdDraft === d) tdDraft = tdNew();
       if (stCur && stCur.trip && stCur.trip.id === tripId && stCur.docsAsk) { stCur.docsAsk.need = false; try { const c = JSON.parse(store.get('homeDrv') || 'null'); if (c && c.sv && c.sv.docsAsk && c.sv.trip.id === tripId) { c.sv.docsAsk.need = false; store.set('homeDrv', JSON.stringify(c)); } } catch (e) {} }   // прохання не повертається з копії на телефоні
       if (cmrT) store.set('cmrSent_' + tripId, '1');
@@ -14333,7 +14349,9 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
     const all = String(ids).split(' '), inQ = id => outbox().find(x => x.action === 'tripdoc.add' && x.data.op.id === id), q = all.map(inQ).filter(Boolean);
     if (q.some(obSending)) { toast('Запис саме надсилається — спробуйте «Скасувати» за кілька секунд.'); return false; }   // критик Н3
     if ((all.length > 1 || (box && box.id === 'tripTdoc')) && !await ask(all.length > 1 ? 'Прибрати ' + all.length + ' фото з рейсу?' : 'Прибрати з рейсу?', tdWhat(all) + 'Зникне і у вас, і у водія, повернути в програму не можна. Сам файл лишиться на Google Диску фірми.', 'Так, прибрати', 'no')) return false;
-    if (q.length) { outboxSet(outbox().filter(x => q.indexOf(x) < 0)); renderOutbox(); if (q.length === all.length) { cuOff(); renderTdoc(); toast('Скасовано.'); return; } }
+    if (q.length) { outboxSet(outbox().filter(x => q.indexOf(x) < 0)); renderOutbox(); if (q.length === all.length) { cuOff(); const tid = td && td.trip && td.trip.id, st = stCur && stCur.auto && !tdPending().length ? outbox().filter(x => x.action === 'trip.status.add' && x.data.doc && x.data.tripId === tid && !obSending(x)) : [];
+      if (st.length) { outboxSet(outbox().filter(x => st.indexOf(x) < 0)); renderOutbox(); if (stCur.trip && stCur.trip.id === tid) stCur = applyOutbox(stripQ(stCur)); }   // етап чекав разом із цим фото — без фото його не записуємо
+      renderTdoc(); toast(st.length ? 'Скасовано. Етап теж не записано.' : 'Скасовано.'); return; } }
     busy(true); let r = null, gone = 0, bad = false; const D = tripD, off = !!(box && box.id === 'tripTdoc');
     try { for (const id of all.filter(x => !q.some(y => y.data.op.id === x))) try { r = await api('tripdoc.undo', { id, opId: 'TDU-' + newId().slice(0, 16) }); } catch (e) { if (!off || !/не знайдено/.test(errT(e))) throw e; gone++; }   /* цю сторінку вже прибрав колега — решту прибираємо */ toast(gone === all.length ? 'Це фото вже прибрав колега.' : all.length > 1 ? 'Фото прибрано з рейсу: ' + all.length + '.' : 'Фото прибрано з рейсу.'); }
     catch (e) { bad = true; toast('<b>' + (off ? r ? 'Прибрано не все' : 'Не прибрано' : 'Не скасовано') + '</b>: ' + esc(errT(e)), 'err'); }

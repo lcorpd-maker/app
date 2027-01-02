@@ -8851,6 +8851,8 @@ button[data-h1] .spin-s { width: 12px; height: 12px; border-width: 2px; }
 .aufix .aulist { display: grid; gap: 8px; padding-left: 12px; border-left: 3px solid var(--line-strong); } .aufix .aulist[hidden] { display: none; } .aufix .aulist .aub { min-height: 48px; }
 .aufix .ask-btns.one { grid-template-columns: minmax(0, 1fr); } .aufix .ask-btns.one .btn { width: 100%; }
 .stlist li em small { color: var(--muted); font-size: 13px; } .stlist li em { text-align: right; }
+.tl li:has(.tl-how) { align-items: baseline; } .tl li:has(.tl-how) .dot { align-self: start; } .tl li:has(.tl-how) .tl-fix { min-height: 0; } .tl small .tl-add { display: block; margin-left: auto; font-size: 14px; }
+@media (max-width: 760px) { .tl li:has(.tl-how) .tl-fix, .tl small .tl-add { min-height: 44px; } }
 .tl-how { display: block; font-style: normal; font-size: 13px; color: var(--muted); text-align: right; white-space: normal; }
 html[data-zoom] body[data-role="водій"] #stBox > .aurow { order: 1; } html[data-zoom] .aurow { flex-wrap: wrap; } html[data-zoom] .aurow .btn { max-width: none; width: 100%; }
 .next-action .btn.stgo { background: var(--card); border: 2px solid var(--line-strong); color: var(--ink); font-weight: 700; justify-content: center; }
