@@ -20,6 +20,7 @@ await Promise.all(RUN.map(async ([w, h, th, z]) => {
   await ctx.addInitScript(([t, z]) => { if (!localStorage.getItem('theme')) localStorage.setItem('theme', t); if (z) localStorage.setItem('fontScale', z); }, [th, z]);
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => { let d = {}; try { d = JSON.parse(r.request().postData() || '{}'); } catch (e) {} (phase === 'train' ? net : sent).push(d.action || r.request().url());
     const one = a => a === 'me' || a === 'login.code' ? Object.assign({ token: 'mock' }, R.me) : R[a] || { ok: true }; r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(d.action === 'batch' ? { ok: true, results: d.calls.map(c => one(c.action)) } : one(d.action)) }); });
+  await ctx.route('**/config.js*', async r => r.fulfill({ status: 200, contentType: 'text/javascript', body: (await readFile(join(root, 'config.js'), 'utf8')).replace('AUTO_STAGE: true', 'AUTO_STAGE: false') }));   // навчання з кнопками; автоматичні етапи — harness/autostage.mjs
   const p = await ctx.newPage(); p.on('pageerror', e => ok(false, id + ': помилка JS', e.message));
   const shot = n => p.screenshot({ path: join(OUT, 'train_' + tag + '_' + n + '.png') });
   await p.goto(URL0, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('#code', { state: 'visible' }); await p.fill('#code', '123456'); await p.press('#code', 'Enter');

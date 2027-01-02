@@ -8840,3 +8840,16 @@ button[data-h1] .spin-s { width: 12px; height: 12px; border-width: 2px; }
 .rc-at { margin: 0 0 10px; font-size: 14px; color: var(--ink-2); } .rc-at.old { padding: 8px 12px; border: 1px solid var(--warn-bd); border-radius: 10px; color: var(--warn-fg); } .rc-t { margin: 0 0 10px; color: var(--ink-2); }
 .rc-f { padding: 14px 18px; } .rc-f { margin-bottom: 12px; } .rc-f label { margin-top: 0; } .rc-f textarea { display: block; width: 100%; margin: 8px 0; padding: 10px 12px; box-sizing: border-box; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--ink-2); border-radius: 10px; } #dbList .err-box { margin-bottom: 10px; } .rc-f p, .rc-w, .rc-sk, .rc-f details { margin: 0 0 8px; overflow-wrap: anywhere; } .rc-w { padding: 8px 12px; border: 1px solid var(--warn-bd); border-radius: 10px; color: var(--warn-fg); font-size: 14px; } .rc-f summary { cursor: pointer; padding: 4px 0; } .rc-b { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .rc-b button.primary, .rc-b button.btn { width: auto; margin: 0; min-height: 44px; padding: 8px 18px; font-size: 15px; }
 @media (max-width: 600px) { .rc-g .btn, .rc-f .btn, #dbList [data-rcf], #dbList [data-rcretry] { min-height: 44px; } }
+/* 02.01.2027: етапи записує програма — рядок «На завантаженні з 08:40» і «Змінити етап» */
+.aurow { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.aurow > div { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.aurow b { font-size: 17px; line-height: 1.25; } .aurow small { font-size: 14px; color: var(--muted); }
+.aurow .btn { flex: none; margin: 0; min-height: 48px; max-width: 46%; height: auto; padding: 6px 14px; white-space: normal; line-height: 1.2; }
+.hintcard .ask-btns.one { grid-template-columns: minmax(0, 1fr); } .hintcard .ask-btns.one .btn { width: 100%; }
+.aufix .aub { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; width: 100%; min-height: 56px; height: auto; margin: 0; padding: 8px 16px; text-align: left; white-space: normal; line-height: 1.25; }
+.aufix .aub b { font-size: 17px; font-weight: 600; } .aufix .aub small { font-size: 14px; color: var(--muted); }
+.aufix .aulist { display: grid; gap: 8px; padding-left: 12px; border-left: 3px solid var(--line-strong); } .aufix .aulist[hidden] { display: none; } .aufix .aulist .aub { min-height: 48px; }
+.aufix .ask-btns.one { grid-template-columns: minmax(0, 1fr); } .aufix .ask-btns.one .btn { width: 100%; }
+.stlist li em small { color: var(--muted); font-size: 13px; } .stlist li em { text-align: right; }
+.tl-how { display: block; font-style: normal; font-size: 13px; color: var(--muted); text-align: right; white-space: normal; }
+html[data-zoom] body[data-role="водій"] #stBox > .aurow { order: 1; } html[data-zoom] .aurow { flex-wrap: wrap; } html[data-zoom] .aurow .btn { max-width: none; width: 100%; }
