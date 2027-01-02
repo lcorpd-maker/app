@@ -53,9 +53,9 @@
   /* ── Сервер ── */
   const perfQ = [];
   // скільки чекати відповіді (ADR-019, Водій.md §9): довше — вважаємо, що зв'язку немає, і запис лишається в черзі на телефоні
-  const WAIT = { 'debt.nobas': 180000, 'debt.recon': 60000, 'old.import': 330000, 'old.trips': 45000, 'report.odo': 45000, 'cert.pdf': 90000, 'cert.scan': 90000, 'cert.file': 60000, 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'np.new.form': 60000, 'np.new.create': 150000, 'np.new.del': 60000, 'uta.import': 180000, 'truck.give': 45000, 'truck.take': 45000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'rmpd.prep': 90000, 'sent.prep': 90000, 'rmpd.read': 150000, 'order.measure': 330000, 'order.read': 180000, 'order.mail': 330000, 'order.file': 60000, 'order.get': 45000, 'order.list': 45000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'trip.delcheck': 45000, 'trip.del': 60000, 'trip.undel': 60000, 'trip.gone': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000, 'circles.boss': 150000, 'drvmoney': 150000, 'unit': 120000, 'repair.save': 90000, 'drvmoney.add': 90000, 'drvmoney.cancel': 90000, 'drvmoney.debt': 90000, 'money.give': 90000, 'routes.flush': 90000 };   // 11.12: перерахунок «Кругорейсів» після зміни рейсів — до 80 с, раніше обривався на 20 с
+  const WAIT = { 'pay.tab': 60000, 'pay.set': 60000, 'pay.undo': 60000, 'debt.nobas': 180000, 'debt.recon': 60000, 'old.import': 330000, 'old.trips': 45000, 'report.odo': 45000, 'cert.pdf': 90000, 'cert.scan': 90000, 'cert.file': 60000, 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'np.new.form': 60000, 'np.new.create': 150000, 'np.new.del': 60000, 'uta.import': 180000, 'truck.give': 45000, 'truck.take': 45000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'rmpd.prep': 90000, 'sent.prep': 90000, 'rmpd.read': 150000, 'order.measure': 330000, 'order.read': 180000, 'order.mail': 330000, 'order.file': 60000, 'order.get': 45000, 'order.list': 45000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'trip.delcheck': 45000, 'trip.del': 60000, 'trip.undel': 60000, 'trip.gone': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000, 'circles.boss': 150000, 'drvmoney': 150000, 'unit': 120000, 'repair.save': 90000, 'drvmoney.add': 90000, 'drvmoney.cancel': 90000, 'drvmoney.debt': 90000, 'money.give': 90000, 'routes.flush': 90000 };   // 11.12: перерахунок «Кругорейсів» після зміни рейсів — до 80 с, раніше обривався на 20 с
   /* Дії читання (той самий список, що VIEW.READ сервера): однакові одночасні запити склеюються, після них пам'ять синхронізації не скидається */
-  const VIEW_RO = ['old.trips', 'debt.recon', 'unit', 'clients.tab', 'fuel.tab', 'debt.trips', 'cert.form', 'cert.file', 'driver.card', 'ft.trip', 'trv.list', 'trv.cfg', 'np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
+  const VIEW_RO = ['pay.tab', 'pay.find', 'pay.week', 'old.trips', 'debt.recon', 'unit', 'clients.tab', 'fuel.tab', 'debt.trips', 'cert.form', 'cert.file', 'driver.card', 'ft.trip', 'trv.list', 'trv.cfg', 'np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
     'tripdoc', 'tripdoc.photo', 'rmpd.file', 'rmpd.prep', 'sent.prep', 'ai.info', 'debts', 'my.pay', 'report', 'report.odo', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'km.price', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra', 'notes', 'sync',
     'trip.next', 'np.pending', 'np.recent', 'clients.req', 'calc.market', 'codes.people', 'dist.exact', 'nbu', 'handover.list', 'circles.boss', 'drvmoney', 'circ.opts', 'pack.list', 'pack.file', 'trip.order', 'order.list', 'order.get', 'order.file'];   // 11.12 (цілісність): доповнено до VIEW.READ сервера — інакше «Кругорейси», «Видати код» тощо в «Подивитися як…» показували «Режим перегляду — зміни вимкнено»
   function viewErr() { const e = new Error('Це в перегляді недоступне: так робить лише сама людина на своєму пристрої.'); e.code = 'viewonly'; return e; }
@@ -657,7 +657,7 @@
     { const t = $('toast'); if (t && !t.hidden && !t.classList.contains('err') && !(t.classList.contains('ok') && Date.now() - toastAt < 4000)) t.hidden = true; }   // тост не лишається над новим екраном (UX Н4); 11.12 (З-051): щойно показане «✔ Збережено» лишається — раніше перехід у картку рейсу одразу його ховав
     try { if (id !== 'login' && (id !== 'home' || uxGoing || (secRet && secRet.scr === 'home'))) { if (!histOn) { history.pushState({ s: id }, ''); histOn = true; } }
       else { if (histOn && history.state && history.state.s) { ignorePop++; history.back(); } histOn = false; } } catch (e) {}   // «‹ Назад» у програмі прибирає свій запис історії   // «Назад» Android — на головну, а не вихід (QA-12)
-    ['login', 'home', 'view', 'codes', 'board', 'trip', 'clients2', 'calc', 'truck', 'tacho', 'exp', 'health', 'tdoc', 'rpt', 'debts', 'bank', 'mypay', 'probs', 'inv', 'park', 'trv', 'result', 'circ', 'dm', 'cltab', 'fuel', 'unit', 'dcard', 'old'].forEach(s => $(s) && ($(s).hidden = s !== id)); window.scrollTo(0, 0);
+    ['login', 'home', 'view', 'codes', 'board', 'trip', 'clients2', 'calc', 'truck', 'tacho', 'exp', 'health', 'tdoc', 'rpt', 'debts', 'bank', 'mypay', 'probs', 'inv', 'park', 'trv', 'result', 'circ', 'dm', 'pays', 'cltab', 'fuel', 'unit', 'dcard', 'old'].forEach(s => $(s) && ($(s).hidden = s !== id)); window.scrollTo(0, 0);
     document.body.classList.toggle('drvbar-on', id === 'home' && !!me && me.role === 'водій');   // місце під нижню стрічку водія (етап 1 дизайну)
     if (secRet && id !== secRet.scr && id !== 'trip') { secRet = null; bzUx = null; }
     if (lsFrom && id !== lsFrom.to && id !== 'trip' && id !== 'unit' && id !== 'dcard' && !(lsFrom.prev && id === lsFrom.sec)) lsLeave();   // пішли не туди, куди привів список, — «Назад» веде як завжди; сторінка машини, водія чи клієнта повертає сама
@@ -3798,7 +3798,7 @@
   const SHC_FRESH = 3 * 60000, SHC_V = 'shcv|';
   /* Гроші застарівають швидше: копія до 1 хв. Час копії t — коли ПІШОВ запит (Date.now() до api): відповідь не могла побачити записів, зроблених пізніше.
      Час останнього запису — у localStorage: переживає F5, спільний для сусідніх вкладок браузера й для «Подивитися як…». t < 0 — копію позначено несвіжою. */
-  const SHC_MONEY = ['§drvmoney', '§cltab', 'Рухи коштів', 'Виплати й доплати', 'Нарахування', 'Готівка від клієнтів', 'Банк: платежі'];
+  const SHC_MONEY = ['§pays', '§payw', '§drvmoney', '§cltab', 'Рухи коштів', 'Виплати й доплати', 'Нарахування', 'Готівка від клієнтів', 'Банк: платежі'];
   let shcWMem = 0;
   const shcWAt = () => Math.max(shcWMem, +store.get('shcW') || 0);
   function shcWrote() { shcWMem = Date.now(); try { store.set('shcW', String(shcWMem)); } catch (e) {} }
@@ -3996,11 +3996,12 @@
     if (['адмін', 'керівник', 'логіст', 'механік'].indexOf(me.role) >= 0) L.unshift(['§park', 'park']);   // перше: з нього й числа прострочених у меню
     if (['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0) L.push(['§calc', 'calc.init']);
     if (['адмін', 'керівник', 'логіст'].indexOf(me.role) >= 0 && nav.some(n => n.id === 'circ' || n.sheet === 'Кругорейси')) L.push(['§circ', 'circles.boss'], ['§drvmoney', 'drvmoney']);   // 11.12: «Кругорейси» готуються наперед (перерахунок на сервері до 80 с — людина його не чекає)
+    if (me.role === 'бухгалтер') L.unshift([PY_KEY, 'pay.tab']);
     for (const [k, act] of L) {
       const stale = k === '§park' && !shcFresh(k) && !pk;   // числа прострочених у меню — не вчорашні: копію «Парку» раз після входу перечитуємо
       if (!same()) return; if (m[k] && !stale) continue;
       while (userBusy('warm', 12000)) { await new Promise(r => setTimeout(r, 2000)); if (!same()) return; }   // 15.12 (З-070)
-      try { const t0 = Date.now(), out = act ? await api(act, {}) : await api('list', { sheet: k }); if (!same() || (SHC && SHC.m[k] && !stale)) continue; shcPut(k, act === 'park' ? pkNorm(out) : out, t0); if (act === 'park') navBadges(); } catch (e) {}
+      try { const t0 = Date.now(), out = act ? await api(act, {}) : await api('list', { sheet: k }); if (!same() || (SHC && SHC.m[k] && !stale)) continue; shcPut(k, act === 'park' ? pkNorm(out) : out, t0); if (act === 'park' || act === 'pay.tab') navBadges(); } catch (e) {}
       await new Promise(r => setTimeout(r, 1500));
     }
   }
@@ -4387,19 +4388,27 @@
   }
   function tbMd(r) { tbBoard(); const x = board && board.trucks && board.trucks.find(y => String(y.id) === String(r['Авто ID'] || '')), id = String(r['Рейс ID']); return x ? mdTag([x.trip, x.next].find(t => t && String(t.id) === id)) : ''; }
   const tbIsum = r => ((current.boss || {}).isum || {})[String(r['Рейс ID'])] || '';   // «у рахунку № 7: 1 200 €, зараз 1 340 €» — текст сервера (invDiff_)
+  /** Гроші вже є, але рейс ще не закрито: часткова оплата або «рейс уточнює бухгалтер». Немає такого — null. */
+  function tbGot(r) {
+    const IP = (current.pay || {})[String(r['Рейс ID'])], mb = !r['Оплачено'] && pwWho === syncWho() && pw && pw.may && pw.may[String(r['Рейс ID'])];   // 02.01.2027 (З-157): часткова оплата й «є оплата, рейс уточнює бухгалтер» — щоб логіст не нагадував даремно
+    if (mb) return ['neu', 'є оплата ' + dd(mb), null, 'рейс уточнює бухгалтер'];
+    if (IP && IP.got) return [IP.late > 0 ? 'bad' : 'neu', 'частково ' + fmtSum(IP.got, IP.cur), null, 'ще ' + fmtSum(IP.left, IP.cur) + (IP.late > 0 ? ', ' + IP.late + ' дн прострочки' : IP.due ? ' до ' + dd(IP.due) : '')];
+    return null;
+  }
   function tbPayCol(r) {
     const tg = tbTags(r), p = trPay(r), P = trPack(r);
     if (tg.indexOf('go') >= 0 || tg.indexOf('plan') >= 0) return ['', ''];
     if (tbIsum(r) && (tbTag === 'isum' || tg.indexOf('late') < 0)) return ['warn', cap(tbIsum(r)), ((current.boss || {}).isumV || {})[String(r['Рейс ID'])]];
+    const py = tbGot(r); if (py) return py;
     if (tg.indexOf('late') >= 0) return ['bad', p[1] || 'оплата прострочена'];
     if (tg.indexOf('old') >= 0) return ['warn', 'борг понад 60 днів — звірити'];
     if (tg.indexOf('hand') >= 0) return ['warn', 'не передано в бухгалтерію'];
     if (tg.indexOf('docs') >= 0) return ['warn', 'акт готовий — надіслати клієнту'];
-    if (p[0] === 'ok') return ['ok', 'оплачено'];
+    if (p[0] === 'ok') return ['ok', '✓ оплачено' + (/^\d{4}-/.test(String(r['Оплачено'] || '')) ? ' ' + dd(String(r['Оплачено'])) : '')];
     const doc = TB_DOC[P.ret ? 'ret' : P.step]; return ['', [doc, p[1]].filter(Boolean).join(' · ')];
   }
   function tbRow(r) {
-    const id = String(r['Рейс ID']), l = trDay(r['Дата завантаження']), u = trUnl(r), tg = tbTags(r), trl = tbTrl(r), km = tbKm(r), sg = tbStageCol(r), pc = tbPayCol(r), lg = tbLogOf(r);
+    const id = String(r['Рейс ID']), l = trDay(r['Дата завантаження']), u = trUnl(r), tg = tbTags(r), trl = tbTrl(r), km = tbKm(r), sg = tbStageCol(r), pc = tbPayCol(r), py = tbGot(r), lg = tbLogOf(r);
     const ic = Object.keys(TB_IC).filter(k => tg.indexOf(k) >= 0 && (k !== 'nosum' || idlBoss())).map(k => '<span class="tq-ic ' + TB_IC[k][1] + '" title="' + TB_IC[k][2] + '">' + TB_IC[k][0] + (k === 'date' && trOddTxt(r) ? ' ' + esc(trOddTxt(r)) : '') + '</span>').join(' ') + (tg.indexOf('nosum') >= 0 && !idlBoss() ? ' <span class="tq-ic n" title="скільки заплатити водієві, вписує керівник">скасовано</span>' : '') + (tbIsum(r) && tbTag !== 'isum' ? ' <span class="tq-ic w" title="' + esc(tbIsum(r)) + '">сума змінилась</span>' : '');
     const odd = trOddTxt(r), dY = odd ? trDy : dd;   // рік — у назві місяця; дата під сумнівом — обидві з роком, у два рядки, щоб описку було видно
     const hand = tbLg() && canTrip() && (tg.indexOf('hand') >= 0 || handOk[id]) && !odd;   // спершу дати, потім бухгалтерія
@@ -4412,7 +4421,7 @@
       '<span class="tq-f tnum">' + (trFr(r) || '<span class="muted">—</span>') + '</span>' +
       '<span class="tq-k tnum">' + (km || (tg.indexOf('go') >= 0 || tg.indexOf('plan') >= 0) && '<span title="з’явиться після розвантаження"></span>' || '<span class="muted" title="ціна за км — після розвантаження (за останні ' + ((current.boss || {}).kmDays || 30) + ' днів)">—</span>') + '</span>' +
       '<span class="tq-s' + (sg[3] ? ' tq-say' : '') + '"><span class="tq-st ' + sg[0] + '"' + (sg[3] ? ' title="' + esc(sg[3]) + '"' : '') + '>' + esc(sg[1]) + '</span>' + tbMd(r) + (sg[2] ? '<small>' + esc(sg[2]) + '</small>' : '') + '</span>' +
-      '<span class="tq-p">' + (hand ? handBtn(id, 'btn small tq-hand', 'Передати в бухгалтерію') : pc[2] ? '<span class="tq-sw">' + sumWas(pc[2], true) + '</span>' + (tbTag === 'isum' && tbLg() && canTrip() ? '<button type="button" class="btn small tq-hand" data-trfix="' + esc(id) + '" title="Повернути рахунок бухгалтеру на правки">На правки ›</button>' : tbTag === 'isum' ? '<span class="tq-st">чекає логіста</span>' : '') : pc[1] ? '<span class="tq-st ' + pc[0] + '">' + esc(pc[1]) + '</span>' : '') + '</span></div>';
+      '<span class="tq-p">' + (hand ? handBtn(id, 'btn small tq-hand', 'Передати в бухгалтерію') + (py ? '<small>' + esc(py[1] + (py[3] ? ', ' + py[3] : '')) + '</small>' : '') : pc[2] ? '<span class="tq-sw">' + sumWas(pc[2], true) + '</span>' + (tbTag === 'isum' && tbLg() && canTrip() ? '<button type="button" class="btn small tq-hand" data-trfix="' + esc(id) + '" title="Повернути рахунок бухгалтеру на правки">На правки ›</button>' : tbTag === 'isum' ? '<span class="tq-st">чекає логіста</span>' : '') : pc[1] ? '<span class="tq-st ' + pc[0] + '">' + esc(pc[1]) + '</span>' + (pc[3] ? '<small>' + esc(pc[3]) + '</small>' : '') : '') + '</span></div>';
   }
   /* Звичайний фільтр (власниця 21.12): поля списку + «Зберегти відбір…»; збережені відбори — на пристрої цього входу. */
   let tbF = {}, tbFOpen = false;
@@ -4577,7 +4586,7 @@
     const t2 = current && current.sheet === 'Рейси' && store.get('tView') !== 'table';
     if ($('trips2')) { $('trips2').hidden = !t2; $('tableWrap').hidden = t2; }
     if (!t2) { $('view').classList.remove('trv'); $('search').placeholder = 'Пошук…'; }
-    if (t2) return renderTrips2();
+    if (t2) { if (me.role === 'логіст' && tbLg()) pwTrips(); return renderTrips2(); }
     if (current && current.sheet === 'Заявки' && me && me.role === 'бухгалтер') return renderOrdersAcc();   // 15.12: бухгалтеру — свій простий вигляд
     $('table').classList.remove('zat'); $('tableWrap').classList.remove('zat-w');
     if (current && current.sheet === 'Рейси' && !$('trBack')) { const b = document.createElement('button'); b.id = 'trBack'; b.className = 'linkbtn'; b.textContent = '← звичний вигляд «Рейсів»'; b.onclick = () => { store.set('tView', ''); renderTable(); }; $('count').after(b); }
@@ -5342,6 +5351,7 @@
     { id: 'circ', t: 'Кругорейси', g: 0, ico: 'loop', roles: ['адмін', 'керівник', 'логіст'] },   // 14.12 (власниця): і логістам — без прибутку, звітів і виданих грошей (сервер circForLogist_)   // 11.12 (власниця): свій вигляд замість сирої таблиці — circles.boss   // v53: у логіста кругорейс — у рейсі (автономер), окремої вкладки немає
     { id: 'calc', t: 'Калькулятор', g: 0, ordL: 2, ico: 'calc', roles: LKA },
     { id: 'trv', t: 'Виїзди', g: 0, ico: 'route', roles: ['адмін', 'бухгалтер'] },   // v58.12: маршрутні листи й накази (власниця 04.12)
+    { id: 'pays', t: 'Оплати', g: 0, ico: 'money', roles: ['бухгалтер'] },   // 02.01.2027 (З-157)
     { id: 'probs', t: 'Проблеми водіїв', g: 1, ico: 'alert', roles: LKA, hideFor: ['логіст'] },   // v57.1 (власниця 30.11): у логіста — не в меню, архів (пошук); проблеми — на дошці й у панелі
     { id: 'exp', t: 'Витрати водіїв', g: 1, ico: 'receipt', roles: ['адмін', 'керівник'] },   // v54: у логіста поки сховано (рішення 28.11)
     { id: 'drivers', t: 'Водії', g: 1, gL: 1, ico: 'user', roles: ['адмін', 'керівник', 'логіст', 'механік'], hideFor: ['механік'] },   // 11.12 (власниця): «Водії» — це документи водіїв, механіку не потрібні   // v53: документи водіїв, дні за кордоном 90/180
@@ -5546,6 +5556,179 @@
     return (DM_SET[r.k] ? '= ' + (r.s < 0 ? '−' : '') : r.s < 0 ? '− ' : '+ ') + (r.cur || DM_CASHK[r.k] ? crC(Math.abs(r.s), r.cur || 'UAH') : dmN(Math.abs(r.s)));
   }
   const dmUn = r => r.un && !r.x && dmD && (r.k === 'pick' || r.k === 'debt' ? dmD.can.debt && !dmSt.month : dmD.can.add) ? '<button type="button" class="linkbtn dm-un" data-dmx="' + esc(r.id) + '">скасувати</button>' : '';
+
+  /* 02.01.2027 (З-157): «Оплати» бухгалтера. Усе рахує сервер (pay.tab): які оплати з BAS не зараховано, чому, які рейси підходять і скільки лишиться. Тут — лише показ і вибір людини.
+     «Зарахувати оплати» — одна кнопка на рядок, розгортка під ним; «Борг не сходиться з BAS» — рейси з розбіжністю, одна дія на причину. */
+  const PY_KEY = '§pays', PY_ST0 = () => ({ tab: 'in', month: '', open: '', mode: '', sel: '', more: {}, parts: {}, fee: false, q: '', found: null, no: '', note: '', err: '', busy: false });
+  let oyD = null, oyM = {}, oySt = PY_ST0(), oyLoad = 0, oyY = 0;
+  const oyView = () => oySt.month ? (oyM[oySt.month] || {}).d : oyD, oyK = (o, n) => o.trip + '|' + (o.part || 'main') + (n || ''), oyC = (v, c) => fmtSum(v, c), oySums = o => Object.keys(o || {}).filter(c => o[c]).map(c => oyC(o[c], c)).join(' і ');
+  const oyPays = n => n + ' ' + plural(n, 'оплата', 'оплати', 'оплат'), oyTrips = n => n + ' ' + plural(n, 'рейс', 'рейси', 'рейсів'), oyT = id => '<a href="#" class="pq-tl" data-pytrip="' + esc(id) + '">' + esc(id) + '</a>';
+  const oyAt = D => !D || !D.at ? 'оплат із BAS ще не було' : 'дані з BAS на ' + dd(D.at) + ', ' + D.at.slice(11, 16), PY_MON = ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'], oyMonT = m => PY_MON[+m.slice(5) - 1] + ' ' + m.slice(0, 4);
+  const oyRe = () => { oySt.more = {}; oyPaint(); };
+  const oyF1 = tabFilter({ key: 'pays', paint: oyRe, clear: () => { $('paySearch').value = ''; }, count: () => [oySt.n || 0, 'оплата', 'оплати', 'оплат'], ph: '', fields: () => { const D = oyView(); if (!D) return []; const C = [...new Set([].concat(D.todo, D.you, D.auto).map(x => x.cur))];
+    return [{ k: 'st', lab: 'Стан', main: true, all: 'усі оплати', opts: [['todo', 'ще не зараховано'], ['you', 'ви зарахували'], ['auto', 'програма сама']] }, { k: 'why', lab: 'Чому не зараховано', opts: D.why.map(x => [x.k, x.label]), chip: v => (D.why.find(x => x.k === v) || {}).label || v }, { k: 'cur', lab: 'Валюта', opts: C.map(c => [c, (DBCUR[c] || c)]) },
+      { k: 's1', lab: 'Сума від', type: 'num', ph: 'напр. 10000' }, { k: 's2', lab: 'Сума до', type: 'num', ph: 'напр. 50000' }, { k: 'd1', lab: 'Дата від', type: 'date' }, { k: 'd2', lab: 'Дата до', type: 'date' }]; } });
+  const oyF2 = tabFilter({ key: 'paysd', paint: oyRe, clear: () => { $('paySearch').value = ''; }, count: () => [oySt.n || 0, 'рейс', 'рейси', 'рейсів'], fields: () => { const D = oyView(); if (!D) return []; return [{ k: 'k', lab: 'Причина', main: true, all: 'усі', opts: D.diff.groups.map(g => [g.k, g.label]) }]; } });
+  const oyF = () => oySt.tab === 'in' ? oyF1 : oyF2;
+
+  async function openPays(o, force) {
+    show('pays'); navMark('pays'); const fr = $('payFresh'), my = ++oyLoad, who = syncWho(), gone = () => my !== oyLoad || syncWho() !== who, again = () => openPays(null, true);
+    if (o) { oySt = Object.assign(PY_ST0(), { tab: o.tab || 'in' }); [oyF1, oyF2].forEach(f => { f.reset(); f.open = false; }); $('paySearch').value = o.q || ''; }
+    oyPaint(); const ym = oySt.month;
+    if (!ym && !oyD) { try { const m = await shcAll(), c = m[PY_KEY]; if (!gone() && !oyD && c && c.todo && c.diff) { oyD = c; oyPaint(); } } catch (e) {} }
+    if (gone()) return; const at = ym ? (oyM[ym] || {}).t || 0 : oyD ? shcAt(PY_KEY) : 0, fresh = ym ? at > shcWAt() && Date.now() - at < SHC_FRESH : !!oyD && shcFresh(PY_KEY);
+    if (fresh && !force) return freshLine(fr, at, false, again); if (oyView()) freshLine(fr, at, true, again); else fr.hidden = true;
+    try { const { out: r, t0 } = await apiAfter('pay.tab', Object.assign(ym ? { month: ym } : {}, force ? { force: true } : {})); if (gone()) return; if (!r || !Array.isArray(r.todo)) throw new Error('Оплати не завантажились. Спробуйте ще раз');
+      oySave(r, t0, ym); if (!$('pays').hidden) oyPaint(); freshLine(fr, t0, false, again); }
+    catch (e) { if (gone()) return; const t = /Невідома дія/.test(e.message) ? 'Сервер ще оновлюється, спробуйте за кілька хвилин' : errT(e); if (!oyView()) $('payBody').innerHTML = '<section class="card"><p class="muted">' + esc(t) + ' <button type="button" class="linkbtn" data-pyre>Спробувати ще раз</button></p></section>'; else { freshLine(fr, at, false, again); toast('Показано попередні дані, свіжі не завантажились: ' + esc(t), 'err'); } }
+  }
+  function oySave(r, t0, ym) { if (ym) { oyM[ym] = { d: r, t: t0 }; return; } oyD = r; shcAll().then(() => { shcPut(PY_KEY, r, t0); navBadges(); }).catch(() => {}); }
+  /** Після запису: рядок міняється одразу, свіже беремо у фоні. */
+  let oyGen = 0;
+  function oyQuiet() { const g = ++oyGen, who = syncWho(), ym = oySt.month; setTimeout(async () => { const t0 = Date.now(); try { const r = await api('pay.tab', ym ? { month: ym } : {}); if (g !== oyGen || syncWho() !== who) return; if (r && r.todo) { oySave(r, t0, ym); if (ym) delete oyM['']; if (ym === oySt.month && !$('pays').hidden) { if (!oySt.busy) oyPaint(); freshLine($('payFresh'), t0, false, () => openPays(null, true)); } } } catch (e) { if (g === oyGen && syncWho() === who && !$('pays').hidden) toast('Записано, але свіжий список не завантажився. Натисніть «Оновити»', 'err'); } }, 600); }
+
+  const oyRow = (p, what, act, on, cls) => '<div class="pq-r pq-pay' + (on ? ' on' : '') + (cls || '') + '" data-pyk="' + esc(p.dec ? p.key + '|' + p.dec : p.key) + '"><span class="tnum" data-l="Дата">' + dd(p.date) + '</span><span class="pq-cl"><b>' + esc(p.client) + '</b></span><span class="r tnum pq-big">' + esc(oyC(p.sum, p.cur)) + '</span><span class="pq-w">' + what + '</span><span class="pq-a">' + act + '</span></div>';
+  /** «За що» ще не зарахованої оплати: що знайшла програма. */
+  function oyWhat(p) {
+    const O = p.opts || [], g = O.filter(o => o.guess), e = O.filter(o => o.eq && !o.paid), pd = O.find(o => o.paid && o.eq), sm = t => '<small>' + t + '</small>', h = O.find(o => o.hit && !o.paid);
+    if (p.why === 'gone') return cap(esc(p.whyT)); if (p.why === 'left') return 'Зараховано частину, лишилось <b class="tnum">' + esc(oyC(p.left, p.cur)) + '</b>';
+    if (p.why === 'noclient') return 'Такого клієнта в програмі немає' + (p.code ? sm('код ' + esc(p.code)) : '');
+    if (p.why === 'many') { const L = (p.guess && p.guess.length > 1 ? p.guess : O.filter(o => o.hit).map(o => o.trip)).slice(0, 4); return 'Схоже на кілька рейсів разом' + sm(L.map(oyT).join(', ')); }
+    if (p.why === 'same') return 'Підходять ' + oyTrips(e.length || 2) + ' з такою сумою' + (e.length ? sm(e.slice(0, 3).map(o => oyT(o.trip)).join(', ')) : '');
+    if (p.why === 'paid') return pd ? oyT(pd.trip) + ' уже оплачено' + (pd.paid.length > 4 ? ' ' + dd(pd.paid) : '') + sm('перевірте, чи це та сама оплата') : 'Рейс із такою сумою вже оплачено' + sm('можливо, заплатили двічі або за інший рейс');
+    const x = p.why === 'part' ? g[0] || h : p.why === 'sure' ? g[0] || e[0] : null;
+    if (x) return oyT(x.trip) + (x.no ? ', рахунок № ' + esc(x.no) : '') + (x.rest ? sm('<span class="pq-wn">лишиться ' + esc(oyC(x.rest, p.cur)) + '</span>') : sm('сума збігається, підтвердьте рейс'));
+    const op = O.filter(o => !o.paid); if (p.optN === 1 && op.length === 1 && op[0].rest) return 'Можливо, частина за ' + oyT(op[0].trip) + sm('борг ' + esc(oyC(op[0].due, p.cur)) + ', надійшло менше');
+    return p.optN ? 'Рейсу з такою сумою немає' + sm('неоплачених у клієнта: ' + p.optN) : 'Неоплачених рейсів у клієнта немає';
+  }
+  const oyOptOf = (p, k) => (p.opts || []).concat((oySt.found && oySt.found.opts) || []).find(o => oyK(o) === k);
+  const oyPrice = (o, p) => o.paid ? '<span class="muted">уже оплачено</span>' : o.unk ? '<b class="tnum">' + esc(oyC(o.price.sum, o.price.cur)) + '</b>' : '<b class="tnum">' + esc(oyC(o.due, p.cur)) + '</b>' + (o.price ? '<small class="tnum">' + esc(oyC(o.price.sum, o.price.cur)) + '</small>' : o.got ? '<small>лишилось</small>' : '');
+  const oyInfo = o => '<b>' + oyT(o.trip) + '</b><span class="pq-o1">' + esc(o.route) + (o.part ? '<small>простій</small>' : '') + (o.other ? '<small class="pq-wn">інший клієнт: ' + esc(o.client) + '</small>' : '') + '</span><span class="pq-o2">' + (o.unload ? 'розвантажено ' + dd(o.unload) : 'ще не розвантажено') + '</span><span class="pq-o3">' + (o.no ? 'рахунок № ' + esc(o.no) : '<span class="muted">без рахунку</span>') + '</span>';
+  /** Розгортка під оплатою: обрати рейс | розділити | не за рейс. */
+  function oyBox(p, D) {
+    const S = oySt, left = p.left || p.sum, O = (p.opts || []).concat(S.found ? S.found.opts.filter(o => !(p.opts || []).some(x => oyK(x) === oyK(o))) : []), dis = S.busy ? ' disabled' : '', lk = (m, t) => '<button type="button" class="linkbtn" data-pymode="' + m + '"' + dis + '>' + t + '</button>';
+    let h = '<div class="pq-x" data-pybox="' + esc(p.key) + '"><p><span class="muted">Призначення платежу:</span> ' + (p.purpose ? esc(p.purpose) : 'не вказано') + '</p>', foot = '';
+    const find = '<div class="pq-find"><label for="oyQ">Номер рейсу або машини</label><span><input id="oyQ" type="search" value="' + esc(S.q) + '" placeholder="напр. 1101-100" autocomplete="off"' + dis + '><button type="button" class="btn small" data-pyfind' + dis + '>Знайти</button></span>' + (S.found && !S.found.opts.length ? '<small class="pq-wn">' + esc(S.found.why ? cap(S.found.why) : 'Такого рейсу немає') + '</small>' : '') + '</div>';
+    if (S.mode === 'no') {
+      h += '<fieldset class="pq-no"><legend>За що ця оплата?</legend>' + D.not.map(t => '<label class="pq-rd"><input type="radio" name="pyno" value="' + esc(t) + '"' + (S.no === t ? ' checked' : '') + dis + '><span>' + esc(cap(t)) + '</span></label>').join('') + '</fieldset><div class="pq-find"><label for="oyNote">' + (S.no === 'інше' ? 'Напишіть, за що' : 'Примітка, за бажанням') + '</label><span><input id="oyNote" type="text" maxlength="200" value="' + esc(S.note) + '"' + dis + '></span></div>';
+      foot = '<button type="button" class="primary" data-pygo' + (S.busy || !S.no ? ' disabled' : '') + '>' + (S.busy ? 'Зберігаю…' : S.no ? 'Записати: не за рейс' : 'Оберіть, за що оплата') + '</button>' + lk('', 'Назад до рейсів');
+    } else if (S.mode === 'split') {
+      h += '<p class="pq-hint">Позначте рейси й перевірте суми. Разом має вийти не більше ніж ' + esc(oyC(left, p.cur)) + '.</p>' + O.filter(o => !o.paid).map(o => { const k = oyK(o), v = S.parts[k], on = v !== undefined; return '<div class="pq-o pq-os"><input type="checkbox" data-pyck="' + esc(k) + '" aria-label="Рейс ' + esc(o.trip) + '"' + (on ? ' checked' : '') + dis + '>' + oyInfo(o) + '<span class="r">' + oyPrice(o, p) + '</span><span class="pq-in">' + (on ? '<input inputmode="decimal" data-pysum="' + esc(k) + '" aria-label="Сума на рейс ' + esc(o.trip) + '" value="' + esc(v) + '"' + dis + '><span>' + esc(DBCUR[p.cur] || p.cur) + '</span>' : '') + '</span></div>'; }).join('') + find;
+      const t = oySplit(p); foot = '<button type="button" class="primary" data-pygo' + (S.busy || !t.ok ? ' disabled' : '') + '>' + esc(S.busy ? 'Зберігаю…' : t.btn) + '</button>' + lk('', 'Один рейс'); h += '<p class="pq-tot' + (t.bad ? ' pq-wn' : '') + '" role="status">' + esc(t.t) + '</p>';
+    } else {
+      const o = S.sel ? oyOptOf(p, S.sel) : null; h += O.map(x => { const k = oyK(x); return '<label class="pq-o"><input type="radio" name="pyq" data-pysel="' + esc(k) + '"' + (S.sel === k ? ' checked' : '') + dis + '>' + oyInfo(x) + '<span class="r">' + oyPrice(x, p) + '</span></label>'; }).join('') + (O.length ? p.optN > p.opts.length && S.mode !== 'find' ? '<p class="pq-hint">Показано ' + p.opts.length + ' з ' + p.optN + '. Решту знайдете за номером: «Інший рейс…»</p>' : '' : '<p class="pq-hint">Неоплачених рейсів цього клієнта програма не знайшла.</p>') + (S.mode === 'find' ? find : '');
+      if (o && o.fee && !o.unk) h += '<label class="pq-rd"><input type="checkbox" data-pyfee' + (S.fee ? ' checked' : '') + dis + '><span>Різниця ' + esc(oyC(o.rest, p.cur)) + ' це комісія банку. Вважати рейс оплаченим повністю</span></label>';
+      const N = []; if (o && o.unk) N.push('Ціна рейсу в іншій валюті, а рахунку на ' + (p.cur === 'UAH' ? 'гривні' : DBCUR[p.cur] || p.cur) + ' немає. Рейс стане оплаченим повністю, тож перевірте суму.'); if (o && o.paid) N.push('Рейс уже позначено оплаченим. У ньому нічого не зміниться, оплата лише перестане чекати тут.'); if (o && o.rest && !(o.fee && S.fee)) N.push('Це часткова оплата: за рейсом лишиться ' + oyC(o.rest, p.cur) + ' боргу.'); if (o && o.over) N.push('Від оплати лишиться ' + oyC(o.over, p.cur) + ': зарахуєте окремо.');
+      if (o && o.other) N.push('Рейс іншого клієнта: ' + o.client + '.'); if (N.length) h += '<p class="pq-hint pq-hn">' + N.map(esc).join('<br>') + '</p>';
+      foot = '<button type="button" class="primary" data-pygo' + (S.busy || !o ? ' disabled' : '') + '>' + esc(S.busy ? 'Зберігаю…' : !o ? 'Оберіть рейс, щоб зарахувати' : o.paid ? 'Прив’язати до ' + o.trip : 'Зарахувати ' + oyC(o.take, p.cur) + ' на ' + o.trip) + '</button>' + (S.mode === 'find' ? '' : lk('find', 'Інший рейс…')) + lk('split', 'Розділити на кілька рейсів…') + lk('no', 'Це не за рейс…');
+    }
+    return h + (S.err ? '<p class="msg err-box" role="alert">' + esc(S.err) + '</p>' : '') + '<div class="pq-f">' + foot + '<button type="button" class="linkbtn pq-cls" data-pyclose' + dis + '>Закрити</button></div></div>';
+  }
+  /** Підсумок поділу: лише щоб людина не натиснула зайвого — вирішує сервер. */
+  function oySplit(p) {
+    const left = p.left || p.sum, K = Object.keys(oySt.parts), c = v => Math.round(v * 100), L = K.map(k => ({ k, o: oyOptOf(p, k), v: apprNum(oySt.parts[k]) })), miss = L.find(x => !(x.v > 0)), big = L.find(x => x.o && !x.o.unk && c(x.v || 0) > c(x.o.due)), sum = L.reduce((a, x) => a + c(x.v || 0), 0) / 100, d = (c(left) - c(sum)) / 100;
+    if (!K.length) return { t: 'Рейсів ще не обрано', btn: 'Оберіть рейси' }; const btn = 'Зарахувати ' + oyC(sum, p.cur) + ' на ' + oyTrips(K.length);
+    return big ? { bad: 1, btn, t: 'На ' + big.o.trip + ' не більше ніж ' + oyC(big.o.due, p.cur) } : d < 0 ? { bad: 1, btn, t: 'Забагато на ' + oyC(-d, p.cur) } : miss ? { bad: 1, btn, t: 'Вкажіть суму для кожного рейсу' } : { ok: true, btn, t: 'Розподілено ' + oyC(sum, p.cur) + (d > 0 ? ', лишається ' + oyC(d, p.cur) : ', уся оплата') };
+  }
+  const oyGh = (t, n, l, k) => '<div class="dm-gh"><b>' + t + '</b><span class="tnum">' + esc(n) + '</span>' + (l ? '<button type="button" class="linkbtn" data-pymore="' + k + '">' + l + '</button>' : '') + '</div>';
+  function oyIn(D, q) {
+    const F = oyF1.get(), on = oyF1.on().length, hit = p => !q || [p.client, p.code, p.num, p.purpose, String(p.sum), (p.trips || []).map(t => t.trip).join(' '), (p.opts || []).map(o => o.trip + ' ' + (o.no || '')).join(' ')].join(' ').toLowerCase().indexOf(q) >= 0, ok = p => hit(p) && (!F.cur || p.cur === F.cur) && (F.s1 == null || p.sum >= F.s1) && (F.s2 == null || p.sum <= F.s2) && (!F.d1 || p.date >= F.d1) && (!F.d2 || p.date <= F.d2), flt = !!(q || on);
+    const T = F.st && F.st !== 'todo' ? [] : D.todo.filter(p => ok(p) && (!F.why || p.why === F.why)), Y = (F.st && F.st !== 'you') || F.why ? [] : D.you.filter(ok), A = (F.st && F.st !== 'auto') || F.why ? [] : D.auto.filter(ok); oySt.n = T.length + Y.length + A.length;
+    const nt = (L, k) => oyPays(L.length) + (flt || !oySums(D.sums[k]) ? '' : ' на ' + oySums(D.sums[k])), cut = (L, k, n) => oySt.more[k] || flt ? L : L.slice(0, n), un = p => '<span class="pq-ok">✓ зараховано</span><button type="button" class="linkbtn" data-pyun>скасувати…</button>';
+    const tr = p => p.no !== undefined ? 'Не за рейс<small>' + esc(p.no) + '</small>' : p.trips.slice(0, 4).map(t => oyT(t.trip) + (p.trips.length > 1 ? ' <span class="tnum">' + esc(oyC(t.sum, p.cur)) + '</span>' : '')).join(', ') + (p.trips.length > 4 ? ' і ще ' + (p.trips.length - 4) : '') + (p.trips.some(t => t.left) ? '<small class="pq-wn">частково, лишилось ' + esc(oyC(p.trips.find(t => t.left).left, p.cur)) + '</small>' : p.who ? '<small>' + esc(p.who) + (p.at ? ', ' + dd(p.at) : '') + '</small>' : p.how ? '<small>' + esc(p.how) + '</small>' : '');
+    let h = ''; if (T.length || (!flt && !D.todo.length)) { const V = cut(T, 'todo', 40); h += oyGh('Ще не зараховано', T.length ? nt(T, 'todo') : 'усе зараховано', V.length < T.length ? 'ще ' + (T.length - V.length) + ' ›' : '', 'todo') + V.map(p => { const op = oySt.open === p.key; return oyRow(p, oyWhat(p), p.why === 'gone' ? '<button type="button" class="btn small" data-pyun>Скасувати зарахування…</button>' : op ? '<span class="muted">оберіть нижче</span>' : '<button type="button" class="btn small" data-pyopen aria-label="Зарахувати оплату, ' + esc(p.client) + '">Зарахувати…</button>', op) + (op ? oyBox(p, D) : ''); }).join(''); }
+    if (Y.length) { const V = cut(Y, 'you', 5); h += oyGh('Зарахували люди', nt(Y, 'you'), V.length < Y.length ? 'ще ' + (Y.length - V.length) + ' ›' : '', 'you') + V.map(p => oyRow(p, tr(p), un(p))).join(''); }
+    if (A.length) { const V = cut(A, 'auto', 2); h += oyGh('Програма зарахувала сама', nt(A, 'auto'), V.length < A.length ? 'ще ' + (A.length - V.length) + ' ›' : '', 'auto') + V.map(p => oyRow(p, tr(p), un(p))).join(''); }
+    return (D.why.length ? '<div class="tq-acts"><span class="muted">Чому не зараховано:</span>' + D.why.map(x => '<button type="button" class="tq-a" data-pywhy="' + x.k + '" aria-pressed="' + (F.why === x.k) + '"><b class="tnum">' + x.n + '</b> ' + esc(x.label) + '</button>').join('') + '</div>' : '') + '<div class="tb-l"><div class="pq-h pq-pay"><span>Дата</span><span>Клієнт</span><span class="r">Надійшло</span><span>За що</span><span>Що зробити</span></div>' +
+      (h || '<p class="dm-none">' + (flt ? 'За відбором оплат немає. <button type="button" class="linkbtn" data-pyclr>Скинути відбір</button>' : 'Оплат за цей місяць немає') + '</p>') + '</div>' + (D.old && !oySt.month ? '<p class="muted small pq-nt">Ще ' + oyPays(D.old) + ' до 01.01.2027 без рейсу. Вони в списку свого місяця.</p>' : '');
+  }
+  function oyDiff(D, q) {
+    const X = D.diff, F = oyF2.get(), flt = !!(q || F.k); if (!X.at) { oySt.n = 0; return '<div class="tb-l"><p class="dm-none">Залишків із BAS у програмі ще немає. З’являться після оновлення з BAS.</p></div>'; }
+    const B = { paid: 'Позначити оплаченим…', sum: 'Вказати, де помилка…', inv: 'Зробити рахунок і акт ›', code: 'Вписати код…' }, no = '<span class="muted">немає даних</span>'; let n = 0;
+    const h = X.groups.filter(g => !F.k || g.k === F.k).map(g => { const L = g.trips.filter(t => !q || [t.trip, t.client, t.route, t.truck, t.act].join(' ').toLowerCase().indexOf(q) >= 0), V = oySt.more['d' + g.k] || flt ? L : L.slice(0, 5); n += L.length; if (!L.length) return '';
+      return oyGh(esc(g.label), oyTrips(L.length), V.length < L.length ? 'ще ' + (L.length - V.length) + ' ›' : '', 'd' + g.k) + V.map(t => '<div class="pq-r pq-bg" data-pyd="' + esc(t.trip) + '" data-g="' + g.k + '"><span>' + oyT(t.trip) + '</span><span class="pq-cl"><b>' + esc(t.client) + '</b></span><span class="r tnum" data-l="Борг у програмі">' + esc(oyC(t.sum, t.cur)) + '</span><span class="r tnum" data-l="Борг у BAS">' + (t.bas == null ? no : esc(oyC(t.bas, t.bcur || t.cur))) + '</span><span class="r tnum pq-big" data-l="Різниця">' + (t.diff == null ? '<span class="muted">—</span>' : esc(oyC(Math.abs(t.diff), t.cur))) + '</span><span class="pq-w">' + esc(cap(t.what)) + (t.asked ? '<small>' + (t.asked.done ? 'логіст відповів ' + dd(t.asked.done) + ', перевірте суму' : 'у логіста з ' + dd(t.asked.at)) + '</small>' : t.guess ? '<small>акт підібрала програма, перевірте</small>' : '') + '</span><span class="pq-a"><button type="button" class="btn small" data-pyact="' + g.act + '" aria-label="' + B[g.act] + ' рейс ' + esc(t.trip) + '">' + B[g.act] + '</button></span></div>').join(''); }).join(''); oySt.n = n;
+    return '<div class="tb-l"><div class="pq-h pq-bg"><span>Рейс</span><span>Клієнт</span><span class="r">Борг у програмі</span><span class="r">Борг у BAS</span><span class="r">Різниця</span><span>Що показує BAS</span><span>Що зробити</span></div>' + (h || '<p class="dm-none">' + (flt ? 'За відбором рейсів немає. <button type="button" class="linkbtn" data-pyclr>Скинути відбір</button>' : 'Борги в програмі й у BAS збігаються') + '</p>') +
+      (X.wait && !flt ? '<div class="dm-gh"><b>Ще не зараховано оплати</b><span>' + X.wait + ' ' + plural(X.wait, 'клієнт', 'клієнти', 'клієнтів') + '</span><button type="button" class="linkbtn" data-pytab="in">Зарахувати оплати ›</button></div>' : '') + (X.ok && !flt ? '<div class="dm-gh"><b>Сходиться</b><span>' + X.ok + ' ' + plural(X.ok, 'клієнт', 'клієнти', 'клієнтів') + '</span></div>' : '') + '</div>' +
+      (!flt ? '<p class="muted small pq-nt">Борги в BAS на ' + X.at.split('-').reverse().join('.') + '.' + (X.newer ? ' ' + cap(oyTrips(X.newer)) + ', новіших за цю дату, звіримо після оновлення.' : '') + (X.older ? ' Для ' + X.older + ' ' + plural(X.older, 'давнього рейсу', 'давніх рейсів', 'давніх рейсів') + ' документів із BAS немає.' : '') + '</p>' : '');
+  }
+  function oyPaint() {
+    const D = oyView(), b = $('payBody'), q = $('paySearch').value.trim().toLowerCase(), T = [['in', 'Зарахувати оплати', D && D.todo.length], ['diff', 'Борг не сходиться з BAS', D && D.diff.n]];
+    const af = document.activeElement, keep = af && b.contains(af) && ['data-pyck', 'data-pysum', 'data-pysel', 'data-pyfee', 'data-pymode', 'data-pygo', 'data-pymore', 'data-pywhy'].find(a => af.hasAttribute(a)), ks = keep ? '[' + keep + '="' + CSS.escape(af.getAttribute(keep)) + '"]' : af && af.id && b.contains(af) ? '#' + af.id : '', car = ks && af.selectionStart != null && /text|search/.test(af.type) ? af.selectionStart : null;
+    $('payTabs').innerHTML = T.map(t => '<button type="button" role="tab" data-pytab="' + t[0] + '" aria-selected="' + (oySt.tab === t[0]) + '" aria-controls="payBody"' + (oySt.tab === t[0] ? '' : ' tabindex="-1"') + '>' + t[1] + (t[2] ? ' <span class="tnum">' + t[2] + '</span>' : '') + '</button>').join('');
+    $('paySub').textContent = D ? oyAt(D) + (D.stale ? '. Новіших оплат тут ще не видно' : '') : ''; $('paySub').classList.toggle('pq-wn', !!(D && D.stale)); $('paySearch').placeholder = oySt.tab === 'in' ? 'Клієнт, рейс, № рахунку, сума' : 'Клієнт або рейс';
+    const cur = isoDay(new Date()).slice(0, 7), M = D ? [...new Set([cur].concat(D.months))].sort().reverse() : [cur], F = oyF(), bar = '<span class="tb-bar">' + (oySt.tab === 'in' ? '<label class="tb-sel"><span>Місяць</span><select id="payMon">' + M.map(m => '<option value="' + (m === cur ? '' : m) + '">' + oyMonT(m) + '</option>').join('') + '</select></label>' : '') + F.bar() + '</span>';
+    if ($('payBar')._h !== bar) { $('payBar').innerHTML = bar; $('payBar')._h = bar; } if ($('payMon')) $('payMon').value = oySt.month; if (!D) { $('payFp').innerHTML = $('payFp')._h = ''; b.innerHTML = '<section class="card" aria-busy="true"><p class="muted">Звіряю оплати з BAS із рейсами…</p></section>'; return; }
+    const html = oySt.tab === 'in' ? oyIn(D, q) : oyDiff(D, q); b.innerHTML = F.chips('') + html; F.sync($('payFp'), $('payBar'));
+    if (ks) { const e = b.querySelector(ks); if (e) { e.focus({ preventScroll: true }); if (car != null) try { e.setSelectionRange(car, car); } catch (x) {} } }
+  }
+  const oyFind = k => { const D = oyView(); return D && D.todo.find(p => p.key === k); }, oyShut = () => { Object.assign(oySt, { open: '', mode: '', sel: '', parts: {}, fee: false, q: '', found: null, no: '', note: '', err: '', busy: false, op: '' }); };
+  async function oyGo() {
+    const p = oyFind(oySt.open), S = oySt, who = syncWho(); if (!p || S.busy) return; let d = { key: p.key }, said = '';
+    if (S.mode === 'no') { if (S.no === 'інше' && !S.note.trim()) { S.err = 'Напишіть, за що оплата'; oyPaint(); return $('oyNote').focus(); } d.no = S.no; d.note = S.note.trim(); said = 'Записано: ' + S.no; }
+    else if (S.mode === 'split') { d.parts = Object.keys(S.parts).map(k => { const o = oyOptOf(p, k); return Object.assign({ trip: o.trip, sum: apprNum(S.parts[k]) }, o.part ? { part: o.part } : {}, o.unk ? { whole: true } : {}); }); said = 'Зараховано на ' + oyTrips(d.parts.length); }
+    else { const o = oyOptOf(p, S.sel); d.parts = [Object.assign({ trip: o.trip, sum: o.take }, o.part ? { part: o.part } : {}, o.unk || (o.fee && S.fee) ? { whole: true } : {})]; said = o.paid ? 'Оплату прив’язано до рейсу ' + o.trip : 'Зараховано ' + oyC(o.take, p.cur) + ' на рейс ' + o.trip; if (o.other && !await ask('Зарахувати на рейс іншого клієнта?', 'Платив: ' + p.client + '. Рейс ' + o.trip + ': ' + o.client + '.', 'Зарахувати')) return; }
+    const sig = JSON.stringify(d); if (S.sig !== sig) { S.sig = sig; S.op = newId(); } d.opId = S.op; S.busy = true; S.err = ''; oyPaint();
+    try { const r = await api('pay.set', d); if (syncWho() !== who) return; const D = oyView(), i = D.todo.indexOf(p), used = d.no ? p.left || p.sum : Math.round(d.parts.reduce((a, x) => a + x.sum, 0) * 100) / 100;
+      if (i >= 0 && used >= (p.left || p.sum) - 0.005) { D.todo.splice(i, 1); D.n--; const w = D.why.find(x => x.k === p.why); if (w && !--w.n) D.why.splice(D.why.indexOf(w), 1); } D.sums = { todo: {}, you: {}, auto: {} };   // суми порахує сервер — за мить прийдуть свіжі
+      D.you.unshift({ key: p.key, date: p.date, client: p.client, code: p.code, sum: p.sum, cur: p.cur, num: p.num, dec: r.dec, who: me.name, at: isoDay(new Date()), no: d.no || undefined, trips: (d.parts || []).map(x => ({ trip: x.trip, sum: x.sum })) });
+      oyShut(); oyPaint(); navBadges(); boardStale(); toast('✔ ' + esc(said), 'ok'); oyQuiet(); }
+    catch (e) { if (syncWho() !== who) return; S.busy = false; S.err = e.net || e.code === 'server' ? 'Зв’язок обірвався. Натисніть ще раз: двічі не зарахується' : errT(e); oyPaint(); if (e.code === 'stale') oyQuiet(); }
+  }
+  async function oyUndo(key, dec) {
+    const D = oyView(), p = D.you.concat(D.auto, D.todo).find(x => x.key === key && (x.dec || '') === (dec || '')); if (!p) return; const T = (p.trips || []).map(t => t.trip), who = syncWho();
+    if (!await ask('Скасувати зарахування?', p.client + ', ' + oyC(p.sum, p.cur) + ' від ' + dd(p.date) + '. ' + (T.length ? (T.length > 1 ? 'Рейси ' : 'Рейс ') + T.join(', ') + (T.length > 1 ? ' знову стануть боргом' : ' знову стане боргом') + ', а оплата повернеться в «Ще не зараховано».' : 'Оплата повернеться в «Ще не зараховано».'), 'Скасувати зарахування')) return;
+    busy(true); try { await api('pay.undo', Object.assign(dec ? { dec } : { key }, { opId: newId() })); if (syncWho() !== who) return; [D.you, D.auto].forEach(L => { const i = L.indexOf(p); if (i >= 0) L.splice(i, 1); }); D.sums = { todo: {}, you: {}, auto: {} }; oyPaint(); boardStale(); toast('✔ Скасовано', 'ok'); oyQuiet(); }
+    catch (e) { if (syncWho() === who) { toast('Не скасовано: ' + esc(errT(e)), 'err'); oyQuiet(); } } finally { busy(false); }
+  }
+  /** Дії «Борг не сходиться з BAS» — наявними засобами програми. */
+  async function oyAct(a, id, g) {
+    const D = oyView(), G = D.diff.groups.find(x => x.k === g), t = G && G.trips.find(x => x.trip === id), who = syncWho(); if (!t) return;
+    const gone = msg => { if (syncWho() !== who) return; G.trips.splice(G.trips.indexOf(t), 1); G.n--; D.diff.n--; D.n--; if (!G.trips.length) D.diff.groups.splice(D.diff.groups.indexOf(G), 1); oyPaint(); navBadges(); boardStale(); toast('✔ ' + esc(msg), 'ok'); oyQuiet(); }, run = async fn => { busy(true); try { await fn(); } catch (e) { if (syncWho() === who) toast('Не збережено: ' + esc(errT(e)), 'err'); } finally { busy(false); } };
+    const head = '<p class="fx-id">Рейс <b>' + esc(id) + '</b>, ' + esc(t.client) + '<br>' + esc(t.route) + '</p>';
+    if (a === 'inv') { if (bz && bzFind(id)) { bzSel = id; bzCt = ''; return navGo('home'); } oyY = window.scrollY; return openTrip(id, 'pays'); }
+    if (a === 'paid') { const v = await askForm('Позначити рейс оплаченим', [{ id: 'd', label: 'Дата оплати', type: 'date', value: isoDay(new Date()), req: true }], 'Позначити оплаченим', 'Дату візьміть із виписки банку або з BAS.', head + '<p><b class="tnum">' + esc(oyC(t.sum, t.cur)) + '</b><br>' + esc(cap(t.what)) + '</p>'); if (!v) return;
+      return run(async () => { const r = await api('debt.check', { kind: 'paid', trips: [id], date: v.d, opId: newId() }); if (r.skip && r.skip.length) throw new Error(r.skip[0].why); gone('Рейс ' + id + ' оплачено ' + dd(v.d)); }); }
+    if (a === 'sum') { const v = await askForm('Де помилка в сумі?', [{ id: 'w', label: 'Що виправити', opts: [['', 'Оберіть'], ['trip', 'У рейсі неправильна ціна: передати логісту'], ['act', 'В акті неправильна сума: виправлю в BAS']], req: true }, { id: 'n', label: 'Коментар логісту, за бажанням' }], 'Далі', '', head + '<dl class="pq-cmp"><dt>У рейсі</dt><dd class="tnum">' + esc(oyC(t.sum, t.cur)) + '</dd><dt>В акті BAS</dt><dd class="tnum">' + (t.bas == null ? 'немає даних' : esc(oyC(t.bas, t.bcur || t.cur))) + '</dd>' + (t.diff == null ? '' : '<dt>Різниця</dt><dd class="tnum"><b>' + esc(oyC(Math.abs(t.diff), t.cur)) + '</b></dd>') + '</dl>'); if (!v) return;
+      if (v.w === 'act') return toast('Виправте суму акта в BAS. Після оновлення з BAS рядок зникне сам.');
+      return run(async () => { const r = await api('pay.price', { trip: id, note: v.n || '', opId: newId() }); if (syncWho() !== who) return; t.asked = r.asked; oyPaint(); toast(r.already ? 'Логіста вже питали' : '✔ Передано: ' + esc(r.to), 'ok'); oyQuiet(); }); }
+    if (a === 'code') { if (!t.clientId) { oyY = window.scrollY; toast('У рейсі не вказано клієнта. Оберіть його в рейсі.'); return openTrip(id, 'pays'); }
+      const v = await askForm('Код клієнта', [{ id: 'c', label: 'ЄДРПОУ або РНОКПП', req: true, ph: '8 або 10 цифр' }], 'Зберегти', 'Код має бути такий самий, як у BAS: за ним програма знайде документи й оплати.', head); if (!v) return; const c = v.c.replace(/\s/g, ''); if (!/^(\d{8}|\d{10})$/.test(c)) return toast('Код має 8 або 10 цифр', 'err');
+      return run(async () => { await api('save', { sheet: 'Клієнти', row: { 'Клієнт ID': t.clientId, 'Код (ЄДРПОУ / РНОКПП / VAT)': c } }); gone('Код клієнта записано'); }); }
+  }
+  if ($('pays')) {
+    let tm = 0; $('paySearch').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(oyPaint, 120); });
+    $('payBar').addEventListener('change', e => { if (e.target.id !== 'payMon') return; oySt.month = e.target.value; oyShut(); oySt.more = {}; openPays(); });
+    const tab = t => { oyShut(); oySt.tab = t; oySt.more = {}; oyF1.open = oyF2.open = false; $('paySearch').value = ''; oyPaint(); };
+    $('payTabs').addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); tab(oySt.tab === 'in' ? 'diff' : 'in'); $('payTabs').querySelector('[aria-selected="true"]').focus(); });
+    const upd = (e, full) => { const t = e.target; if (t.dataset.pysel) { oySt.sel = t.dataset.pysel; oySt.fee = false; } else if (t.hasAttribute('data-pyfee')) oySt.fee = t.checked; else if (t.name === 'pyno') oySt.no = t.value; else if (t.dataset.pyck) { const k = t.dataset.pyck, p = oyFind(oySt.open), o = oyOptOf(p, k); if (!t.checked) delete oySt.parts[k]; else { const left = Math.max(0, Math.round(((p.left || p.sum) - Object.keys(oySt.parts).reduce((a, x) => a + (apprNum(oySt.parts[x]) || 0), 0)) * 100) / 100); oySt.parts[k] = String(o.unk ? left : Math.min(left, o.due) || o.due).replace('.', ','); } } else return; oySt.err = ''; oyPaint(); };
+    $('payBody').addEventListener('change', upd);
+    $('payBody').addEventListener('input', e => { const t = e.target; if (t.id === 'oyQ') oySt.q = t.value; else if (t.id === 'oyNote') oySt.note = t.value; else if (t.dataset.pysum) { oySt.parts[t.dataset.pysum] = t.value; const p = oyFind(oySt.open), s = oySplit(p), x = $('payBody').querySelector('.pq-tot'), g = $('payBody').querySelector('[data-pygo]'); x.textContent = s.t; x.classList.toggle('pq-wn', !!s.bad); g.textContent = s.btn; g.disabled = !s.ok; } });
+    $('payBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'oyQ') { e.preventDefault(); find(); } if (e.key === 'Escape' && oySt.open && !oySt.busy && e.target.type !== 'search') { const k = oySt.open; oyShut(); oyPaint(); const b = $('payBody').querySelector('[data-pyk="' + CSS.escape(k) + '"] [data-pyopen]'); if (b) b.focus(); } });
+    const find = async () => { const p = oyFind(oySt.open), q = oySt.q.trim(), who = syncWho(); if (!p) return; if (q.length < 2) { oySt.found = { opts: [], why: 'впишіть щонайменше дві цифри' }; return oyPaint(); } oySt.busy = true; oyPaint(); let r = null, er = ''; try { r = await api('pay.find', { key: p.key, q }); } catch (e) { er = errT(e); } if (syncWho() !== who || oySt.open !== p.key) return; oySt.busy = false; oySt.err = er; oySt.found = r || null; if (r && r.opts.length === 1 && oySt.mode === 'find') { oySt.sel = oyK(r.opts[0]); oySt.fee = false; } oyPaint(); };
+    $('pays').addEventListener('click', e => { const h = s => e.target.closest(s); let b; const R = h('[data-pyk]'), kd = R ? R.dataset.pyk.split('|') : [];
+      if ((b = h('[data-pytab]'))) return tab(b.dataset.pytab); if (h('[data-pyre]')) return openPays(null, true); if ((b = h('[data-pytrip]'))) { e.preventDefault(); oyY = window.scrollY; return openTrip(b.dataset.pytrip, 'pays'); }
+      if (h('[data-pyclr]')) { oyF().reset(); $('paySearch').value = ''; return oyPaint(); } if ((b = h('[data-pymore]'))) { oySt.more[b.dataset.pymore] = 1; return oyPaint(); } if ((b = h('[data-pywhy]'))) { const k = b.dataset.pywhy, on = oyF1.get().why === k; oyShut(); return oyF1.put('why', on ? '' : k); }
+      if (oySt.busy) return; if (h('[data-pyopen]')) { const k = kd[0]; oyShut(); oySt.open = k; oyPaint(); const x = $('payBody').querySelector('[data-pybox]'); if (x) { const y = x.getBoundingClientRect(); if (y.bottom > innerHeight - 10) window.scrollBy(0, Math.min(y.bottom - innerHeight + 14, y.top - 120)); x.tabIndex = -1; x.focus({ preventScroll: true }); } return; }
+      if (h('[data-pyun]')) return oyUndo(kd[0], kd[1]); if (h('[data-pyclose]')) { const k = oySt.open; oyShut(); oyPaint(); const x = $('payBody').querySelector('[data-pyk="' + CSS.escape(k) + '"] [data-pyopen]'); if (x) x.focus({ preventScroll: true }); return; }
+      if ((b = h('[data-pymode]'))) { const m = b.dataset.pymode; oySt.mode = m; oySt.err = ''; if (m === 'split') oySt.sel = ''; oyPaint(); const f = $('payBody').querySelector(m === 'find' ? '#oyQ' : '[data-pybox] input'); if (f) f.focus({ preventScroll: true }); return; }
+      if (h('[data-pyfind]')) return find(); if (h('[data-pygo]')) return oyGo(); if ((b = h('[data-pyact]'))) { const r = b.closest('[data-pyd]'); return oyAct(b.dataset.pyact, r.dataset.pyd, r.dataset.g); } });
+  }
+
+  /* 02.01 (власниця: «оплати ще також треба показувати якимось чином логістам», «на головну не додавати»): «Клієнти» → «Оплати за 7 днів» і примітка в «Рейсах». Один запит pay.week, лише перегляд. */
+  const PW_KEY = '§payw'; let pw = null, pwErr = '', pwBusy = 0, pwWho = '';
+  async function pwLoad(after, force) {
+    const who = syncWho(); if (pwWho !== who) { pw = null; pwWho = who; pwBusy = 0; } if (!pw) try { const m = await shcAll(); if (syncWho() === who && !pw && m[PW_KEY] && m[PW_KEY].list) { pw = m[PW_KEY]; after(); } } catch (e) {}
+    if (syncWho() !== who || Date.now() - pwBusy < 30000 || (pw && !force && shcFresh(PW_KEY))) return; pwBusy = Date.now();
+    try { const t0 = Date.now(), r = await api('pay.week', {}); if (syncWho() !== who || !r || !r.list) return; const same = JSON.stringify(pw) === JSON.stringify(r); pw = r; pwErr = ''; shcAll().then(() => shcPut(PW_KEY, r, t0)).catch(() => {}); if (!same) after(); } catch (e) { if (syncWho() === who) { pwErr = /Невідома дія/.test(e.message) ? 'сервер ще оновлюється' : errT(e); after(); } } finally { pwBusy = 0; }
+  }
+  /** «Рейси» логіста: свіже раз на 10 хв, щоб не робити зайвих запитів. */
+  function pwTrips() { if (pwWho === syncWho() && pw && Date.now() - shcAt(PW_KEY) < 600000) return; pwLoad(() => { if (current && current.sheet === 'Рейси' && !$('view').hidden) renderTable(); }); }
+  function pwHtml(q) {
+    if (!pw) return pwErr ? '<p class="hcalm">Оплати не завантажились: ' + esc(pwErr) + ' <button type="button" class="btn small" data-pwre>Спробувати ще</button></p>' : '<p class="muted">Завантажую оплати…</p>';
+    const L = pw.list.filter(x => !q || [x.client, ...x.trips.map(t => t.trip + ' ' + t.route)].join(' ').toLowerCase().indexOf(q) >= 0), W = x => x.trips.length ? x.trips.map(t => '<span class="pq-wt">' + '<a href="#" class="pq-tl" data-dtrip="' + esc(t.trip) + '">' + esc(t.trip) + '</a><small>' + esc(t.route) + '</small></span>').join('') : '<span class="muted">ще невідомо</span>';
+    const St = x => x.st === 'done' ? '<span class="pq-ok">✓ ' + (x.trips.length > 1 ? 'рейси' : 'рейс') + ' оплачено</span>' : x.st === 'part' ? x.trips.filter(t => t.left).slice(0, 1).map(t => '<span class="pq-wn">частково, лишилось ' + esc(oyC(t.left, t.lcur)) + '</span><small>' + (t.due < isoDay(new Date()) ? 'строк був ' : 'решту чекаємо до ') + dd(t.due) + '</small>').join('') : '<span>бухгалтер визначає рейс</span><small>про ці ' + esc(oyC(x.sum, x.cur)) + ' клієнту не нагадуйте</small>';
+    return (L.length ? '<div class="tb-l pq-wk"><div class="pq-h"><span>Дата</span><span>Клієнт</span><span class="r">Надійшло</span><span>За який рейс</span><span>Стан</span></div>' + L.map(x => '<div class="pq-r"><span class="tnum">' + dd(x.date) + '</span><b>' + esc(x.client) + '</b><span class="r tnum pq-big">' + esc(oyC(x.sum, x.cur)) + '</span><span>' + (x.st === 'wait' && x.trips.length ? '<small>можливо</small>' : '') + W(x) + '</span><span>' + St(x) + '</span></div>').join('') + '</div>' : '<p class="hcalm">' + (q ? 'Нічого не знайдено' : 'За 7 днів оплат від ваших клієнтів не було') + '</p>') + '<p class="muted small pq-nt">' + cap(oyAt(pw)) + '. Оплати, які надійшли пізніше, з’являться після оновлення.</p>';
+  }
 
   async function openDm(o, force) {
     if (!dmCan()) return toast('«Гроші водіїв» — для керівника й логіста.');
@@ -6982,11 +7165,11 @@
     if (it.sheet === 'Клієнти' && lsBoss()) { openClTab(); return navFocusH1(); }   // З-134
     if (it.sheet === 'Спідометр і пальне' && me.role === 'механік') { openFuel(); return navFocusH1(); }
     if (it.sheet) return openSheet({ title: it.t, sheet: it.sheet }).then(navFocusH1);
-    const go = { home: renderHome, circ: () => openCirc(), dm: () => openDm({}), board: () => openBoard(), calc: openCalc, probs: openProbs, exp: () => openExp(), debts: () => openDebts(), inv: () => { invOld = false; return openInv(); }, trv: () => openTrv(), docs: () => openDocs(), clients: () => openClients2(), park: () => openPark('park'), drivers: () => openPark('drivers'), hist: () => openPark('park'), codes: openCodes, health: openHealth, result: () => openResult('') }[id];
+    const go = { home: renderHome, circ: () => openCirc(), dm: () => openDm({}), pays: () => openPays({}), board: () => openBoard(), calc: openCalc, probs: openProbs, exp: () => openExp(), debts: () => openDebts(), inv: () => { invOld = false; return openInv(); }, trv: () => openTrv(), docs: () => openDocs(), clients: () => openClients2(), park: () => openPark('park'), drivers: () => openPark('drivers'), hist: () => openPark('park'), codes: openCodes, health: openHealth, result: () => openResult('') }[id];
     const r = go ? go() : renderHome(); navFocusH1(); return r;
   }
   function navFocusH1() { setTimeout(() => { if (document.querySelector('.ask-wrap')) return; const s = document.querySelector('main > section:not([hidden])'), h = s && s.querySelector('h1'); if (h && !h.contains(document.activeElement) && (!document.activeElement || document.activeElement === document.body || $('nav').contains(document.activeElement) || $('navRail').contains(document.activeElement) || $('gs').contains(document.activeElement))) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }, 60); }
-  const SCR_NAV = { old: 'sheet:Рейси', cltab: 'sheet:Клієнти', fuel: 'sheet:Спідометр і пальне', dcard: 'drivers', result: 'result', circ: 'circ', dm: 'dm', unit: 'park', home: 'home', board: 'board', calc: 'calc', probs: 'probs', exp: 'exp', debts: 'debts', clients2: 'clients', bank: 'debts', inv: 'inv', trv: 'trv', codes: 'codes', health: 'health', park: 'park' };
+  const SCR_NAV = { old: 'sheet:Рейси', cltab: 'sheet:Клієнти', fuel: 'sheet:Спідометр і пальне', dcard: 'drivers', result: 'result', circ: 'circ', dm: 'dm', pays: 'pays', unit: 'park', home: 'home', board: 'board', calc: 'calc', probs: 'probs', exp: 'exp', debts: 'debts', clients2: 'clients', bank: 'debts', inv: 'inv', trv: 'trv', codes: 'codes', health: 'health', park: 'park' };
   /** Поточний пункт: aria-current + маркер; вкладені екрани (рейс, виписка банку) — батьківський пункт. */
   function navMark(scr) {
     if (!isOffice()) return;
@@ -7044,6 +7227,7 @@
       if (!PC && p.docs && p.docs.overBy) { const o = p.docs.overBy, lb = n => ({ n, bad: true, label: 'прострочено документів: ' + n }); nb.park = lb(o.truck + o.trailer + (o.tir || 0)); nb.drivers = lb(o.driver); }
       if (p.debts && !p.debts.error && me.role === 'керівник') nb.debts = { n: p.debts.clients, label: p.debts.clients + ' ' + plural(p.debts.clients, 'клієнт', 'клієнти', 'клієнтів') + ' з простроченням' };
     }
+    if (me.role === 'бухгалтер') { const P = oyD || (SHC && SHC.k === shcNs() && SHC.m[PY_KEY]); if (P && P.todo) nb.pays = { n: P.todo.length + P.diff.n, label: P.todo.length + ' ' + plural(P.todo.length, 'оплата', 'оплати', 'оплат') + ' без рейсу, боргів не сходиться з BAS: ' + P.diff.n }; }
     if (JSON.stringify(nb) === JSON.stringify(navBadge)) return; navBadge = nb; if (!navOpenNow) navRender();
   }
   const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 10 || h >= 20) ? b : c; };
@@ -15614,6 +15798,7 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
     show('clients2'); if (!c2 || force) $('c2Body').innerHTML = hSk(6);
     const nav = navSeq;
     if (!c2 && !force) { const cp = await devGet('§c2'); if (cp && cp.rows && !c2 && nav === navSeq) { c2 = cp; if (!debts) debts = cp.debts; c2Draw(); } }   // 11.12: одразу з пристрою (було 5,8 с)
+    if (c2F === 'pay') pwLoad(c2Draw);
     return c2Load();
   }
   /* c2Next — свіже, що чекає: поки відкрита форма доставки чи вікно («Оплачено»), не перемальовуємо (губився б курсор), а кнопки списку працюють за тим, що намальовано */
@@ -15754,8 +15939,9 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
     D.clients.filter(g => !seen.has(g)).forEach(g => L.push({ id: g.clientId, name: g.client, contact: g.contact || '', dir: '', note: '', code: '', delay: '', g }));   // борг є, а в довіднику клієнта немає
     const late = x => x.g ? x.g.trips.filter(t => t.late > 0 && (t.late <= R0 || t.flagged)).length : 0, hasDebt = x => !!x.g && (x.g.overdue !== undefined ? x.g.overdue : late(x) > 0);   // правило 1: те саме «з простроченням», що в «Грошах» і меню (без «скоро строк»)
     const lateMax = x => x.g ? x.g.trips.reduce((m, t) => t.late > m && (t.late <= R0 || t.flagged) ? t.late : m, 0) : 0;   // найбільша прострочка — серед тих самих рейсів, що й сума поруч; давні, ще не звірені, — у «звірити»
-    const nChk = L.filter(x => x.g && x.g.chk > 0).length, F = Object.assign({ debt: ['З простроченням', hasDebt] }, nChk || c2F === 'chk' ? { chk: ['Звірити давні', x => !!x.g && x.g.chk > 0] } : {}, { all: ['Усі', () => true] }); if (!F[c2F]) c2F = 'debt';   // З-029: «Звірити давні» — клієнти з давніми рейсами без позначки
-    $('c2Seg').innerHTML = Object.keys(F).map(k => '<button type="button" data-c2f="' + k + '" aria-pressed="' + (c2F === k) + '">' + F[k][0] + ' <small>' + L.filter(F[k][1]).length + '</small></button>').join('');
+    const nChk = L.filter(x => x.g && x.g.chk > 0).length, F = Object.assign({ debt: ['З простроченням', hasDebt] }, nChk || c2F === 'chk' ? { chk: ['Звірити давні', x => !!x.g && x.g.chk > 0] } : {}, { all: ['Усі', () => true], pay: ['Оплати за 7 днів', () => false] }); if (!F[c2F]) c2F = 'debt';   // З-029: «Звірити давні» — клієнти з давніми рейсами без позначки
+    $('c2Seg').innerHTML = Object.keys(F).map(k => '<button type="button" data-c2f="' + k + '" aria-pressed="' + (c2F === k) + '">' + F[k][0] + (k === 'pay' ? (pw ? ' <small>' + pw.list.length + '</small>' : '') : ' <small>' + L.filter(F[k][1]).length + '</small>') + '</button>').join('');
+    if (c2F === 'pay') { $('c2Sub').hidden = true; $('c2Body').innerHTML = pwHtml(q); return; }
     $('c2Sub').hidden = !!q; $('c2Sub').textContent = D.summary ? D.summary.labels.overdue + ': ' + dbSums(D.summary.overdue.cur) + (D.summary.soon.trips ? ' · ' + (D.summary.labels.soonShort || 'скоро строк') + ': ' + dbSums(D.summary.soon.cur) : '') + (D.summary.nobill && D.summary.nobill.trips ? ' · ' + D.summary.labels.nobill + ': ' + dbSums(D.summary.nobill.cur) : '') : 'прострочено: ' + dbSums(D.total.recent);   // правило 1 (08.12): ті самі числа й підписи, що в «Боржниках»
     const rows = L.filter(F[c2F][1]).filter(x => !q || [x.name, x.contact, x.code, x.dir, ...(x.g ? x.g.trips.map(t => t.trip + ' ' + t.truck + ' ' + t.route) : [])].join(' ').toLowerCase().indexOf(q) >= 0)
       .sort((a, b) => { const k = x => { const m = lateMax(x) || (c2F === 'chk' && x.g ? x.g.maxLate : 0); return !x.g ? -1e9 : m > 3650 ? -1 : m; }; return k(b) - k(a) || String(a.name).localeCompare(String(b.name), 'uk'); }).slice(0, 300);
@@ -15777,7 +15963,7 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
         (op && !wide ? '<div class="c2-d">' + c2Det(x) + '</div>' : '') + '</div>'; }).join('') + '</div>' + (openX ? '<aside class="card c2-side" aria-label="Картка клієнта">' + c2Det(openX) + '</aside></div>' : '')
       : '<p class="hcalm">' + (c2F === 'debt' && !q ? 'Боржників немає' : 'Нічого не знайдено') + '</p>';
   }
-  $('c2Seg') && $('c2Seg').addEventListener('click', e => { const b = e.target.closest('[data-c2f]'); if (b) { c2F = b.dataset.c2f; store.set('c2F', c2F); c2Draw(); } });
+  $('c2Seg') && $('c2Seg').addEventListener('click', e => { const b = e.target.closest('[data-c2f]'); if (b) { c2F = b.dataset.c2f; store.set('c2F', c2F); c2Draw(); if (c2F === 'pay') pwLoad(c2Draw); } });
   $('c2Search') && $('c2Search').addEventListener('input', c2Draw);
   $('c2Body') && $('c2Body').addEventListener('click', async e => {
     const cn1 = e.target.closest('[data-c2basno]'); if (cn1) { e.stopPropagation(); return c2BasNoAll(+cn1.dataset.c2basno); }
@@ -15785,6 +15971,7 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
     const cp1 = e.target.closest('[data-c2paid]'); if (cp1) { e.stopPropagation(); return c2Paid(cp1.dataset.c2paid); }
     const co1 = e.target.closest('[data-c2owe]'); if (co1) { e.stopPropagation(); return c2Owe(co1.dataset.c2owe); }
     const cu1 = e.target.closest('[data-c2unowe]'); if (cu1) { e.stopPropagation(); return c2Owe(cu1.dataset.c2unowe, true); }
+    if (e.target.closest('[data-pwre]')) return pwLoad(c2Draw, true);
     const a = e.target.closest('[data-dtrip]'); if (a) { e.preventDefault(); return openTrip(a.dataset.dtrip, 'clients2'); }
     const rm = e.target.closest('[data-c2rem]'); if (rm) { const txt = remindText(c2.debts.clients[+rm.dataset.c2rem]); if (!txt) return toast(REM_NO, 'err'); try { await navigator.clipboard.writeText(txt); toast('Текст скопійовано — вставте в лист чи месенджер клієнту.'); } catch (er) { const w = document.createElement('div'); w.className = 'ask-wrap'; w.innerHTML = '<div class="ask" role="dialog" aria-modal="true"><h2>Скопіюйте текст нагадування</h2><textarea rows="8" readonly style="width:100%"></textarea><div class="ask-btns"><button class="primary" data-a="1">Готово</button></div></div>'; w.querySelector('textarea').value = txt; document.body.appendChild(w); w.querySelector('textarea').select(); w.onclick = ev => { if (ev.target.closest('[data-a]')) w.remove(); }; } return; }
     const cp = e.target.closest('[data-c2cp]'); if (cp) { e.stopPropagation(); try { await navigator.clipboard.writeText(cp.dataset.c2cp); toast('Скопійовано'); } catch (er) {} return; }
@@ -16675,7 +16862,7 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
   $('bQueueAdd').onclick = queueAddOpen;   // v50: «Записати причіп»
   if ($('bNewTrip')) $('bNewTrip').onclick = () => tripForm(null);
   if ($('viewNewTrip')) $('viewNewTrip').onclick = () => tripForm(null);
-  $('tripBack').onclick = () => tripFrom === 'old' && odRet ? odRet.go() : tripFrom === 'unit' && ux ? uxAgain() : tripFrom === 'inv' && lsReturn() ? 0 : tripFrom === 'home' ? renderHome() : tripFrom === 'dm' ? (openDm(), 0) : tripFrom === 'circ' ? (show('circ'), navMark('circ'), crPaint(), window.scrollTo(0, crY)) : tripFrom === 'result' ? resBack() : tripFrom === 'probs' ? openProbs() : tripFrom === 'mypay' ? show('mypay') : tripFrom === 'debts' || tripFrom === 'clients2' ? (show(tripFrom), tripFrom === 'debts' ? rcBack() : 0) : tripFrom === 'inv' ? show('inv') : tripFrom === 'view' ? (() => { const id = tripD && tripD.id; show('view'); if (current) renderTable(); if (!tbIs()) return; window.scrollTo(0, tbY); const w = [...document.querySelectorAll('#trips2 [data-tbid]')].find(x => x.dataset.tbid === id); if (w) { w.focus({ preventScroll: true }); const b = w.getBoundingClientRect(); if (b.bottom > window.innerHeight || b.top < 70) w.scrollIntoView({ block: 'center' }); } })() : bRetGo();
+  $('tripBack').onclick = () => tripFrom === 'old' && odRet ? odRet.go() : tripFrom === 'unit' && ux ? uxAgain() : tripFrom === 'inv' && lsReturn() ? 0 : tripFrom === 'home' ? renderHome() : tripFrom === 'dm' ? (openDm(), 0) : tripFrom === 'pays' ? (openPays(), window.scrollTo(0, oyY)) : tripFrom === 'circ' ? (show('circ'), navMark('circ'), crPaint(), window.scrollTo(0, crY)) : tripFrom === 'result' ? resBack() : tripFrom === 'probs' ? openProbs() : tripFrom === 'mypay' ? show('mypay') : tripFrom === 'debts' || tripFrom === 'clients2' ? (show(tripFrom), tripFrom === 'debts' ? rcBack() : 0) : tripFrom === 'inv' ? show('inv') : tripFrom === 'view' ? (() => { const id = tripD && tripD.id; show('view'); if (current) renderTable(); if (!tbIs()) return; window.scrollTo(0, tbY); const w = [...document.querySelectorAll('#trips2 [data-tbid]')].find(x => x.dataset.tbid === id); if (w) { w.focus({ preventScroll: true }); const b = w.getBoundingClientRect(); if (b.bottom > window.innerHeight || b.top < 70) w.scrollIntoView({ block: 'center' }); } })() : bRetGo();
   $('issue').onclick = issue; if ($('issuePerm')) { $('issuePerm').onclick = () => issuePerm('on'); $('revokePerm').onclick = () => issuePerm('off'); }
   $('closeSes').onclick = async () => {   // утрачений телефон водія (безпека-10)
     const v = $('worker').value.trim(); if (!v) { toast('Оберіть, кому закрити вхід', 'err'); return; }
