@@ -1009,6 +1009,7 @@
      (сервер lh2Groups_: Кордон, Документи водіїв, Проблеми водіїв, Закрити рейси, Документи машин, Немає GPS). Клік — група розгортається
      рядками «машина · справа · кнопка»; відкрита одна група за раз. Числа — від сервера. */
   let l2Gu = '', l2Gs = '', l2GuSet = false, l2GuShown = '';   // 21.12: найтерміновіша група відкрита, доки логіст сам не відкрив/згорнув іншу
+  const l2Say = s => String(s || '').replace(/ · /g, ', ');   // пояснення справи — одним реченням, а не набором слів через «·» (02.01)
   function l2UrgGrp(h, ph) {
     const U = h.urgent, G = h.groups, it = r => U[r.u].items[r.i];
     if (l2Gu && !G.some(g => g.k === l2Gu)) { l2Gu = ''; l2Open.urg = false; l2GuSet = false; }
@@ -1017,19 +1018,21 @@
     // 21.12 (власниця): лише червоне й лише справжня проблема; рядок — номер · справа · одна кнопка
     const iRow = (r, cls) => { const u = U[r.u], i = it(r), acts = (i.act || []);
       return '<div class="l2-ur l2-gi ' + (now(i) ? 'l2-bad' : 'l2-cl') + '"' + (l2Open.urg ? '' : ' data-fit-i') + '><button type="button" class="l2-tk" data-l2truck="' + esc(u.truck) + '" title="' + esc('Машина ' + u.truck + ' — ' + u.ctx) + '">' + esc(u.truck) + '</button>' +
-        '<span class="l2-ct" title="' + esc(i.t + (i.s ? ' · ' + i.s : '')) + '"><b class="l2-t1' + (now(i) ? ' l2-red' : '') + '">' + esc(i.t) + '</b><span class="l2-s l2-t2">' + esc(i.s || '') + '</span></span>' +
+        '<span class="l2-ct" title="' + esc(i.t + (i.s ? ' · ' + i.s : '')) + '"><b class="l2-t1' + (now(i) ? ' l2-red' : '') + '">' + esc(i.t) + '</b><span class="l2-s l2-t2">' + esc(l2Say(i.s)) + '</span></span>' +
         '<span class="l2-ca">' + acts.slice(0, 1).map(a => l2Btn(a, r === g0 && now(i) ? 0 : 1)).join('') + '</span></div>'; };   // одна темна кнопка — у першого рядка
+    // 02.01 (власниця: «що означає сьогодні 2»): кількість словами — «3 справи, 2 на сьогодні»; усі сьогоднішні — «2 справи на сьогодні»
+    const cnt = (n, k) => (n + ' ' + plural(n, 'справа', 'справи', 'справ') + (!td || !k ? '' : k >= n ? ' на сьогодні' : ', ' + k + ' на сьогодні')).replace(/ /g, '\u00a0');
     const grp = g => { const open = cur === g.k, top = it(g.items[0]), cls = g.items.some(r => now(it(r))) ? 'k3-bad' : 'k3-calm';
-      const tk = [...new Set(g.items.map(r => U[r.u].truck))], tkT = tk.slice(0, 5).join(', ') + (tk.length > 5 ? ' +' + (tk.length - 5) : '');
+      const tk = [...new Set(g.items.map(r => U[r.u].truck))].filter(t => t !== U[g.items[0].u].truck), tkT = tk.slice(0, 4).join(', ') + (tk.length > 4 ? ' і ' + (tk.length - 4) + ' ' + plural(tk.length - 4, 'машина', 'машини', 'машин') : '');
       const one = g.n === 1 && (top.act || [])[0];
-      const sub = g.n === 1 ? U[g.items[0].u].truck + ' · ' + (top.short || top.t) + (top.s ? ' · ' + top.s : '') : (tk.length < g.n ? tk.length + ' ' + plural(tk.length, 'машина', 'машини', 'машин') + ': ' : '') + tkT + ' · ' + (top.short || top.t);
+      const sub = U[g.items[0].u].truck + ': ' + (top.short || top.t) + (g.n === 1 && top.s ? ', ' + l2Say(top.s) : ''), more = g.n > 1 && tkT ? '; ще ' + tkT : '';   // одна думка: перша машина і її справа, далі решта машин
       const tip = g.t + ': ' + g.n + ' · ' + g.items.map(r => U[r.u].truck + ' — ' + it(r).t).join('; ');
       return '<div class="k3-r k3-g l2-g ' + cls + (open ? ' k3-gopen' : '') + '" data-fit-i><button type="button" class="k3-rt" data-l2g="u:' + esc(g.k) + '" aria-expanded="' + open + '" title="' + esc(tip) + '">' +
-        '<span class="k3-tx"><b class="l2-t1">' + esc(g.t) + ' <span class="k3-gn tnum">' + g.n + '</span>' + (td && g.now ? ' <span class="l2-s">сьогодні ' + g.now + '</span>' : '') + '</b>' + (open ? '' : '<span class="l2-s l2-t2">' + esc(sub) + '</span>') + '</span></button>' +
+        '<span class="k3-tx"><b class="l2-t1">' + esc(g.t) + '</b><span class="l2-s l2-gc">' + cnt(g.n, g.now) + '</span>' + (open ? '' : '<span class="l2-s l2-t2">' + esc(sub) + (more ? '<span class="l2-gx">' + esc(more) + '</span>' : '') + '</span>') + '</span></button>' +
         (one && !open ? l2Btn(one, now(top) ? 0 : 1) : '<button type="button" class="l2-b k3-gb" data-l2g="u:' + esc(g.k) + '">' + (open ? 'згорнути' : g.n > 1 ? 'усі ' + g.n + ' ›' : 'відкрити ›') + '</button>') + '</div>' +
         (open ? '<div class="k3-gl l2-gl" role="group" aria-label="' + esc(g.t) + '">' + g.items.map(r => iRow(r)).join('') + '</div>' : ''); };
     const nT = h.head && h.head.urgentL != null ? h.head.urgentL : new Set([].concat(...G.map(g => g.items.map(r => U[r.u].truck)))).size, nI = G.reduce((a, g) => a + g.n, 0), nD = G.reduce((a, g) => a + (g.now || 0), 0);   // числа — від сервера
-    return l2H('l2UrgT', 'Термінове', nT + ' ' + plural(nT, 'машина', 'машини', 'машин') + ' · ' + nI + ' ' + plural(nI, 'справа', 'справи', 'справ') + (td ? ' · ' + (nD ? nD + ' на сьогодні' : 'сьогодні нічого') : ''), ph ? '' : '<span class="l2-mf" data-fitm="urg"></span>') +
+    return l2H('l2UrgT', 'Термінове', nT + ' ' + plural(nT, 'машина', 'машини', 'машин') + ', ' + cnt(nI, nD) + (td && !nD ? ', на сьогодні нічого' : ''), ph ? '' : '<span class="l2-mf" data-fitm="urg"></span>') +
       '<div class="k3-rs" data-fit="urg">' + G.map(grp).join('') + '</div>';
   }
   function l2UrgHtml(h, ph) {
@@ -1778,7 +1781,7 @@
         (!tr && S && !(st && st.sub) && (S.when || S.where) ? l2xKv('Вільна', esc([S.when, S.where].filter(Boolean).join(' · '))) : '') +
         (tr && echIntl(tr.type, tr.cross) ? st && st.q ? l2xKv('єЧерга', esc(tr.cross) + ', ' + l2xQ(st, tr.cross)) : l2xKv('Кордон', esc(tr.cross) + (st && st.qw ? ', <b class="l2-wtw">' + esc(st.qw) + '</b>' : st && st.past ? ' <span class="l2x-by">пройдено</span>' : '')) : '') + '</section>' +
       (todo.length ? '<div class="l2x-todo"><span class="l2x-sh">Що зробити</span>' + todo.map((i, n) => { const a = (i.act || []).find(z => z.a !== 'tel');
-        return '<div class="l2x-ti ' + (i.now === false ? 'new' : i.lvl === 'warn' ? 'warn' : 'bad') + '"><span class="l2x-tt" title="' + esc(i.t) + '"><b>' + esc(i.t) + '</b>' + (i.s ? '<small>' + esc(i.s) + '</small>' : '') + '</span><span class="l2x-ta">' + (n ? act(a).replace('l2-b pri', 'l2-b') : act(a)) + '</span></div>'; }).join('') + (more ? '<div><button type="button" class="linkbtn" data-l2truck="' + esc(id) + '">ще ' + more + ' ' + plural(more, 'справа', 'справи', 'справ') + ' на Дошці ›</button></div>' : '') + '</div>' : '') + (todo.length ? dnHtml(id).replace(/l2-b pri/g, 'l2-b') : dnHtml(id)) +
+        return '<div class="l2x-ti ' + (i.now === false ? 'new' : i.lvl === 'warn' ? 'warn' : 'bad') + '"><span class="l2x-tt" title="' + esc(i.t) + '"><b>' + esc(i.t) + '</b>' + (i.s ? '<small>' + esc(l2Say(i.s)) + '</small>' : '') + '</span><span class="l2x-ta">' + (n ? act(a).replace('l2-b pri', 'l2-b') : act(a)) + '</span></div>'; }).join('') + (more ? '<div><button type="button" class="linkbtn" data-l2truck="' + esc(id) + '">ще ' + more + ' ' + plural(more, 'справа', 'справи', 'справ') + ' на Дошці ›</button></div>' : '') + '</div>' : '') + (todo.length ? dnHtml(id).replace(/l2-b pri/g, 'l2-b') : dnHtml(id)) +
       '<div class="l2x-two"><section class="l2x-pb">' + (tr ? '<span class="l2x-sh">Рейс ' + esc(tr.id) + '</span><p class="l2x-rt">' + esc(tr.from || '?') + ' → ' + esc(tr.to || '?') + '</p>' +
         l2xKv('Клієнт', esc(tr.client || '—')) + (canMoney && tr.freight ? l2xKv('Ставка', esc(l2Sum({ [tr.cur || 'EUR']: tr.freight }))) : '') +
         l2xKv('Дати', '<span title="завантаження → розвантаження">' + esc(l2xDay(tr.load)) + ' → ' + (tr.unload || (tr.est && tr.est.d) ? (tr.unload ? '' : '≈\u00a0') + esc(l2xDay(tr.unload || tr.est.d).replace(' ', '\u00a0')) : '<span class="muted">ще\u00a0не\u00a0вказано</span>') + '</span>') + l2xPap(x, tr, dirV, todo)

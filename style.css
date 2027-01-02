@@ -8840,3 +8840,11 @@ button[data-h1] .spin-s { width: 12px; height: 12px; border-width: 2px; }
 .rc-at { margin: 0 0 10px; font-size: 14px; color: var(--ink-2); } .rc-at.old { padding: 8px 12px; border: 1px solid var(--warn-bd); border-radius: 10px; color: var(--warn-fg); } .rc-t { margin: 0 0 10px; color: var(--ink-2); }
 .rc-f { padding: 14px 18px; } .rc-f { margin-bottom: 12px; } .rc-f label { margin-top: 0; } .rc-f textarea { display: block; width: 100%; margin: 8px 0; padding: 10px 12px; box-sizing: border-box; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--ink-2); border-radius: 10px; } #dbList .err-box { margin-bottom: 10px; } .rc-f p, .rc-w, .rc-sk, .rc-f details { margin: 0 0 8px; overflow-wrap: anywhere; } .rc-w { padding: 8px 12px; border: 1px solid var(--warn-bd); border-radius: 10px; color: var(--warn-fg); font-size: 14px; } .rc-f summary { cursor: pointer; padding: 4px 0; } .rc-b { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .rc-b button.primary, .rc-b button.btn { width: auto; margin: 0; min-height: 44px; padding: 8px 18px; font-size: 15px; }
 @media (max-width: 600px) { .rc-g .btn, .rc-f .btn, #dbList [data-rcf], #dbList [data-rcretry] { min-height: 44px; } }
+
+/* 02.01.2027 (власниця: «що означає сьогодні 2», «не набір слів в одному рядку»): група «Термінового» — рівні колонки: назва, скільки справ, перша машина */
+.l2 .l2-g .k3-tx:has(> .l2-gc) { display: grid; grid-template-columns: 170px 156px minmax(0, 1fr); column-gap: 12px; overflow: visible; }
+.l2 .l2-g .k3-tx:has(> .l2-gc) > * { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.l2 .l2-g .k3-tx:has(> .l2-gc) > .l2-t2::before { content: none; }
+.l2 .l2-g .l2-gc { color: var(--ink); font-weight: 600; }
+@media (max-width: 760px) { .l2 .l2-g .k3-tx:has(> .l2-gc) { grid-template-columns: minmax(0, 1fr); } .l2 .l2-g .k3-tx:has(> .l2-gc) > * { white-space: normal; } }
+@media (min-width: 761px) and (max-width: 1400px) { .l2 .l2-g .l2-gx { display: none; } }
