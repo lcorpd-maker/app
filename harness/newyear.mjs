@@ -45,7 +45,7 @@ for (const [role, s] of [['логіст', '1536x730:light'], ['керівник'
   const L = D[role] = D[role] || odd(FX.roles[role]['list:Рейси']), w = await open(role, s, d => d.action === 'list' && d.sheet === 'Рейси' ? L : null), { p } = w, n = role + ' ' + s + ': ';
   await p.evaluate(() => [...document.querySelectorAll('#nav button, #nav a, [data-nav], [data-sheet]')].find(x => /^Рейси/.test(x.textContent.trim())).click()); await p.waitForSelector('#trips2 .tb-mon', { timeout: 20000 });
   if (await p.$('#tbLg')) await p.selectOption('#tbLg', '');
-  const mon = () => p.$$eval('.tb-mon .tb-mh b', a => a.map(x => x.textContent)), go = () => p.$$eval('.tb-mon.tq-go .tb-ms', a => a.map(x => x.textContent.split(' · ')[0]).join('; '));
+  const mon = () => p.$$eval('.tb-mon .tb-mh > b', a => a.map(x => x.textContent)), go = () => p.$$eval('.tb-mon.tq-go .tb-ms > span:first-child', a => a.map(x => x.textContent).join('; '));
   const all = await mon(), g0 = await go();
   ok(await p.$eval('#tbYr', e => e.value) === '' && all.some(x => /2027/.test(x)) && all.some(x => /2026/.test(x)), n + 'без вибору року видно січень 2027 і грудень 2026', all);
   await w.shot('рейси-усі');
@@ -53,7 +53,7 @@ for (const [role, s] of [['логіст', '1536x730:light'], ['керівник'
   await p.click('[data-tbtag="date"]'); { const ids = await p.$$eval('#trips2 .tq-r[data-tbid]', a => a.map(x => x.dataset.tbid)); ok(ids.sort().join() === L.odd.join(), n + 'натиск показує саме цей рейс', [ids, L.odd]); } await w.shot('дата');
   const over = await p.$$eval('.tq-r > .tq-d', a => a.filter(e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().right > e.getBoundingClientRect().right + 1; }).map(e => e.textContent));
   ok(!over.length && /\d\d\.\d\d\.26 →\d\d\.\d\d\.27/.test(await p.textContent('.tq-r[data-tbid="1101-100"] .tq-d')) && /у дорозі/.test(await p.textContent('.tq-r[data-tbid="1101-100"] .tq-rt')), n + 'обидві дати з роком у межах колонки, причина видна', over);
-  await p.click('.tq-chip[data-tbtag="date"]');
+  await p.click('[data-tbtag="date"]');
   await p.selectOption('#tbYr', '2026'); const y = await mon(); ok(!y.some(x => /2027/.test(x)) && await go() === g0, n + 'рік 2026 — лише його місяці, «В дорозі» й «Заплановано» ті самі', [y, g0]);
   await p.selectOption('#tbYr', '2027'); const z = await mon(); ok(!z.some(x => /2026/.test(x)) && await go() === g0, n + 'рік 2027 — теж', z);
   { const m = await p.$$eval('.tb-mon:not(.tq-go)', a => a.map(x => x.classList.contains('open'))); ok(s.startsWith('390') || m[0], n + 'перший видимий місяць розгорнуто', m); }
