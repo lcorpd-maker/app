@@ -42,7 +42,7 @@ for (const [role, s] of [['логіст', '1536x730:light'], ['керівник'
   let x = await st(); const x0 = x;
   ok(x.lg === (role === 'логіст' ? own : '') && !x.chips.length, n + 'на старті — ' + (role === 'логіст' ? 'свої машини' : 'усі') + ', без чипів', x);
   await w.shot('звичайно');
-  await p.click('#trips2 [data-flop]'); await p.waitForSelector('#trips2 .tq-fp'); ok(await p.evaluate(() => !!document.activeElement.closest('.tq-fp')), n + 'фокус у першому полі панелі');
+  await p.click('#trips2 [data-flop]'); await p.waitForSelector('#trips2 .tq-fp'); ok(await p.evaluate(() => !Object.keys(localStorage).some(k => /^tbLogL_|^tbLog$|^tbTruck$/.test(k))), n + 'відкрити фільтр — ще не вибір: нічого не запам’ятовуємо'); ok(await p.evaluate(() => !!document.activeElement.closest('.tq-fp')), n + 'фокус у першому полі панелі');
   ok(await p.$eval('#trips2 .tq-svs', e => /Старий/.test(e.innerText)), n + 'збережений у старій версії відбір видно');
   await w.shot('панель');
   await p.click('#trips2 [data-flsv="0"]'); await p.waitForTimeout(200); x = await st();
