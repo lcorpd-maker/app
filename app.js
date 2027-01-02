@@ -6281,7 +6281,8 @@
   const uxM = (o, sep) => uxO(o).map(x => '<span class="nw">' + uxS1(x[1], x[0]) + '</span>').join(sep || (uxO(o).some(x => x[1] < 0) ? ', ' : ' + '));   // валюти не складаємо
   const uxMp = o => uxO(o).map(x => '<span class="nw' + (x[1] < 0 ? ' bad' : '') + '">' + uxS1(x[1], x[0]) + '</span>').join(', ');   // прибуток: збиток — червоним
   const uxP = (n, a, b, c) => dcNb(n) + '\u00a0' + plural(n, a, b, c), uxTr = n => uxP(n, 'рейс', 'рейси', 'рейсів'), uxDn = n => uxP(n, 'день', 'дні', 'днів');
-  const uxD = iso => !iso ? '' : dd(iso) + (ux && ux.d && iso.slice(0, 4) !== ux.d.today.slice(0, 4) ? '.' + iso.slice(2, 4) : '');
+  /** Дата без року, поки вона зрозуміла й так: до 11 місяців назад і до пів року вперед. Інакше в січні всі грудневі дати мали рік і налазили на номер рейсу. */
+  const uxD = iso => { if (!iso) return ''; const T = ux && ux.d && ux.d.today, n = T ? (Date.parse(iso.slice(0, 10)) - Date.parse(T)) / 864e5 : 0; return dd(iso) + (iso.slice(0, 4) !== (T || iso).slice(0, 4) && (n < -335 || n > 180) ? '.' + iso.slice(2, 4) : ''); };
   const uxR = (a, b) => !a ? '' : !b || a === b ? uxD(a) : a.slice(0, 4) === b.slice(0, 4) ? dd(a) + '–' + uxD(b) : uxD(a) + '–' + uxD(b);
   const uxPrf = t => t.p, uxPct = s => s.pct;
   const uxV1 = (v, c) => String(Number(v).toFixed(c === 'UAH' && Math.abs(v) >= 10 ? 0 : 2)).replace('.', ',') + '\u00a0' + uxC(c);   // грн/км — цілі, як у «Ціні за км»
