@@ -8890,7 +8890,7 @@ button[data-h1] .spin-s { width: 12px; height: 12px; border-width: 2px; }
 :is(#unit, #dcBody, #old).hx .lk.dots { color: var(--ink-2); text-decoration: none !important; }
 /* номер рейсу в списку відкриває картку: тиха стрілка замість підкреслення, видно й на телефоні */
 :is(#unit, #dcBody).hx .hx-r .r1 > .lk[data-trip]::after { content: '\2009›'; color: var(--muted); font-weight: 400; }
-@media (min-width: 761px) { :is(#unit, #dcBody).hx .hx-nc:not(:has(> :nth-child(4))) { justify-content: flex-start; gap: 72px; } }
+@media (min-width: 761px) { :is(#unit, #dcBody).hx .hx-nc:not(:has(> :nth-child(4))) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }
 :is(#unit, #dcBody).hx .hx-nc .lk:is([data-trip], [data-hsgo])::after { content: '\2009›'; color: var(--muted); font-weight: 400; }
 
 /* 02.01.2027, власниця: рядок під назвою — не набір слів, а підписані частини («Основи» 3.14) */
@@ -8927,3 +8927,7 @@ button[data-h1] .spin-s { width: 12px; height: 12px; border-width: 2px; }
 }
 .hx-sum:not(.pbr) > div { display: flex; flex-direction: column; } .hx-sum:not(.pbr) > div > .hx-g:nth-child(4) { margin-top: auto; padding-top: 6px; }
 .hx-gx span { white-space: nowrap; } .hx-id .mu { font-weight: 400; } .hx-cb i.pos { opacity: .78; } .hx-cb { gap: 4px; }
+:is(#unit, #dcBody).hx [data-u] > .card { scroll-margin-top: 72px; }
+:is(.hx-pl button, .hx-gl i, .hx-dot).late.old { background: var(--warn-fg); } .hx-cb i:is(.pos, .neg) { min-height: 2px; } .hx-sp { display: inline-block; width: 14px; }
+@media (max-width: 760px) { .hx-gx .ph { display: none; } }
+@media (max-width: 760px) { .hx-trs .hx-bh > .sp { flex: 1 1 100% !important; display: block !important; height: 0; } :is(#unit, #dcBody).hx .hx-trs .hx-r.g > .r { text-align: left !important; justify-self: start; } }
