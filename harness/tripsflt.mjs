@@ -63,6 +63,9 @@ for (const [role, s] of [['логіст', '1536x730:light'], ['керівник'
   await p.evaluate(() => Object.keys(localStorage).filter(k => /^tbLog/.test(k)).forEach(k => localStorage.removeItem(k)));
   await p.selectOption('#tbTk', truck); await p.waitForTimeout(200); x = await st(); ok(x.tk === truck && x.chips.length === 1, n + 'машина — у списку й чипом', x); await w.shot('машина');
   ok(await p.evaluate(() => !Object.keys(localStorage).some(k => /^tbLog/.test(k))), n + 'вибір машини не записує логіста'); await p.reload(); await p.waitForFunction(() => !!document.body.dataset.role); await p.waitForTimeout(600); if (!(await p.$('#trips2 #tbTk'))) await p.evaluate(() => document.querySelector('[data-nav="sheet:Рейси"]').click()); await p.waitForSelector('#trips2 #tbTk'); ok((await st()).tk === truck, n + 'після перезавантаження машина та сама');
+  // машину збережено → відбір без машини → «скинути все» → після перезавантаження машини немає
+  await p.evaluate(k => { const L = JSON.parse(localStorage.getItem(k)); L.unshift({ name: 'Без машини', v: { kind: 'i' }, x: { tag: '', log: '' } }); localStorage.setItem(k, JSON.stringify(L)); }, 'flt_trips_' + login);
+  await p.click('#trips2 [data-flop]'); await p.click('#trips2 [data-flsv="0"]'); await p.waitForTimeout(150); await p.click('#trips2 [data-flclr]'); await p.waitForTimeout(150); ok(await p.evaluate(() => !localStorage.getItem('tbTruck')), n + '«скинути все» забуває й збережену машину');
   ok(await w.side() <= 0, n + 'без гортання вбік'); await w.ctx.close();
 }
 await br.close(); srv.close(); console.log(bad ? '✗ вад: ' + bad : '✓ усе гаразд'); process.exit(bad ? 1 : 0);

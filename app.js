@@ -4439,7 +4439,7 @@
   }
   let tbWas = {};   // вибір, з яким востаннє намальовано: між входами пам'ятаємо лише те, що людина змінила сама, — машину й логіста окремо
   const tbSeen = () => { tbWas = { truck: tbFl.v.truck || '', log: tbFl.v.log || '' }; };
-  const tbKeep = () => { const t = tbFl.v.truck || '', l = tbFl.v.log || ''; if (t !== tbWas.truck) store.set('tbTruck', t); if (l !== tbWas.log) store.set(tbLogKey(), l); };
+  const tbKeep = all => { const t = tbFl.v.truck || '', l = tbFl.v.log || ''; if (all || t !== tbWas.truck) store.set('tbTruck', t); if (all || l !== tbWas.log) store.set(tbLogKey(), l); };
   let tbQ = '', tbY = 0;   // tbY — місце у списку, куди повернутись із картки
   function renderTripsBoss() {
     if (tbGone) { $('count').textContent = ''; $('trips2').innerHTML = '<div class="tg">' + tbGoneHtml($('search').value.trim().toLowerCase()) + '</div>'; $('view').classList.add('trv'); return; }   // З-100
@@ -4527,8 +4527,8 @@
     const t = e.target.closest('[data-tbtag]'); if (t) { handClr(); tbTag = tbTag === t.dataset.tbtag ? '' : t.dataset.tbtag; return renderTripsBoss(); }
     const gr = e.target.closest('[data-tbgrp]'); if (gr) { tOpen[gr.dataset.tbgrp] = !tOpen[gr.dataset.tbgrp]; return renderTripsBoss(); }
     if (e.target.closest('[data-tbwait]')) { navMark('board'); openBoard().then(() => { const w = $('bWait'); if (w && !w.hidden) w.scrollIntoView({ block: 'start' }); }); return; }
-    if (e.target.closest('[data-tbclr2]')) { delete tbFl.v.truck; delete tbFl.v.log; tbKeep(); return renderTripsBoss(); }
-    if (e.target.closest('[data-tbclr]')) { tbFl.clear(); tbKeep(); return renderTripsBoss(); }   // логіст: «скинути» — назад до своїх машин
+    if (e.target.closest('[data-tbclr2]')) { delete tbFl.v.truck; delete tbFl.v.log; tbKeep(true); return renderTripsBoss(); }
+    if (e.target.closest('[data-tbclr]')) { tbFl.clear(); return renderTripsBoss(); }   // логіст: «скинути» — назад до своїх машин
     if (e.target.closest('[data-tbpaid]')) return paidMany('');
     const m = e.target.closest('[data-tbm]'); if (m) { const k = m.dataset.tbm, was = m.getAttribute('aria-expanded') === 'true'; tbOpenM[k] = !was; return renderTripsBoss(); }
     const row = e.target.closest('[data-tbid]'); if (row) { tbY = window.scrollY; return openTrip(row.dataset.tbid, 'view'); }   // 21.12 (власниця): повна картка на весь екран
@@ -5478,7 +5478,7 @@
       { k: 'drv', lab: 'Водій', opts: L(O.drv) }, { k: 'cl', lab: 'Клієнт', opts: L(O.cl) }, { k: 'from', lab: 'Звідки', type: 'text', ph: 'будь-звідки' }, { k: 'to', lab: 'Куди', type: 'text', ph: 'будь-куди' }, { k: 'kind', lab: 'Тип', opts: TB_FOPT.kind },
       { k: 'd1', lab: 'Завантаження з', type: 'date' }, { k: 'd2', lab: 'Завантаження по', type: 'date' }, { k: 'stage', lab: 'Етап', opts: TB_FOPT.stage }, { k: 'pay', lab: 'Оплата', opts: TB_FOPT.pay }]; } });
   /** Відбори, збережені до спільного фільтра, переносимо раз; старий запис лишаємо на випадок повернення попередньої версії. */
-  { const s0 = tbFl.saved; tbFl.saved = () => { const lg = String((me && me.login) || ''), k = 'flt_trips_' + lg; if (store.get(k) == null) { let L = []; try { L = JSON.parse(store.get('tbSaved_' + lg) || '[]') || []; } catch (e) {} if (L.length) store.set(k, JSON.stringify(L.map(x => ({ name: x.name, v: Object.assign({}, x.f, x.truck ? { truck: x.truck } : {}, x.log ? { log: x.log } : {}), x: Object.assign({ tag: x.tag || '' }, x.log != null ? { log: x.log } : {}) })))); } return s0(); }; }
+  { const c0 = tbFl.clear; tbFl.clear = () => { c0(); tbKeep(true); }; const s0 = tbFl.saved; tbFl.saved = () => { const lg = String((me && me.login) || ''), k = 'flt_trips_' + lg; if (store.get(k) == null) { let L = []; try { L = JSON.parse(store.get('tbSaved_' + lg) || '[]') || []; } catch (e) {} if (L.length) store.set(k, JSON.stringify(L.map(x => ({ name: x.name, v: Object.assign({}, x.f, x.truck ? { truck: x.truck } : {}, x.log ? { log: x.log } : {}), x: Object.assign({ tag: x.tag || '' }, x.log != null ? { log: x.log } : {}) })))); } return s0(); }; }
 
   /* ── «Гроші водіїв» (З-124; макет погоджено 26.12 14:14, логіст бачить під звіт — 14:15, вносить записи — 14:16, біля змін видно, хто й коли їх вніс — 14:16).
      Одна вкладка замість трьох таблиць «Нарахування», «Виплати й доплати», «Рухи коштів» (бухгалтеру вони лишаються). Керівник, адмін і логіст.
