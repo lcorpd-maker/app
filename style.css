@@ -8853,3 +8853,4 @@ button[data-h1] .spin-s { width: 12px; height: 12px; border-width: 2px; }
 .stlist li em small { color: var(--muted); font-size: 13px; } .stlist li em { text-align: right; }
 .tl-how { display: block; font-style: normal; font-size: 13px; color: var(--muted); text-align: right; white-space: normal; }
 html[data-zoom] body[data-role="водій"] #stBox > .aurow { order: 1; } html[data-zoom] .aurow { flex-wrap: wrap; } html[data-zoom] .aurow .btn { max-width: none; width: 100%; }
+.next-action .btn.stgo { background: var(--card); border: 2px solid var(--line-strong); color: var(--ink); font-weight: 700; justify-content: center; }

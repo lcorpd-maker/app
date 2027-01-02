@@ -109,7 +109,7 @@
   function autoStep() {
     if (!AUTO || !hook || !vis('home') || document.querySelector('.ask-wrap') || (S.chg && !S.chgSeen)) return; const nx = nextStep(); if (!HOW[nx] && nx !== 'розмитнення') return;
     if (nx === 'кордон пройдено' && !S.rmpdSeen) return; if (!S.tick) S.tick = Date.now(); if (Date.now() - S.tick < 6000) return;
-    const step = nx === 'розмитнення' ? 'на розвантаженні' : nx; answer({ action: 'trip.status.add', event: step }); S.how[step] = HOW[step]; S.tick = Date.now(); hook.refresh();
+    const step = nx === 'розмитнення' ? 'на розвантаженні' : nx; answer({ action: 'trip.status.add', event: step }); S.how[step] = HOW[step]; S.tick = Date.now(); hook.refresh(true);
   }
   const vis = id => { const e = document.getElementById(id); return !!e && !e.hidden; }, GO = '#stBox .stgo';
   function coach() {
