@@ -5127,7 +5127,7 @@ a.hl-up { text-decoration: none; color: inherit; } a.hl-up b { color: var(--bad-
 #bzDone:disabled { opacity: 1; background: var(--surface-2); border-color: var(--line-strong); color: var(--muted); }
 @media (max-width: 760px) { .bz-bas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .bz-bas label.btn { grid-column: 1 / -1; } }
 /* Калькулятор */
-.cfx { display: flex; flex-wrap: wrap; gap: 8px 26px; margin-top: 8px; } .cfx > span { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; } .cfx small { display: block; color: var(--muted); font-size: 13px; line-height: 17px; font-weight: 400; } @media (max-width: 760px) { .cfx { gap: 8px 22px; } } .cs-warn { margin: 0; white-space: normal; } .crate { font-size: 15px; margin-bottom: 12px; } @media (max-width: 1099px) { #cOut { scroll-margin-top: 76px; } } #cAdd { white-space: nowrap; flex: none; }
+.cfx { display: flex; flex-wrap: wrap; gap: 8px 26px; margin-top: 8px; } .cfx > span { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; } .cfx small { display: block; color: var(--muted); font-size: 13px; line-height: 17px; font-weight: 400; } @media (max-width: 1439px) { .cfx { gap: 8px 16px; } } @media (max-width: 760px) { .cfx { gap: 8px 22px; } } .cs-warn { margin: 0; padding: 1px 10px; line-height: 18px; white-space: normal; } .crate { font-size: 15px; margin-bottom: 12px; } @media (max-width: 1099px) { #cOut { scroll-margin-top: 76px; } } #cAdd { white-space: nowrap; flex: none; }
 .ex-off .exact .primary { order: -1; }
 #expBody .exact .linkbtn { color: var(--ink); }
 
