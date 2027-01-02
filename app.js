@@ -53,10 +53,10 @@
   /* ── Сервер ── */
   const perfQ = [];
   // скільки чекати відповіді (ADR-019, Водій.md §9): довше — вважаємо, що зв'язку немає, і запис лишається в черзі на телефоні
-  const WAIT = { 'debt.nobas': 180000, 'debt.recon': 60000, 'old.import': 330000, 'old.trips': 45000, 'report.odo': 45000, 'cert.pdf': 90000, 'cert.scan': 90000, 'cert.file': 60000, 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'np.new.form': 60000, 'np.new.create': 150000, 'np.new.del': 60000, 'uta.import': 180000, 'truck.give': 45000, 'truck.take': 45000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'rmpd.prep': 90000, 'sent.prep': 90000, 'rmpd.read': 150000, 'order.measure': 330000, 'order.read': 180000, 'order.mail': 330000, 'order.file': 60000, 'order.get': 45000, 'order.list': 45000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'trip.delcheck': 45000, 'trip.del': 60000, 'trip.undel': 60000, 'trip.gone': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000, 'circles.boss': 150000, 'drvmoney': 150000, 'unit': 120000, 'repair.save': 90000, 'drvmoney.add': 90000, 'drvmoney.cancel': 90000, 'drvmoney.debt': 90000, 'money.give': 90000, 'routes.flush': 90000 };   // 11.12: перерахунок «Кругорейсів» після зміни рейсів — до 80 с, раніше обривався на 20 с
+  const WAIT = { 'debt.nobas': 180000, 'debt.recon': 60000, 'old.import': 330000, 'old.trips': 45000, 'report.odo': 45000, 'rmpd.check': 90000, 'rmpd.pull': 180000, 'rmpd.ok': 60000, 'cert.pdf': 90000, 'cert.scan': 90000, 'cert.file': 60000, 'home.v2': 45000, 'home.boss3': 45000, 'km.price': 45000, 'np.recipients': 150000, 'np.import': 90000, 'np.new.form': 60000, 'np.new.create': 150000, 'np.new.del': 60000, 'uta.import': 180000, 'truck.give': 45000, 'truck.take': 45000, 'expense.add': 45000, 'tripdoc.add': 45000, 'rmpd.file': 60000, 'rmpd.prep': 90000, 'sent.prep': 90000, 'rmpd.read': 150000, 'order.measure': 330000, 'order.read': 180000, 'order.mail': 330000, 'order.file': 60000, 'order.get': 45000, 'order.list': 45000, 'report.submit': 30000, 'login.code': 30000, 'login.google': 30000, 'trip.delcheck': 45000, 'trip.del': 60000, 'trip.undel': 60000, 'trip.gone': 30000, 'batch': 25000, 'ft.trip': 60000, 'list': 45000, 'circles.boss': 150000, 'drvmoney': 150000, 'unit': 120000, 'repair.save': 90000, 'drvmoney.add': 90000, 'drvmoney.cancel': 90000, 'drvmoney.debt': 90000, 'money.give': 90000, 'routes.flush': 90000 };   // 11.12: перерахунок «Кругорейсів» після зміни рейсів — до 80 с, раніше обривався на 20 с
   /* Дії читання (той самий список, що VIEW.READ сервера): однакові одночасні запити склеюються, після них пам'ять синхронізації не скидається */
   const VIEW_RO = ['old.trips', 'debt.recon', 'unit', 'clients.tab', 'fuel.tab', 'debt.trips', 'cert.form', 'cert.file', 'driver.card', 'ft.trip', 'trv.list', 'trv.cfg', 'np.info', 'np.city', 'np.wh', 'me', 'logout', 'batch', 'list', 'board', 'truck.state', 'trip.status', 'problems', 'tacho', 'inv', 'bas.status', 'panel', 'trip.journal', 'dups', 'health', 'expense', 'expense.photo',
-    'tripdoc', 'tripdoc.photo', 'rmpd.file', 'rmpd.prep', 'sent.prep', 'ai.info', 'debts', 'my.pay', 'report', 'report.odo', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'km.price', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra', 'notes', 'sync',
+    'tripdoc', 'tripdoc.photo', 'rmpd.file', 'rmpd.check', 'rmpd.prep', 'sent.prep', 'ai.info', 'debts', 'my.pay', 'report', 'report.odo', 'tacho.odo', 'calc.init', 'calc', 'home.logist', 'home.v2', 'home.boss2', 'home.boss3', 'km.price', 'push.key', 'ech.prep', 'ech.workload', 'board.moves', 'park', 'park.file', 'trip.folder', 'home.extra', 'notes', 'sync',
     'trip.next', 'np.pending', 'np.recent', 'clients.req', 'calc.market', 'codes.people', 'dist.exact', 'nbu', 'handover.list', 'circles.boss', 'drvmoney', 'circ.opts', 'pack.list', 'pack.file', 'trip.order', 'order.list', 'order.get', 'order.file'];   // 11.12 (цілісність): доповнено до VIEW.READ сервера — інакше «Кругорейси», «Видати код» тощо в «Подивитися як…» показували «Режим перегляду — зміни вимкнено»
   function viewErr() { const e = new Error('Це в перегляді недоступне: так робить лише сама людина на своєму пристрої.'); e.code = 'viewonly'; return e; }
   /* 15.12 (власниця): у «Подивитися як…» можна змінювати — сервер записує зміну від імені адміна з позначкою «як бухгалтер» тощо. Заблоковано лише те, що робить сама людина зі свого пристрою (сервер: VIEW.BLOCK). */
@@ -88,7 +88,7 @@
      • приймаємо лише вдалу відповідь (ok); помилку, «немає входу», «ще немає такої дії» завжди перевіряє старий сервер;
      • новий не відповів — READ_REST не питаємо його зовсім, щоб кожен запит не чекав двічі. */
   const READ_HOLD = 120000, READ_REST = 60000, READ_WAIT = 10000, READ_SKIP = 600000, readNo = {}; let readRest = 0;
-  const readNew = a => !!CFG.READ_URL && isRead(a) && a !== 'client.err' && a !== 'logout' && Date.now() >= readRest && !(readNo[a] > Date.now()) && !(Math.abs(Date.now() - (+store.get('wrAt') || 0)) < READ_HOLD);
+  const readNew = a => !!CFG.READ_URL && isRead(a) && a !== 'client.err' && a !== 'logout' && !(/^(trip\.status|tripdoc|batch)$/.test(a) && Math.abs(Date.now() - (+store.get('rmpdAt') || 0)) < 15 * 60000) && Date.now() >= readRest && !(readNo[a] > Date.now()) && !(Math.abs(Date.now() - (+store.get('wrAt') || 0)) < READ_HOLD);
   const readWrote = (a, d) => { if (CFG.READ_URL && isWrite(a, d)) store.set('wrAt', String(Date.now())); };
   /** Відповідь нового сервера або null — тоді питаємо старий. */
   async function readAsk(action, data) {
@@ -110,7 +110,7 @@
   let wrSeq = 0;   // лічильник записів на сервер: читання, почате до запису, а отримане після, — уже старе (QA 22.12)
   const isRead = a => VIEW_RO.indexOf(a) >= 0 || SYNC_READ.indexOf(a) >= 0 || a === 'sync' || a === 'client.err';
   async function apiSend(action, data = {}) {
-    const w0 = wrSeq;
+    const w0 = wrSeq, rq = ++rmpdSeq;
     if (me && me.viewAs && (VIEW_BLOCK.indexOf(action) >= 0 || ((action === 'handover.ack' || action === 'hitch.answer') && me.role === 'водій' && !data.as))) throw viewErr();
     if (!CFG.API_URL) throw new Error('Програму ще не підключено до сервера (немає API_URL у config.js)');
     // кожне «Зберегти» має свій opId: якщо зв'язок обірвався і запит повторено, сервер не створить дубль (ADR-038)
@@ -141,6 +141,7 @@
     const old = isRead(action) && w0 !== wrSeq; if (!isRead(action) && !(data && data.dry)) { wrSeq++; dnewSoon(); }
     const mine = store.get('token') === tok0;   // 22.12: поки йшла відповідь, на пристрої змінилась людина — її пам'яті й копій не торкаємось
     if (mine && !old) { try { syncSaw(action, data, out); } catch (e) {} }
+    if (mine) { try { rmpdSaw(out, rq); } catch (e) {} }
     try { apiNorm(action, out); } catch (e) {} if (action === 'debts') out._at = Date.now();   // 23.12: коли прийшло — для напису «Оновлюю… Дані вчорашні»
     if (mine && action === 'save' && data.sheet) { try { shcPatch(data.sheet, out.row); } catch (e) {} }
     if (action === 'save' && data.sheet === 'Рейси' && out.routes) { try { rsSaved(out.row, out.routes); } catch (e) {} }   // 12.12 (З-058): чи дійшла зміна до «Маршрутів»   // 11.12: копія таблиці на пристрої — з цим рядком (раніше скидалась, і наступне відкриття «Рейсів» чекало 4–20 с)
@@ -464,13 +465,16 @@
     if (me && lsReturn()) return;
     if (me && $('home').hidden && $('login').hidden) renderHome();
   });
-  let hidAt = 0;
+  let hidAt = 0, frPend = null;   // frPend — зміна, що прийшла, поки телефон був заблокований
+  const drvRetry = () => { if (!me || me.role !== 'водій' || document.hidden) return; const id = drvTripNow(); if (rmpdStale(id)) rmpdAsk(id); else if (drvStale && !$('home').hidden) loadStatus('', drvStale); };
+  window.addEventListener('online', drvRetry);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hidAt = Date.now(); return; }
     flushOutbox();
+    if (frPend) { const m = frPend; frPend = null; hidAt = 0; return drvFresh(m, 0); }
     if (me && me.role === 'водій' && hidAt && Date.now() - hidAt > 60000 && !$('home').hidden && !document.querySelector('.ask-wrap')) renderHome();   // повернувся з фону — оновити рейс (QA-18)
   });
-  setInterval(() => { if (outbox().length) flushOutbox(); }, 30000);
+  setInterval(() => { if (outbox().length) flushOutbox(); drvRetry(); }, 30000);
   /* З-092 (кілька завантажень і розвантажень): кроки рейсу з точками — сервер (Stops.js) дає їх у points.flow, кожен крок точки зі своїм номером.
      stN кладе їх на місце звичайних steps (step + pt, n, of), next/nextPt — наступний крок; далі всі екрани працюють з одним переліком. */
   function stN(v) {
@@ -1868,6 +1872,7 @@
         '<button type="button" class="l2-b pri" data-l2xgo="close">Закрити й передати в бухгалтерію</button>', { trip: b.dataset.trip }); return true; }
     if (a === 'trip' && lab === 'Подати RMPD' && b.dataset.trip) {
       rmpdPrepOpen(b.dataset.trip); return true; }   // те саме вікно «Дані для RMPD», що в картці рейсу й на Дошці
+    if (a === 'trip' && /^(Перевірити|Звірити) RMPD$/.test(lab) && b.dataset.trip) { rmpdCheckOpen(b.dataset.trip, () => l2Load(true)); return true; }   // п. 12
     if (a === 'np' && b.dataset.trip) {
       l2xForm(b, '<label class="l2x-fl">ТТН Нової пошти <input type="text" class="l2x-in" data-l2xv="ttn" inputmode="numeric" maxlength="20" placeholder="20450000000000" autocomplete="off"></label>' +
         '<button type="button" class="l2-b pri" data-l2xgo="np">Зберегти</button>', { trip: b.dataset.trip }); return true; }
@@ -2242,13 +2247,13 @@
      (обведення, значок, однакова ширина); головна дія одна — весь рядок відкриває справу; «Доручити» — мала вторинна кнопка.
      10.12: на ноутбуці справа в один рядок (як у макеті): заголовок · подробиці (обрізка «…», повний текст у підказці), праворуч кнопка дії («Водій»…) і «Доручити»;
      тег ліворуч — лише на телефоні, там текст у два яруси. */
-  const K3TAG = { driver: ['Водій', '<circle cx="10" cy="6" r="3"/><path d="M4 17c.8-3.4 3.2-5 6-5s5.2 1.6 6 5"/>'], probs: ['Проблема', '<path d="M10 3 2.5 16.5h15z"/><path d="M10 8v4M10 14.2v.1"/>'],
+  const K3TAG = { rmpd: ['RMPD', '<path d="M5 2.5h7l3 3v12H5z"/><path d="M7.5 11l2 2 3.5-4"/>'], driver: ['Водій', '<circle cx="10" cy="6" r="3"/><path d="M4 17c.8-3.4 3.2-5 6-5s5.2 1.6 6 5"/>'], probs: ['Проблема', '<path d="M10 3 2.5 16.5h15z"/><path d="M10 8v4M10 14.2v.1"/>'],
     debtor: ['Боржник', '<circle cx="10" cy="10" r="7"/><path d="M7.5 8.2h5M7.5 11.2h5M11 6.5c-2.6 0-3 1.4-3 3.5s.4 3.5 3 3.5"/>'], trip: ['Рейс', '<path d="M2 13V6h10v7M12 9h3.5l2.5 2.5V13"/><circle cx="6" cy="14.5" r="1.5"/><circle cx="14.5" cy="14.5" r="1.5"/>'],
     truck: ['Машина', '<path d="M2 13V6h10v7M12 9h3.5l2.5 2.5V13"/><circle cx="6" cy="14.5" r="1.5"/><circle cx="14.5" cy="14.5" r="1.5"/>'], report: ['Звіт', '<path d="M5 2.5h7l3 3v12H5z"/><path d="M8 9h5M8 12h5"/>'] };
   const k3Tag = a => { const T = K3TAG[a && a.a] || [(a && a.l) || 'Справа', '<circle cx="10" cy="10" r="6"/>'];
     return '<span class="k3-tag"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + T[1] + '</svg>' + esc(T[0]) + '</span>'; };
   // головна дія справи — кнопка з тим самим словом, що й тег («Водій», «Боржник», «Рейс», «Звіт»), як у макеті 07.12 (справа в один рядок, 10.12)
-  const k3Op = a => a && a.focus ? a.l : (K3TAG[a && a.a] || [(a && a.l) || 'Відкрити'])[0];
+  const k3Op = a => a && (a.focus || a.ck) ? a.l : (K3TAG[a && a.a] || [(a && a.l) || 'Відкрити'])[0];
   /* ГРУПИ (рішення власниці 09.12, сервер віддає h.groups): рядок групи — назва, число і найтерміновіший пункт; клік розгортає список групи
      (одна група за раз — k3G); червона лише «Документи водіїв», решта спокійні; у розгорнутій — «Доручити все логістам». Старий сервер без groups — плоский список. */
   let k3G = '';
@@ -2259,9 +2264,9 @@
     if (G && k3G && !G.some(g => g.k === k3G)) { k3G = ''; l2Open.need = false; }
     const r = (n, i, cls, fit) => { const tip = n.t + (n.s ? ' · ' + n.s : '') + (n.assigned ? ' · ' + k3As(n.assigned) : '') + ' — відкрити';
       return '<div class="k3-r ' + (cls || (n.lvl === 'bad' ? 'k3-bad' : 'k3-warn')) + '"' + (fit === false ? '' : ' data-fit-i') + '>' +
-        '<button type="button" class="k3-rt" data-k3act="' + i + '" title="' + esc(tip) + '">' + k3Tag(n.act) + '<span class="k3-tx"><b class="l2-t1">' + esc(n.t) + '</b>' + (n.s ? '<span class="l2-s l2-t2">' + esc(n.s) + '</span>' : '') + '</span></button>' +
+        '<button type="button" class="k3-rt" data-k3act="' + i + '" title="' + esc(tip) + '">' + k3Tag(n.act && n.act.ck ? { a: 'rmpd' } : n.act) + '<span class="k3-tx"><b class="l2-t1">' + esc(n.t) + '</b>' + (n.s ? '<span class="l2-s l2-t2">' + esc(n.s) + '</span>' : '') + '</span></button>' +
         '<button type="button" class="l2-b pri k3-op" data-k3act="' + i + '" tabindex="-1" aria-hidden="true" title="' + esc(tip) + '">' + esc(n.k === 'cancel' ? n.act.l : k3Op(n.act)) + '</button>' +
-        (n.k === 'cancel' ? '' : '<button type="button" class="k3-asb' + (n.assigned ? ' k3-as' : '') + '" data-k3as="' + i + '" title="' + esc(n.assigned ? k3As(n.assigned) + '. Натисніть, щоб доручити ще раз' : 'Доручити справу логісту з коментарем') + '">' + (!n.assigned ? 'Доручити' : n.assigned.done ? '✓ Зроблено' : 'Доручено') + '</button>') + '</div>'; };
+        (n.own || n.k === 'cancel' ? '' : '<button type="button" class="k3-asb' + (n.assigned ? ' k3-as' : '') + '" data-k3as="' + i + '" title="' + esc(n.assigned ? k3As(n.assigned) + '. Натисніть, щоб доручити ще раз' : 'Доручити справу логісту з коментарем') + '">' + (!n.assigned ? 'Доручити' : n.assigned.done ? '✓ Зроблено' : 'Доручено') + '</button>') + '</div>'; };
     if (!G) return l2H('k3NeedT', 'Потребує мене', 'що інші не вирішать самі · найтерміновіше вгорі', '<span class="l2-mf" data-fitm="need"></span>') + '<div class="k3-rs" data-fit="need">' + N.map((n, i) => r(n, i)).join('') + '</div>';
     let pvN = 0;
     const grow = g => { const top = N[g.top] || {}, open = k3G === g.k, cls = g.lvl === 'bad' ? 'k3-bad' : 'k3-calm';
@@ -2273,7 +2278,7 @@
       if (!open) return head + g.idx.slice(1, 4).map((i, j) => { const n = N[i]; if (!n) return ''; pvN++;
         return '<button type="button" class="k3-pv" data-k3act="' + i + '" data-fit-p="' + (j * 10 + G.indexOf(g)) + '" hidden title="' + esc(n.t + (n.s ? ' · ' + n.s : '') + ' — відкрити') + '"><span class="k3-pvt">' + esc(n.t) + '</span>' + (n.s ? '<span class="l2-s">&nbsp;· ' + esc(n.s) + '</span>' : '') + '</button>'; }).join('');
       const withLg = g.idx.filter(i => k3Free(N[i])).length;   // лише ще не доручені
-      const foot = g.k === 'cancel' ? '' : '<div class="k3-gf">' + (withLg ? '<button type="button" class="k3-asb k3-asall" data-k3ga="' + esc(g.k) + '" title="Кожен логіст отримає сповіщення й завдання зі своїми справами цієї групи">Доручити все логістам' + (withLg < g.n ? ' (' + withLg + ')' : '') + '</button>' : '') +
+      const foot = g.own || g.k === 'cancel' ? '' : '<div class="k3-gf">' + (withLg ? '<button type="button" class="k3-asb k3-asall" data-k3ga="' + esc(g.k) + '" title="Кожен логіст отримає сповіщення й завдання зі своїми справами цієї групи">Доручити все логістам' + (withLg < g.n ? ' (' + withLg + ')' : '') + '</button>' : '') +
         (g.noLg ? '<span class="l2-s">' + (g.noLg === g.n ? 'логіста не визначено — справи лишаються у вас' : g.noLg + ' без логіста — лишаються у вас') + '</span>' : '') + '</div>';
       return head + '<div class="k3-gl" role="group" aria-label="' + esc(g.t) + '">' + g.idx.map(i => r(N[i], i, cls, false)).join('') + foot + '</div>'; };
     return l2H('k3NeedT', 'Потребує мене', 'що інші не вирішать самі · ' + G.length + ' ' + plural(G.length, 'група', 'групи', 'груп'), '<span class="l2-mf" data-fitm="need"></span>') + '<div class="k3-rs" data-fit="need">' + G.map(grow).join('') + '</div>';
@@ -2437,6 +2442,7 @@
   }
   function k3Act(i) {
     const n = k3 && k3.need[i], a = n && n.act; if (!a) return;
+    if (a.ck && a.trip) return rmpdCheckOpen(String(a.trip), () => k3Load(true));   // 29.12: «перевірено» ставить лише власниця
     if (a.a === 'trip' && a.trip) { if (a.focus) tripAsk = { id: String(a.trip), focus: a.focus }; return openTrip(a.trip, 'home'); }   // З-095: «Вписати» — одразу форма на потрібному полі
     if (a.a === 'truck' && a.truck) return boardTruck(a.truck);
     if (a.a === 'driver') return openPark('drivers');
@@ -2755,13 +2761,14 @@
       if (!tc) { try { tc = JSON.parse(store.get('tacho_' + me.login) || 'null'); } catch (e) {} }
       const calls = [{ action: 'truck.state' }, { action: 'trip.status' }, { action: 'tacho' }]; if (!meFresh) calls.push({ action: 'me' });
       apiBatch(calls).then(([st, sv, tr, mr]) => {
-        if (st instanceof Error) throw st; if (sv instanceof Error) sv = null;
+        if (st instanceof Error) throw st; if (sv instanceof Error) sv = null; else drvStale = false;
         if (tr && !(tr instanceof Error)) { tc = tr; saveHomeTc(); if (nav === navSeq) renderTimeBox(); }
         if (mr && !(mr instanceof Error)) { meFresh = true; enter(mr, true); }
         const fresh = JSON.stringify({ login: me.login, st, sv });
         // 22.12: водій пішов у «Гроші» й повернувся, поки рейс вантажився: перша відповідь лише записувалась, друга була «така сама» — і екран назавжди лишався «Завантажую ваш рейс…»
         if (store.get('homeDrv') !== fresh) store.set('homeDrv', fresh);
-        if (drvShown !== fresh && (nav === navSeq || (!drvShown && !$('home').hidden))) { drvShown = fresh; drawDriverHome(st, sv); } else { tk = st; stCur = sv; }
+        if (drvShown !== fresh && (nav === navSeq || (!drvShown && !$('home').hidden))) { drvShown = fresh; drawDriverHome(st, sv); } else { tk = st; stCur = sv; if (sv && sv.trip) rmpdPaint(sv.trip.id); }
+        if (sv && sv.trip && rmpdStale(sv.trip.id)) rmpdAsk(sv.trip.id);   // сповіщення прийшло, поки йшла ця відповідь
       }).catch(e => { if (nav === navSeq && !cache) $('homeWork').innerHTML = errBox(e); });
     }
     show('home'); setTimeout(tour, 700);
@@ -3090,8 +3097,8 @@
     const n = s => cand.filter(x => s.indexOf(x.trip.rmpd || '') >= 0).length;
     const rows = cand.map(mRow).filter(q => q.t && (q.t.rmpd === 'none' || q.t.rmpd === 'warn')).sort((a, b) => (b.nearB - a.nearB) || a.x.id.localeCompare(b.x.id));
     const num = (v, cls, l) => '<span class="b2r ' + (v ? cls : 'zero') + '"><b class="tnum">' + v + '</b> ' + l + '</span>';
-    const short = '<p class="b2rn">' + num(cand.length, '', 'потрібно') + num(n(['none']), 'bad', 'не надіслано') + num(n(['wait', 'ai']), '', 'на перевірці') + num(n(['warn']), 'warn', 'розбіжн.') + num(n(['ok']), 'ok', 'звірено') + '</p>' +
-      (rows.length ? '<ul class="b2rl">' + rows.slice(0, 2).map(q => '<li><button type="button" class="b2rr ' + (q.t.rmpd === 'none' && q.nearB ? 'hot' : '') + '" data-mrmpd="' + esc(q.x.id) + '">' + mPlate(q.x.id) + '<span><b>' + esc(q.who || '—') + '</b> · ' + (q.t.rmpd === 'warn' ? 'розбіжність з CMR' : q.nearB ? 'біля кордону без RMPD' : 'не надіслано') + (q.at && q.at !== '—' ? ' · ' + esc(q.at) : '') + '</span></button></li>').join('') + '</ul>' : '');
+    const short = '<p class="b2rn">' + num(cand.length, '', 'потрібно') + num(n(['none']), 'bad', 'не надіслано') + num(n(['wait', 'ai']), '', 'на перевірці') + num(n(['warn']), 'warn', 'розбіжн.') + num(n(['ok']), 'ok', 'перевірено') + '</p>' +
+      (rows.length ? '<ul class="b2rl">' + rows.slice(0, 2).map(q => '<li><button type="button" class="b2rr ' + (q.t.rmpd === 'none' && q.nearB ? 'hot' : '') + '" data-mrmpd="' + esc(q.x.id) + '">' + mPlate(q.x.id) + '<span><b>' + esc(q.who || '—') + '</b> · ' + (q.t.rmpd === 'warn' ? (q.t.rmpdRv ? 'розбіжність з рейсом' : 'розбіжність з CMR') : q.nearB ? 'біля кордону без RMPD' : 'не надіслано') + (q.at && q.at !== '—' ? ' · ' + esc(q.at) : '') + '</span></button></li>').join('') + '</ul>' : '');
     return hw('rmpd', 'RMPD перед кордоном', '<div class="m51 b2rm">' + r.body + '</div><p class="muted small">' + r.foot.replace(/<\/?span>/g, '') + '</p>',
       { cls: 'bw' + (r.lv === 'bad' ? ' bw-alert' : ''), short, meta: esc(r.meta), smeta: cand.length + ' ' + plural(cand.length, 'рейс', 'рейси', 'рейсів'), act: '<button type="button" class="link hw-lnk" data-bact="board">Деталі</button>' });
   }
@@ -3200,8 +3207,75 @@
   let stCur = null, stPending = false, stLock = 0;
   const ST_LABEL = { 'на завантаженні': 'Я на завантаженні', 'завантажено': 'Завантажився', 'замитнення': 'Замитнився', 'на кордоні': 'Я на кордоні / в черзі',
     'кордон пройдено': 'Перетнув кордон', 'розмитнення': 'Розмитнився', 'на розвантаженні': 'Я на розвантаженні', 'розвантажено': 'Розвантажився' };
-  async function loadStatus(msg) {
-    try { stCur = stN(await api('trip.status')); renderStatus(msg); } catch (e) { if ($('stBox')) $('stBox').innerHTML = errBox(e); }
+  /* Стан RMPD у телефоні водія — в ОДНОМУ місці, окремо для кожного рейсу (30.12). Його пише кожна відповідь сервера (apiSend → rmpdSaw), а «Мій рейс»
+     і «Документи» лише читають (rmpdView): старі копії екранів «перевірено» вже не показують. old — прийшло «RMPD змінили», а свіжої відповіді ще немає. */
+  let drvStale = false;   // причіп змінили, а оновити не вийшло (немає зв'язку) — повторюємо
+  let RN = null;
+  var rmpdSeq = 0;   // лічильник запитів і сповіщень: відповідь на запит, надісланий раніше за сповіщення чи за новішу відповідь, нічого не міняє
+  const rmpdMine = () => !TRAIN && !!me && me.role === 'водій';
+  function rmpdMem() {
+    if (!RN) { try { RN = JSON.parse(store.get('rmpdNow') || 'null'); } catch (e) {} if (!RN || !RN.m) RN = { m: {} }; Object.values(RN.m).forEach(x => { x.q = 0; }); }
+    if (me && RN.login !== me.login) RN = { login: me.login, m: RN.login ? {} : RN.m };
+    return RN.m;
+  }
+  function rmpdPut(id, x) { const m = rmpdMem(); delete m[id]; m[id] = x; Object.keys(m).slice(0, -8).forEach(k => delete m[k]); store.set('rmpdNow', JSON.stringify(RN)); }
+  /** Відповідь сервера: один рейс або пакет. Відповідь без в'їзду в Польщу (rmpdIn — лише в стані рейсу) лишає відомий. */
+  function rmpdSaw(o, q) {
+    if (!rmpdMine() || !o) return; if (Array.isArray(o.results)) return o.results.forEach(x => rmpdSaw(x, q));
+    const id = o.trip && o.trip.id; if (!id || !('rmpd' in o)) return; const w = rmpdMem()[id] || {}; if (q < (w.q || 0)) return;
+    const full = !!o.steps || 'rmpdIn' in o; rmpdPut(id, { r: o.rmpd || null, rin: full ? o.rmpdIn || null : o.rmpd && o.rmpd.state === 'ok' ? w.rin : null, q }); rmpdUnflag(id);
+  }
+  /** «RMPD змінили»: відоме «перевірено» цього рейсу більше не показуємо, а новий запит не склеюється зі старим. */
+  function rmpdHit(id) {
+    if (!id) return; if (CFG.READ_URL) store.set('rmpdAt', String(Date.now()));   // новий сервер дізнається про зміну із запізненням (буває до 10 хв) — чверть години питаємо старий
+    rmpdPut(id, Object.assign({}, rmpdMem()[id], { old: true, q: ++rmpdSeq }));
+    Object.keys(apiFly).forEach(k => { if (/\|(trip\.status|tripdoc)\|/.test(k)) delete apiFly[k]; });
+  }
+  const rmpdStale = id => rmpdMine() && !!((id && rmpdMem()[id]) || {}).old;
+  /** Що показати про RMPD рейсу. r, rin — з копії екрана: годяться, лише поки новішого не знаємо. */
+  function rmpdView(id, r, rin) {
+    if (!rmpdMine()) return { r, rin }; const w = rmpdMem()[id], b = w && w.r !== undefined ? w.r : r, i = w && w.rin !== undefined ? w.rin : rin;
+    if (w && w.old && b && b.state === 'ok') return { r: { state: 'wait', label: 'RMPD щойно змінили', hint: 'Не в\'їжджайте в Польщу. Новий RMPD ще не завантажився. Якщо ви вже в Польщі, не їдьте. Подзвоніть логісту.', file: false }, rin: null };
+    if (w && w.old && b && b.hint) return { r: Object.assign({}, b, { label: 'Є новина про RMPD, вона ще не завантажилась', hint: 'Спіймайте інтернет або подзвоніть логісту. До того не в\'їжджайте в Польщу.', file: false }), rin: null };   // прийшло «перевірено», а зв'язку немає
+    return { r: b, rin: i };
+  }
+  const rmpdShown = {};   // що саме про RMPD зараз на екрані: перемальовуємо лише коли змінилось
+  const rmpdSig = id => { const w = rmpdMem()[id] || {}; return id + JSON.stringify([w.r, w.rin, !!w.old]); };
+  /** Файл RMPD відкрито, а його змінили — кажемо просто в ньому. */
+  function rmpdWarn(id) {
+    const O = document.querySelector('.rmpdorig'); if (O && id === drvTripNow() && !O.querySelector('.rmpdnew')) O.insertAdjacentHTML('afterbegin', '<p class="ec-warn rmpdnew" role="alert"><b>RMPD щойно змінили. Не в\'їжджайте в Польщу.</b> Закрийте файл і прочитайте, що робити.</p>');
+  }
+  function rmpdPaint(id) {
+    const k = rmpdSig(id);
+    if (!$('home').hidden && stCur && stCur.trip && stCur.trip.id === id && $('stBox') && $('stBox').querySelector('.hero') && rmpdShown.home !== k) renderStatus();
+    if (!$('tdoc').hidden && td && td.trip && td.trip.id === id && !tdBusy && rmpdShown.tdoc !== k) { if (!document.querySelector('.ask-wrap')) renderTdoc(); else { rmpdWarn(id); setTimeout(() => rmpdPaint(id), 400); } }   // відкрите вікно не чіпаємо: домалюємо, щойно закриють
+  }
+  /** Рейс, який зараз на екрані водія. */
+  const drvTripNow = () => !$('tdoc').hidden ? td && td.trip && td.trip.id : !$('home').hidden ? stCur && stCur.trip && stCur.trip.id : '';
+  /** Питаємо сервер лише про RMPD цього рейсу; не вийшло — заборона лишається, повторить drvRetry. */
+  const rmpdWaitT = {};
+  async function rmpdAsk(id) {
+    if (!id || id !== drvTripNow()) return;   // інший рейс: його заборона вже записана й покажеться там
+    if (document.querySelector('.ask-wrap')) { rmpdWarn(id); clearTimeout(rmpdWaitT[id]); rmpdWaitT[id] = setTimeout(() => rmpdAsk(id), 400); return; }
+    rmpdPaint(id); if (!$('home').hidden && stCur && stCur.trip && stCur.trip.id === id) return loadStatus('', 'rmpd');
+    try { await api('tripdoc', { tripId: id }); } catch (e) { return; } rmpdPaint(id);
+  }
+  /** Сповіщення «RMPD змінили» прийшло, коли програма була закрита чи спала: позначку з часом лишив sw.js, окрему на кожен рейс. */
+  const RMPD_FLAG = 'rmpd-stale', rmpdFlagT = {};
+  async function rmpdFlag() {
+    if (me && me.role !== 'водій') return; const L = [];
+    try { if (!await caches.has(RMPD_FLAG)) return; const c = await caches.open(RMPD_FLAG); for (const k of await c.keys()) { const id = decodeURIComponent(new URL(k.url).pathname.split('/').pop()).replace(/^rmpd-/, ''), t = await (await c.match(k)).text(); if (id && rmpdFlagT[id] !== t) { rmpdFlagT[id] = t; L.push(id); } } } catch (e) { return; }
+    L.forEach(id => { rmpdHit(id); if (me && id === drvTripNow()) rmpdAsk(id); });
+  }
+  /** Свіжа відповідь є — позначку прибираємо; якщо сповіщення прийшло вже після запиту, у ній інший час: лишаємо й питаємо ще раз. */
+  async function rmpdUnflag(id) {
+    try { if (!await caches.has(RMPD_FLAG)) return; const c = await caches.open(RMPD_FLAG), k = './' + RMPD_FLAG + '/' + encodeURIComponent('rmpd-' + id), x = await c.match(k); if (!x) return; if (await x.text() === rmpdFlagT[id]) await c.delete(k); else rmpdFlag(); } catch (e) {}
+  }
+  rmpdFlag(); document.addEventListener('visibilitychange', () => { if (document.hidden) return; rmpdFlag(); const id = me && drvTripNow(); if (id && rmpdStale(id)) rmpdAsk(id); });
+  async function loadStatus(msg, live) {
+    try { stCur = stN(await api('trip.status')); if (live !== 'rmpd') drvStale = false; renderStatus(msg); } catch (e) { const B = $('stBox');
+      if (live && B && stCur && B.querySelector('.hero')) { if (live === 'trl') drvStale = 'trl'; return; }
+      if ($('stBox')) $('stBox').innerHTML = errBox(e); }
   }
   const ST_HINT = { 'на завантаженні': 'Натисніть, коли приїдете на склад завантаження. Час зафіксується сам.', 'завантажено': 'Натисніть, коли машину завантажили.',
     'замитнення': 'Натисніть, коли пройшли митне оформлення.', 'на кордоні': 'Натисніть, коли стали в чергу або під\'їхали до кордону.', 'кордон пройдено': 'Натисніть, коли перетнули кордон.',
@@ -3370,7 +3444,7 @@
     else if (/^task-/.test(tag)) { l2Open.week = true; l2Open.note = false; renderHome(); }
     else if (/^NT-/.test(trip) && isOffice()) openProbs(); else if (me.role === 'водій') { if (/^(todrv|docs|rmpd|road)-/.test(tag)) openTdoc(trip, /^docs-/.test(tag) ? String(m.title || '') || 'Логіст просить фото документа' : ''); else if (/^hov/.test(tag)) openPay(drvSums() ? 'pay' : 'trips', false, true); else if (/^xask-/.test(tag)) { pyXgo = true; openPay(drvSums() ? 'pay' : 'trips', true); } else if (tag === 'drem') truckDocs(); else if (/^pick/.test(tag)) openTruck(); else if (/^exp|^ex-/.test(tag)) openExp(); else if (/^rpt/.test(tag)) openRpt(); else if (/^(money|payq)/.test(tag)) openPay(drvSums() ? 'pay' : 'trips'); else renderHome(); }
     else if (isOffice() && tag === 'drem') { docGo(m.doc); }
-    else if (isOffice() && trip) { if (/^(hov|pick)/.test(tag)) tripToHv = Date.now(); openTrip(trip, 'home'); } else renderHome();
+    else if (isOffice() && trip) { if (/^(hov|pick)/.test(tag)) tripToHv = Date.now(); openTrip(trip, 'home'); if (/^rmpd[omb]-/.test(tag)) rmpdCheckOpen(trip, () => openTrip(trip, 'home')); } else renderHome();
     window.scrollTo(0, 0);
   }
   /** «trucks|1111|Техогляд» → сам документ; без номера — вкладка документів. */
@@ -3383,7 +3457,13 @@
   let pushWait = null;
   try { const q = new URLSearchParams(location.search); if (q.get('push')) { pushWait = { tag: q.get('push'), trip: q.get('trip') || '', title: String(q.get('say') || '').slice(0, 160), doc: String(q.get('doc') || '').slice(0, 120) }; history.replaceState(history.state, '', location.pathname); } } catch (e) {}
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (TRAIN) { if (e.data && e.data.type === 'push') location.replace('./?push=' + encodeURIComponent(e.data.tag || '') + '&trip=' + encodeURIComponent(e.data.trip || '') + '&say=' + encodeURIComponent(e.data.title || '') + '&doc=' + encodeURIComponent(e.data.doc || '')); return; }   // справжнє сповіщення посеред навчання — у справжній кабінет
-    if (e.data && e.data.type === 'push') pushGo(e.data); else if (e.data && e.data.type === 'fresh' && me && me.role === 'механік' && /^prob-/.test(e.data.tag || '')) { if ($('mechBox') && !$('home').hidden) mechLoad(); } else if (e.data && e.data.type === 'fresh' && me && me.role === 'водій' && !document.hidden && /^trl-/.test(e.data.tag || '') && !document.querySelector('.ask-wrap')) { if (!$('home').hidden) loadStatus(); else if (!$('truck').hidden && !tkMode) openTruck(); } });   // програма відкрита, а логіст змінює причіп — показати одразу
+    if (e.data && e.data.type === 'push') pushGo(e.data); else if (e.data && e.data.type === 'fresh' && me && me.role === 'механік' && /^prob-/.test(e.data.tag || '')) { if ($('mechBox') && !$('home').hidden) mechLoad(); } else if (e.data && e.data.type === 'fresh' && me && me.role === 'водій' && /^(trl|rmpd)-/.test(e.data.tag || '')) { if (/^rmpd-/.test(e.data.tag)) { const id = e.data.tag.slice(5); if (e.data.at) rmpdFlagT[id] = e.data.at; rmpdHit(id); } if (!document.hidden) drvFresh(e.data, 0); else if (!frPend || /^rmpd-/.test(e.data.tag)) frPend = e.data; } });   // програма відкрита, а логіст змінює причіп — показати одразу
+  /** Відкрите вікно не чіпаємо: оновимо, щойно його закриють (водія могли зупинити: «✓ перевірено» не має лишатись). */
+  function drvFresh(m) {
+    if (!me || me.role !== 'водій') return; if (/^rmpd-/.test(m.tag || '')) return rmpdAsk(m.tag.slice(5));   // заборона одразу: відповідь на поганій мережі може йти пів хвилини
+    if (document.querySelector('.ask-wrap')) { setTimeout(() => drvFresh(m), 400); return; }
+    if (!$('home').hidden) loadStatus('', 'trl'); else if (!$('truck').hidden && !tkMode) openTruck();
+  }
   /**
    * 14.12 (пріоритет 5): «Логіст змінив рейс» — що змінено, хто й коли; «Зрозумів» прибирає смужку, логіст у картці рейсу бачить «побачив».
    * Дані — з «Моя машина» (planned[].chg), тож смужка є й без зв'язку; «Зрозумів» без зв'язку чекає в черзі.
@@ -3450,7 +3530,8 @@
   function renderStatus(msg, noUndo) {   // noUndo — повідомлення не про крок: «Скасувати» під ним скасувало б не те
     try { if (logTel()) $('hdrCall').href = 'tel:' + logTel(); } catch (e) {}   // 11.12: номер логіста з сервера (є в копії «Моя машина»)
     const box = $('stBox'); if (!box) return;
-    const v = stN(stCur); if (!v || !v.trip) { box.innerHTML = ''; rptCard(); return; }
+    let v = stN(stCur); if (!v || !v.trip) { box.innerHTML = ''; rptCard(); return; }
+    { const g = rmpdView(v.trip.id, v.rmpd, v.rmpdIn); rmpdShown.home = rmpdSig(v.trip.id); if (v.next || !(g.r && g.r.state === 'wait')) v = Object.assign({}, v, { rmpd: g.r, rmpdIn: g.rin }); }   // найновіше, що знає телефон
     const p = ((tk && tk.planned) || []).find(x => x.id === v.trip.id) || {};
     const doneN = v.steps.filter(x => x.at).length, loaded = stepDoneF(v)('завантажено');   // крок 3: пропущене «завантажено» перед «на кордоні» — уже розвантаження
     const pct = v.done != null ? (v.steps.length && v.steps[v.steps.length - 1].at ? 100 : Math.round(v.done)) : Math.round(doneN / v.steps.length * 100);   // 22.12: км за Freetrack і зроблена робота (сервер, tripDone_); старий сервер — за кроками
@@ -3466,9 +3547,9 @@
     // RMPD один на рейс — і одна плашка (власниця 22.12): файл є — відкрити; ще не перевірено — тут же, чого чекати
     // 23.12: в'їзд у Польщу за RMPD (сервер, RmpdEntry.gs). Свій в'їзд — рядком у тій самій плашці RMPD; червона картка — лише коли GPS показує інший в'їзд
     const E = v.next && v.rmpdIn, eBad = E && E.lvl === 'bad', eTop = E && !eBad, eTel = eBad && logTel(), eTx = E ? esc(E.text).replace(/\n/g, '<br>') : '';
-    const entry = E && (eBad || !(v.rmpd && v.rmpd.file)) ? '<div class="docalert rmpdwait rmpdtop rmpdin' + (eBad ? ' st-over' : E.lvl === 'ok' ? ' st-ok' : '') + '" role="status">' + esc(E.title) + '<small>' + eTx + '</small>' + (eTel ? '<a class="btn" href="tel:' + esc(String(eTel).replace(/[^+\d]/g, '')) + '">Подзвонити логісту</a>' : '') + '</div>' : '';
+    const entry = E && (eBad || !(v.rmpd && v.rmpd.file)) ? '<div class="docalert rmpdwait rmpdtop rmpdin' + (eBad ? ' st-over' : E.lvl === 'ok' ? ' st-ok' : '') + '" role="status">' + (eBad ? '' : '📄 ') + esc(E.title) + '<small>' + eTx + '</small>' + (eTel ? '<a class="btn" href="tel:' + esc(String(eTel).replace(/[^+\d]/g, '')) + '">Подзвонити логісту</a>' : '') + '</div>' : '';
     let rmpdF = ''; if (v.rmpd && v.rmpd.file) { const R = v.rmpd, ok = R.state === 'ok', seen = store.get('rmpdSeen_' + R.ver);
-      rmpdF = '<button class="docalert ' + (rmpdUp && (rmpdBad || eTop) && !eBad ? 'rmpdtop ' : '') + (seen ? 'rmpdbtn' : 'rmpdalert') + ' st-' + (ok ? 'ok' : 'soon') + '" data-rmpd="' + esc(v.trip.id) + '" data-ver="' + esc(R.ver) + '">📄 RMPD' + (seen ? '' : ' готовий') + (ok ? ' · ✓ перевірено' : ' · ще перевіряється') + (rmpdCached(R.ver) ? ' · є на телефоні' : '') + ' — відкрити ›' + (E && !eBad ? '<small class="rmpdin"><b>' + esc(E.title) + '</b>' + (E.km ? ' · ≈\u00a0' + esc(E.km) + '\u00a0км' : '') + '</small>' : '') + (!ok && R.hint && v.next && !eBad ? '<small>' + esc(R.hint) + '</small>' : '') + '</button>'; }
+      rmpdF = '<button class="docalert ' + (rmpdUp && (rmpdBad || eTop) && !eBad ? 'rmpdtop ' : '') + (seen ? 'rmpdbtn' : 'rmpdalert') + ' st-' + (ok ? 'ok' : 'soon') + '" data-rmpd="' + esc(v.trip.id) + '" data-ver="' + esc(R.ver) + '">📄 RMPD' + (ok ? ' · ✓ перевірено' + (rmpdUp && !eBad && v.next !== 'розмитнення' ? ', можна їхати' : '') : ' · ще не перевірено') + '<span data-rmpdhas="' + esc(R.ver) + '">' + (rmpdCached(R.ver) ? ' · є на телефоні' : ok ? ' · завантажується, не вимикайте інтернет' : '') + '</span>' + ' — відкрити ›' + (E && !eBad ? '<small class="rmpdin"><b>' + esc(E.inT || E.title) + '</b>' + (E.km && !/на кордоні/.test(chip) ? ' · ≈\u00a0' + esc(E.km) + '\u00a0км' : '') + '</small>' : '') + (!ok && R.hint && v.next && !eBad ? '<small>' + esc(R.hint) + '</small>' : '') + '</button>'; }
     const fTop = rmpdUp && (rmpdBad || eTop) && !eBad;   // угорі: ще не перевірено або попереду в'їзд у Польщу
     let h = trlDrvCard(v.trlAsk, v.trip.truck) + trlNoCard(v.trlNo) + entry + (rmpdUp && !entry ? rmpdW : '') + (fTop ? rmpdF : '') + chgCard(p) + (ask1 ? '<section class="docask" role="status"><button type="button" class="docask-go" id="daGo"><b>' + (daRest ? 'Додайте митну декларацію' : 'Надішліть ' + (v.docsAsk.ua ? 'ТТН' : (v.docsAsk.must || []).length === 1 ? v.docsAsk.must[0] : 'документи')) + '</b><small>' + (daRest ? 'якщо її ще немає серед фото' : v.docsAsk.early ? 'уже є фото: ' + v.docsAsk.early : v.docsAsk.ua || (v.docsAsk.must || []).length === 1 ? 'фото кожної сторінки' : 'CMR, інвойс, декларація') + '</small></button><button type="button" class="btn" id="daNo">' + (v.docsAsk.early ? 'Усе надіслано' : 'Пізніше') + '</button></section>' : '') + (v.hint && !(CU && v.hint.step === 'замитнення') && !snoozed && !stPending ? '<section class="hintcard" role="status"><b>📍 ' + esc(v.hint.text) + '?</b><span>' + (v.hint.stoppedMin ? 'Машина стоїть тут ' + (v.hint.stoppedMin >= 60 ? Math.floor(v.hint.stoppedMin / 60) + ' год ' : '') + (v.hint.stoppedMin % 60) + ' хв. ' : 'Так показує GPS. ') + 'Якщо так — підтвердіть.</span>' +
       '<div class="ask-btns"><button class="btn" id="hintNo">Ні, ще не там</button><button class="primary" id="hintYes">Так, підтверджую</button></div></section>' : '');
@@ -3488,7 +3569,7 @@
     // 24.12 (власниця): машина стала на митниці (GPS, сервер — v.cust) — не питаємо «чи ви на замитненні»; головна кнопка — документи, надіслав — замитнений
     h += '<div id="tbPre"></div><div class="next-action' + (CU ? ' custgo' : '') + '">' + note + (CU ? '<div class="cugo' + (cuSent ? '' : ' one') + '">' + (cuSent ? '<button type="button" class="primary stgo" data-st="замитнення" data-pt="">' + svgI('M5 12l5 5L20 7') + '<span>Замитнився</span></button><button type="button" class="btn" id="cuDocs">Додати ще фото</button>' : '<button type="button" class="primary stgo" id="cuDocs">' + svgI('M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 100-8 4 4 0 000 8z') + '<span>Додати документи</span></button>') + '</div>' + aheadH : v.next ? '<button class="primary stgo" data-st="' + esc(v.next) + '" data-pt="' + esc(v.nextPt || '') + '"' + (stPending ? ' disabled' : '') + '>' + svgI('M5 12l5 5L20 7') + esc(nx ? stLab(nx) : ST_LABEL[v.next] || v.next) + '</button><p>' + esc(ST_HINT[v.next] || '') + '</p>' + aheadH
       : (msg || (v.last && v.last.canUndo) ? '' : '<div class="cinfo">Усі кроки рейсу відмічено. Дякуємо!</div>') + (v.docsAsk && !v.docsAsk.ua && !((v.docsAsk.must || []).length === 1 && v.docsAsk.have > 0) && !store.get('cmrSent_' + v.trip.id) ? '<button class="primary stgo" id="daEnd">📄 Надіслати підписану CMR</button>' : '')) + '</div>';
-    if (v.rmpd && v.rmpd.file) { const ver = v.rmpd.ver, tid = v.trip.id; setTimeout(() => { if (!rmpdCached(ver) && navigator.onLine) rmpdFetch(tid, ver).catch(() => {}); }, 1500); }   // на кордоні може не бути зв'язку — завантажуємо заздалегідь
+    if (v.rmpd && v.rmpd.file) { const ver = v.rmpd.ver, tid = v.trip.id; rmpdAhead(tid, ver); }   // на кордоні може не бути зв'язку — завантажуємо заздалегідь
     if (!probOpen.length) h += probNotes((v.problems || []).filter(x => v.next || x.answer));   // рейс завершено — «їхати не можу» вже не про зараз
     h += '<details class="card ststeps"><summary>Усі кроки рейсу · ' + doneN + ' з ' + v.steps.length + '</summary><ol class="stlist">' + v.steps.map((x, i) => '<li class="' + (x.at ? 'done' : stIs(x, v.next, v.nextPt) ? 'next' : '') + '"><span>' + (x.at ? '✓' : '○') + '</span><b>' + esc(x.step + ptNum(x)) + '</b>' +
       (x.at ? '<em>' + tkTime(x.at) + '</em>' : (i < lastIdx ? '<button class="link stany" data-miss="' + i + '">пропущено — відмітити</button>' : '')) + '</li>').join('') + '</ol></details>';
@@ -3531,7 +3612,7 @@
     if ($('cuDocs')) $('cuDocs').onclick = () => openTdoc(v.trip.id);
     if ($('daGo')) $('daGo').onclick = () => openTdoc(v.trip.id);
     if ($('daEnd')) $('daEnd').onclick = () => openTdoc(v.trip.id);
-    box.querySelectorAll('.rmpdalert').forEach(b => b.onclick = () => { rmpdOpen(b.dataset.rmpd, b.dataset.ver); b.remove(); });
+    box.querySelectorAll('.rmpdalert').forEach(b => b.onclick = async () => { await rmpdOpen(b.dataset.rmpd, b.dataset.ver); if (store.get('rmpdSeen_' + b.dataset.ver)) b.classList.replace('rmpdalert', 'rmpdbtn'); });   // кнопка лишається: інспектор може попросити ще раз
     box.querySelectorAll('.rmpdbtn').forEach(b => b.onclick = () => rmpdOpen(b.dataset.rmpd, b.dataset.ver));   // UX r2-Н1
     box.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { if (b.dataset.q === 'truck') openTruck(); else if (b.dataset.q === 'exp') openExp(); else if (b.dataset.q === 'fuel') openExp('Пальне'); else if (b.dataset.q === 'tdoc') openTdoc(); else if (b.dataset.q === 'pay') openPay(drvSums() ? 'pay' : 'trips'); else if (b.dataset.q === 'problem') drvProblem(); });
     if ($('hintYes')) $('hintYes').onclick = () => { stLock = 0; send(v.hint.step, undefined, true, undefined, v.hint.pt || (v.hint.step === v.next ? v.nextPt : (v.steps.find(x => x.step === v.hint.step && !x.at) || {}).pt)); };
@@ -7710,7 +7791,7 @@
     const echCall = !!(qE(x) && /готуйт|виклик/.test(qE(x).state || '')), inQ = !!(qE(x) && /черз/.test(qE(x).state || '')), imp = !!(t && t.dir && t.dir.v === 'імпорт'), loaded = !!ev && ev !== 'на завантаженні';
     if (t && t.order) { const d = t.load ? daysFrom(t.load) : -9; add(d >= -1 ? 'bad' : 'warn', d >= -1 ? 'Створити рейс — завантаження ' + (d >= 0 ? 'сьогодні' : 'завтра') : 'Заявка без рейсу', 'Відкрити'); }
     if (real && k === 'i' && !passed && t.rmpd === 'none' && (echCall || inQ || (imp && loaded))) add('bad', echCall ? 'Немає RMPD — виклик на кордон' : inQ ? 'Немає RMPD — машина в черзі на кордон' : 'Немає RMPD — імпорт завантажено', 'Відкрити', 'rmpd');
-    if (real && k === 'i' && !passed && t.rmpd === 'warn') add(echCall || inQ || nearB ? 'bad' : 'warn', 'RMPD ≠ CMR', 'Звірити', 'rmpd');
+    if (real && k === 'i' && !passed && t.rmpd === 'warn') add(echCall || inQ || nearB ? 'bad' : 'warn', rmpdNe(t), 'Звірити', 'rmpd');
     if (real && t.qh && t.qh.lvl) add(t.qh.lvl === 'bad' ? 'bad' : 'warn', t.qh.text, 'Відкрити', 'q');
     x.problems.filter(p => p.k === 'trl').forEach(() => add('bad', 'Погодьте причіп', 'Відкрити'));
     x.problems.filter(p => p.k === 'drv').forEach(p => add(p.urgent ? 'bad' : 'warn', p.urgent ? 'Нова проблема водія' : 'Проблема водія в роботі', 'Відкрити'));
@@ -8488,9 +8569,9 @@
           (d ? '<i class="wg-d ' + (d > 0 ? 'up' : 'dn') + '">' + (d > 0 ? '↑ ' : '↓ ') + Math.abs(d).toLocaleString('uk-UA', { minimumFractionDigits: 2 }) + '</i>' : d === 0 ? '<i class="wg-d">без змін</i>' : '') + '</div>'; }).join('') + '</div>') : card('wg-nbu', '<h3 class="hw-h3">Курс НБУ</h3>' + hSk(3));
     const A = rows.filter(r => r.t && !r.t.order && r.k === 'i' && kOk(r.x)), c = s => A.filter(r => s.indexOf(r.t.rmpd || '') >= 0);
     const ok = c(['ok']), wt = c(['wait', 'ai']), wr = c(['warn']), no = A.filter(r => r.miss.some(m => m.key === 'rmpd' && /RMPD немає/.test(m.tx)));
-    const todo = wr.map(r => [r, 'RMPD ≠ CMR', 'Звірити']).concat(no.map(r => [r, r.miss.find(m => m.key === 'rmpd' && /RMPD немає/.test(m.tx)).tx, 'Відкрити']));
+    const todo = wr.map(r => [r, rmpdNe(r.t), 'Звірити']).concat(no.map(r => [r, r.miss.find(m => m.key === 'rmpd' && /RMPD немає/.test(m.tx)).tx, 'Відкрити']));
     const rm = card('wg-rmpd', '<h3 class="hw-h3">RMPD <span class="ech-upd">активні міжнародні рейси</span></h3>' +
-      '<div class="wg-n"><div><b>' + ok.length + '</b><span>перевірено</span></div><div class="' + (wt.length ? 'w' : '') + '"><b>' + wt.length + '</b><span>чекає перевірки</span></div><div class="' + (wr.length ? 'b' : '') + '"><b>' + wr.length + '</b><span>розбіжність з CMR</span></div></div>' +
+      '<div class="wg-n"><div><b>' + ok.length + '</b><span>перевірено</span></div><div class="' + (wt.length ? 'w' : '') + '"><b>' + wt.length + '</b><span>чекає перевірки</span></div><div class="' + (wr.length ? 'b' : '') + '"><b>' + wr.length + '</b><span>потрібно звірити</span></div></div>' +
       (todo.length ? '<ul class="wg-l">' + todo.slice(0, 4).map(o => '<li><span>' + mPlate(o[0].x.id) + ' ' + esc(o[1]) + '</span><button type="button" class="btn small" data-mrmpd="' + esc(o[0].x.id) + '">' + o[2] + '</button></li>').join('') + '</ul>' : '<p class="hcalm">' + svgI(ST_ICO.ok) + ' Дій з RMPD зараз немає</p>'));
     return q + rm + n;   // черги — ліворуч на всю висоту; праворуч RMPD і курс одне під одним (без порожніх карток)
   }
@@ -8509,7 +8590,7 @@
     const rows = cand.map(mRow).filter(r => r.t && (r.t.rmpd === 'none' || r.t.rmpd === 'warn')).sort((a, b) => (b.nearB - a.nearB) || ((a.t.rmpd === 'none' ? 0 : 1) - (b.t.rmpd === 'none' ? 0 : 1)) || a.x.id.localeCompare(b.x.id));
     const bad = rows.some(r => r.t.rmpd === 'none' && r.nearB);
     const li = r => '<li><span class="who">' + mPlate(r.x.id) + '<span>' + esc(r.who || '—') + '</span></span><div><div class="t ' + (r.t.rmpd === 'none' && r.nearB ? 'b' : 'w') + '">' +
-      (r.t.rmpd === 'warn' ? 'Розбіжність з CMR' : r.nearB ? 'Біля кордону без RMPD' : 'Не надіслано') + '</div><div class="s">' + esc([r.at, r.mvT, r.x.ech ? echShort(r.x.ech) : r.t.cross ? 'перехід ' + r.t.cross : ''].filter(Boolean).join(' · ')) + '</div></div>' +
+      (r.t.rmpd === 'warn' ? rmpdNe(r.t) : r.nearB ? 'Біля кордону без RMPD' : 'Не надіслано') + '</div><div class="s">' + esc([r.at, r.mvT, r.x.ech ? echShort(r.x.ech) : r.t.cross ? 'перехід ' + r.t.cross : ''].filter(Boolean).join(' · ')) + '</div></div>' +
       '<div class="acts"><button type="button" class="btn small" data-mrmpd="' + esc(r.x.id) + '">' + (r.t.rmpd === 'warn' ? 'Звірити' : 'Відкрити') + '</button></div></li>';
     // v53.2: праворуч — лише живі черги єЧерги (чекає / готуйтесь / викликано за добу); сервер старіше не віддає
     const Q = T.filter(x => x.ech && ['у черзі', 'готуйтесь', 'викликано'].indexOf(x.ech.state) >= 0).sort((a, b) => (b.ech.waited || 0) - (a.ech.waited || 0));
@@ -9864,7 +9945,7 @@
     if (intl && qE(x)) out.push(c(qE(x).state === 'викликано' ? 'ok' : 'neu', '⏳', esc(echTxt(qE(x))) + (x.heldBy ? ' · тримає ' + esc(x.heldBy.by) : ''), 'єЧерга'));
     else { const qi = qInfo(x); if (qi && qi.need && qNear(x)) out.push(c('warn', '⏳', 'у черзі не зареєстровано', 'єЧерга: листів про реєстрацію немає')); else if (qi && !qi.need) out.push(c('neu', '⏳', 'Черга: ' + esc(qi.short), qi.src)); }
     if (!t.rmpd && t.rmpdMaybe && intl) out.push(c('neu', '?', 'RMPD: перевірте, чи потрібен', 'Маршрут не визначено — RMPD потрібен лише через Польщу'));
-    if (t.rmpd) out.push(t.rmpd === 'ok' ? c('ok', '✓', 'RMPD') : t.rmpd === 'warn' ? c('warn', '≠', 'RMPD ≠ CMR') : t.rmpd === 'none' ? c('bad', '✕', 'RMPD немає') : c('neu', '…', 'RMPD перевіряється'));
+    if (t.rmpd) out.push(t.rmpd === 'ok' ? c('ok', '✓', t.rmpdBad ? 'RMPD · ' + t.rmpdBad + ' ' + plural(t.rmpdBad, 'розбіжність', 'розбіжності', 'розбіжностей') : 'RMPD') : t.rmpd === 'warn' ? c('warn', '≠', rmpdNe(t)) : t.rmpd === 'none' ? c('bad', '✕', 'RMPD немає') : c('neu', '…', 'RMPD перевіряється'));
     const P = bProbs(x);
     if (P.some(q => q.k === 'addr')) out.push(c('bad', '✕', 'адрес немає', 'Рейс без адрес для водія'));
     if (!t.unload) out.push(c('warn', '✕', 'дата розвантаження'));
@@ -10595,7 +10676,9 @@
   const sgTodo = g => [!g.cn && 'код', !String(g.name || '').trim() && 'назва', !sgKg(g.qty) && 'кількість'].filter(Boolean);
   const sgNum = n => { const a = String(Math.round(n * 1000) / 1000).split('.'); return a[0].replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + (a[1] ? ',' + a[1] : ''); };
   const sgSum = L => { const o = {}; L.forEach(g => { if (sgKg(g.qty)) o[g.unit] = (o[g.unit] || 0) + sgKg(g.qty); }); const U = { kg: 'кг', l: 'л', 'szt.': 'шт' }; return Object.keys(o).map(u => sgNum(o[u]) + ' ' + (U[u] || u)).join(' + '); };
+  let RP_FIX = null;   // відкрили з вікна звірки: що саме виправити в уже поданому RMPD
   async function rmpdPrepOpen(tid, kind) {
+    const FIX = RP_FIX; RP_FIX = null;
     const SN = kind === 'sent', NM = SN ? 'SENT' : 'RMPD', PREP = SN ? 'sent.prep' : 'rmpd.prep', RK = SN ? tid + '|sent' : tid;
     const goods = () => SG_LIST[tid] || (p.goods && p.goods.list) || [];
     if (!echOffice()) return;
@@ -10661,8 +10744,8 @@
       const x = box.querySelector(':scope > .dlg-x'), sc = box.scrollTop, cps = RP_COPIED[tid] || {}, nval = p.fields.filter(f => f.val).length, ncp = p.fields.filter(f => f.val && cps[f.k]).length;
       box.className = 'ask tsheet echsheet rpsheet' + (ph ? ' rp-wide' : '') + (done ? ' rp-short' : '');
       box.innerHTML = '<div class="rp-main"><h2 id="rpT">Дані для ' + NM + ' · <span class="nw">' + esc(p.tripId) + '</span></h2>' +
-        '<p class="muted small">' + esc((p.route && [p.route.from, p.route.to].filter(Boolean).join(' → ')) || '') + (p.cross ? ' · перехід ' + esc(p.cross) : '') + (c.goods ? ' · вантаж: ' + esc(c.goods) : '') + '. ' + (SN ? '<span title="SENT 300 — польська декларація перевізника на перевезення товарів під контролем (олива, пальне, одяг, зерно…); EX — експортна митна декларація">Програма готує поля й товари, декларацію SENT подаєте ви.</span>' : '<span title="RMPD — польська електронна заявка на проїзд вантажівки через Польщу; CMR — міжнародна накладна на вантаж">RMPD — польська заявка на проїзд, CMR — накладна.</span> Програма готує поля, заявку подаєте ви.') + '</p>' +
-        (done ? '<p class="rp-done" role="status"><b>' + NM + ' на цей рейс уже є</b> — ' + esc(R.label) + (R.who ? ' (' + esc(R.who) + (R.when ? ', ' + esc(R.when) : '') + ')' : '') + (SN ? '. Нову декларацію подавати не треба.</p>' : '. Нову заявку подавати не треба.</p>') : '') +
+        '<p class="muted small">' + esc((p.route && [p.route.from, p.route.to].filter(Boolean).join(' → ')) || '') + (p.cross ? ' · перехід ' + esc(p.cross) : '') + (c.goods ? ' · вантаж: ' + esc(c.goods) : '') + '. ' + (SN ? '<span title="SENT 300 — польська декларація перевізника на перевезення товарів під контролем (олива, пальне, одяг, зерно…); EX — експортна митна декларація">Програма готує поля й товари, декларацію SENT подаєте ви.</span>' : '<span title="RMPD — польська електронна заявка на проїзд вантажівки через Польщу; CMR — міжнародна накладна на вантаж">RMPD — польська заявка на проїзд, CMR — накладна.</span>' + (done ? '' : ' Програма готує поля, заявку подаєте ви.')) + '</p>' +
+        (done && FIX ? '<div class="ec-warn rp-err rp-fixs" role="status"><b>Виправте в поданому RMPD у Freetrack:</b>' + (FIX.rows.length ? '<ul>' + FIX.rows.map((x, i) => '<li>' + esc(x.l) + ': <b id="rpFx' + i + '">' + esc(x.k === 'dates' ? 'продовжте строк' + (x.b ? ', ' + x.b : '') : x.b || 'звірте з документами') + '</b>' + (x.b && x.k !== 'dates' ? ' <button type="button" class="btn small" data-ecopy="rpFx' + i + '">Копіювати</button>' : '') + (x.a ? ' (зараз ' + esc(x.a) + ')' : '') + '</li>').join('') + '</ul>' : '') + (FIX.note ? '<p>' + esc(FIX.by ? FIX.by.charAt(0).toUpperCase() + FIX.by.slice(1) : 'Зауваження') + ': «' + esc(FIX.note) + '»' + (FIX.rows.length ? '' : '. Якщо не вказано, як має бути, уточніть.') + (FIX.telO ? ' <a class="btn small rp-tel" href="tel:' + esc(String(FIX.telO).replace(/[^+\d]/g, '')) + '">Подзвонити власниці</a>' : '') + '</p>' : '') + (FIX.look.length ? '<p><b>Ще звірте очима:</b> ' + FIX.look.map(x => esc(x.l) + (x.why ? ' (' + esc(x.why) + ')' : '') + ': у RMPD ' + esc(x.a || 'порожньо') + (x.b ? ', ' + (/CMR/.test(x.src) ? 'у CMR ' : /довідник/.test(x.src) ? 'у довіднику ' : 'у програмі ') + esc(x.b) : '')).join('; ') + '. Виправляйте, лише якщо помилка в RMPD.</p>' : '') + '<p>Нову заявку не подавайте. Змінений RMPD прийде в програму сам.</p></div>' : done ? '<p class="rp-done" role="status"><b>' + NM + ' на цей рейс уже є</b> — ' + esc(R.label) + (R.who ? ' (' + esc(R.who) + (R.when ? ', ' + esc(R.when) : '') + ')' : '') + (SN ? '. Нову декларацію подавати не треба.</p>' : '. Нову заявку подавати не треба.</p>') : '') +
         (other ? '<p class="ec-warn rp-err">У машини є RMPD (' + esc(R.label) + (R.when ? ', ' + esc(R.when) : '') + '), але не прив\'язаний до цього рейсу — перевірте, чи він для цього рейсу.</p>' : '') +
         (p.tips && p.tips.length && !done ? '<p class="rp-tip">' + p.tips.map(esc).join(' ') + '</p>' : '') +
         (err ? '<p class="ec-warn rp-err" role="alert"><b>' + esc(err) + '</b></p>' : '') +
@@ -10682,7 +10765,7 @@
         // 21.12 (сторонній, дизайнер): що буде після кнопки і де коментар
         (SN && !done && !wide() ? '<p class="muted small">Передати ці дані у Freetrack можна з комп\'ютера, де стоїть розширення.</p>' : '') +
         (!done && !work && wide() ? '<p class="muted small rp-exth">Відкриється Freetrack: на формі ' + (SN ? 'SENT (кнопка «SENT 300»)' : 'RMPD') + ' розширення покаже ці дані плашкою, «Заповнити форму» впише їх, «Надіслати» натискаєте ви.</p>' : '') +
-        (done ? '<details class="rp-same rp-all"><summary class="muted small">Дані ' + (SN ? 'декларації' : 'заявки') + ' — ' + p.fields.length + ' ' + plural(p.fields.length, 'поле', 'поля', 'полів') + ' · <u>показати ▾</u></summary>' + secs.map(sec).join('') + '</details>' : secs.map(sec).join('')) +
+        (done ? '<details class="rp-same rp-all"' + (FIX ? ' open' : '') + '><summary class="muted small">Дані ' + (SN ? 'декларації' : 'заявки') + ' — ' + p.fields.length + ' ' + plural(p.fields.length, 'поле', 'поля', 'полів') + ' · <u>показати ▾</u></summary>' + secs.map(sec).join('') + '</details>' : secs.map(sec).join('')) +
         // 21.12 (власниця): коментар для поля «Коментар» у формі RMPD Freetrack — логіст вписує за потреби
         (done ? '' : '<section class="ec-b rp-cm"><h3>Додаткова інформація</h3><label for="rpCm">Коментар <span class="muted small">— за потреби, піде в поле «Коментар» форми</span></label><textarea id="rpCm" rows="2" maxlength="500">' + esc(RP_NOTE[p.tripId] || '') + '</textarea></section>') +
         '<input type="file" accept="image/*,application/pdf" multiple id="rpFile" hidden><p class="sr" aria-live="polite" id="ecLive">' + esc(work) + '</p>' +
@@ -10819,6 +10902,56 @@
     draw(); dlgOpener = document.activeElement; document.body.appendChild(w);
     if (SN && p.goods && p.goods.photo && wide() && !p.rmpd) showPhoto(p.goods.photo); else if (p.cmr && p.cmr.photo && wide() && !(p.rmpd && p.rmpd.linked && (p.rmpd.has || p.rmpd.state === 'ok'))) showPhoto();
     if (RP_READING[RK]) read(false); else if (RP_READING[RK + '|S']) read(true);   // вікно закривали під час читання — чекаємо те саме читання (read не починає нового), з тим самим підсумком
+  }
+  /** П. 12 (26.12): готовий RMPD з пошти поруч із рейсом і CMR. Звіряє сервер (rmpd.check); людина погоджує — водій отримує файл, або повертає з поясненням. done — оновити те, звідки відкрили. */
+  const RC_DR = {};   // недописане зауваження: вікно закрили хрестиком — текст лишається
+  async function rmpdCheckOpen(tid, done) {
+    if (!echOffice()) return;
+    let p = null, work = '', err = '', note = '', ph = '', phData = null, fix = false, fixTx = '', dirty = false;
+    const wide = () => window.innerWidth >= 1100, w = document.createElement('div'); w.className = 'ask-wrap'; w.innerHTML = '<div class="ask tsheet echsheet rpsheet rcsheet" role="dialog" aria-modal="true" aria-labelledby="rcT"></div>'; const box = w.firstElementChild;
+    busy(true); try { p = await api('rmpd.check', { tripId: tid }); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } if (!p) return;
+    const MK = { bad: ['✕', 'не збігається'], look: ['!', 'звірте'], ok: ['✓', 'збігається'], none: ['–', 'немає з чим звірити'] }, by = (L, k) => L.filter(x => x.st === k), nOf = (n, a, b, c) => n + ' ' + plural(n, a, b, c);
+    const src = x => /CMR/.test(x.src) ? 'CMR' : /довідник/.test(x.src) ? 'довідник' : /EX/.test(x.src) ? 'EX' : x.src === 'правило' ? '' : 'рейс';
+    const tr = x => '<div class="rq-r rq-' + x.st + '" role="row"><span class="rq-m" role="cell"><i title="' + MK[x.st][1] + '">' + MK[x.st][0] + '</i><span class="sr">' + MK[x.st][1] + '</span></span><span class="rq-l" role="cell">' + esc(x.l) + (x.why ? '<small>' + esc(x.why) + '</small>' : '') + '</span><b role="cell" data-h="RMPD">' + esc(x.a || '—') + (x.was ? '<small class="rq-was">змінено, було: ' + esc(x.was) + '</small>' : '') + '</b><span class="rq-b" role="cell" data-h="' + (x.b ? src(x) || 'Має бути' : 'У програмі') + '">' + (x.b ? esc(x.b) + (src(x) ? '<small>' + src(x) + '</small>' : '') : x.st === 'none' ? '<em>не вказано</em>' : '') + '</span></div>';
+    const nearH = p2 => p2.near && p2.near.length ? '<section class="ec-b rq-near"><h3>' + (p2.rm ? 'Інші RMPD машини ' : 'RMPD машини ') + esc(p2.truck) + '</h3>' + p2.near.map(x => '<div class="rq-n"><span><b>' + esc(x.at) + '</b> · ' + esc(x.dir || '') + ' · <button type="button" class="linkbtn" data-rcnf="' + esc(x.num) + '" data-v="' + esc(x.ver) + '">' + esc(x.num) + '</button>' + '<small>' + esc([x.inP, x.outP].filter(Boolean).join(' → ')) + (x.trip ? ' · зараз у рейсі ' + esc(x.trip) : ' · ще без рейсу') + '</small></span><button type="button" class="btn small" data-rclink="' + esc(x.num) + '" data-t="' + esc(x.trip || '') + '">' + (x.trip ? 'Перенести в цей рейс' : 'Це RMPD цього рейсу') + '</button></div>').join('') + '</section>' : '';
+    const draw = () => {
+      const R = p.rm, sc = box.scrollTop, x = box.querySelector(':scope > .dlg-x'), ok = R && R.state === 'ok', nm = k => { const X = by(R.rows, k).map(x => x.l); return esc(X.slice(0, 3).join('; ') + (X.length > 3 ? ' і ще ' + (X.length - 3) : '')); }, L = R ? by(R.rows, 'bad').concat(by(R.rows, 'look'), by(R.rows, 'none'), by(R.rows, 'ok')) : [], ed = box.querySelector('#rcFix'); if (ed) fixTx = ed.value;
+      const st = !R ? '' : ok ? '<p class="rq-st ' + (R.bad ? 'rq-look' : 'rq-ok') + '" role="status"><b>✓ Перевірено' + (R.bad ? ', є ' + nOf(R.bad, 'розбіжність', 'розбіжності', 'розбіжностей') + ' з рейсом' : '') + '</b>, ' + esc([R.who, R.when].filter(Boolean).join(', ')) + (R.bot ? ', у RMPD-боті' : '') + '. Файл відкрито водієві' + (R.drv ? ' ' + esc(R.drv) : '') + '.' + (R.unsaid && !note ? ' <b>Сповіщення йому ще не дійшло.</b>' + telB(R.unsaid.tel, 'Подзвонити водієві') : '') + '</p>'
+        : '<p class="rq-st ' + (R.bad || R.note ? 'rq-bad' : R.look ? 'rq-look' : 'rq-ok') + '" role="status">' + (R.km != null && !R.prev ? '<b class="rq-km">' + (R.km === 0 ? 'Машина вже в Польщі без перевіреного RMPD.' : (R.km < 1 ? 'Водій на кордоні й чекає.' : 'Машина ≈ ' + R.km + ' км до Польщі, водій чекатиме.')) + (R.kmAt && !(R.km > 0 && R.km < 1) ? ' <span class="rq-at">За GPS о ' + esc(String(R.kmAt).slice(-5)) + '.</span>' : '') + '</b>' : '') + '<b>' + (R.closed ? (R.stop && R.may ? 'Водія зупинено. Новий RMPD подає логіст, від вас поки нічого не треба.</b><br><b>' : '') + '✕ RMPD закрито в PUESC, польській системі' + (R.bad > 1 ? ', і ще ' + nOf(R.bad - 1, 'розбіжність', 'розбіжності', 'розбіжностей') : '') : R.bad ? '✕ ' + nOf(R.bad, 'розбіжність', 'розбіжності', 'розбіжностей') : R.note ? 'Потрібно виправити' : R.look ? 'Звірте очима: ' + nm('look') + '. Решта звіреного збігається' : 'Розбіжностей не знайдено') + '</b>' + (R.look && (R.bad || R.note) && !(R.closed && R.may) ? '. Ще ' + nOf(R.look, 'рядок', 'рядки', 'рядків') + ' з «!» звірте очима' : '') + '. ' + (R.none && !R.bad && !R.note ? 'Програма не має з чим звірити: ' + nm('none') + '. ' : '') + (R.prev ? 'RMPD змінено ' + esc(R.mod) + ': водій поки їде за попереднім, перевіреним.' : R.botFile ? 'Водій має файл від RMPD-бота з написом «ще не перевірено».' : R.stop ? (R.stop.lost ? '<b>' + esc(R.drv || 'Водій') + ' ще не знає, що треба чекати: сповіщення не дійшло.</b>' + telB(R.stop.tel, 'Подзвонити водієві') : 'Водій файлу більше не бачить, ' + esc(R.stop.at) + ' йому надіслано «чекайте нового».') : 'Водій файлу ще не бачить.') + (R.may && R.lost ? ' <b>Сповіщення на ваш телефон не дійшло: перевірте їх у меню.</b>' : '') + (R.had ? '<br>У попередній версії просили виправити: «' + esc(R.had) + '».' : '') + (R.note && R.closed && R.noteBy === 'програма' ? (p.telL && me.role !== 'логіст' ? telB(p.telL, 'Подзвонити: ' + p.telLn) : '') : R.note ? '<br>' + esc(R.noteBy ? R.noteBy.charAt(0).toUpperCase() + R.noteBy.slice(1) + (R.noteAt ? ', ' + R.noteAt : '') : 'Зауваження') + ': «' + esc(R.note) + '». ' + (me.role === 'логіст' ? '' : (R.closed ? 'Логіст подає новий RMPD у Freetrack, він прийде сюди сам. ' : 'Логіст виправляє RMPD у Freetrack, новий прийде сюди сам. ') + (p.telL ? telB(p.telL, 'Подзвонити: ' + p.telLn) + ' ' : '')) + (R.may || R.noteBy !== 'власниця' && !R.closed ? '<button type="button" class="linkbtn" data-rcclear="1">Зняти зауваження</button>' : '') : '') + '</p>';
+      const stops = R && (ok || R.prev), todo = R && !ok && !R.may && me.role === 'логіст' && !!(R.bad || R.note), foot = work ? '<button type="button" class="primary" disabled aria-busy="true">' + esc(work) + '</button>' : !R ? '<button type="button" class="primary" data-rcpull="1">Перевірити пошту</button><button type="button" class="btn" data-rcprep="1">Дані для RMPD</button>'
+        : fix ? '<div class="rq-fix"><p class="muted small">' + (me.role === 'логіст' ? 'Виправте RMPD у Freetrack. Новий прийде сюди сам, власниця його перевірить.' : 'Логіст виправить RMPD у Freetrack. Новий прийде сюди сам, ' + (R.may ? 'ви його перевірите.' : 'власниця його перевірить.')) + '</p>' + (stops ? '<p class="rq-stop"><b>Водій перестане бачити файл</b> і отримає сповіщення чекати нового RMPD.</p>' : '') + '<label for="rcFix">Що виправити?' + (me.role === 'логіст' ? '' : ' Побачить логіст машини') + '</label><textarea id="rcFix" placeholder="Що не так і як має бути" maxlength="300" rows="2"></textarea><div class="ec-top"><button type="button" class="primary" data-rcfix="1">' + (stops ? 'Зберегти й зупинити водія' : me.role === 'логіст' ? 'Зберегти зауваження' : 'Надіслати логісту') + '</button><button type="button" class="btn" data-rcno="1">Скасувати</button></div></div>'
+        : ((a, b) => R.may && !ok && (R.bad || R.note) ? b + a : a + b)((ok ? '' : !R.may ? '<p class="rq-own' + (todo ? ' rq-todo' : '') + '">' + (todo ? (R.closed ? '<b>Подайте новий RMPD у Freetrack</b>, він прийде сюди сам до 15 хв, перевірить власниця.' : '<b>Виправте RMPD у Freetrack</b>, новий прийде сам до 15 хв, перевірить власниця.') + (R.rows.some(x => x.st === 'bad' && x.k !== 'st') || !R.closed && !R.bad ? ' <button type="button" class="linkbtn" data-rctrip="1">Помилка в рейсі? Виправити рейс</button>' : '') : 'Перевіреним RMPD позначає власниця.' + (R.bad || R.note ? '' : R.look ? ' Рядок з «!» неправильний? Натисніть «Є помилка в RMPD».' : ' Від вас нічого не треба.')) + (R.lost ? ' <b>Сповіщення їй не дійшло, подзвоніть.</b>' : todo ? '' : R.asked ? ' Її сповіщено ' + esc(R.asked) + (R.km != null ? '; якщо не відповідає, подзвоніть.' : '.') : ' Сповіщення їй ще не надіслано' + (R.km != null ? ', подзвоніть.' : '.')) + (R.lost || (!todo && R.km != null) || R.noteBy === 'власниця' ? telB(p.telO, 'Подзвонити власниці') : '') + '</p>' + (todo ? '<button type="button" class="primary" data-rcprep="1">' + (R.closed ? 'Дані для нового RMPD' : R.bad ? 'Показати правильні дані' : 'Що виправити') + '</button><button type="button" class="btn" data-rcpull="1">Перевірити пошту</button>' : '') : '<button type="button" class="' + (R.bad || R.note ? 'btn' : 'primary') + '" data-rcok="1">' + (R.prev ? R.bad ? 'Усе одно замінити файл водієві' : 'Перевірено, замінити файл водієві' : R.bad ? 'Усе одно надіслати водієві' : 'Перевірено, надіслати водієві') + '</button>'), '<button type="button" class="' + (!ok && R.bad && !R.note && !todo ? 'primary' : 'btn') + '" data-rcedit="1">' + (ok ? 'Знайшли помилку' : R.note ? !R.may && R.noteBy === 'власниця' ? 'Відповісти власниці' : R.noteBy === 'програма' ? 'Доповнити зауваження' : 'Змінити зауваження' : me.role !== 'логіст' ? 'Повернути логісту' : todo ? 'Написати власниці' : 'Є помилка в RMPD') + '</button>');
+      box.className = 'ask tsheet echsheet rpsheet rcsheet' + (ph && wide() ? ' rp-wide' : '');
+      box.innerHTML = '<div class="rp-main"><h2 id="rcT">RMPD рейсу <span class="nw">' + esc(p.tripId) + '</span></h2><p class="muted small">Польська заявка на перевезення · ' + esc([[p.route.from, p.route.to].filter(Boolean).join(' → '), p.truck && 'машина ' + p.truck, R && R.drv && 'водій ' + R.drv].filter(Boolean).join(' · ')) + (R ? ' · <span class="nw" id="rcNo">' + esc(R.num) + '</span> <button type="button" class="linkbtn" data-ecopy="rcNo">копіювати</button> · подано ' + esc(R.at) + (R.mod ? ', змінено ' + esc(R.mod) : '') : '') + '</p>' + (R ? '<p class="rq-lk"><button type="button" class="btn small" data-rcfile="1">Відкрити файл RMPD</button>' + (R.photo && !wide() ? '<button type="button" class="btn small" data-rcph="1">Фото CMR</button>' : '') + (!ok && !todo && !work && !fix && (R.bad || R.note) ? '<button type="button" class="btn small" data-rcpull="1">Перевірити пошту</button>' : '') + '</p>' : '') + st +
+        (err ? '<p class="ec-warn rp-err" role="alert"><b>' + esc(err) + '</b></p>' : '') + (note ? '<p class="' + (/не дійшло/.test(note) ? 'ec-warn rp-err' : 'rp-note') + '" role="status">' + note + '</p>' : '') + (p.errs || []).map(x2 => '<p class="ec-warn rp-err"><b>PUESC не прийняв RMPD</b> ' + esc(x2.at) + ': ' + esc(x2.t) + (x2.any ? '. <b>Машини в листі немає: перевірте, чи це ваш.</b>' : '') + '</p>').join('') +
+        (!R ? '<p class="rq-no"><b>Готового RMPD цього рейсу в пошті ще немає.</b> Програма сама RMPD не подає: подайте його у Freetrack. Після подання підтвердження приходить за кілька хвилин, програма забирає його сама раз на 15 хв.</p>' : '<div class="rq-t" role="table" aria-label="RMPD поруч із рейсом і CMR"><div class="rq-r rq-h" role="row"><span role="columnheader"></span><span role="columnheader">Поле</span><span role="columnheader">У RMPD</span><span role="columnheader">Має бути</span></div>' + L.map(tr).join('') + '</div>' + (R.comment ? '<p class="small rq-cm"><b>Коментар у RMPD:</b> ' + esc(R.comment) + '</p>' : '')) + nearH(p) +
+        '<div class="ec-top rp-foot rq-foot">' + foot + '</div></div>' + (ph && wide() ? '<aside class="rp-ph" aria-label="Фото CMR">' + (phData ? /^image\//.test(phData.mime || 'image/') ? '<img alt="Фото CMR, натисніть, щоб збільшити" title="Натисніть, щоб збільшити" data-rczoom="1" src="data:' + esc(phData.mime) + ';base64,' + phData.data + '">' : '<p><button type="button" class="btn" data-rcpdf="1">Відкрити PDF CMR</button></p>' : '<p class="muted">Завантажую фото CMR…</p>') + '</aside>' : '');
+      if (x) box.prepend(x); box.scrollTop = sc; moreSh(); const e2 = box.querySelector('#rcFix'); if (e2) e2.value = fixTx;
+    };
+    const moreSh = () => { const f = box.querySelector('.rq-foot'); if (f) f.classList.toggle('rq-more', box.scrollHeight - box.clientHeight - box.scrollTop > 12); }; box.addEventListener('scroll', moreSh, { passive: true }); requestAnimationFrame(() => requestAnimationFrame(moreSh));   // тінь над кнопками — таблиця йде далі
+    const load = async pull => { p = await api(pull ? 'rmpd.pull' : 'rmpd.check', { tripId: tid }); }, photo = async () => { if (!p.rm || !p.rm.photo || !wide()) return; ph = p.rm.photo; draw(); try { phData = await api('tripdoc.photo', { id: ph }); } catch (e) { ph = ''; } if (w.isConnected) draw(); };
+    const run = async (t, fn, saved) => { work = t; err = ''; note = ''; draw(); try { await fn(); } catch (e) { err = errT(e); if (e && (e.code === 'changed' || isNet(e))) { try { await load(); if (isNet(e) && saved && saved()) { err = ''; dirty = true; note = '✔ Збережено, зв\'язок переривався.'; } } catch (e2) {} } } work = ''; if (w.isConnected) { draw(); if (err || note) { const m = [...box.querySelectorAll('.rp-err, .rp-note')].find(q => q.textContent.trim()); if (m) box.scrollTop = Math.max(0, m.offsetTop - 60); moreSh(); } } };   // результат — перед очима, хоч би де було прогорнуто
+    const close = () => w.remove(), ob = new MutationObserver(() => { if (w.isConnected) return; ob.disconnect(); if (dirty) { boardStale(); if (done) done(); } });   // закрили будь-як (хрестик, Esc) — оновити плитку
+    const telB = (t, l) => t ? ' <a class="btn rq-tel" href="tel:' + esc(String(t).replace(/[^+\d]/g, '')) + '">' + esc(l) + '</a>' : '';
+    const lostT = r => '<b>' + esc(r.drv || 'Водій') + ' про це ще не знає: сповіщення не дійшло.</b> ' + (r.tel ? '<a class="btn rq-tel" href="tel:' + esc(String(r.tel).replace(/[^+\d]/g, '')) + '">Подзвонити ' + esc(r.tel) + '</a>' : 'Подзвоніть.');
+    const send = (yes, text, clear) => run(yes ? 'Надсилаю водієві…' : 'Зберігаю…', async () => { const r = await api('rmpd.ok', { tripId: tid, num: p.rm.num, ver: p.rm.ver, ok: yes, note: text || '', clear: clear || undefined, sig: p.rm.sig, opId: 'RO-' + newId().slice(0, 16) }); dirty = true;
+      if (yes && r.already) { toast('✔ RMPD уже перевірено' + (r.drv ? ', ' + esc(r.drv) + ' має файл' : ''), 'ok'); return close(); }
+      if (yes && r.drv && !r.sent) { await load(); note = lostT(r); return; }
+      if (yes) { toast('✔ RMPD перевірено. ' + (r.drv ? r.sent ? 'Водію ' + esc(r.drv) + ' надіслано сповіщення' : esc(r.drv) + ' бачить файл, сповіщення не дійшло: подзвоніть' : 'Водія в рейсі ще немає: файл з\'явиться, щойно його призначать'), r.drv && !r.sent ? 'warn' : 'ok'); return close(); }
+      delete RC_DR[p.rm.num]; fix = false; fixTx = ''; if (r.lost) note = lostT(r); if (r.lostLg) note = (note ? note + '<br>' : '') + '<b>Логісту машини сповіщення не дійшло.</b> ' + (telB(p.telL, 'Подзвонити: ' + p.telLn) || 'Подзвоніть.'); toast(clear ? '✔ Зауваження знято' + (p.rm.may ? '' : '. Власницю сповіщено') : '✔ Зауваження збережено' + (me.role === 'логіст' ? '. Власниця його побачить' : r.lostLg ? '' : '. Логісту машини надіслано'), 'ok'); fix = false; await load(); }, () => yes ? p.rm && p.rm.state === 'ok' : clear ? p.rm && !p.rm.note : p.rm && String(p.rm.note).endsWith(text) && (fix = false, fixTx = '', true));
+    w.onclick = async e => { const T = s => e.target.closest(s); if (T('[data-a="0"]')) return close(); const cb = T('[data-ecopy]'); if (cb) return copyBtnDone(cb, await copyTxt($(cb.dataset.ecopy).textContent, $(cb.dataset.ecopy))); if (T('[data-rczoom]')) return tdShowPhoto(ph); if (work) return;
+      if (T('[data-rcok]')) { if (p.rm.note && !await ask(p.rm.closed ? 'Надіслати водієві закритий RMPD?' : 'Зауваження вже виправлено?', p.rm.note + '. ' + (p.rm.bad && !p.rm.closed ? 'Є ' + nOf(p.rm.bad, 'розбіжність', 'розбіжності', 'розбіжностей') + '. ' : '') + 'Водій отримає цей файл як перевірений.', p.rm.closed ? 'Надіслати' : 'Так, надіслати', p.rm.closed)) return; if (!p.rm.note && p.rm.bad && !await ask('Надіслати водієві RMPD з розбіжностями?', p.rm.rows.filter(x => x.st === 'bad').map(x => x.l + ': у RMPD ' + (x.a || 'порожньо') + (x.b ? ', має бути ' + x.b : '')).join('; ') + '. Водій отримає цей файл як перевірений.', 'Надіслати', true)) return; return send(true); }
+      if (T('[data-rctrip]')) { const x = p.rm.rows.find(q => q.st === 'bad') || {}; close(); tripAsk = { id: String(tid), focus: { truck: 'Авто ID', trailer: 'Причіп', in: 'Перехід', out: 'Перехід', cc: 'Звідки', dir: 'Перехід' }[x.k] || '' }; return openTrip(tid, 'home'); }
+      if (T('[data-rcclear]')) { if (p.rm.noteBy && !p.rm.may && p.rm.noteBy !== me.role && !await ask('Зняти зауваження?', 'Його записав ' + p.rm.noteBy + ': «' + p.rm.note + '».', 'Зняти')) return; return send(false, '', true); }
+      if (T('[data-rcedit]')) { fix = true; draw(); const f = box.querySelector('#rcFix'); if (f) { f.oninput = () => { RC_DR[p.rm.num] = f.value; }; if (RC_DR[p.rm.num]) f.value = RC_DR[p.rm.num]; else if (p.rm.note && !p.rm.may && p.rm.noteBy === 'власниця') f.value = ''; else if (p.rm.note) f.value = p.rm.note; else if (p.rm.bad) f.value = p.rm.rows.filter(x => x.st === 'bad').map(x => x.l + ': має бути ' + (x.b || '—')).join('; ').slice(0, 300); f.focus(); } return; }
+      if (T('[data-rcno]')) { delete RC_DR[p.rm.num]; fix = false; draw(); fixTx = ''; return; } if (T('[data-rcfix]')) { const v = box.querySelector('#rcFix').value.trim(); if (!v) { box.querySelector('#rcFix').focus(); return toast('Напишіть, що виправити', 'err'); } return send(false, v); }
+      if (T('[data-rcfile]')) return rmpdOpen(tid, 'M:' + p.rm.num + '@' + p.rm.ver + (p.rm.state === 'ok' ? 'v' : '')); if (T('[data-rcph]')) return tdShowPhoto(p.rm.photo); if (T('[data-rcpdf]')) return openBlob(phData, 'CMR.pdf');
+      const nf = T('[data-rcnf]'); if (nf) return rmpdOpen(tid, 'M:' + nf.dataset.rcnf + '@' + nf.dataset.v + 'n', nf.dataset.rcnf);
+      if (T('[data-rcprep]')) { RP_FIX = p.rm && !p.rm.closed && p.rm.state !== 'ok' && (p.rm.bad || p.rm.note) ? { note: p.rm.note, by: p.rm.noteBy, telO: p.rm.noteBy === 'власниця' && p.telO || '', rows: p.rm.rows.filter(x => x.st === 'bad'), look: p.rm.rows.filter(x => x.st === 'look') } : null; close(); return rmpdPrepOpen(tid); }
+      if (T('[data-rcpull]')) return run('Дивлюсь пошту…', async () => { const v0 = p.rm && p.rm.num + p.rm.ver; await load(true); if (p.rm && p.rm.num + p.rm.ver !== v0) { dirty = true; note = v0 ? '✔ Прийшов новий RMPD, звірку оновлено.' : ''; photo(); } else note = 'Нового RMPD у пошті немає. Після подання лист приходить за кілька хвилин.'; });
+      const lb = T('[data-rclink]'); if (lb) { if (lb.dataset.t && !await ask('Прив\'язати цей RMPD до рейсу ' + tid + '?', 'Зараз програма показує його в рейсі ' + lb.dataset.t + '. Його треба буде перевірити ще раз.', 'Прив\'язати')) return; fix = false; fixTx = ''; draw(); fixTx = ''; return run('Прив\'язую…', async () => { await api('rmpd.link', { tripId: tid, num: lb.dataset.rclink, opId: 'RL-' + newId().slice(0, 16) }); dirty = true; await load(); photo(); }); }
+    };
+    draw(); document.body.appendChild(w); ob.observe(document.body, { childList: true }); photo();
   }
   /** «Підключити розширення»: окремий ключ (лише для надсилання часу черг), код-рядок для вставки в налаштування розширення. */
   async function echExtOpen() {
@@ -11933,26 +12066,40 @@
   /** Проміжні точки — ті, чиїх адрес немає серед адрес рейсу. */
   const adMid = P => (P || []).filter(x => x.k === 'l' ? x.n > 1 : x.n < x.of);
   const ADDR_L = { load: 'Завантаження', cOut: 'Замитнення', cIn: 'Розмитнення', unload: 'Розвантаження' };
+  /** Чому RMPD рейсу жовтий: з пошти — зауваження чи розбіжність із рейсом; від бота — розбіжність із CMR. */
+  function rmpdNe(t) { return !t.rmpdRv ? 'RMPD ≠ CMR' : t.rmpdRv.fix ? 'RMPD виправити' : 'RMPD ≠ рейс'; }
   const rmpdMark = st => st === 'ok' ? '✓' : st === 'none' ? '—' : st === 'warn' ? '⚠' : '⏳';
   /** RMPD-файл: спершу з телефона (працює без інтернету на кордоні), інакше — з сервера, і зберігаємо на телефоні. */
   // файл RMPD — у сховищі IndexedDB (не забирає місце в черги); лише один, останній (QA-5)
   function rmpdCached(ver) { const c = RMPD_MEM; return c && (!ver || c.ver === ver) ? c : null; }
-  async function rmpdFetch(tripId, ver) {
+  async function rmpdFetch(tripId, ver, num) {   // num — офісу: саме цей RMPD машини, а не той, що стоїть у рейсі
     const hit = rmpdCached(ver); if (hit) return hit;
-    const r = await api('rmpd.file', { tripId });
-    RMPD_MEM = { ver: r.ver, name: r.name, mime: r.mime, data: r.data, trip: tripId }; kvSet('rmpd', RMPD_MEM); store.del('rmpdFile');
+    const r = await api('rmpd.file', num ? { tripId, num } : { tripId }); if (num) return r;
+    RMPD_MEM = { ver: r.ver, name: r.name, mime: r.mime, data: r.data, orig: r.orig, trip: tripId }; kvSet('rmpd', RMPD_MEM); store.del('rmpdFile');
     return r;
   }
-  async function rmpdOpen(tripId, ver) {
+  /** Оригінал підтвердження PUESC (сторінка з листа) — у вікні програми: працює й без зв'язку. sandbox: сторінка не бачить ні програми, ні входу; CSP: нічого не надсилає в мережу. */
+  function rmpdOrig(r, prev) {
+    if (document.querySelector('.rmpdorig')) return;   // подвійний дотик
+    const w = document.createElement('div'); w.className = 'ask-wrap no-x'; w.innerHTML = '<div class="ask rmpdorig" role="dialog" aria-modal="true" aria-label="Підтвердження PUESC">' + (prev ? '<p class="cnote"><b>Попередній RMPD.</b> Є новіший, цей може вже не діяти.</p>' : '') + '<iframe title="Підтвердження PUESC" sandbox="allow-scripts"></iframe><div class="ask-btns"><button class="btn" data-pdf>PDF</button><button class="primary">Закрити</button></div></div>';
+    w.querySelector('iframe').srcdoc = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:">' + r.orig + '<style>p,div{overflow-wrap:anywhere}</style>';
+    dlgOpener = document.activeElement; document.body.appendChild(w); w.querySelector('[data-pdf]').onclick = () => openBlob(r, 'RMPD.pdf'); w.querySelector('.primary').onclick = () => w.remove(); w.querySelector('.primary').focus();
+  }
+  /** Водій: файл RMPD завантажуємо заздалегідь (на кордоні може не бути зв'язку) і одразу пишемо, що він уже на телефоні. */
+  function rmpdAhead(tid, ver, n) { n = n || 0; const now = [stCur && stCur.rmpd, td && td.rmpd].some(x => x && x.ver === ver); if (n && !now) return; setTimeout(() => { if (rmpdCached(ver)) return; if (!navigator.onLine) { if (n < 5) window.addEventListener('online', () => rmpdAhead(tid, ver, n + 1), { once: true }); return; } rmpdFetch(tid, ver).then(() => { if (rmpdCached(ver)) document.querySelectorAll('[data-rmpdhas]').forEach(x => { if (x.dataset.rmpdhas === ver) x.textContent = ' · є на телефоні'; }); }).catch(() => { if (n < 5) window.addEventListener('online', () => rmpdAhead(tid, ver, n + 1), { once: true }), setTimeout(() => rmpdAhead(tid, ver, n + 1), 60000); }); }, 1500); }
+  async function rmpdOpen(tripId, ver, num) {
     busy(true);
     try {
-      const r = await rmpdFetch(tripId, ver); try { store.set('rmpdSeen_' + ver, '1'); } catch (e) {}
+      const r = await rmpdFetch(tripId, ver, num); try { store.set('rmpdSeen_' + ver, '1'); } catch (e) {}
       if (/^image\//.test(r.mime)) {
         const w = document.createElement('div'); w.className = 'ask-wrap'; w.innerHTML = '<div class="ask exphotobox" role="dialog" aria-modal="true" aria-label="RMPD"><img alt="RMPD" src="data:' + esc(r.mime) + ';base64,' + r.data + '"><div class="ask-btns"><button class="primary">Закрити</button></div></div>';
         document.body.appendChild(w); w.querySelector('button').onclick = () => w.remove(); return;
       }
-      openBlob(r, 'RMPD.pdf');
-    } catch (e) { toast('<b>RMPD не відкрився</b>: ' + esc(errT(e)) + (navigator.onLine ? '' : ' Немає зв\'язку — відкрийте, коли з\'явиться інтернет.'), 'err'); }
+      if (r.orig) return rmpdOrig(r); openBlob(r, 'RMPD.pdf');
+    } catch (e) {
+      const was = !num && me && me.role === 'водій' && RMPD_MEM && RMPD_MEM.trip === tripId && RMPD_MEM.ver !== ver ? RMPD_MEM : null; busy(false);   // новий не завантажився, а попередній є на телефоні
+      if (was && await ask('Новий RMPD не завантажився', (navigator.onLine ? String(errT(e)).replace(/[.\s]*$/, '.') : 'Немає зв\'язку.') + ' На телефоні є попередній файл, але він може вже не діяти. Спробуйте ще раз або подзвоніть логісту.', 'Відкрити попередній', 'no')) { if (was.orig) rmpdOrig(was, true); else openBlob(was, 'RMPD.pdf'); return; }
+      toast('<b>RMPD не відкрився</b>: ' + esc(errT(e)) + (navigator.onLine ? '' : ' Немає зв\'язку — відкрийте, коли з\'явиться інтернет.'), 'err'); }
     finally { busy(false); }
   }
   function rmpdCard(r, tripId, office, lock) {   // lock — немає CMR: кнопка під замком, як на плитці
@@ -12821,6 +12968,7 @@
       case 'cmrShow': case 'docShow': return void await tdShowPhoto(a.id);
       case 'rmpdOpen': return rmpdOpen(id, a.ver);
       case 'rmpd': return after(rmpdPrepOpen(id));
+      case 'rmpdCheck': return rmpdCheckOpen(id, () => c.done());
       case 'sent': return after(rmpdPrepOpen(id, 'sent'));
       case 'ech': return after(echPrepOpen(id));
       case 'echMark': if (!await ask('Машину вже зареєстровано в єЧерзі?', 'Запишемо в рейс ' + id + ' позначку «зареєстровано» із сьогоднішньою датою. Коли прийде лист єЧерги, номер з\'явиться сам.', 'Зареєстровано')) return;
@@ -13520,13 +13668,21 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
       '<h3 class="hl-sub">Ключ Claude</h3>' + key + kindRow + (i.set && /^(ключ|рахунок|налаштування)/.test(code) ? '<p class="muted small hl-use">До збою: ' + use + '</p>' : '') +
       '<div class="hl-npf"><input id="hlAiKey" type="password" autocomplete="off" placeholder="' + (i.set ? 'новий ключ' : 'ключ (sk-ant-…)') + '" aria-label="Ключ API Claude"><button class="btn" id="hlAiSave">Зберегти ключ</button>' + (i.set ? '<button class="btn" id="hlAiOff">Прибрати ключ</button>' : '') + '</div>' +
       '<h3 class="hl-sub">Пошта перевізника для RMPD</h3>' + row(i.email ? 'ok' : 'warn', i.email ? esc(i.email) : 'Пошту не вказано', '<span title="Вписуємо в поле «Adres e-mail» форми RMPD — на неї приходять повідомлення, тож це має бути пошта, яку хтось читає">для поля «Adres e-mail» форми RMPD ⓘ</span>') +
-      '<div class="hl-npf"><input id="hlAiMail" type="email" autocomplete="off" placeholder="' + (i.email ? 'інша пошта' : 'пошта для RMPD') + '" aria-label="Ел. пошта перевізника для RMPD"><button class="btn" id="hlAiMailSave">Зберегти пошту</button></div><div id="hlOrd"></div>';
+      '<div class="hl-npf"><input id="hlAiMail" type="email" autocomplete="off" placeholder="' + (i.email ? 'інша пошта' : 'пошта для RMPD') + '" aria-label="Ел. пошта перевізника для RMPD"><button class="btn" id="hlAiMailSave">Зберегти пошту</button></div><div id="hlRm"></div><div id="hlOrd"></div>';
+    hlRmDraw(i.rmpdMail);
     if (ord0 && $('hlOrd')) $('hlOrd').innerHTML = ord0; const ordP = i.set ? hlOrdDraw() : null;
     const put = async (act, data, ok, inp) => { busy(true); try { await api(act, data); if (inp) $(inp).value = ''; toast(ok); hlAiDraw(); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
     $('hlAiSave').onclick = () => { const k = $('hlAiKey').value.trim(); if (!k) return toast('Вставте ключ', 'err'); busy(true); api('ai.key', { key: k }).then(r => { $('hlAiKey').value = ''; toast(r && r.checked ? '✔ Ключ збережено й перевірено — CMR читатимуться' : '✔ Ключ збережено — перевіримо під час першого читання CMR'); hlAiDraw(); }, e => toast(esc(errT(e)), 'err')).finally(() => busy(false)); };
     if ($('hlAiOff')) $('hlAiOff').onclick = async () => { if (!await ask('Прибрати ключ Claude?', 'Програма перестане читати CMR і розпізнавати фото документів. Логісти вписуватимуть відправника й одержувача вручну.', 'Прибрати', true)) return; put('ai.key', { key: '', clear: true }, '✔ Ключ прибрано'); };
     $('hlAiMailSave').onclick = () => { const m = $('hlAiMail').value.trim(); if (!m) return toast('Вставте пошту', 'err'); put('rmpd.email', { email: m }, '✔ Пошту збережено', 'hlAiMail'); };
     await ordP;   // чекаємо: інакше картка виростає пізніше й зсуває сусідні
+  }
+  /** П. 12: читання готових RMPD з пошти PUESC — стан і вмикач. */
+  function hlRmDraw(m) {
+    const box = $('hlRm'); if (!box || !m) return; const l = m.last || {}, bad = m.on && l.err;
+    box.innerHTML = '<h3 class="hl-sub">Готові RMPD з пошти</h3><div class="hl-row lv-' + (bad ? 'bad' : m.on ? 'ok' : 'warn') + '"><span class="hl-dot">' + (bad ? '✕' : m.on ? '●' : '▲') + '</span><div><b>' + (bad ? 'Пошта не читається' : m.on ? 'Програма сама забирає RMPD, які надіслав PUESC' : 'Читання вимкнено: готові RMPD — лише через RMPD-бот') + '</b><small>' +
+      (bad ? esc(l.err) + ' · ' : '') + 'за 30 днів: ' + m.n30 + (m.err30 ? ', не прийнято: ' + m.err30 : '') + ' · чекають перевірки: ' + m.wait + (l.at ? ' · востаннє ' + esc(tkTime(l.at)) : ' · ще не читали') + '. Безкоштовно, без ШІ. <b>Сам RMPD програма не подає</b>: доступу до PUESC у неї немає, подає логіст у Freetrack</small></div></div><p class="hl-rmb"><button class="btn" id="hlRmSw">' + (m.on ? 'Вимкнути читання' : 'Увімкнути читання') + '</button></p>';
+    $('hlRmSw').onclick = async () => { if (m.on && !await ask('Вимкнути читання RMPD з пошти?', 'Логісти й водії бачитимуть лише те, що є в RMPD-боті. Погоджене в програмі збережеться.', 'Вимкнути', true)) return; busy(true); try { const r = await api('rmpd.mail', { on: !m.on }); toast(r.mail.on ? '✔ Читання увімкнено' : '✔ Читання вимкнено'); hlRmDraw(r.mail); } catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } };
   }
   /* ── 22.12 (З-096): замір, як точно програма читає заявки клієнтів, — на заявках, з яких рейси вже внесли. Рейсів не чіпає. ── */
   async function hlOrdDraw(run) {
@@ -13600,9 +13756,10 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
       '<div class="hl-logf"><input data-lname="' + esc(id) + '" type="tel" inputmode="tel" autocomplete="off" placeholder="+380XXXXXXXXX" aria-label="Номер: ' + esc(label) + '" value="' + esc(val) + '"><button class="btn" data-lsave="' + esc(id) + '">Зберегти</button></div></div></div>';
     box.innerHTML = '<h2>Кнопка «Логіст» у водіїв</h2><p class="muted small">Водій дзвонить логістці, за якою закріплена його машина (вона закріплює машини сама: «Закріпити за мною»). Інакше — спільний номер.</p>' +
       L.map(l => line(l.name, l.name, l.tel, l.trucks.length ? 'машини: ' + esc(l.trucks.join(', ')) : 'машин ще не закріпила')).join('') +
-      line('', 'Спільний номер', cur, cur ? 'для машин, які ні за ким не закріплені' : 'не вказано — зараз це тестовий номер ' + esc(fb || '—') + ' із налаштувань сайту');
+      line('', 'Спільний номер', cur, cur ? 'для машин, які ні за ким не закріплені' : 'не вказано — зараз це тестовий номер ' + esc(fb || '—') + ' із налаштувань сайту') +
+      line('*owner', 'Номер власниці', i.owner || '', 'для логістів: кнопка «Подзвонити власниці» у вікні «RMPD рейсу». Водії його не бачать');
     box.querySelectorAll('[data-lsave]').forEach(b => b.onclick = async () => { const name = b.dataset.lsave, inp = [...box.querySelectorAll('[data-lname]')].find(x => x.dataset.lname === name), t = inp ? inp.value.trim() : ''; busy(true);
-      try { const r = await api('cfg.logist', { tel: t, name }); toast(r.saved ? '✔ ' + esc(name || 'Спільний номер') + ': ' + esc(r.saved) : '✔ Номер прибрано'); hlLogDraw(); }
+      try { const r = await api('cfg.logist', name === '*owner' ? { tel: t, owner: true } : { tel: t, name }); toast(r.saved ? '✔ ' + esc(name === '*owner' ? 'Номер власниці' : name || 'Спільний номер') + ': ' + esc(r.saved) : '✔ Номер прибрано'); hlLogDraw(); }
       catch (e) { toast(esc(errT(e)), 'err'); } finally { busy(false); } });
   }
   /* ── 04.12: «Єдине вікно» митниці — токен API (сервер тримає у властивостях, назад не віддає) + перевірка, чи бачимо МД наших рейсів ── */
@@ -14037,7 +14194,7 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
     const want = curTrip || (stCur && stCur.trip) || null, fit = x => x && (!want || (x.trip && x.trip.id === want.id)); if (!curTrip || !fit(td)) td = fit(SCR.tdoc) ? SCR.tdoc : null;
     tdSay = push && tripId ? { id: tripId, t: push, at: Date.now() } : null; if (tdSay && !td) td = { trip: { id: tripId, truck: curTrip.truck, from: curTrip.from, to: curTrip.to }, list: [], kinds: TD_KINDS, undoMin: 15, rmpd: null, stub: true };
     if (!td) $('tdBody').innerHTML = '<p class="muted">Завантажую…</p>'; else { renderTdoc(); tdRestore(nav); }
-    try { const s0 = tdSends, x = await api('tripdoc', tripId ? { tripId } : {}); if (nav !== navSeq || tdBusy || s0 !== tdSends) return; if ((tdDraft.photos.length || tdDraft.proc) && tdDraft.trip && x.trip && x.trip.id !== tdDraft.trip) return; td = x; tdSay = null; scrSet('tdoc', td); renderTdoc(); tdRestore(nav); (async () => { for (const y of (td.list || []).filter(y => y.toDriver && y.photo).slice(0, 4)) await tdFile(y.id); })().catch(() => {}); }   // поки водій знімав, рейс на екрані не міняємо
+    try { const s0 = tdSends, x = await api('tripdoc', tripId ? { tripId } : {}); if (nav !== navSeq || tdBusy || s0 !== tdSends) return; if ((tdDraft.photos.length || tdDraft.proc) && tdDraft.trip && x.trip && x.trip.id !== tdDraft.trip) return; td = x; tdSay = null; scrSet('tdoc', td); renderTdoc(); tdRestore(nav); if (x.trip && rmpdStale(x.trip.id)) rmpdAsk(x.trip.id); if (me.role === 'водій' && x.rmpd && x.rmpd.file && x.trip) rmpdAhead(x.trip.id, x.rmpd.ver); (async () => { for (const y of (td.list || []).filter(y => y.toDriver && y.photo).slice(0, 4)) await tdFile(y.id); })().catch(() => {}); }   // поки водій знімав, рейс на екрані не міняємо
     catch (e) {
       if (nav !== navSeq) return; if (/не ваш/.test(e.message || '')) tdSay = null; const c = curTrip || (stCur && stCur.trip);
       if (!td && c) td = { trip: { id: c.id, truck: c.truck, from: c.from, to: c.to }, list: [], kinds: TD_KINDS, undoMin: 15, stub: true, rmpd: stCur && stCur.trip && stCur.trip.id === c.id && stCur.rmpd || null };
@@ -14158,7 +14315,8 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
     if (multi) h += '<section class="card tdtrips"><h2>Якого рейсу документи?</h2><div role="group" aria-label="Рейс">' + TR.map(x => '<button type="button" class="btn tdtrip" data-ttr="' + esc(x.id) + '" aria-pressed="' + (x.id === td.trip.id) + '"><b>' + esc(x.from || '—') + ' → ' + esc(x.to || '—') + '</b><small>' + (x.want && (x.id !== td.trip.id || (td.want && !tdPending().length)) ? '<b>логіст просить фото</b> · ' : '') + (x.unloaded ? 'розвантажено' : x.now ? 'зараз' : 'далі') + (x.load ? ' · завантаження ' + dd(x.load) : '') + '</small></button>').join('') + '</div></section>';
     else h += '<p class="muted">Рейс <b>' + esc(td.trip.id) + '</b>' + (td.trip.from || td.trip.to ? ' · ' + esc(td.trip.from || '—') + ' → ' + esc(td.trip.to || '—') : '') + '</p>';
     const want = tdPending().some(x => !/^(Вантаж|Пошкодження|Проблема|Причіп)$/.test(x.kind)) ? [] : td.want || [], say = tdSay && tdSay.id === td.trip.id && !tdPending().concat((td.list || []).filter(x => !x.toDriver && x.at > tdSay.at)).some(x => !/^(Вантаж|Пошкодження|Проблема|Причіп)$/.test(x.kind)) ? tdSay.t : '';   // логіст просить документ, якого не знайшли на фото; уже зняв — не просимо
-    const rm = td.rmpd && !td.rmpd.file && (TR.find(x => x.id === td.trip.id) || {}).unloaded ? '' : rmpdCard(td.rmpd, td.trip.id, false); if (!want.length) h += rm;   // рейс уже розвантажено — «чекайте RMPD» зайве
+    const RV = rmpdView(td.trip.id, td.rmpd).r; rmpdShown.tdoc = rmpdSig(td.trip.id);
+    const rm = RV && !RV.file && (TR.find(x => x.id === td.trip.id) || {}).unloaded ? '' : rmpdCard(RV, td.trip.id, false); if (!want.length) h += rm;   // рейс уже розвантажено — «чекайте RMPD» зайве
     h += roadCard(td.road, td.trip.id, (td.list || []).some(x => !x.toDriver && !/^(Проблема|Причіп)$/.test(x.kind)) || tdPending().some(x => x.kind !== 'Причіп'));
     const n0 = d.photos.length, dAsk = td.ask || (stCur && stCur.trip && stCur.trip.id === td.trip.id && stCur.docsAsk) || {}, one = (dAsk.must || []).length === 1 ? dAsk.must[0] : '', ua = !!dAsk.ua, cmrMode = !ua && !!(TR.find(x => x.id === td.trip.id) || {}).unloaded || !ua && (cmrGet() || {}).id === td.trip.id;   // після розвантаження просимо лише підписану CMR
     h += tdocCard(td.list || [], false, 'from');
@@ -16487,7 +16645,7 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
     const lg = me && me.login;
     ntCache = { d: null, at: 0, p: null };   resD = null; resLoad++; uta = null;   // нотатки приватні, «Результат» — гроші: не лишаємо після виходу
     // 3-тє коло: останні розрахунки — фінансові, не лишаємо після виходу
-    syncMem = {}; syncArgs = {}; store.del('token'); store.del('me'); store.del('homeDrv'); store.del('boardCache'); store.del('calcHist'); store.del('calcDraft'); if (lg) { store.del('homeL_' + lg); store.del('boss2_' + lg); store.del('k3_' + lg); store.del('l2_' + lg); } k3 = null; board = null; homeL = null; panel = null; boss2 = null; boss2Err = ''; boss2At = 0;   // v51: борги клієнтів (home.boss2) не лишаються на пристрої
+    syncMem = {}; syncArgs = {}; store.del('token'); store.del('me'); store.del('homeDrv'); store.del('rmpdNow'); RN = null; store.del('boardCache'); store.del('calcHist'); store.del('calcDraft'); if (lg) { store.del('homeL_' + lg); store.del('boss2_' + lg); store.del('k3_' + lg); store.del('l2_' + lg); } k3 = null; board = null; homeL = null; panel = null; boss2 = null; boss2Err = ''; boss2At = 0;   // v51: борги клієнтів (home.boss2) не лишаються на пристрої
     debts = null; rc = null; rcOn = false; rcF = null; rcUndo = false; rcSeq++; rcBusy = false; rcErr = ''; inv = null; basSt = null; c2 = null; pay = null; bz = null; bzCt = ''; bzCtD = false; bzCtB = null; [bzTwD, bzTwM, bzNoD].forEach(o => Object.keys(o).forEach(k => delete o[k])); zaTried = false; zaErr = false; zaAll = false; zaFErr = null; zaMk = ''; zaVal = null; zaNeed = false; zaNoTrv = false; tvPendFocus = ''; trvWant = trvMiss = trvLast = null; zaBusy = ''; trv = null; trvCur = null; ex = null; bk = null; probs = null; cMktR = null; cMktKey = ''; l2 = null; calcInit = null; cTrips = [];
     if (lg) { store.del('panel_' + lg); store.del('buh_' + lg); }
     navBadge = {};
