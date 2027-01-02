@@ -4437,9 +4437,9 @@
     const all = current.rows.filter(r => r['Рейс ID']), uniq = a => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'uk'));
     return (tbO = { trucks: [...new Set(all.map(r => String(r['Авто ID'] || '')).filter(x => /^\d{3,4}$/.test(x)))].sort(), logs: [...new Set(Object.values(B.logist || {}))].sort((a, b) => tbName(a).localeCompare(tbName(b))), drv: uniq(all.map(tbDrv)), cl: uniq(all.map(r => trCl(r['Клієнт (як записано)']))) });
   }
-  let tbWas = '';   // вибір, з яким востаннє намальовано: пам'ятаємо лише те, що людина змінила сама, а не кожне малювання
-  const tbSig = () => (tbFl.v.truck || '') + '|' + (tbFl.v.log || '');
-  const tbKeep = () => { store.set('tbTruck', tbFl.v.truck || ''); store.set(tbLogKey(), tbFl.v.log || ''); };   // машину й логіста пам'ятаємо між входами
+  let tbWas = {};   // вибір, з яким востаннє намальовано: між входами пам'ятаємо лише те, що людина змінила сама, — машину й логіста окремо
+  const tbSeen = () => { tbWas = { truck: tbFl.v.truck || '', log: tbFl.v.log || '' }; };
+  const tbKeep = () => { const t = tbFl.v.truck || '', l = tbFl.v.log || ''; if (t !== tbWas.truck) store.set('tbTruck', t); if (l !== tbWas.log) store.set(tbLogKey(), l); };
   let tbQ = '', tbY = 0;   // tbY — місце у списку, куди повернутись із картки
   function renderTripsBoss() {
     if (tbGone) { $('count').textContent = ''; $('trips2').innerHTML = '<div class="tg">' + tbGoneHtml($('search').value.trim().toLowerCase()) + '</div>'; $('view').classList.add('trv'); return; }   // З-100
@@ -4449,7 +4449,7 @@
     const O = tbOpts(B), logs = O.logs, V = tbFl.v;
     if (tbLgInit !== me.login) { tbLgInit = me.login; const sv = store.get(tbLogKey()); V.truck = store.get('tbTruck') || ''; V.log = sv == null ? (tbLg() && B.me) || '' : sv; }   // 14.12: логіст — спершу свої машини, «усі» — вибором
     if (V.truck && O.trucks.indexOf(V.truck) < 0) delete V.truck; if (V.log && logs.indexOf(V.log) < 0) delete V.log;
-    const tbTruck = V.truck || '', tbLog = V.log || ''; tbWas = tbSig();
+    const tbTruck = V.truck || '', tbLog = V.log || ''; tbSeen();
     const fOn = tbFOn();
     let rows = all;
     if (q) rows = rows.filter(r => [r['Рейс ID'], r['Авто ID'], r['Звідки'], r['Куди'], r['Клієнт (як записано)'], tbDrv(r), r['Водій (як записано)'], r['Вантаж'], r['ТТН НП'], r['Референс'], r['Контейнер'], tbTrl(r)].join(' ').toLowerCase().indexOf(q) >= 0);
@@ -5470,8 +5470,8 @@
     document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const F = of(e); if (F && F.open) F.close(); }); }
 
   /** «Рейси» (З-134, 02.01): фільтр — спільна частина. Логіст за замовчуванням бачить свої машини (def). */
-  const tbFl = tabFilter({ key: 'trips', ph: 'Альфа, неоплачені', count: () => [tbN, 'рейс', 'рейси', 'рейсів'], mid: () => tbYr(), paint: () => { if (tbSig() !== tbWas) tbKeep(); renderTripsBoss(); }, clear: () => { handClr(); tbTag = ''; },
-    keep: () => ({ tag: tbTag, log: tbFl.v.log || '' }), back: x => { tbTag = x.tag || ''; if (x.log != null) tbFl.v.log = x.log; tbWas = tbSig(); },
+  const tbFl = tabFilter({ key: 'trips', ph: 'Альфа, неоплачені', count: () => [tbN, 'рейс', 'рейси', 'рейсів'], mid: () => tbYr(), paint: () => { tbKeep(); renderTripsBoss(); }, clear: () => { handClr(); tbTag = ''; },
+    keep: () => ({ tag: tbTag, log: tbFl.v.log || '' }), back: x => { tbTag = x.tag || ''; if (x.log != null) tbFl.v.log = x.log; tbSeen(); },
     extra: () => tbTag ? [{ k: 'tag', t: tbLab(tbActs().concat(TB_TAGS, LG_ST).find(t => t[0] === tbTag) || [tbTag, [tbTag]], tbN) }] : [], off: () => { handClr(); tbTag = ''; },
     fields: () => { const O = tbO, L = a => (a || []).map(x => [x, x]); return [
       { k: 'truck', lab: 'Машина', main: true, id: 'tbTk', opts: L(O.trucks) }, { k: 'log', lab: 'Логіст', main: true, id: 'tbLg', all: tbLg() ? 'усі машини' : 'усі', opts: (O.logs || []).map(n => [n, tbLogLab(n)]), def: () => tbLg() ? current.boss.me : '' },
