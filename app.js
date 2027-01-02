@@ -1998,7 +1998,7 @@
   /** Сходинки рейсу: фрахт → прямі витрати → очікування → утримання → після всіх витрат. */
   function p3Steps(x) {
     const s = x.st3, c = x.cur, row = (a, sub, v, cls) => '<div class="p3-rw' + (cls ? ' ' + cls : '') + '"><span>' + a + (sub ? '<small>' + sub + '</small>' : '') + '</span><b class="tnum' + (/t/.test(cls || '') && v < 0 && x.gr === 'bad' ? ' p3-neg' : '') + '">' + (v ? esc(p3M(v, c)) : 'не було') + '</b></div>';
-    return '<div class="p3-rows">' + (x.fr != null && s.cost != null ? row('Фрахт' + (x.gross ? '' : x.kind === 'U' ? ' без ПДВ' : ''), x.gross ? 'з ПДВ: у рейсі під експорт чи імпорт ПДВ не віднімаємо' : '', x.fr) + row('Прямі витрати', 'пальне, AdBlue, дороги, водій, запчастини, податок, резерв', s.cost, 'm') : '') + row('Після прямих витрат', '', s.dir) +
+    return '<div class="p3-rows">' + (x.fr != null && s.cost != null ? row('Фрахт' + (x.kind === 'U' ? ' без ПДВ' : ''), '', x.fr) + row('Прямі витрати', 'пальне, AdBlue, дороги, водій, запчастини, податок, резерв', s.cost, 'm') : '') + row('Після прямих витрат', '', s.dir) +
       row('Очікування', [s.nW ? p3D(s.nW) : '', s.pay ? 'доплата клієнта ' + esc(p3M(s.pay, c)) : ''].filter(Boolean).join(', '), s.wait) + row('Утримання машини', p3D(s.n), s.keep, 'm') + row('Після всіх витрат', '', x.v, 't') + '</div>';
   }
   /** Рейс, поки причіп з експортом чекав черги: дешевше чи дорожче, ніж стояти. */
@@ -9637,7 +9637,7 @@
       (t.check ? '<div class="bz-red">' + esc(t.check) + '</div>' : '') +
       '<div class="bz-sec"><h3>Клієнт <button type="button" class="btn small" id="bzReq">Виправити реквізити</button></h3><dl class="bz-kv"><dt>Назва</dt><dd>' + (uxCan('client') && t.client ? '<button type="button" class="linkbtn" data-hsgo="client" data-hstrip="' + esc(t.id) + '" data-hsname="' + esc(t.full || t.client) + '" title="Рейси, рахунки й оплата клієнта">' + esc(t.full || t.client) + '</button>' : esc(t.full || t.client || '—')) + '</dd><dt>Код</dt><dd>' + (t.code ? esc(t.code) + (/з назви/.test(t.note || '') ? ' <span class="muted small">· узято з назви, допишіть у реквізити</span>' : '') : '<b class="bad-t">немає — рахунок не виставити</b>') + '</dd></dl></div>' +
       '<div class="bz-sec"><h3>Послуга <button type="button" class="btn small" id="bzCopy">Копіювати</button></h3><div class="bz-tx"><span id="bzTx">' + bzTxHtml(t) + '</span>' + (idl ? bzLn(t.idleText, money(t.idle) + ' ' + (CUR_S[t.cur] || t.cur)) : '') + '</div>' +
-      (/не обрав вид рейсу/.test(t.note || '') ? '<p class="small bz-idn st-warn">Логіст ще не обрав вид рейсу. Ставка ПДВ може змінитися, краще зачекайте.</p>' : '') +
+      (/не обрав вид рейсу/.test(t.note || '') ? '<p class="small bz-idn st-warn">Логіст ще не обрав вид рейсу, тому ставка ПДВ попередня: по Україні 20 %, за кордон 0 %. Краще зачекайте.</p>' : '') +
       (/ще не вирішив|окремий рахунок|лише за простій/.test(t.note || '') ? '<p class="small bz-idn' + (/не вирішив/.test(t.note) ? ' st-warn' : ' muted') + '">' + esc(cap(t.note.split('; ').find(x => /ще не вирішив|окремий рахунок|лише за простій/.test(x)) || '')) + '</p>' : '') +
       '<p class="bz-sum">' + esc(ddmm(t.day)) + (t.rate ? ' · ПДВ ' + esc(String(t.rate).replace(/(\d)%/, '$1 %')) : '') + (typeof t.net === 'number' && t.vat ? ' · ' + esc(money(t.net)) + ' + ' + esc(money(t.vat || 0)) + ' = ' : ' · ') + '<b>' + esc(bzSum(t)) + '</b></p>' + (t.fx ? '<p class="bz-note bz-fxn">' + esc(bzFx1(t)) + '</p>' : '') + '</div>' +
       bzBasHtml(t) +
@@ -13156,7 +13156,7 @@
       const rate = I('rate', 'Ставка', fr != null ? mm(fr) : '', esc(payT) + vat, { no: 'не вказано' }), noKm = ec && !(ec.kmL + ec.empty > 0);
       D.info = acc ? [cl].concat(bill.net ? [I('net', 'Без ПДВ', mm(+bill.net || 0)), I('vat', 'ПДВ' + (bill.rate ? ' ' + esc(String(bill.rate).replace('%', '\u00a0%')) : ''), mm(+bill.vat || 0)), I('sum', 'Разом', mm(bill.sum), bill.no ? 'рахунок № ' + esc(bill.no) : esc(payT))] : [rate], bx.length ? bx : [cg])
         : boss ? [cl].concat(bx.length ? bx : [cg], ec && !noKm ? [I('km', 'Кілометри', (ec.est ? '≈ ' : '') + esc(money0(ec.kmL)) + ' + ' + esc(money0(ec.empty)), 'з вантажем + порожні до завантаження' + (ec.est ? ', за відстанями' : ''))] : [I('km', 'Кілометри', has('Км') ? esc(money0(r['Км'])) : '', has('Км') ? 'з вантажем' : '', { no: 'ще немає' })],
-          ec && ec.fr ? [I('fr', ec.gross ? 'Фрахт з ПДВ' : 'Фрахт без ПДВ', (ec.frCur ? '≈ ' : '') + big(ec.fr), (ec.frCur && fr != null ? mm(fr) + (ec.gross ? '' : vat) + ' за курсом, ' : '') + esc(payT) + (ec.idle ? '<br>і доплата за простій ' + big(ec.idle) : '')), ec.cost != null ? I('cost', 'Витрати', '≈ ' + big(ec.cost), s3 ? [s3.cost ? 'прямі ' + n3(s3.cost) : '', s3.wait - (s3.pay || 0) < 0 ? 'очікування ' + n3(s3.wait - (s3.pay || 0)) : '', s3.keep ? 'утримання ' + n3(s3.keep) : ''].filter(Boolean).join(' + ') : 'пальне, дороги, зарплата') : I('cost', 'Витрати', '', '', { no: 'ще не пораховано' }), prof ? I('prof', 'Прибуток', '≈ ' + big(prof.v).replace(/^-/, '−'), [s3 ? { good: 'після всіх витрат', bit: -s3.wait >= -s3.keep && s3.wait < 0 ? 'з’їло чекання' : 'не покрив утримання машини', bad: 'не покрив власних витрат' }[prof.gr] : '', kmC ? 'ціна за км ' + kmC : '', prof.partial ? 'кругорейс неповний' : ''].filter(Boolean).join('<br>'), { bad: prof.v < 0 && (prof.gr === 'bad' || !prof.st3), warn: prof.gr === 'bit' }) : I('prof', 'Прибуток', '', '', { no: 'ще не пораховано' })] : [bill.net && fr != null && !cash && Math.abs(bill.sum - fr) < 0.01 ? I('fr', 'Фрахт без ПДВ', mm(+bill.net), esc(payT)) : rate, I('cost', 'Витрати', '', done ? '' : 'після розвантаження', { no: 'ще не пораховано' }), I('prof', 'Прибуток', '', done ? '' : 'після розвантаження', { no: 'ще не пораховано' })])
+          ec && ec.fr ? [I('fr', 'Фрахт без ПДВ', (ec.frCur ? '≈ ' : '') + big(ec.fr), (ec.frCur && fr != null ? mm(fr) + vat.replace(',', '') + ' за курсом, ' : '') + esc(payT) + (ec.idle ? '<br>і доплата за простій ' + big(ec.idle) : '')), ec.cost != null ? I('cost', 'Витрати', '≈ ' + big(ec.cost), s3 ? [s3.cost ? 'прямі ' + n3(s3.cost) : '', s3.wait - (s3.pay || 0) < 0 ? 'очікування ' + n3(s3.wait - (s3.pay || 0)) : '', s3.keep ? 'утримання ' + n3(s3.keep) : ''].filter(Boolean).join(' + ') : 'пальне, дороги, зарплата') : I('cost', 'Витрати', '', '', { no: 'ще не пораховано' }), prof ? I('prof', 'Прибуток', '≈ ' + big(prof.v).replace(/^-/, '−'), [s3 ? { good: 'після всіх витрат', bit: -s3.wait >= -s3.keep && s3.wait < 0 ? 'з’їло чекання' : 'не покрив утримання машини', bad: 'не покрив власних витрат' }[prof.gr] : '', kmC ? 'ціна за км ' + kmC : '', prof.partial ? 'кругорейс неповний' : ''].filter(Boolean).join('<br>'), { bad: prof.v < 0 && (prof.gr === 'bad' || !prof.st3), warn: prof.gr === 'bit' }) : I('prof', 'Прибуток', '', '', { no: 'ще не пораховано' })] : [bill.net && fr != null && !cash && Math.abs(bill.sum - fr) < 0.01 ? I('fr', 'Фрахт без ПДВ', mm(+bill.net), esc(payT)) : rate, I('cost', 'Витрати', '', done ? '' : 'після розвантаження', { no: 'ще не пораховано' }), I('prof', 'Прибуток', '', done ? '' : 'після розвантаження', { no: 'ще не пораховано' })])
         : [cl, cg, rate].concat(bx);
       D.t2R = '<div class="t2-r"><h2><span>Маршрут</span>' + ed('route') + '</h2>' + routeR + '</div>'; D.t2W = idWarn;
       if (boss && D.days) { const q = (D.prof || {})[id]; B.prof = [p3Trip(D, id, r, 1), q ? '≈ ' + p3M(q.v, q.cur) + ' після всіх витрат' : '']; }
@@ -16160,7 +16160,7 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
     if (!calcInit) {
       $('cSub').textContent = 'Завантажую довідники…';
       const cp = await devGet('§calc');   // 11.12 (З-052): довідники калькулятора з пристрою (було 5 с), свіжі — у фоні для наступних розрахунків
-      if (cp && cp.trucks) { calcInit = cp; api('calc.init').then(r => { if (r && r.trucks) { calcInit = r; devPut('§calc', r); cNormPh(); } }).catch(() => {}); }
+      if (cp && cp.trucks) { if (cp.rates && cp.rates.warn) cp.rates = Object.assign({}, cp.rates, { warn: '', src: '' });   /* копія вчорашня — чи є курс зараз, скаже сервер */ calcInit = cp; api('calc.init').then(r => { if (r && r.trucks) { calcInit = r; devPut('§calc', r); cNormPh(); cRateDraw(); } }).catch(() => {}); }
       else { try { calcInit = await api('calc.init'); devPut('§calc', calcInit); } catch (e) { $('cSub').textContent = errT(e); return; } }
     }
     const ci = calcInit, sel = $('cTruck'), want = sel.value || sel.dataset.want || '';
@@ -16170,9 +16170,15 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
     $('cTCw').hidden = !ci.full; if (ci.params) { $('cFuelUA').placeholder = ci.params.fuel ? ci.params.fuel.toFixed(2).replace('.', ',') + ' (з параметрів)' : 'з параметрів'; $('cTarget').placeholder = '10 (за замовчуванням)'; if (ci.params.foreignFuel && ci.rates && ci.rates.EUR) $('cFuelEU').placeholder = (ci.params.foreignFuel / ci.rates.EUR).toFixed(2).replace('.', ',') + ' (з параметрів)'; if (ci.params.threshold) $('cTC').placeholder = Math.round(ci.params.threshold) + ' (парк)'; }
     $('cCities').innerHTML = ci.cities.map(c => '<option value="' + esc(c) + '">').join('');
     $('cCross').innerHTML = ci.crossings.map(c => '<option value="' + esc(c) + '">').join('');
-    const r = ci.rates || {};
-    const fx = v => v ? (+v).toFixed(2).replace('.', ',') : '?'; $('cSub').innerHTML = esc('Курс: 1 € = ' + fx(r.EUR) + ' грн · 1 zł = ' + fx(r.PLN) + ' грн · 1 $ = ' + fx(r.USD) + ' грн') + ' <span class="cs-src">' + esc(r.src === 'НБУ' ? 'НБУ' + (r.date ? ', ' + r.date : '') : 'курс із параметрів') + '</span>' +
-      esc(' · паливо ' + (ci.params.fuel ? fx(ci.params.fuel) : '?') + ' грн/л після ПДВ · дані від ' + (ci.params.updated ? new Date(ci.params.updated).toLocaleDateString('uk-UA') : '?'));
+    cRateDraw();
+  }
+  /** Курси, паливо й дата витрат під заголовком — підписаними частинами («Основи» 3.14). Д11 (02.01.2027): rates.warn (готовий текст із сервера) — курс запасний чи застарілий, видно ще до розрахунку. */
+  function cRateDraw() {
+    const ci = calcInit || {}, r = ci.rates || {}, p = ci.params || {}, fx = v => v ? (+v).toFixed(2).replace('.', ',') : '?', part = (k, v, c) => '<span' + (c ? ' class="' + c + '"' : '') + '><small>' + k + '</small>' + v + '</span>';
+    const miss = r.src === 'НБУ' && r.miss && r.miss.length ? r.miss : [], cur = (k, n) => part('Курс ' + n, fx(r[k]) + '\u00a0грн' + (miss.indexOf(k) >= 0 ? ' <span class="cstale cs-warn" title="' + esc(r.warn || '') + '">запасний</span>' : ''));   // немає лише однієї валюти — позначка біля неї, джерело решти лишається
+    $('cSub').innerHTML = '<span class="cfx">' + cur('EUR', 'євро') + cur('PLN', 'злотого') + cur('USD', 'долара') +
+      part('Джерело курсу', r.warn && !miss.length ? '<span class="cstale cs-warn">' + esc(r.warn) + '</span>' : esc(r.src === 'НБУ' ? 'НБУ' + (r.date ? ', ' + r.date : '') : r.src ? 'з налаштувань' : r.EUR ? 'збережений раніше' : 'курсу немає'), r.warn && !miss.length ? 'cfw' : 'cfh') +
+      part('Паливо без ПДВ', fx(p.fuel) + '\u00a0грн/л', 'cfh') + part('Витрати фірми станом на', p.updated ? new Date(p.updated).toLocaleDateString('uk-UA') : 'дати немає', 'cfh') + '</span>';
   }
   /* 16.12 (етап 3, Калькулятор 1): у полі «Норма» — норма, з якою рахує сервер: машини з «Даних для логістів» або середня по парку (calc.init → normUse / params.fleetNorm) */
   function cNormPh() {
@@ -16249,7 +16255,8 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
     try {
       const r = await api('calc', { truck: $('cTruck').value, date: cDateIso(), idle, trips, fuelUA: $('cFuelUA').value, fuelEU: (v => v > 0 && calcInit && calcInit.rates && calcInit.rates.EUR ? Math.round(v * calcInit.rates.EUR * 100) / 100 : '')(parseFloat(String($('cFuelEU').value).replace(',', '.'))), norm: $('cNorm').value, target: $('cTarget').value, perWeek: $('cPerWeek').value, tc: $('cTC').value });
       calcHistAdd(trips, r); cMkt(true);
-      $('cOut').innerHTML = calcHtml(r); if (innerWidth < 760) $('cOut').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (calcInit && r.rates) { calcInit.rates = r.rates; cRateDraw(); }   // вгорі — той самий курс, за яким щойно пораховано
+      $('cOut').innerHTML = (r.rateNote ? '<p class="cnote crate">' + esc(r.rateNote) + '</p>' : '') + calcHtml(r); if (innerWidth < 760) $('cOut').scrollIntoView({ behavior: 'smooth', block: 'start' });
       if ($('cMake')) $('cMake').onclick = () => { const t = trips[0], pre = { 'Звідки': t.from, 'Куди': t.to };
         if (cDateIso()) pre['Дата завантаження'] = cDateIso();
         if (t.freight) { pre['Фрахт'] = String(t.freight).replace(/[^\d.,]/g, ''); pre['Валюта'] = t.cur || 'EUR'; }

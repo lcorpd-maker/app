@@ -9,7 +9,7 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="style.css?v=60.26">
+  <link rel="stylesheet" href="style.css?v=60.29">
   <script src="config.js"></script>
   <script>/* тема ще до малювання сторінки — без «блимання» */try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
   <script>try{var z=localStorage.getItem("fontScale");if(z&&z!=="1")document.documentElement.style.setProperty("--zoom",z),document.documentElement.dataset.zoom=z}catch(e){}</script>
@@ -206,7 +206,7 @@
         <div class="cgrid3">
           <div><label for="cTruck">Машина</label><select id="cTruck"></select></div>
           <div><label for="cDate">Дата завантаження</label><input id="cDate" inputmode="numeric" placeholder="ДД.ММ.РРРР" maxlength="10" autocomplete="off"></div>
-          <div><label for="cIdle" title="Скільки днів машина стоятиме після кругорейсу до наступного завантаження">Простій після, дн</label><input id="cIdle" inputmode="decimal" placeholder="типовий"></div>
+          <div><label for="cIdle" title="Скільки днів машина стоятиме після рейсу до наступного завантаження. Порожнє поле — 0 днів">Простій після, дн</label><input id="cIdle" inputmode="decimal" placeholder="0"></div>
         </div>
         <details class="cmore" id="cParams"><summary>Параметри розрахунку: паливо, норма, бажана прибутковість, рейсів за тиждень</summary><div class="cgrid">
           <div><label for="cFuelUA">Паливо в Україні, грн/л</label><input id="cFuelUA" inputmode="decimal" placeholder="з параметрів"></div>
@@ -351,8 +351,8 @@
   </main>
 
   <div id="busy" class="busy" hidden><div class="spinner"></div></div>
-  <script src="drive.js?v=60.26"></script>
-  <script src="train.js?v=60.26"></script>
-  <script src="app.js?v=60.26"></script>
+  <script src="drive.js?v=60.29"></script>
+  <script src="train.js?v=60.29"></script>
+  <script src="app.js?v=60.29"></script>
 </body>
 </html>
