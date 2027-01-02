@@ -2153,7 +2153,7 @@
   }
   /* Калькулятор: рейс по Україні, поки завантажений експорт цієї машини чекає черги, — проти стоянки (r.wait рахує сервер; логісту — без сум прибутку) */
   function p3Calc(r, boss) {
-    const w = r.wait, m = x => esc(p3M(x, w.cur)), g = x => esc(p3M(x, 'UAH')), tk = $('cTruck') ? $('cTruck').value : '', has = w.now != null, vat = r.trips.every(t => /Україна|Контейнер/.test(t.type || '') && !t.exp) ? ', з ПДВ' : '', dd1 = n => '≈\u00a0' + String(n).replace('.', ',') + '\u00a0' + (n % 1 ? 'дня' : plural(n, 'день', 'дні', 'днів'));
+    const w = r.wait, m = x => esc(p3M(x, w.cur)), g = x => esc(p3M(x, 'UAH')), tk = $('cTruck') ? $('cTruck').value : '', has = w.now != null, vat = r.trips.every(t => /Україна|Контейнер/.test(t.type || '')) ? ', з ПДВ' : '', dd1 = n => '≈\u00a0' + String(n).replace('.', ',') + '\u00a0' + (n % 1 ? 'дня' : plural(n, 'день', 'дні', 'днів'));
     const big = !has ? '' : boss ? '<p class="p3-big' + (w.vs < 0 ? ' p3-neg' : '') + '"><b class="tnum">' + (w.vs > 0 ? '+' : '') + g(w.vs) + '</b> <small>проти стоянки</small></p>' : '<p class="p3-big"><b class="tnum">' + m(w.now) + '</b> <small>ставка клієнта' + vat + '</small></p>';
     const lim = boss ? 'Ставка ' + m(w.now) + vat + ', не нижче ' + m(w.minD) + '. ' : '', mid = 'нижче ' + m(w.min) + (boss ? ' потрібне ваше погодження.' : ' потрібне погодження керівника.');   // один висновок, а не два поруч
     const gr = !has ? p3Box('info', 'Впишіть ставку клієнта', 'Тоді покажемо, чи це краще, ніж стояти.') : w.grade === 'good' ? p3Box('ok', 'Краще, ніж стояти', boss ? lim : 'Ставка покриває витрати рейсу.')
@@ -16330,7 +16330,7 @@ const B = $('hlBody'), oldT = B.querySelector('.hl-top'), K = B.querySelector('.
     const pct = x => x == null ? '—' : (x * 100).toFixed(1).replace('.', ',').replace('-', '−') + '\u00a0%', pcl = x => x == null ? '' : x < 0 ? 'neg' : x < 0.05 ? 'low' : '';
     let h = '<section class="card cres cq">';
     // 01.12 (власниця): прибутковість у % — лише коли ставку клієнта вписано по всіх рейсах (команда: без фрахту % вводить в оману)
-    const hasF = r.trips.every(t => t.freight > 0), many = r.trips.length > 1, uaV = r.trips.every(t => /Україна|Контейнер/.test(t.type || '') && !t.exp) ? ' (з ПДВ)' : r.trips.every(t => !/Україна|Контейнер/.test(t.type || '') || t.exp) ? ' (без ПДВ)' : '', dc = x => (+x || 0).toLocaleString('uk-UA', { maximumFractionDigits: 2 });   // 16.12 (зауваження, Калькулятор п.3): не більше 2 знаків після коми
+    const hasF = r.trips.every(t => t.freight > 0), many = r.trips.length > 1, uaV = r.trips.every(t => /Україна|Контейнер/.test(t.type || '')) ? ' (з ПДВ)' : r.trips.every(t => !/Україна|Контейнер/.test(t.type || '')) ? ' (без ПДВ)' : '', dc = x => (+x || 0).toLocaleString('uk-UA', { maximumFractionDigits: 2 });   // 16.12 (зауваження, Калькулятор п.3): не більше 2 знаків після коми
     if (hasF && r.margin != null) h += '<div class="cpm"><div class="cpm-main ' + pcl(r.margin) + '"><span>Прибутковість ' + (many ? 'кругорейсу' : 'рейсу') + '</span><b>' + pct(r.margin) + '</b><small>' + (r.target ? 'бажана ' + Math.round(r.target * 100) + ' % · ' : '') + 'з кожних 100 грн фрахту без ПДВ ' + (r.margin >= 0 ? 'лишається ' + Math.round(r.margin * 100) + ' грн' : 'бракує ' + Math.round(-r.margin * 100) + ' грн') + '</small></div></div>';
     const sec = hasF && r.margin != null ? ' sec' : '';
     if (r.wait && q) h += p3Calc(r, false);
